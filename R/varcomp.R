@@ -60,7 +60,9 @@
 #' REML, the exact finite-sample null distribution of Crainiceanu and Ruppert (2004) is used (simulated); with
 #' other random effects present that distribution is no longer exact (in simulations it was too liberal), and
 #' the mixture is used. The mixture p-values equal SAS PROC GLIMMIX \code{COVTEST}, the likelihood ratios SAS
-#' PROC MIXED and Genstat REML (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-vc-test.R}{\code{tests/testthat/test-vc-test.R}}). Where a p-value may be inaccurate in
+#' PROC MIXED and Genstat REML
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-vc-test.R}{\code{tests/testthat/test-vc-test.R}}).
+#' Where a p-value may be inaccurate in
 #' either direction (a term with fewer than 6 levels; binary data with fewer than 5 observations per level, where
 #' the Laplace approximation is poor), a warning names the rows and suggests the bootstrap.
 #'
@@ -74,7 +76,8 @@
 #' rebuilds the model). For \code{lme}, \code{gls}, \code{gam} and models without random effects
 #' \code{test = TRUE} is not available.
 #'
-#' Which method: in a simulation of seven designs (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R}{\code{dev/sim-vc-defaults.R}}) the
+#' Which method: in a simulation of seven designs
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R}{\code{dev/sim-vc-defaults.R}}) the
 #' default rejected at most 4.5\% of the data sets without the component at the 5\% level: it was never
 #' liberal. For GLMMs it was conservative (binary data in clusters of four 0.5\%, Poisson 4\%, negative
 #' binomial 0\%), and there the bootstrap rejected 1.5-6\% and found 5-7\% more of the real components. Use
@@ -87,6 +90,9 @@
 #' the Hessian lme4 stores for (theta, beta) (\code{nAGQ = 0} fits: the deviance in theta), \code{lme} and
 #' \code{gls} from the REML (ML) log-likelihood in their unconstrained \code{modelStruct} parameters (any
 #' \code{pdMat}, \code{corStruct} and \code{varFunc}), \code{glmmTMB} from \code{vcov(full = TRUE)}.
+#'
+#' GEE (\code{geepack::geeglm}, \code{gee::gee}) and survey (\code{survey::svyglm}) fits: the dispersion of the
+#' fit's own summary, with its robust or design-based SE.
 #'
 #' Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the posterior median, posterior SD
 #' (column \code{posterior.sd}, not \code{SE}) and equal-tailed credible interval of each component, named as for
@@ -174,8 +180,8 @@ NULL
 varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterthwaite", "Wald", "profile"),
                     information = c("observed", "average", "expected"), test = FALSE,
                     test_method = c("auto", "mixture", "bootstrap"), nsim = 10000, nboot = 999, ncore = 1, ...) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
-  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes-checks.R)
     if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
                            call. = FALSE)
     pm_bayes_cat_refuse(model, "varcomp()")
@@ -189,7 +195,7 @@ varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterth
   information <- match.arg(information)
   test_method <- match.arg(test_method)
   if (isTRUE(test)) {
-    pm_check_count(nsim, "nsim")                           # (R/misc.R)
+    pm_check_count(nsim, "nsim")                           # (R/checks.R)
     if (test_method == "bootstrap") pm_check_count(nboot, "nboot")
     tab <- varcomp(model, ci = ci, conf_level = conf_level, ci_method = ci_method, information = information)
     return(pm_add_advice(pm_vc_add_tests(tab, model, test_method, nsim, nboot, ncore),
@@ -330,7 +336,10 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
         if (!is.finite(e) || !is.finite(s)) next
         if (type[i] == "var" && ci != "Wald") {
           nu <- if (s > 0) 2 * (e/s)^2 else Inf
-          lower[i] <- if (e > 0) nu * e / stats::qchisq(1 - (1 - level)/2, nu) else 0
+          # (df near 0, an SE far above the estimate: the quantile falls below the df, or to 0, and the formula gives
+          # a lower limit above the estimate; there is no lower limit but 0)
+          q1 <- stats::qchisq(1 - (1 - level)/2, nu)
+          lower[i] <- if (e > 0 && q1 >= nu) nu * e / q1 else 0
           upper[i] <- if (e > 0) nu * e / stats::qchisq((1 - level)/2, nu) else NA_real_
           if (!is.finite(nu)) lower[i] <- upper[i] <- e
         } else if (type[i] %in% c("var", "pos")) {
@@ -482,7 +491,8 @@ pm_lmer_varpar <- function(model) {
   semer <- methods::is(model, "semerMod")
   if (is.environment(cache) && identical(cache$key, key)) {
     out <- cache$varpar
-    if (semer && is.null(out$Jac)) out$devfun <- pm_sr_devfun(model)   # (a fit read back from a file: rebuilt)
+    # (a fit read back from a file: rebuilt)
+    if (semer && is.null(out$Jac)) out$devfun <- pm_sr_devfun(model, X = out$basis$Q)
     return(out)
   }
   varpar <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
@@ -493,17 +503,25 @@ pm_lmer_varpar <- function(model) {
   if (!is.null(ex)) {
     out <- list(devfun = NULL, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(ex$H), Jac = ex$Jac)
   } else {
-    devfun <- if (semer) pm_sr_devfun(model)
+    # (nearly collinear fixed effects: the deviance function of their orthonormal basis, pm_x_basis(), R/kr.R)
+    basis <- pm_x_basis(lme4::getME(model, "X"))
+    devfun <- if (semer) pm_sr_devfun(model, X = basis$Q)
     if (is.null(devfun)) {
-      cl <- stats::getCall(model)
-      cl[[1]] <- quote(lme4::lmer)
-      cl$devFunOnly <- TRUE
-      if (is.null(cl$control)) cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols")
+      cl <- pm_refit_call(model, if (!semer) pm_refit_data(model))
+      cl[[1]] <- if (is.null(basis)) quote(lme4::lmer) else quote(lme4::lFormula)
+      cl$devFunOnly <- if (is.null(basis)) TRUE
+      # (the deviance needs no start or optimiser, which may be variables of the function that made the fit; the
+      # fit has passed lme4's checks)
+      cl$start <- NULL
+      cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols", check.scaleX = "ignore",
+                                      check.nobs.vs.nlev = "ignore", check.nobs.vs.nRE = "ignore",
+                                      check.nobs.vs.rankZ = "ignore", check.nlev.gtr.1 = "ignore")
       devfun <- eval(cl, pm_fit_env(model))
+      if (!is.null(basis)) devfun <- lme4::mkLmerDevfun(devfun$fr, basis$Q, devfun$reTrms, REML = devfun$REML)
     }
     h <- numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = lme4::getME(model, "is_REML"))
     devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
-    out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL)
+    out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL, basis = basis)
   }
   if (is.environment(cache)) { cache$varpar <- out; cache$key <- key }
   out
@@ -533,7 +551,7 @@ pm_vc_glmer <- function(model, ci, level) {
     (2 * pm_vc_inv(H))[seq_along(th), seq_along(th), drop = FALSE]     # Hessian of the deviance in (theta, beta)
   } else {
     # (nAGQ = 0: no stored Hessian) the deviance in theta, beta profiled
-    devfun <- tryCatch(stats::update(model, devFunOnly = TRUE), error = function(e) NULL)
+    devfun <- tryCatch(pm_refit(model, data = pm_refit_data(model), devFunOnly = TRUE), error = function(e) NULL)
     h <- if (is.function(devfun)) tryCatch(numDeriv::hessian(devfun, th), error = function(e) NULL)
     if (!is.null(devfun)) tryCatch(devfun(th), error = function(e) NULL)
     if (is.null(h) || nrow(h) != length(th)) matrix(NA_real_, length(th), length(th)) else 2 * pm_vc_inv(h)
@@ -637,14 +655,19 @@ pm_vc_nlme_fun <- function(model) {
 pm_vc_nlme <- function(model, ci, level, information = "observed") {
   fun <- pm_vc_nlme_fun(model)
   x0 <- c(stats::coef(model$modelStruct), log(model$sigma))
+  why <- NULL
   W <- if (information != "observed") {
     tryCatch(attr(pm_vcov_kr_nlme(model, information), "W"), error = function(e) NULL)   # R/satt-nlme.R
   } else {
-    R <- tryCatch(pm_nlme_reml(model), error = function(e) NULL)
+    R <- tryCatch(pm_nlme_reml(model), error = function(e) {
+      why <<- conditionMessage(e)
+      NULL
+    })
     if (!is.null(R)) tryCatch(pm_nlme_W_observed(R), error = function(e) NULL)
   }
   if (is.null(W)) {
-    message("The covariance structure of this ", class(model)[1], " model could not be rebuilt: no SEs.")
+    message("The covariance structure of this ", class(model)[1], " model could not be rebuilt: no SEs.",
+            if (length(why)) paste0("\n(", why, ")"))
     W <- matrix(NA_real_, length(x0), length(x0))
   }
   pm_vc_delta(fun, unname(x0), W, ci, level)

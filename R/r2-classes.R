@@ -128,7 +128,6 @@ pm_r2_parts.lme <- function(model) {
   dat <- pm_get_data(model)
   b <- if (inherits(model, "lme")) nlme::fixef(model) else stats::coef(model)
   X <- stats::model.matrix(stats::formula(model), dat)[, names(b), drop = FALSE]
-  n <- nrow(X)
   Srel <- pm_nlme_sigma(model)
   s2 <- model$sigma^2
   tr_all <- s2 * pm_trP_mat(Srel(stats::coef(model$modelStruct)))

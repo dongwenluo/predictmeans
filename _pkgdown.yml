@@ -50,15 +50,23 @@ navbar:
       - text: Checks against SAS and Genstat
       - text: Matching SAS PROC MIXED
         href: articles/sas.html
+      - text: How predictmeans is checked
+        href: articles/validation.html
       - text: -------
       - text: Upgrading
       - text: Migrating from predictmeans 1.x
         href: articles/migrating.html
+      - text: predictmeans for emmeans users
+        href: articles/emmeans.html
     examples:
       text: Worked examples
       menu:
       - text: Overview of predictmeans
         href: articles/overview.html
+      - text: A designed experiment, from the plan to the report
+        href: articles/designed-experiment.html
+      - text: Plots by question
+        href: articles/plot-gallery.html
       - text: "Semiparametric regression: worked examples"
         href: articles/semireg-examples.html
       - text: Experimental design and analysis for tree improvement
@@ -95,14 +103,18 @@ articles:
   navbar: ~
   contents:
   - sas
+  - articles/validation
 - title: Upgrading
   navbar: ~
   contents:
   - migrating
+  - articles/emmeans
 - title: Worked examples
   navbar: ~
   contents:
   - articles/overview
+  - articles/designed-experiment
+  - articles/plot-gallery
   - articles/semireg-examples
   - articles/tree-improvement
   - articles/R2-GLMM
@@ -123,6 +135,7 @@ reference:
   - specify_contrast
   - contrast_family
   - pm_joint
+  - pm_eff_size
   - pm_slopes
   - Kmatrix
 - title: Results and plots

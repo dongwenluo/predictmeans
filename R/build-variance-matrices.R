@@ -138,8 +138,8 @@ build_RE_mats <- function(mod, sigma_scale = FALSE) {
     if (sigma_scale) {
       D_mat <- mod$sigma^2 * D_mat
     }
-    data <- pm_get_data(mod)
-    Z_mat <- model.matrix(mod$modelStruct$reStruct, data[complete.cases(data), ])
+    # (the fit's rows; a missing value in a column the model does not use drops none)
+    Z_mat <- model.matrix(mod$modelStruct$reStruct, pm_get_data(mod))
     row.names(Z_mat) <- NULL
     Z_list <- matrix_list(Z_mat, all_groups[[1]], "row")
     ZDZ_list <- ZDZt(D_mat, Z_list)
@@ -152,8 +152,8 @@ build_RE_mats <- function(mod, sigma_scale = FALSE) {
     } else {
       D_list <- lapply(mod$modelStruct$reStruct, as.matrix)
     }
-    data <- pm_get_data(mod)
-    Z_mat <- model.matrix(mod$modelStruct$reStruct, data[complete.cases(data), ])
+    # (the fit's rows; a missing value in a column the model does not use drops none)
+    Z_mat <- model.matrix(mod$modelStruct$reStruct, pm_get_data(mod))
     Z_names <- sapply(strsplit(colnames(Z_mat), ".", fixed=TRUE), function(x) x[1])
     row.names(Z_mat) <- NULL
     Z_levels <- lapply(names(all_groups), function(x) Z_mat[,x==Z_names,drop=FALSE])

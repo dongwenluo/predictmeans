@@ -148,9 +148,15 @@ pm_vc_hypotheses <- function(model) {
           add(row, "not available (a level of a factor in the term)", "none")
         }
       }
-      nocov <- if (tmb) with_struct("diag") else paste0("(", pm_vc_dp(ft$lhs), " || ", ft$group, ")")
+      # (lme4's || keeps the levels of a factor correlated: (A || g) is (A | g). The columns of the term instead, each
+      # with a variance of its own: pm_vc_columns())
+      split <- !tmb && k > 1 && !all(tm$comps %in% c("(Intercept)", labs))
+      nocov <- if (tmb) with_struct("diag") else if (split) {
+        paste0("(0 + ", pm_vc_column(cur, seq_len(k)), " | ", ft$group, ")", collapse = " + ")
+      } else paste0("(", pm_vc_dp(ft$lhs), " || ", ft$group, ")")
+      nocov_label <- if (split) with_struct("diag") else nocov
       for (b in seq_len(k - 1)) for (a in (b + 1):k) {
-        add(paste(g, tm$comps[a], tm$comps[b], sep = "."), paste(ft$text, "->", nocov), "zero_cov", k*(k - 1)/2,
+        add(paste(g, tm$comps[a], tm$comps[b], sep = "."), paste(ft$text, "->", nocov_label), "zero_cov", k*(k - 1)/2,
             make(nocov))
       }
       next
@@ -188,6 +194,21 @@ pm_vc_hypotheses <- function(model) {
   structure(out, info = info)
 }
 
+## Column j of random term i of an lme4 fit, as a variable of a reduced model's data: its name, and the data with the
+## columns that the random terms 'txt' name.
+pm_vc_column <- function(i, j) paste0(".pm_z", i, "_", j)
+pm_vc_columns <- function(data, fit, txt) {
+  if (!any(grepl(".pm_z", txt, fixed = TRUE))) return(data)
+  # (from Z: getME(fit, "mmList") is computed again, with the options(contrasts = ) of now)
+  Z <- lme4::getME(fit, "Z")
+  Gp <- lme4::getME(fit, "Gp")
+  k <- lengths(lme4::getME(fit, "cnms"))
+  for (i in seq_along(k)) for (j in seq_len(k[[i]])) {
+    data[[pm_vc_column(i, j)]] <- as.vector(Matrix::rowSums(Z[, seq(Gp[i] + j, Gp[i + 1], by = k[[i]]), drop = FALSE]))
+  }
+  data
+}
+
 pm_vc_drop_fun <- function(i) {
   force(i)
   function(txt) txt[-i]
@@ -206,30 +227,40 @@ pm_vc_replace_fun <- function(i, new) {
 ## leave out). Returns the fit: merMod, glmmTMB, or lm/glm when no random
 ## term is left (an lm wrapped to give the REML log-likelihood of a REML fit).
 pm_vc_refit <- function(model, info, txt, drop_block = NULL, whole = FALSE) {
+  if (info$engine == "semireg") {
+    if (any(grepl(".pm_z", txt, fixed = TRUE))) model$refit$data <- pm_vc_columns(model$refit$data, info$fit, txt)
+    return(pm_sr_refit(model, drop = drop_block, random = txt, whole = whole))
+  }
+  # (on the rows of the full fit: a grouping factor left out may have missing values)
+  pm_refit_same_rows(info$fit, function(data) pm_vc_refit_call(info, txt, data))
+}
+
+pm_vc_refit_call <- function(info, txt, data) {
   quiet <- pm_quiet
-  if (info$engine == "semireg") return(pm_sr_refit(model, drop = drop_block, random = txt, whole = whole))
   fit <- info$fit
   f <- info$formula
   fixed <- pm_nobars(f)
-  cl <- stats::getCall(fit)
+  data <- pm_vc_columns(data, fit, txt)
+  cl <- pm_fit_call(fit)
   env <- pm_fit_env(fit)
   if (!length(txt) && inherits(fit, "merMod")) {
     keep <- names(cl) %in% c("", "data", "weights", "subset", "offset", "na.action", "family", "contrasts")
     cl <- cl[keep]
     cl$formula <- fixed
+    cl <- pm_call_data(cl, data, env)
     if (inherits(fit, "glmerMod")) {
       cl[[1]] <- quote(stats::glm)
-      return(quiet(eval(cl, env)))
+      return(pm_check_refit(fit, quiet(eval(cl, env))))
     }
     cl[[1]] <- quote(stats::lm)
-    return(structure(list(fit = quiet(eval(cl, env))), class = "pm_lm_reml",
+    return(structure(list(fit = pm_check_refit(fit, quiet(eval(cl, env)))), class = "pm_lm_reml",
                      REML = isTRUE(lme4::getME(fit, "is_REML"))))
   }
   f_new <- stats::as.formula(paste(pm_vc_dp(f[[2]]), "~", paste(c(pm_vc_dp(fixed[[3]]), txt), collapse = " + ")),
                              env = environment(f))
   if (methods::is(fit, "semerMod")) return(quiet(stats::update(fit, formula = f_new)))
   cl$formula <- f_new
-  quiet(eval(cl, env))
+  pm_check_refit(fit, quiet(eval(pm_call_data(cl, data, env), env)))
 }
 
 ## The log-likelihood of a fit (glmmTMB: from its objective, which is there
@@ -237,6 +268,14 @@ pm_vc_refit <- function(model, info, txt, drop_block = NULL, whole = FALSE) {
 pm_vc_loglik <- function(m) {
   if (inherits(m, "glmmTMB")) return(-m$fit$objective)
   as.numeric(stats::logLik(m))
+}
+
+## The likelihood ratio of a full and a reduced fit; below 1e-6 it is 0: rounding made the p-value of a variance at 0
+## 0.5 or 1 (the mixtures of pm_vc_pvalues() have mass at 0).
+pm_lrt <- function(ll1, ll0) {
+  x <- 2 * (ll1 - ll0)
+  x[!is.na(x) & x < 1e-6] <- 0
+  x
 }
 
 ## The tests of the rows of varcomp(): hypotheses, refits (one per distinct
@@ -262,6 +301,7 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
   ph <- paste0("(1 | ", info$blocks, ")")       # smooth placeholders of a semireg fit
   ll_full <- pm_vc_loglik(info$fit)
   cache <- list()
+  failed <- character(0)                         # why a reduced model could not be fitted, by row
   key0 <- function(h) {
     if (identical(h$kind, "none")) return(NA_character_)
     txt <- if (is.null(h$change)) txt0 else h$change(txt0)
@@ -274,18 +314,25 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
       txt <- txt[!txt %in% ph]
       key <- paste(c("model:", h$block, sort(txt)), collapse = " ; ")     # (never "": an empty name can't be looked up)
       if (is.null(cache[[key]])) {
-        red <- tryCatch(pm_vc_refit(model, info, txt, drop_block = h$block, whole = boot), error = function(e) NULL)
-        cache[[key]] <<- list(ll = if (is.null(red)) NA_real_ else
+        red <- tryCatch(pm_vc_refit(model, info, txt, drop_block = h$block, whole = boot), error = function(e) e)
+        why <- if (inherits(red, "error")) conditionMessage(red)
+        if (!is.null(why)) red <- NULL
+        cache[[key]] <<- list(why = why, ll = if (is.null(red)) NA_real_ else
           pm_vc_loglik(if (is.list(red) && !is.null(red$semer)) red$semer else red), fit = if (boot) red)
       }
       ll0 <- cache[[key]]$ll
+      if (!is.null(cache[[key]]$why)) failed[h$row] <<- cache[[key]]$why
     }
     data.frame(row = h$row, hypothesis = h$label, kind = h$kind, npar = h$npar, term = h$term, logLik = ll_full,
-               logLik.null = ll0, LRT = if (is.na(ll0)) NA_real_ else max(0, 2*(ll_full - ll0)), key = key0(h),
+               logLik.null = ll0, LRT = pm_lrt(ll_full, ll0), key = key0(h),
                stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, rows_out)
   rownames(out) <- NULL
+  if (length(failed)) {
+    warning("No test for ", paste(names(failed), collapse = ", "), ": the model without it could not be fitted (",
+            failed[[1]], ").", call. = FALSE)
+  }
   if (!boot) return(pm_vc_pvalues(out[setdiff(names(out), "key")], info, method = method, nsim = nsim, seed = seed))
   out <- pm_vc_pvalues(out, info, method = "mixture")
   pm_vc_boot(model, info, out, cache, nboot = nboot, ncore = ncore, seed = seed)
@@ -472,7 +519,7 @@ pm_vc_boot_parts_fit.merMod <- function(m, tmbf) {
 pm_vc_boot_parts_fit.glmmTMB <- function(m, tmbf) {
   quiet <- pm_quiet
   if (is.null(tmbf)) {
-    cl <- pm_tmb_call(stats::getCall(m))
+    cl <- pm_tmb_call(pm_refit_call(m, pm_refit_data(m)))
     cl$doFit <- FALSE
     tmbf <- eval(cl, pm_fit_env(m))
   }
@@ -497,11 +544,12 @@ pm_vc_boot_parts_fit.pm_lm_reml <- function(m, tmbf) {
   X <- stats::model.matrix(f0)
   w <- if (is.null(stats::weights(f0))) rep(1, nrow(X)) else stats::weights(f0)
   mu <- stats::fitted(f0)
+  off <- if (is.null(f0$offset)) rep(0, nrow(X)) else f0$offset
   s <- stats::sigma(f0)
   reml <- isTRUE(attr(m, "REML"))
   return(list(sim = function() mu + s*stats::rnorm(length(mu))/sqrt(w),
               ll = function(y) {
-                f <- stats::lm.wfit(X, y, w)
+                f <- stats::lm.wfit(X, y, w, offset = off)
                 class(f) <- "lm"
                 as.numeric(stats::logLik(f, REML = reml))
               }))
@@ -546,7 +594,6 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
     res <- mapper$map(idx, fun)
     vapply(res, function(r) if (is.numeric(r) && length(r) == 1) r else NA_real_, numeric(1))
   }
-  done <- list()
   for (key in unique(tab$key[!is.na(tab$key) & !is.na(tab$LRT)])) {
     rows <- which(tab$key == key)
     obs <- tab$LRT[rows[1]]
@@ -558,7 +605,7 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
     one <- function(i) {
       set.seed(seeds[i])
       y <- red$sim()
-      tryCatch(max(0, 2*(full$ll(y) - red$ll(y))), error = function(e) NA_real_)
+      tryCatch(pm_lrt(full$ll(y), red$ll(y)), error = function(e) NA_real_)
     }
     vals <- numeric(0)
     b <- 0L

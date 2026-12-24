@@ -16,7 +16,8 @@
 #' returns the equation gives LaTeX for a PDF and pandoc math otherwise.
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 #'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
-#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{coxme}, \code{mmrm}, \code{gam}, \code{semireg}, \code{brmsfit},
+#'   \code{betareg}, \code{survreg}, \code{coxph}, \code{coxme}, \code{mmrm}, \code{gam}, \code{semireg},
+#'   \code{brmsfit},
 #'   \code{stanreg} or \code{MCMCglmm} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
@@ -51,67 +52,76 @@
 #'   frame: \code{term}, \code{estimate}, \code{std.error}, \code{df}, \code{statistic}, \code{p.value},
 #'   \code{conf.low}, \code{conf.high}, \code{estimable}; for \code{"by"} first the levels of \code{by}) and
 #'   \code{settings}. \code{\link{pm_publish}()} makes it a table.
-#' @details
+#' @section Notation:
 #' Effects notation: a factor main effect gets a Greek letter and the factor's index (\eqn{\alpha_i}); an interaction
 #' the bracketed product of its factors' symbols (\eqn{(\alpha\gamma)_{ij}}); a factor whose main effect is not in
 #' the model is nested in the others (\eqn{\tau_{j(i)}}); a covariate a slope \eqn{\beta} (\eqn{\beta_1, \beta_2}
 #' when there are several), and a factor-by-covariate term a slope for each level (\eqn{(\alpha\beta)_i x_{ij}}).
-#' The effects are identified by the contrasts of the fit (a note names them). Generalised linear models are
-#' written as the link of the mean and the distribution of the response.
+#' The effects are identified by the contrasts of the fit (a note names them).
 #'
 #' Random terms get Latin letters (\eqn{u_k}, \eqn{v_{jk}}; random slopes \eqn{u_{0k} + u_{1k} x_{ijk}}) with their
 #' distribution: independent normal, or jointly normal with an unstructured covariance \eqn{\Sigma} when the fit
-#' estimates correlations. \code{lme} and \code{gls} residual structures are written from the fit: variance
-#' functions (\code{varIdent}, \code{varPower}, \code{varExp}, \code{varFixed}) in the error variance, correlations
-#' (\code{corAR1}, \code{corCAR1}, \code{corCompSymm}, \code{corSymm}) in the notes. The strata of an \code{aov}
-#' with \code{Error()} are written as random terms. \code{glmmTMB} fits (families gaussian, poisson, binomial, Gamma,
-#' nbinom1, nbinom2, beta, tweedie; covariance structures us, diag, homdiag, cs, homcs) add the zero-inflation
-#' model (logit of the probability of a structural zero) and the dispersion model (log of the dispersion parameter
-#' as \code{sigma()} of the fit gives it: theta for nbinom2) as linear predictors with coefficients
-#' \eqn{\beta^{zi}}, \eqn{\beta^{disp}}. Ordinal fits (\code{polr}, \code{clm} without nominal or scale effects,
-#' \code{clmm}) are written as \eqn{g\{P(y \le c)\} = \theta_c - \eta}, the sign convention of MASS and ordinal (a
-#' positive effect raises the chance of a higher class), with the thresholds \eqn{\theta_c} in the fitted form;
-#' \code{multinom} fits as \eqn{\log(\pi_c/\pi_1) = \eta_c}, one set of effects per class against the first. Their
-#' coefficient tables use the fit's own \code{vcov()} (z tests); a \code{polr} fit needs \code{Hess = TRUE}.
-#' \code{betareg} fits add the precision model; \code{survreg} fits are written as
-#' \eqn{\log T = \eta + \sigma W} with the error distribution of \code{dist} (extreme value for Weibull);
-#' \code{coxph} fits as \eqn{\log h(t) = \log h_0(t) + \eta} (without \code{strata()}, \code{frailty()} or
-#' \code{tt()}); \code{coxme} fits add their normal random effects (intercepts and slopes; the fitted form gives
-#' the variances and correlations of \code{coxme::VarCorr()}). With \code{type = "by"} the Cox constant of each level is relative to the average linear
-#' predictor, the reference of the means of \code{predictmeans()}. \code{mmrm} fits have normal errors correlated
-#' within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet), with the
-#' estimated variances and correlations in the fitted form. \code{gam} fits (one linear predictor, glm families)
-#' write each smooth as a function \eqn{f_j} with a sentence on its basis (by-factor smooths indexed by the level,
-#' a numeric \code{by} as a varying coefficient, \code{bs = "re"} random intercepts as random terms); the fitted
-#' form gives the effective df, its coefficient table the parametric part. With \code{type = "by"} covariates that
-#' are only in smooths are held at their means (or \code{at}). \code{semireg} fits write each smooth's penalised
-#' part as \eqn{f_j} with its basis coefficients as random effects (variance \eqn{\sigma^2_{f_j}}; the unpenalised
-#' part is among the fixed terms); their coefficient table uses semireg's covariance and df. Bayesian fits (brms,
-#' rstanarm; MCMCglmm, with the data stored as \code{fit$data}) with one linear predictor of a gaussian,
-#' poisson, binomial, negative binomial or Gamma response are written as the same model; MCMCglmm poisson and
-#' two-class categorical fits add their latent residual \code{units} inside the link (\eqn{\epsilon \sim
-#' N(0, \sigma^2_e)}, its variance fixed when the prior fixes it; the fitted equation is that of a typical
-#' observation, \eqn{\epsilon = 0}); their numbers are
-#' posterior medians (of the variances too; correlations as their posterior median), the table gives posterior
-#' medians, SDs, equal-tailed credible intervals and the probability of direction, also for \code{type = "by"}
-#' (from the draws); the priors are not written. The fitted equation of a mixed model is its fixed part (a
-#' typical unit, random effects 0; for a GLMM not the population average), followed by the estimated variance
-#' components, correlations and residual parameters.
+#' estimates correlations.
+#' @section Model classes:
+#' \describe{
+#'   \item{\code{lm}, \code{aov}, \code{glm}}{Generalised linear models are written as the link of the mean and the
+#'     distribution of the response. The strata of an \code{aov} with \code{Error()} are written as random terms.}
+#'   \item{\code{lmer}, \code{glmer}, \code{lme}, \code{gls}}{The residual structures of \code{lme} and \code{gls} are
+#'     written from the fit: variance functions (\code{varIdent}, \code{varPower}, \code{varExp}, \code{varFixed}) in
+#'     the error variance, correlations (\code{corAR1}, \code{corCAR1}, \code{corCompSymm}, \code{corSymm}) in the
+#'     notes.}
+#'   \item{\code{glmmTMB}}{Families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta and tweedie; covariance
+#'     structures us, diag, homdiag, cs and homcs. The zero-inflation model (logit of the probability of a structural
+#'     zero) and the dispersion model (log of the dispersion parameter as \code{sigma()} of the fit gives it: theta for
+#'     nbinom2) are linear predictors with coefficients \eqn{\beta^{zi}}, \eqn{\beta^{disp}}.}
+#'   \item{\code{polr}, \code{clm}, \code{clmm}, \code{multinom}}{Ordinal fits (\code{clm} without nominal or scale
+#'     effects) as \eqn{g\{P(y \le c)\} = \theta_c - \eta}, the sign convention of MASS and ordinal (a positive effect
+#'     raises the chance of a higher class), with the thresholds \eqn{\theta_c} in the fitted form; \code{multinom} as
+#'     \eqn{\log(\pi_c/\pi_1) = \eta_c}, one set of effects per class against the first. Their coefficient tables use
+#'     the fit's own \code{vcov()} (z tests); a \code{polr} fit needs \code{Hess = TRUE}.}
+#'   \item{\code{betareg}, \code{mmrm}}{\code{betareg} fits add the precision model. \code{mmrm} fits have normal errors
+#'     correlated within subject (covariance us, toep, ar1, ad, cs and their heterogeneous forms; spatial ones not yet),
+#'     with the estimated variances and correlations in the fitted form.}
+#'   \item{\code{survreg}, \code{coxph}, \code{coxme}}{\code{survreg} as \eqn{\log T = \eta + \sigma W} with the error
+#'     distribution of \code{dist} (extreme value for Weibull); \code{coxph} as \eqn{\log h(t) = \log h_0(t) + \eta}
+#'     (without \code{strata()}, \code{frailty()} or \code{tt()}); \code{coxme} adds its normal random effects
+#'     (intercepts and slopes; the fitted form gives the variances and correlations of \code{coxme::VarCorr()}). With
+#'     \code{type = "by"} the Cox constant of each level is relative to the average linear predictor, the reference of
+#'     the means of \code{predictmeans()}.}
+#'   \item{\code{gam}}{One linear predictor, glm families: each smooth is a function \eqn{f_j} with a sentence on its
+#'     basis (by-factor smooths indexed by the level, a numeric \code{by} as a varying coefficient, \code{bs = "re"}
+#'     random intercepts as random terms); the fitted form gives the effective df, its coefficient table the parametric
+#'     part. With \code{type = "by"} covariates that are only in smooths are held at their means (or \code{at}).}
+#'   \item{\code{semireg}}{Each smooth's penalised part is \eqn{f_j} with its basis coefficients as random effects
+#'     (variance \eqn{\sigma^2_{f_j}}; the unpenalised part is among the fixed terms); the coefficient table uses
+#'     semireg's covariance and df.}
+#'   \item{brms, rstanarm, MCMCglmm}{Fits with one linear predictor of a gaussian, poisson, binomial, negative binomial
+#'     or Gamma response (MCMCglmm with the data stored as \code{fit$data}) are written as the same model; the priors
+#'     are not written. MCMCglmm poisson and two-class categorical fits add their latent residual \code{units} inside
+#'     the link (\eqn{\epsilon \sim N(0, \sigma^2_e)}, its variance fixed when the prior fixes it; the fitted equation
+#'     is
+#'     that of a typical observation, \eqn{\epsilon = 0}). The numbers are posterior medians (of the variances and
+#'     correlations too); the table gives posterior medians, SDs, equal-tailed credible intervals and the probability of
+#'     direction, also for \code{type = "by"} (from the draws).}
+#' }
+#' @section The fitted equation:
+#' It uses the coefficients of the model matrix: a factor level enters as an indicator \eqn{[f = b]} (1 at that level,
+#' else 0) when the fit uses treatment contrasts; other contrasts are named by their columns, with a note. Aliased (NA)
+#' coefficients are left out, with a note. The fitted equation of a mixed model is its fixed part (a typical unit,
+#' random effects 0; for a GLMM not the population average), followed by the estimated variance components, correlations
+#' and residual parameters.
+#' @section Equations by level:
+#' With \code{type = "by"} the linear predictor at a level \eqn{c} is \eqn{K_c(x) b}, with \eqn{K_c} from
+#' \code{\link{Kmatrix}} (other factors averaged, other covariates held, as for the means), written in the functions of
+#' the covariates in the model's terms: powers for \code{poly(x, d)} (orthogonal or raw) and \code{I(x^2)},
+#' \code{log(x)} as \code{log(x)}, products for interactions. Each coefficient is an exact linear function of the
+#' model's coefficients (found by least squares at points over the covariate's range and checked to be exact), so its
+#' SE, df and limits are those of any contrast.
 #'
-#' The fitted equation uses the coefficients of the model matrix: a factor level enters as an indicator
-#' \eqn{[f = b]} (1 at that level, else 0) when the fit uses treatment contrasts; other contrasts are named by
-#' their columns, with a note. Aliased (NA) coefficients are left out, with a note.
-#'
-#' Equations by level (\code{type = "by"}): the linear predictor at a level \eqn{c} is \eqn{K_c(x) b}, with
-#' \eqn{K_c} from \code{\link{Kmatrix}} (other factors averaged, other covariates held, as for the means), written
-#' in the functions of the covariates in the model's terms: powers for \code{poly(x, d)} (orthogonal or raw) and
-#' \code{I(x^2)}, \code{log(x)} as \code{log(x)}, products for interactions. Each coefficient is an exact linear
-#' function of the model's coefficients (found by least squares at points over the covariate's range and checked to
-#' be exact), so its SE, df and limits are those of any contrast. A spline basis (\code{ns()}, \code{bs()}) is not
-#' a closed-form equation: it stops (use \code{\link{covariatemeans}} for the curves). A generalised linear model's
-#' equations are on the link scale, and the response-scale form (\eqn{\hat\lambda = \exp(\hat\eta)}) is exact; a
-#' mixed model's are those of a typical unit (random effects 0). A level whose coefficients cannot be estimated (a
-#' covariate with one value there) is "not estimable".
+#' A spline basis (\code{ns()}, \code{bs()}) is not a closed-form equation: it stops (use \code{\link{covariatemeans}}
+#' for the curves). A generalised linear model's equations are on the link scale, and the response-scale form
+#' (\eqn{\hat\lambda = \exp(\hat\eta)}) is exact; a mixed model's are those of a typical unit (random effects 0). A
+#' level whose coefficients cannot be estimated (a covariate with one value there) is "not estimable".
 #' @seealso \code{\link{pm_publish}} (tables), \code{\link{pm_figure}} (figures)
 #' @examples
 #' library(predictmeans)
@@ -140,6 +150,7 @@ pm_equation <- function(model, type = c("model", "fitted", "by"), notation = c("
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 1) {
     stop("'digits' must be one number of significant digits (at least 1).", call. = FALSE)
   }
+  model <- pm_unsupported_stop(model)                      # (scam: its smooths are not written out; R/foreign.R)
   parts <- pm_eq_parts(model)
   if (type == "by" && isTRUE(parts$kind %in% c("ordinal", "multinom"))) {
     stop("pm_equation(type = \"by\") does not take ordinal or multinomial fits yet.", call. = FALSE)
@@ -225,7 +236,7 @@ pm_eq_fixed <- function(tt, mf) {
   vars <- rownames(fac)
   kind <- vapply(vars, function(v) {
     x <- mf[[v]]
-    if (is.factor(x) || is.character(x) || is.logical(x)) "factor" else "covariate"
+    if (pm_is_factor(x)) "factor" else "covariate"
   }, "")
   r <- attr(tt, "response")
   if (isTRUE(r > 0)) kind[r] <- "response"                    # (an ordinal or categorical response is no factor here)
@@ -629,7 +640,6 @@ pm_eq_effects <- function(parts, symbols) {
            lapply(fx$terms, pm_eq_term_nodes, fixed = fx, ix = ix, beta_sub = beta_sub),
            lapply(parts$offsets, function(o) pm_eq_term(pm_eq_var(o, ix$obs))),
            pm_eq_smooth_rhs(parts, ix$obs, ix))
-  nfix <- length(rhs)
   rp <- pm_eq_random_part(parts, ix)
   rhs <- c(rhs, rp$rhs)
   if (!is.null(parts$kind)) rhs <- pm_eq_cat_rhs(parts, rhs, ix$obs)
@@ -686,7 +696,6 @@ pm_eq_columns <- function(parts, sub) {
   X <- parts$X
   asg <- attr(X, "assign")
   fx <- parts$fixed
-  b <- parts$coef
   other <- character(0)
   nodes <- lapply(seq_len(ncol(X)), function(j) {
     if (asg[j] == 0) return(list())
@@ -931,28 +940,4 @@ pm_eq_fitted_resid <- function(parts) {
     }
   }
   out
-}
-
-## The right side of a fitted equation evaluated from its nodes at the rows of the fit's data (tests: it must equal
-## predict() on the link scale; this checks the pairing of coefficients, indicators and columns, not the text).
-## 'smooth_terms': predict(fit, type = "terms") of a gam; a term with a smooth takes its column (which already holds
-## its indicator or numeric by).
-pm_eq_eval <- function(eq, line = 1, data = NULL, smooth_terms = NULL) {
-  p <- eq$parts
-  mf <- if (is.null(data)) p$data else data
-  val <- function(nd) {
-    switch(nd$k, num = nd$v,
-      ind = as.numeric(as.character(mf[[nd$var]]) == nd$level),
-      var = if (nd$label %in% colnames(p$X)) p$X[, nd$label] else if (nd$label %in% names(mf)) mf[[nd$label]] else
-        if (paste0("offset(", nd$label, ")") %in% names(mf)) mf[[paste0("offset(", nd$label, ")")]] else
-          if (nd$label %in% p$offsets && "(offset)" %in% names(mf)) mf[["(offset)"]] else
-            eval(str2lang(nd$label), mf, environment(stats::formula(p$terms))),
-      stop("node '", nd$k, "' has no value"))
-  }
-  term_val <- function(t) {
-    sm <- Filter(function(nd) nd$k == "smooth", t$nodes)
-    if (length(sm)) return(t$sign * unname(smooth_terms[, sm[[1]]$label]))
-    t$sign * Reduce(`*`, lapply(t$nodes, val), 1)
-  }
-  rowSums(vapply(eq$lines[[line]]$rhs, function(t) rep_len(term_val(t), nrow(mf)), numeric(nrow(mf))))
 }

@@ -50,7 +50,8 @@ A data frame; for \code{coef()} a named vector and for \code{vcov()} a matrix. \
 (standard errors of the differences), \code{lsd.mean}, \code{nperm} and \code{model.class}.
 }
 \description{
-Return the \code{means} or \code{pairs} table of a \code{\link{predictmeans}} result (\code{glance()}: one row describing it). The tables have fixed column
+Return the \code{means} or \code{pairs} table of a \code{\link{predictmeans}} result (\code{glance()}: one row
+describing it). The tables have fixed column
 names (see the Value section of \code{\link{predictmeans}}) and unrounded values, which makes them easy to use in
 further analysis, reports, Shiny apps or AI tools. \code{tidy()} is the generic from package \pkg{generics} (also
 used by \pkg{broom}); \code{as.data.frame()} needs no other package.

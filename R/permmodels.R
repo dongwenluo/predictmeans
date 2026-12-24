@@ -2,27 +2,29 @@
 #'
 #' @description
 #' Permutation t tests of the coefficients of the fixed effects and permutation F (or chi-square) tests of the
-#' terms of a model fitted by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer} or
-#' \code{glmmTMB}. p-values are (b + 1)/(B + 1): b of the B permuted statistics at least as large as the observed
-#' one. Results are the same for any \code{ncore}.
+#' terms of a model fitted by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
+#' \code{glmmTMB} or \code{gam}. p-values are (b + 1)/(B + 1): b of the B permuted statistics at least as large as
+#' the observed one. Results are the same for any \code{ncore}.
 #' @usage
 #' permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3), 
 #'   test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
 #'   method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...)
 #' @param model Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
-#'   \code{glmer}, \code{glmmTMB} or \code{ordinal::clmm}. For a \code{clmm}, each main-effect term of a variable
-#'   applied to whole clusters (constant within the clusters of a random effect) is tested by re-randomising it:
-#'   its values are relabelled among the clusters within strata (the other cluster-level variables, such as fixed
-#'   blocks, and coarser random effects the clusters are nested in), the model refitted and its Wald chi-square
-#'   compared. This is exact for the null hypothesis that the variable has no effect at all (main effect and
-#'   interactions), whatever the within-cluster effects and cluster sizes. The clusters are those of the coarsest
-#'   random effect within which the variable is constant; numeric covariates stay with their clusters. \code{perms}
-#'   is refused and \code{exact} not used. When the allocations (one per relabelling of the values, which give the
-#'   same statistic, for equal group sizes) are at most \code{nperm} all are used (exact p-values); refits that do
-#'   not converge count as at least as extreme. A note gives, for each variable, the strata, the number of
+#'   \code{glmer}, \code{glmmTMB}, \code{gam}, \code{bam} or \code{ordinal::clmm}. For a \code{clmm}, each main-effect
+#'   term of a variable applied to whole clusters (constant within the clusters of a random effect) is tested by
+#'   re-randomising it: its values are relabelled among the clusters within strata (the other cluster-level
+#'   variables, such as fixed blocks, and coarser random effects the clusters are nested in), the model refitted and its
+#'   Wald chi-square compared. This is exact for the null hypothesis that the variable has no effect at all (main
+#'   effect and interactions), whatever the within-cluster effects and cluster sizes. The clusters are those of the
+#'   coarsest random effect within which the variable is constant; numeric covariates stay with their clusters.
+#'   \code{perms} is refused and \code{exact} not used. When the allocations (one per relabelling of the values, which
+#'   give the same statistic, for equal group sizes) are at most \code{nperm} all are used (exact p-values); refits that
+#'   do not converge count as at least as extreme. A note gives, for each variable, the strata, the number of
 #'   allocations and the smallest attainable p-value (6 clusters split 3/3: 20 allocations, p at least 0.1);
 #'   other terms get none. The result's attribute \code{"resampling"} is \code{"cluster randomisation"}. In a
-#'   simulation with 6-12 clusters (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-clmm-few/}{\code{dev/sim-clmm-few/}}) it held the level but was weak (power 11\% where the
+#'   simulation with 6-12 clusters
+#'   (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-clmm-few/}{\code{dev/sim-clmm-few/}}) it held
+#'   the level but was weak (power 11\% where the
 #'   inner-outer t test and \code{\link{bootmodels}} had 31-34\%; z tests rejected 9-11\% of true nulls).
 #'   \code{\link{bootmodels}} tests every term, by a parametric bootstrap under the global null.
 #' @param nperm The number of permutations. The default is 4999.
@@ -90,57 +92,71 @@
 #' With \code{method = "freedman-lane"}, \code{permlist} is \code{NULL} and the result has a fourth component,
 #' \code{perm}: what is needed to test any comparison with the same permutations. Give the whole result to
 #' \code{\link{predictmeans}} or \code{\link{contrastmeans}} (argument \code{permlist}) for Freedman-Lane p-values of
-#' pairwise comparisons and contrasts. With \code{method = "raw"}, component \code{dist} keeps the permuted statistics of
+#' pairwise comparisons and contrasts. With \code{method = "raw"}, component \code{dist} keeps the permuted statistics
+#' of
 #' each test. \code{autoplot()} draws them (\code{\link{autoplot_perm}}). If refits fail, the number left out is in
 #' attribute \code{"failures"}; a p-value is NA when no resample gave a statistic, and the call stops when every refit
 #' fails (never p = 1 from failures alone).
-#' @details
+#' @section Which method:
 #' With \code{method = "auto"} (the default since predictmeans 2.0) the method is chosen by model class from a
-#' simulation study (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md}{\code{dev/permutation-plan.md}}): at present Freedman-Lane for every
-#' class. Use \code{method = "raw"} for the results of predictmeans 1.x.
+#' simulation study
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/permutation-plan.md}{\code{dev/permutation-plan.md}}):
+#' at present Freedman-Lane for every class, the only one for \code{glmer} and \code{glmmTMB} models. Use
+#' \code{method = "raw"} for the results of predictmeans 1.x.
 #'
-#' With \code{method = "raw"}, the response is permuted for \code{lm}, \code{aov} and \code{glm} models; for
-#' \code{gls}, \code{lme} and \code{lmer} models the fitted values and the decorrelated residuals of the model are
-#' permuted together. Each permutation refits the model, and the refits are kept in \code{permlist}. The residuals are
-#' decorrelated with the symmetric square root of their covariance, so the results do not depend on the order of the
-#' data (predictmeans 1.x used the Cholesky factor, which made tests of terms that vary within blocks reject too often).
+#' Freedman-Lane matters when the model has a covariate with extreme values (skewed, or with outliers) that is related
+#' to the tested term: permuting the response then rejected 6 to 7\% of true null hypotheses at the 5\% level, and
+#' Freedman-Lane 4 to 5\% (Anderson and Legendre (1999) found the same). In other designs the two agreed. For mixed
+#' models with such a covariate the \code{"raw"} scheme was slightly liberal (6.3\%); the Satterthwaite F test (4.6\%;
+#' \code{\link{anova.lmerMod}} or \code{\link{pm_joint}}) and \code{method = "freedman-lane"} (4.6\%) kept the level.
+#' @section What is permuted:
+#' \describe{
+#'   \item{\code{method = "raw"}}{The response for \code{lm}, \code{aov} and \code{glm} models; for \code{gls},
+#'     \code{lme} and \code{lmer} models the fitted values and the decorrelated residuals of the model together. Each
+#'     permutation refits the model, and the refits are kept in \code{permlist}. The residuals are decorrelated with the
+#'     symmetric square root of their covariance, so the results do not depend on the order of the data (predictmeans
+#'     1.x
+#'     used the Cholesky factor, which made tests of terms that vary within blocks reject too often).}
+#'   \item{\code{method = "freedman-lane"}, \code{lm} and \code{aov}}{(Freedman and Lane, 1983) Each test has its own
+#'     permutations: the residuals of the model without the tested term (for type I and II tests also without the terms
+#'     that contain it; for a t test, without that coefficient) are permuted and added back to that model's fitted
+#'     values, and the statistic is computed again. The statistics come from QR projections, so no model is refitted and
+#'     it is fast; weights and offsets are allowed.}
+#'   \item{\code{method = "freedman-lane"}, \code{lmer}, \code{lme} and \code{gls}}{With \code{refit = TRUE} (the
+#'     default) the model without the tested term is fitted, its residuals are decorrelated with the symmetric square
+#'     root of its covariance, permuted, correlated again and added to its fitted values, and the model is refitted to
+#'     each permuted data set; the statistics are the model's Wald t and F statistics (unadjusted covariance). One set
+#'     of
+#'     refits serves a term and its coefficients; pairs and contrasts in \code{predictmeans()} get one set of refits for
+#'     their family (the model with all the compared means equal).
 #'
-#' With \code{method = "freedman-lane"} (Freedman and Lane, 1983), each test has its own permutations: the
-#' residuals of the model without the tested term (for type I and II tests also without the terms that contain it;
-#' for a t test, without that coefficient) are permuted and added back to that model's fitted values, and the
-#' statistic is computed again. The statistics come from QR projections, so no model is refitted and it is fast;
-#' weights and offsets are allowed. Use it when the model has a covariate with extreme values (skewed, or with
-#' outliers) that is related to the tested term: in a simulation study, permuting the response then rejected
-#' 6 to 7\% of true null hypotheses at the 5\% level, and Freedman-Lane 4 to 5\% (Anderson and Legendre (1999) found
-#' the same). In other designs the two methods agreed.
+#'     With \code{refit = FALSE} the covariance of the data, V, is fixed at the fitted model: the data and the design
+#'     are
+#'     decorrelated with the symmetric square root of V, so least squares on them gives the same statistics, and the
+#'     permutations are done as for \code{lm}, without refits. That is much faster, but the permuted statistics then
+#'     behave as if V were known, so comparisons whose error rests on few units rejected too many true null hypotheses
+#'     in a simulation study (whole-plot factor of a split plot with 6 blocks: 8.6\% at the 5\% level, against 5.0\%
+#'     with
+#'     refits; pairs of whole-plot means 6.2\%).}
+#'   \item{\code{method = "freedman-lane"}, GLMs and GLMMs}{The model is first linearised at the fit (working response
+#'     and working variances on the link scale, as in \code{\link{permlmer}}); GLMMs are then treated as the working
+#'     linear mixed model (weights from the working variances), refitted to each permuted working response when
+#'     \code{refit = TRUE}. The t and F statistics are Wald statistics on the working scale with the dispersion
+#'     estimated
+#'     from the working residuals, so overdispersion affects them much less than likelihood-ratio tests (in a pilot
+#'     study
+#'     with overdispersed counts: 8-10\% against 35\% at the 5\% level).}
+#'   \item{\code{gam} and \code{bam} (Freedman-Lane only)}{The smooths are written as the random effects they are, with
+#'     the smoothing parameters fixed at the fit: their penalised part is in the covariance of the data, their straight
+#'     line is in every reduced model. The tests are those of the parametric terms (\code{anova()} of the fit tests the
+#'     smooths), without refits, as with \code{refit = FALSE}. Comparisons between few groups of a \code{bs = "re"} term
+#'     then reject too often, as above: fit those with \code{lmer} or \code{\link{semireg}}.}
+#' }
+#' Type III tests are of the sum-to-zero hypotheses (as SAS), whatever the contrasts of the fit.
 #'
-#' For mixed models with a covariate with extreme values related to the tested term, the same study found
-#' the \code{"raw"} scheme slightly liberal (6.3\% at the 5\% level), while the Satterthwaite F test kept the level
-#' (4.6\%); prefer the Kenward-Roger or Satterthwaite F test there (\code{\link{anova.lmerMod}} or
-#' \code{\link{pm_joint}}), or \code{method = "freedman-lane"} (4.6\%).
-#'
-#' Since predictmeans 2.0, \code{method = "freedman-lane"} also handles \code{lmer}, \code{lme} and \code{gls} models,
-#' and \code{glm}, \code{glmer} and \code{glmmTMB} models. For \code{lmer}, \code{lme} and \code{gls} models (with
-#' \code{refit = TRUE}, the default) the model without the tested term is fitted, its residuals are decorrelated with
-#' the symmetric square root of its covariance, permuted, correlated again and added to its fitted values, and the
-#' model is refitted to each permuted data set; the statistics are the model's Wald t and F statistics (unadjusted
-#' covariance). One set of refits serves a term and its coefficients; pairs and contrasts in \code{predictmeans()}
-#' get one set of refits for their family (the model with all the compared means equal). With \code{refit = FALSE}
-#' the covariance of the data, V, is fixed at the fitted model: the data and the design are decorrelated with the
-#' symmetric square root of V, so least squares on them gives the same statistics, and Freedman-Lane permutations
-#' are done as for \code{lm}, without refits. That is much faster, but the permuted statistics then behave as if V
-#' were known, so comparisons whose error rests on few units rejected too many true null hypotheses in a simulation
-#' study (whole-plot factor of a split plot with 6 blocks: 8.6\% at the 5\% level, against 5.0\% with refits; pairs of
-#' whole-plot means 6.2\%). GLMs and GLMMs are first linearised at the fit (working
-#' response and working variances on the link scale, as in \code{\link{permlmer}}); GLMMs are then treated as the
-#' working linear mixed model (weights from the working variances), refitted to each permuted working response when
-#' \code{refit = TRUE}. Their t and F statistics are Wald statistics on the working scale with the dispersion
-#' estimated from the working residuals, so overdispersion
-#' affects them much less than likelihood-ratio tests (in a pilot study with overdispersed counts: 8-10\% against 35\%
-#' at the 5\% level). For these classes the tables show these statistics and the permutation
-#' p-values; type I tests are sequential in the GLS metric (as \code{anova()} of \pkg{lme4} and \pkg{nlme}). The
-#' result can be given to \code{\link{predictmeans}} and \code{\link{contrastmeans}} as for \code{lm}. For \code{glmer} and
-#' \code{glmmTMB} models only \code{method = "freedman-lane"} is available.
+#' For mixed models, GLMs and GLMMs the tables show these statistics and the permutation p-values; type I tests are
+#' sequential in the GLS metric (as \code{anova()} of \pkg{lme4} and \pkg{nlme}). The result can be given to
+#' \code{\link{predictmeans}} and \code{\link{contrastmeans}} as for \code{lm}.
 #' @references
 #' Davidson, R. and Flachaire, E. (2008). The wild bootstrap, tamed at last. \emph{Journal of Econometrics},
 #' 146, 162-169.
@@ -154,7 +170,8 @@
 #'
 #' Freedman, D. and Lane, D. (1983). A nonstochastic interpretation of reported significance levels.
 #' \emph{Journal of Business & Economic Statistics}, 1, 292-298.
-#' @seealso \code{\link{permlmer}}, \code{\link{permindex}}, \code{\link{permstats}}, \code{\link{permcombine}}, \code{\link{bootmodels}}, \code{\link{advice}}
+#' @seealso \code{\link{permlmer}}, \code{\link{permindex}}, \code{\link{permstats}}, \code{\link{permcombine}},
+#' \code{\link{bootmodels}}, \code{\link{advice}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
@@ -216,8 +233,8 @@ pm_perm_stats <- function(rfitmodel, type, test_statistic, Ls = NULL, map3 = NUL
 permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
                        test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
                        method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
-  pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes-core.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   # a model whose formula is held in a variable (lm(f, data)) is refitted in
@@ -225,7 +242,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   # (1.x asked for it in 'fo')
   if (pm_formula_is_object(model)) ncore <- 1
   
-  if (is.null(perms)) pm_check_count(nperm, "nperm")   # (R/misc.R)
+  if (is.null(perms)) pm_check_count(nperm, "nperm")   # (R/checks.R)
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
   type <- pm_anova_type(type[1])
@@ -254,6 +271,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   exact <- pm_perm_exact(exact, perms)
   if (isTRUE(robust)) {
     if (method != "freedman-lane") stop("robust = TRUE needs method = \"freedman-lane\".", call. = FALSE)
+    pm_perm_check(model, "freedman-lane")
     return(pm_perm_fl_robust(model, nperm, type, exact, seed, perms))
   }
   if (method == "freedman-lane") {
@@ -310,11 +328,14 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   if (type %in% c("I", "1")) {
     key_anova <- if (!is.null(lt)) lt$anova else pm_anova_seq(model)
     stats_value <- colnames(key_anova)[grep("F.value",colnames(key_anova))]
-    if (class(model)[1] %in% c("glm")) stats_value <- "Deviance"
+    if (inherits(model, "glm")) stats_value <- "Deviance"                # (also glm.nb)
   }else{
     key_anova <- pm_anova(model, type=type, test_statistic=test_statistic)
     if (class(model)[1] %in% c("lm", "aov")) stats_value <- "F value"  else stats_value <-  test_statistic 
-    if (class(model)[1] %in% c("glm")) stats_value <- switch(test_statistic, LR = "LR Chisq", Wald = "Chisq", F = ifelse(type %in% c("2", "II"), "F value", "F values"))  
+    if (inherits(model, "glm")) {
+      stats_value <- switch(test_statistic, LR = "LR Chisq", Wald = "Chisq",
+                            F = if (type %in% c("2", "II")) "F value" else "F values")
+    }
   }
   T_terms <- sapply(permmod, function(x) x[[2]][, stats_value])
   stats.p <- pm_perm_p(key_anova[, stats_value], T_terms, exact)
@@ -364,22 +385,21 @@ pm_perm_raw.default <- function(model, data, seed, perms, nperm, type, test_stat
 #' @exportS3Method NULL
 pm_perm_raw.lm <- function(model, data, seed, perms, nperm, type, test_statistic) {
   # the response is permuted
-  if (!is.null(data)) mod_df <- data else {
-  if (inherits(model, "glm")) mod_df <- as.data.frame(model$data) else mod_df <- as.data.frame(model.frame(model))
-	}
+  # (the rows used in the fit: a missing response must not be permuted into them)
   if (inherits(model, "mlm")) stop("permmodels() handles models with one response.", call. = FALSE)
-  # the variables in the response, permuted together (log(y): y;
-  # cbind(R, N - R) or cbind(R, F): both columns)
-  yname <- all.vars(attr(terms(model), "variables")[[2]])
-  if (!all(yname %in% names(mod_df))) {
-    stop("Can't find the response variable(s) ", paste(sQuote(yname), collapse = ", "),
-         " in the data; please give the data used to fit the model in 'data'.", call. = FALSE)
+  mod_df <- pm_refit_data_checked(model, data)
+  # the response as modelled (log(y); both columns of cbind(R, N - R)); a proportion with its binomial total, the
+  # weights: the same test as cbind(successes, failures)
+  yname <- names(mod_df)[attr(terms(model), "response")]
+  if (inherits(model, "glm") && grepl("binomial$", stats::family(model)$family)) {
+    yname <- c(yname, intersect(".pm_w", names(mod_df)))
   }
   idx <- pm_perm_source(nrow(mod_df), seed, perms)(nperm)
+  refit <- pm_refitter(model, mod_df)
   one <- function(k, map3) {
     d <- mod_df
     d[yname] <- mod_df[idx[, k], yname, drop = FALSE]
-    rfitmodel <- pm_refit(model, data = d)
+    rfitmodel <- refit(d)
     if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)
   }
   packages <- character()
@@ -397,17 +417,19 @@ pm_perm_raw.lme <- function(model, data, seed, perms, nperm, type, test_statisti
   col_names <- names(beta)
   if (ncol(X) != length(col_names)) X <- X[,col_names,drop=FALSE]    
   Terms <- terms(model)
-  yname <- as.character(attr(Terms, "variables"))[[2]]
-  y <- nlme::getResponse(model)
+  y <- as.vector(nlme::getResponse(model))
   # rows by group, and the order-invariant square root of the block-diagonal V (R/whiten.R)
   nw <- pm_nlme_whiten(model, cbind(X, y))
   X_y <- nw$B
-  mod_df <- mod_df[nw$ord, ]
   xbeta <- as.vector(X_y[, col_names]%*%beta)
   errors <- X_y[, "y"] - xbeta
   W <- nw$W
   wterrors <- W$solve(errors)    
   idx <- pm_perm_source(length(errors), seed, perms)(nperm)
+  fa <- if (inherits(model, "lme")) "fixed" else "model"
+  form <- stats::formula(model)
+  form[[2]] <- quote(.pm_y)
+  env <- pm_fit_env(model)
   if (!is.null(perms)) {
     # the data were reordered by group: map the user's permutations
     ord <- nw$ord
@@ -416,8 +438,13 @@ pm_perm_raw.lme <- function(model, data, seed, perms, nperm, type, test_statisti
   one <- function(k, map3) {
     r <- idx[, k]
     d <- mod_df
-    d[, yname] <- xbeta[r] + W$mult(wterrors[r])
-    rfitmodel <- pm_refit(model, data = d)
+    # the response as modelled (log(y): put in y itself it was transformed again or, 2.0.2, never used), its rows put
+    # back in the order of the data: a variable that is not in the data keeps that order
+    d$.pm_y <- y
+    d$.pm_y[nw$ord] <- xbeta[r] + W$mult(wterrors[r])
+    cl <- pm_call_data(pm_fit_call(model), d)
+    cl[[fa]] <- form
+    rfitmodel <- eval(cl, env)
     if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)
   }
   packages <- "nlme"
@@ -514,3 +541,13 @@ pm_perm_check.glmerMod <- function(model, method) {
 }
 #' @exportS3Method NULL
 pm_perm_check.glmmTMB <- pm_perm_check.glmerMod
+#' @exportS3Method NULL
+pm_perm_check.svyglm <- function(model, method) {
+  stop("permmodels() does not handle svyglm fits: permuted rows would ignore the survey design. Use the survey ",
+       "package's regTermTest().", call. = FALSE)
+}
+#' @exportS3Method NULL
+pm_perm_check.gam <- function(model, method) {
+  if (identical(method, "raw")) stop("For gam models use method = \"freedman-lane\".", call. = FALSE)
+  invisible(NULL)
+}

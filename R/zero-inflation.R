@@ -19,7 +19,7 @@ pm_zi_overall <- function(model, rg, rows) {
   bz <- fx$zi
   nc <- length(bc)
   nz <- length(bz)
-  Vf <- as.matrix(stats::vcov(model, full = TRUE))
+  Vf <- pm_tmb_vcov_full(model)
   V <- Vf[seq_len(nc + nz), seq_len(nc + nz), drop = FALSE]
   grid <- rg$grid
   Xf <- as.matrix(rg$basis(grid))
@@ -195,7 +195,7 @@ pm_zi_message <- function(model, mean_type) {
 ## Per cell of the grid, averaged with the weights of the means (as pm_zi_overall()); the gradient with respect to
 ## both predictors' coefficients; V the covariance of all coefficients in use (mp$vcov). Returns list(m, J, V).
 pm_ziplss_overall <- function(model, rg, rows, V, exclude = NULL) {
-  X <- mgcv::predict.gam(model, newdata = rg$grid, type = "lpmatrix", exclude = exclude)
+  X <- mgcv::predict.gam(model, newdata = pm_logicals_back(rg$grid, model), type = "lpmatrix", exclude = exclude)
   lpi <- attr(X, "lpi")
   X <- as.matrix(X)
   b <- stats::coef(model)
@@ -219,3 +219,19 @@ pm_ziplss_overall <- function(model, rg, rows, V, exclude = NULL) {
 
 ## Is this an mgcv ziplss fit (overall means by pm_ziplss_overall())?
 pm_is_ziplss <- function(model) inherits(model, "gam") && identical(model$family$family, "ziplss")
+
+## glmmTMB fits with zero inflation: the means of predictmeans(),
+## covariatemeans() and semipred() are those of the conditional (count) part,
+## mu, not the overall mean (1 - pi) mu. Returns "conditional" (the settings
+## field) with the message as attribute, or NULL.
+pm_zi_component <- function(model) {
+  model <- pm_fit(model)
+  if (!inherits(model, "glmmTMB")) return(NULL)
+  zf <- model$modelInfo$allForm$ziformula
+  if (is.null(zf) || identical(paste(deparse(zf), collapse = ""), "~0")) return(NULL)
+  structure("conditional", note = paste0(
+    "The model has zero inflation (ziformula ", paste(deparse(zf), collapse = ""), "): the means are those of ",
+    "the conditional (count) part, mu, as emmeans and predict(type = \"conditional\") give; the overall mean is ",
+    "(1 - pi) mu, with pi the probability of an extra zero. Ratios are of these means (the same for overall ",
+    "means only when pi is the same)."))
+}

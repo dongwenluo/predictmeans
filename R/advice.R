@@ -18,7 +18,8 @@ pm_advice <- function(id, text, level = c("note", "caution")) {
 ## are ignored). Rows with an id already present replace the old one.
 ## (the ids of pm_health_advice(), in its order)
 pm_health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
-                   "few_re_levels", "aliased_fixed")
+                   "few_re_levels", "aliased_fixed", "collinear_covariate",
+                   "gam_reml_aliased")
 
 pm_add_advice <- function(x, ...) {
   rows <- Filter(function(r) !is.null(r) && NROW(r) > 0, list(...))
@@ -55,8 +56,10 @@ pm_advice_get <- function(x) {
 #'
 #' \code{options(predictmeans.advice = FALSE)} stops the printing; the advice is still stored.
 #' @param x A result of \code{predictmeans()}, \code{contrastmeans()}, \code{anova()} of an \code{lmer} or
-#'   \code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()}, \code{residvariogram()}, \code{heritability()},
-#'   \code{varcomp()}, \code{se_ranef()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()}, \code{pm_slopes()},
+#'   \code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()},
+#'   \code{residvariogram()}, \code{heritability()},
+#'   \code{varcomp()}, \code{se_ranef()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()},
+#'   \code{pm_slopes()},
 #'   \code{pm_joint()} or \code{survmeans()}.
 #' @return A data frame with columns \code{id} (stable, listed below), \code{level} (\code{"caution"} or
 #'   \code{"note"}) and \code{text}; zero rows when there is no advice.
@@ -77,6 +80,11 @@ pm_advice_get <- function(x) {
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+#'   \code{scam_constraint} \tab pm_slopes \tab a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74\% for 95\% there in a simulation \cr
+#'   \code{sommer_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) \cr
+#'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
+#'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"}, \code{"cells"} or \code{"outer"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
+#'   \code{survey_covariates_fixed} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "proportional"}, \code{"outer"} or \code{"cells"} and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (\code{weights = "rows"} averages over them) \cr
 #'   \code{survival_model} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a Cox model with robust SEs by cluster (marginal hazard ratios of the working-independence model; the sandwich gives their SEs) or a frailty / random effect (conditional ones) \cr
 #'   \code{posterior_not_converged} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab the draws of the coefficients have a largest Rhat above 1.01 or a smallest bulk ESS below 400 \cr
 #'   \code{posterior_few_draws} \tab predictmeans, contrastmeans, varcomp (Bayesian fits) \tab fewer than 1,000 posterior draws: the interval limits have a large Monte Carlo error \cr
@@ -114,15 +122,19 @@ pm_advice_get <- function(x) {
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
+#'   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr
+#'   \code{reml_restart} \tab semireg \tab lme4 stopped at a local optimum of the REML (or ML) with some variances at 0; a restart reached a higher one, and that fit is used \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
 #'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names sparse levels (fewer than 5 responses of one kind), a sparse reference level and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further; agrees with detectseparation on binomial glm fits): results that use those rows have no SE, limits or p-value and show their limit, -Inf/+Inf on the link scale and the boundary (such as 0 or 1) on the response scale, or NA where its sign is not determined (two separated levels, a slope, a point outside the level's data or, with a polynomial in x, between its data values, a level a zero-inflation part can explain); the sign does not depend on the units of a covariate. Quasi-separation: the Wald numbers are kept with this caution \cr
-#'   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part or a negative binomial size at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify \code{ziformula} \cr
+#'   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part, or the dispersion of a negative binomial or beta-binomial fit, at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify \code{ziformula} \cr
 #'   \code{loglik_na} \tab every front end of a fit \tab the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it \cr
 #'   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
 #'   \code{vcov_engine_nan} \tab semireg, semipred, predictmeans of semireg fits \tab glmmTMB's own SEs are NaN (variances at 0, and any parameters at the boundary) while the covariance predictmeans uses, given the variance estimates, is finite (reliable only for coefficients not at the boundary) \cr
 #'   \code{aliased_fixed} \tab every front end of a fit \tab coefficients the fit could not estimate, with the factor pairs confounded in the data \cr
+#'   \code{collinear_covariate} \tab every front end of an \pkg{lme4} fit \tab covariates nearly collinear, such as a year and its square: centre the covariate, \pkg{lme4}'s estimates are less accurate \cr
+#'   \code{gam_reml_aliased} \tab every front end of a fit \tab a \code{gam()} fitted by REML with empty cells or collinear terms: \pkg{mgcv} counts the coefficients it cannot estimate in the scale, so the smoothing parameters and SEs are slightly off \cr
 #'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
 #'   \code{extrapolation_cell} \tab semipred, covariatemeans \tab curves beyond the data of their cells: their own factor level, the cells of factors in a term with the covariate that they average over, or for a surface the region of \code{semiboundary()}; at least 10\% of the points more than 10\% of the covariate's range outside \cr
@@ -132,9 +144,11 @@ pm_advice_get <- function(x) {
 #'   \code{pointwise_regions} \tab semipred, covariatemeans \tab regions of difference read from pointwise limits \cr
 #'   \code{smooth_other_covariate} \tab semipred \tab a smooth in the prediction does not involve \code{covariate} (adds a constant) \cr
 #'   \code{nonestimable_slopes} \tab pm_slopes \tab the covariate is aliased with a factor: slopes NA, their differences kept \cr
+#'   \code{slopes_averaged} \tab pm_slopes \tab the slope differs between the levels of a factor averaged over (interaction): the slopes shown are averages over it \cr
 #'   \code{slopes_equal_by_model} \tab pm_slopes \tab no covariate x term interaction: the slopes are equal by assumption \cr
 #'   \code{slopes_at_value} \tab pm_slopes \tab a curved term or a link: the slopes depend on \code{at}, or are on the link scale (\code{scale = "response"} for the mean) \cr
 #' }
+#' @seealso \code{\link{pm_check}} (checks of a fit, asked for), \code{\link{predictmeans}}
 #' @examples
 #' oats <- nlme::Oats
 #' oats$nitro <- factor(oats$nitro)
@@ -189,7 +203,7 @@ pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2
                          min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999, failed_resamples = 0.05,
                          joint_mix_hi = c(gaussian = 0.2, other = 0.6), h2_forms_diff = 0.1, variogram_missing = 0.1,
                          ordinal_sd = 0.1, class_prob_bound = 0.05, bayes_rhat = 1.01, bayes_ess = 400,
-                         bayes_draws = 1000, bayes_prob_sum = 0.001)
+                         bayes_draws = 1000, bayes_prob_sum = 0.001, gee_clusters = 40)
 
 ## ---- Covariate ranges by factor level (curves, contrasts, confounding) ----
 ## The region of the data of each cell: one covariate, its range; two
@@ -239,7 +253,7 @@ pm_in_region <- function(pts, reg, span = NULL, margin = pm_advice_limits$range_
 pm_cell_factor <- function(df, vars) {
   vars <- intersect(vars, names(df))
   if (!length(vars)) return(NULL)
-  if (!all(vapply(df[vars], function(v) is.factor(v) || is.character(v), logical(1)))) return(NULL)
+  if (!all(vapply(df[vars], pm_is_factor, logical(1)))) return(NULL)
   interaction(lapply(df[vars], as.character), sep = ":", drop = TRUE, lex.order = TRUE)
 }
 
@@ -371,7 +385,7 @@ pm_advice_contr_overlap <- function(pts, levs, vars, covs, data, region = NULL) 
 ## aliased with the factor) are left to the advice aliased_covariate.
 ## 'facs', 'covs': names in 'data' (factors, numeric covariates).
 pm_advice_confounded <- function(data, facs, covs) {
-  facs <- facs[vapply(facs, function(f) f %in% names(data) && (is.factor(data[[f]]) || is.character(data[[f]])),
+  facs <- facs[vapply(facs, function(f) f %in% names(data) && pm_is_factor(data[[f]]),
                       logical(1))]
   covs <- covs[vapply(covs, function(v) v %in% names(data) && is.numeric(data[[v]]), logical(1))]
   hits <- character(0)
@@ -518,7 +532,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
         "large values there reflect it."),
       " ", remedy), "caution")
   }
-  # 2. a zero-inflation part or a negative binomial size at its bound: a row of its own (a caution when it is part of
+  # 2. a zero-inflation part or a dispersion at its bound: a row of its own (a caution when it is part of
   # a failed fit, else a note: the means are sound)
   if (NROW(comp)) {
     then <- paste0(if (NROW(cond)) " once the separation above is resolved,",
@@ -534,8 +548,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
           "conditional means have no limit of one sign (NA). Simplify ziformula") else paste0(
           "): the data give no support for that component. Refit without it (ziformula = ~0)"), then),
       if (any(comp$part == "disp")) paste0(
-        "The negative binomial size goes to infinity (log size ", fmt(comp$estimate[comp$part == "disp"][1]),
-        "): there is no overdispersion and the model reduces to a Poisson. Refit with family = poisson", then))
+        pm_disp_limit_text(comp[comp$part == "disp", ][1, ], fmt), then))
     rows$component <- pm_advice("component_at_boundary", paste(txt, collapse = " "), if (failed) "caution" else "note")
   }
   # 3. no likelihood at the estimates
@@ -570,10 +583,35 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
         "Some combinations of the fixed terms are not separated by the data. ",
       "Means and pairs that need them are NA or compared on common cells (column 'over')."), "note")
   }
+  if (length(h$collinear)) {
+    rows$collinear <- pm_advice("collinear_covariate", paste0(
+      paste(utils::head(h$collinear, 3), collapse = ", "), if (length(h$collinear) > 3) ", ...",
+      if (length(h$collinear) > 1) " are" else " is", " nearly collinear with the other fixed terms (such as a year ",
+      "and its square): lme4's own estimates are less accurate then, above all a variance near 0 and the df that use ",
+      "it. Centre the covariate, e.g. I(year - 2000), and refit."), "caution")
+  }
+  if (!is.null(h$gam_reml)) {
+    rows$gam_reml <- pm_advice("gam_reml_aliased", paste0(
+      "The design has empty cells or collinear terms, and mgcv's method = \"", h$gam_reml, "\" counts the ",
+      "coefficients it cannot estimate: the smoothing parameters and SEs are slightly off (more in small data). ",
+      "Refit with one factor for the cells, droplevels(interaction(A, B)), or without the collinear term."), "note")
+  }
   rows
 }
 
 ## ---- One wording per fact: the text builders shared by the rules of several front ends ----
+
+## component_at_boundary: the dispersion of a glmmTMB fit at the limit without overdispersion (pm_tmb_disp_limit(),
+## R/adapter.R; 'comp': its row, the family in 'term')
+pm_disp_limit_text <- function(comp, fmt) {
+  fam <- comp$term
+  to <- if (fam == "betabinomial") "binomial" else "Poisson"
+  paste0(if (grepl("nbinom1", fam)) "The nbinom1 dispersion goes to zero (log dispersion " else
+           if (fam == "betabinomial") "The beta-binomial precision goes to infinity (log precision " else
+             "The negative binomial size goes to infinity (log size ", fmt(comp$estimate),
+         "): there is no overdispersion and the model reduces to a ", to, ". Refit with family = ",
+         if (startsWith(fam, "truncated_")) "truncated_", tolower(to))
+}
 
 ## singular_fit; 'consequence': what the singular fit means for this result
 pm_singular_text <- function(consequence = "SEs and df treat it as known") {
@@ -645,7 +683,8 @@ pm_few_levels_text <- function(few, extra = NULL) {
 pm_vcov_bad_text <- function(terms) {
   paste0("The covariance of the coefficients has no finite SE for ", paste(utils::head(terms, 4), collapse = ", "),
          if (length(terms) > 4) ", ...", " (no residual df, or the fit's Hessian is not positive definite): the SEs, ",
-         "limits and tests that use them are NaN. Simplify the model (fewer terms, random part, rare levels) and refit.")
+         "limits and tests that use them are NaN. Simplify the model (fewer terms, random part, rare levels), or ",
+         "centre covariates with large values (year - 2000), and refit.")
 }
 
 ## A plot of a result whose fit has a fit-health caution says so in its caption (plots carry no other advice): the
@@ -682,6 +721,8 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
   rows$foreign <- pm_advice_foreign(model)
   rows$gam_lp <- pm_advice_gam_lp(model, component, has_mean_type = what %in% c("pairs", "curves"))
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
+  rows$sommer <- pm_advice_sommer(model, df, user_vcov = !identical(vcov, "model"))
+  rows$gee <- pm_advice_gee_clusters(model, user_vcov = !identical(vcov, "model"))
   rows$surv <- pm_advice_survival(model, user_vcov = !identical(vcov, "model"))
   rows$od <- pm_advice_overdisp(model, df, df_cases)
   if (singular && isTRUE(pm_singular(model))) {
@@ -767,6 +808,138 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
 }
 
+## Random terms whose covariate is a numeric matrix of several columns in a group of one level: a spline or spatial
+## basis given as Z, as in lme(random = list(one = pdIdent(~ Z - 1))), lmer or glmmTMB (0 + Z | one), sommer
+## vsm(ism(Z)). predictmeans sees the fixed part only, so a curve of x is its linear part, not the smooth: 0.18 and
+## -0.41 where the truth was 1 and -1 (dev/review-splines-other-classes.md, P3). A matrix in a group of several
+## levels (random regression, (0 + poly(x, 2) | id)) is a subject's deviation from the fixed curve: not flagged.
+## Returns the names of those covariates, with attr "groups" their one-level groups (none for semireg fits, whose
+## smooths predictmeans reads).
+pm_matrix_random <- function(model) {
+  none <- structure(character(0), groups = character(0))
+  if (inherits(model, "semerMod")) return(none)
+  # sommer: each random term's columns of W = [X Z] (fit$partitions); a basis has several columns and values
+  # other than 0 and 1 (a factor's block is an indicator), and one variable (a random slope, x by g, has two)
+  if (inherits(model, "mmes") && is.list(model$partitions) && !is.null(model$W)) {
+    out <- vapply(names(model$partitions), function(nm) {
+      r <- model$partitions[[nm]]
+      v <- setdiff(all.vars(str2lang(nm)), c("vsm", "ism", "dsm", "usm", "atr", "csm"))
+      if (!length(r) || r[1, 2] <= r[1, 1] || length(v) != 1) return(NA_character_)
+      B <- model$W[, r[1, 1]:r[1, 2], drop = FALSE]
+      x <- if (methods::is(B, "sparseMatrix")) methods::as(B, "CsparseMatrix")@x else as.vector(B)
+      if (all(x %in% c(0, 1))) NA_character_ else v
+    }, character(1))
+    return(structure(unname(out[!is.na(out)]), groups = character(0)))
+  }
+  # the random terms as (variables, group): lme's reStruct by group; lme4/glmmTMB bars anywhere in the formula
+  # (also inside glmmTMB's homdiag(), us(), ...)
+  bars <- function(e) {
+    if (!is.call(e)) return(list())
+    if (identical(e[[1]], as.name("|")) || identical(e[[1]], as.name("||"))) {
+      return(list(list(vars = all.vars(e[[2]]), group = paste(deparse(e[[3]]), collapse = ""))))
+    }
+    do.call(c, lapply(as.list(e)[-1], bars))
+  }
+  trm <- tryCatch({
+    if (inherits(model, c("merMod", "glmmTMB"))) {
+      f <- stats::formula(model)
+      bars(f[[length(f)]])
+    } else if (inherits(model, "lme")) {
+      rf <- stats::formula(model$modelStruct$reStruct)
+      lapply(names(rf), function(g) list(vars = all.vars(rf[[g]]), group = g))
+    } else list()
+  }, error = function(e) list())
+  ng <- pm_check_re_levels(model)
+  one <- vapply(trm, function(t) isTRUE(ng[t$group] == 1), logical(1))
+  trm <- trm[one]
+  if (!length(trm)) return(none)
+  dat <- tryCatch(if (inherits(model, c("merMod", "glmmTMB"))) stats::model.frame(model) else pm_get_data(model),
+                  error = function(e) NULL)
+  env <- tryCatch(environment(stats::formula(model)), error = function(e) NULL)
+  if (!is.environment(env)) env <- globalenv()
+  is_mat <- function(v) {
+    x <- if (is.data.frame(dat) && v %in% names(dat)) dat[[v]] else
+      tryCatch(get(v, envir = env), error = function(e) NULL)
+    is.matrix(x) && is.numeric(x) && ncol(x) > 1
+  }
+  hit <- lapply(trm, function(t) Filter(is_mat, t$vars))
+  keep <- lengths(hit) > 0
+  if (!any(keep)) return(none)
+  structure(unique(unlist(hit[keep])), groups = unique(vapply(trm[keep], `[[`, "", "group")))
+}
+
+## The advice for those fits: 'kind' "means" (the term held at 0: a note) or "curves"/"slopes" (the fixed part only:
+## a caution); 'covariate' the curve's.
+pm_advice_matrix_random <- function(model, kind = "means", covariate = NULL) {
+  z <- pm_matrix_random(model)
+  if (!length(z)) return(NULL)
+  lab <- paste0("The random term", if (length(z) > 1) "s " else " ", paste(z, collapse = ", "),
+                if (length(z) > 1) " use numeric matrices" else " uses a numeric matrix", " (a spline or spatial basis?)")
+  if (kind == "means") {
+    return(pm_advice("random_matrix", paste0(lab, ": the means hold ", if (length(z) > 1) "them" else "it",
+      " at 0, so they are not the fitted surface at a point; differences between means do not depend on it."), "note"))
+  }
+  x <- if (length(covariate)) paste0("'", covariate[1], "'") else "the covariate"
+  pm_advice("random_matrix", paste0(lab, ": predictmeans sees only the fixed part, so if it is a spline of ", x, " these ",
+    kind, " are only the fixed (straight-line) part, not the fitted smooth. Fit the smooth with semireg() or ",
+    "mgcv::gam() (s(", sub("^'(.*)'$", "\\1", x), ")) for ", kind, " that include it."), "caution")
+}
+
+## A sommer fit (R/adapter-sommer.R): z tests when a random term is not made of factors (no containment df); with
+## containment df, SEs without a Kenward-Roger adjustment when the groups of a random term are unbalanced and the
+## df are few (under 30), where the unadjusted SEs are too small.
+pm_advice_sommer <- function(model, df, user_vcov = FALSE) {
+  if (!inherits(model, c("mmes", "mmer"))) return(NULL)
+  re <- pm_sommer_random(model)
+  if (is.null(re)) {
+    return(pm_advice("sommer_df", paste(
+      "A random term of the sommer fit is not made of factors (a covariate, a spline): predictmeans has no df for",
+      "it, so the tests are z tests, too liberal with few groups. lme4::lmer() or nlme::lme() with the same model",
+      "give Kenward-Roger df."), "caution"))
+  }
+  d <- df[is.finite(df)]
+  if (user_vcov || !length(d) || min(d) >= 30) return(NULL)
+  dat <- pm_data(model)
+  unbal <- any(vapply(re, function(e) {
+    n <- table(droplevels(interaction(dat[e$vars], drop = TRUE)))
+    length(unique(n)) > 1
+  }, logical(1)))
+  if (!unbal) return(NULL)
+  pm_advice("sommer_df", paste0(
+    "The SEs are the sommer fit's, with no Kenward-Roger adjustment for the estimated variances; with unbalanced ",
+    "groups and few df (", format(signif(min(d), 3)), ", containment) they can be too small. lme4::lmer() with the ",
+    "same model gives Kenward-Roger SEs and df."), "note")
+}
+
+## Slopes of a scam fit's shape-constrained smooth (coefficients exponentiated: fit$p.ident) of the covariate, where a
+## slope is within 2 SE of 0, the edge of its constraint (a flat stretch): the normal limits covered 74% (95%
+## nominal) next to a flat stretch, against 93-98% elsewhere and 99% for gam (dev/sim-scam/results.md).
+pm_advice_scam_constraint <- function(model, covariate, slopes) {
+  if (!inherits(model, "scam") || !length(model$p.ident)) return(NULL)
+  con <- vapply(model$smooth, function(sm) covariate %in% sm$term && any(model$p.ident[sm$first.para:sm$last.para]),
+                logical(1))
+  if (!any(con)) return(NULL)
+  ok <- slopes$estimable & is.finite(slopes$std.error) & slopes$std.error > 0
+  if (!any(abs(slopes$estimate[ok]) < 2 * slopes$std.error[ok])) return(NULL)
+  pm_advice("scam_constraint", paste0(
+    "A slope of the shape-constrained smooth of ", covariate, " is within 2 SE of 0, the edge of its constraint (a ",
+    "flat stretch): there its normal limits cover poorly (74% for 95% in a simulation). Read them as rough, or ",
+    "bootstrap the fit."), "caution")
+}
+
+## A GEE fit (geepack::geeglm, gee::gee) with few clusters: its sandwich SEs have no small-sample correction and are
+## too small; with the residual df or z tests a 5% test rejected 17.0% / 18.2% (6 clusters), 10.8% / 11.5% (10),
+## 7.6% / 7.9% (20), 5.7% (40) (dev/sim-cluster-df/results.md). Said below 40 clusters, when the SEs are its own.
+pm_advice_gee_clusters <- function(model, user_vcov = FALSE) {
+  if (user_vcov || !inherits(model, "gee") || is.null(model$id)) return(NULL)
+  G <- length(unique(model$id))
+  if (G >= pm_advice_limits$gee_clusters) return(NULL)
+  pm_advice("gee_few_clusters", paste0(
+    "GEE with ", G, " clusters: its sandwich SEs are too small with fewer than about ", pm_advice_limits$gee_clusters,
+    " clusters (in a simulation of normal data with 10 clusters a 5% test rejected 11%). Fit lm()/glm() with ",
+    "vcov = ~ cluster (CR1 with clusters - 1 df), or a mixed model."), "caution")
+}
+
 ## Survival models (R/adapter-survival.R): a Cox model without a frailty (working independence) estimates marginal
 ## hazard ratios and coxph(cluster = ) gives them robust (sandwich) SEs; the sandwich changes only the SEs
 ## (outside review 2026-12-10). A frailty or random effect makes the ratios conditional on it.
@@ -817,7 +990,9 @@ pm_advice_ratio_scale <- function(parts) {
   pm_advice("ratio_model_scale", paste0(
     "average = \"response\": the ", what, " of the pairs are of the model-scale means (", p$level1[k1], " vs ",
     p$level2[k1], ": ", format(signif(p[[rcol]][k1], 4)), "; of the means shown: ", format(signif(shown[k1], 4)),
-    "); for the latter, divide the response means."), "note")
+    "); for the latter, divide the response means.",
+    if (identical(attr(s$equivalence, "scale"), "ratio")) paste0(" The ratio margins test the ", what, " of the pairs.")),
+    "note")
 }
 
 ## Class probabilities of a Bayesian ordinal fit: each is the posterior median of one class's probability, and the
@@ -840,12 +1015,37 @@ pm_advice_bayes_prob_sum <- function(probs) {
 
 ## Advice for a predictmeans() result. 'v': the flat list of the stages
 ## (pm_flat()); 'parts': pm_tidy_parts(). Returns rows of pm_advice() or NULL.
+## Survey fits (R/survey-margins.R): what the SEs of survey-weighted means leave out.
+pm_advice_survey <- function(model, s, svy) {
+  if (!inherits(model, "svyglm") || identical(s$df_method, "permutation")) return(NULL)
+  # covariates at one value under the share weightings: not population means, and "proportional" and "rows" can
+  # give the same means with SEs far apart (the Rule 1 review: 6.3 vs 20.6)
+  cv <- names(s$covariates)
+  share <- isTRUE(s$weights %in% c("proportional", "outer", "cells"))
+  covs <- if (share && length(cv)) pm_advice("survey_covariates_fixed", paste0("The means hold ", paste(cv, collapse = ", "), " at one value (the sample mean unless given), not averaged ",
+           "over the population: the SEs leave out ", if (length(cv) > 1) "their" else "its", " sampling error. ",
+           "weights = \"rows\" averages over the rows (population means, with that error in the SEs)."), "note")
+  rbind(pm_advice_survey_shares(s, svy), covs)
+}
+
+## (pm_advice_survey(): the shares or covariate mix held fixed)
+pm_advice_survey_shares <- function(s, svy) {
+  if (identical(s$survey_margins, "covariate mix fixed") && !is.null(svy$why)) {
+    return(pm_advice("survey_margins_fixed", paste0(
+      "The SEs hold ", pm_svy_what(s$weights), " fixed (", svy$why, "): they leave out its sampling error, ",
+      "too small for single means (73-83% coverage in a simulation with weights = \"rows\"); differences of means ",
+      "are less affected.", if (!is.null(svy$fix)) paste0(" To include it: ", svy$fix, ".")), "caution"))
+  }
+  NULL
+}
+
 pm_means_advice <- function(v, parts) {
   means <- parts$means
   s <- parts$settings
   model <- v$model
   km <- v$ctr.matrix
   rows <- list()
+  rows$survey <- pm_advice_survey(model, s, v$svy)
   rows$bias_ratio <- pm_advice_bias_ratio(parts)
   rows$ratio_scale <- pm_advice_ratio_scale(parts)
   if (any(!means$estimable)) {
@@ -927,6 +1127,7 @@ pm_means_advice <- function(v, parts) {
   pairs <- parts$pairs
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
+  rows$rmat <- pm_advice_matrix_random(model, "means")
   rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov,
                                    component = if (is.null(s$component)) NA_character_ else s$component,
                                    health = if (is.null(h)) FALSE else h))
@@ -1172,6 +1373,14 @@ pm_semireg_advice <- function(fit) {
       "smooth."), "note")
   }
   semer <- fit$semer
+  rs <- if (methods::.hasSlot(semer, "semireg_info")) semer@semireg_info$restart
+  if (length(rs) == 2) {
+    crit <- if (isTRUE(tryCatch(lme4::isREML(semer), error = function(e) TRUE))) "REML" else "likelihood (ML fit)"
+    rows$restart <- pm_advice("reml_restart", paste0(
+      "lme4 first stopped at a local optimum of the ", crit, " (log-likelihood ", format(round(rs[["first"]], 3)),
+      ") with some variances at 0; a restart with them set positive reached ", format(round(rs[["restart"]], 3)),
+      ", and that fit is used."), "note")
+  }
   if (isTRUE(pm_singular(semer)) && !length(flat)) {
     rows$sing <- pm_advice("singular_fit", pm_singular_text(), "caution")
   }
@@ -1268,7 +1477,7 @@ pm_fixed_factors <- function(model, data, covs = NULL) {
   f <- tryCatch(pm_nobars(stats::formula(model)), error = function(e) NULL)
   if (is.null(f)) return(character(0))
   tl <- tryCatch(attr(stats::terms(f), "term.labels"), error = function(e) character(0))
-  is_fac <- function(z) z %in% names(data) && (is.factor(data[[z]]) || is.character(data[[z]]))
+  is_fac <- function(z) z %in% names(data) && pm_is_factor(data[[z]])
   # variables of each term, and which are factors there (a column that is a factor, or wrapped in factor())
   term_facs <- lapply(tl, function(t) {
     parts <- strsplit(t, ":", fixed = TRUE)[[1]]
@@ -1303,9 +1512,10 @@ pm_advice_outside <- function(tab, data, covs) {
 
 ## covariatemeans(): lines beyond the data, pointwise regions of difference,
 ## back-transformed lines that are not means, singular fit.
-pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE) {
+pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE, svy = NULL) {
   s <- x$settings
   rows <- list()
+  rows$survey <- pm_advice_survey(model, s, svy)
   rows$bias_ratio <- pm_advice_bias_ratio(x)
   tab <- if (!is.null(x$means)) x$means else x$pairs
   dat <- tryCatch(pm_get_data(model), error = function(e) NULL)
@@ -1337,6 +1547,7 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE) {
                            "note")
   }
   s <- x$settings
+  rows$rmat <- pm_advice_matrix_random(model, "curves", s$covariate)
   rows <- c(rows, pm_advice_common(model, c(x$means$df, if (is.data.frame(x$pairs)) x$pairs$df), 0, "none", "pairs",
                                    s$df_cases, vcov = if (is.null(s$vcov)) "model" else s$vcov, health = health))
   if (!length(rows)) return(NULL)
@@ -1366,10 +1577,12 @@ pm_slopes_mean_text <- function(model, s) {
 
 ## pm_slopes(): slopes that are the same by the model's form, the point
 ## where slopes are compared, the scale, and the common rules.
-pm_slopes_advice <- function(x, model, health = TRUE) {
+pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
   s <- x$settings
   rows <- list()
-  vars <- strsplit(s$modelterm, ":")[[1]]
+  rows$survey <- pm_advice_survey(model, s, svy)
+  rows$scam <- pm_advice_scam_constraint(model, s$covariate, x$slopes)
+  vars <- if (is.null(s$modelterm)) character(0) else strsplit(s$modelterm, ":")[[1]]
   # terms containing the covariate, also inside poly(), ns(), I(x^2), ...
   tl <- tryCatch(attr(stats::terms(model), "term.labels"), error = function(e) character(0))
   has_cov <- vapply(tl, function(t) s$covariate %in% all.vars(str2lang(t)), logical(1))
@@ -1396,6 +1609,16 @@ pm_slopes_advice <- function(x, model, health = TRUE) {
       if (identical(s$scale, "response")) "on the response scale they differ only through the level of the mean. ",
       "Add the interaction to estimate and compare different slopes."), "caution")
   }
+  # factors in a term with the covariate that the slopes average over
+  mf <- tryCatch(pm_get_data(model), error = function(e) NULL)
+  avg <- setdiff(unique(unlist(lapply(terms_cov, function(t) all.vars(str2lang(t))))), c(vars, s$covariate))
+  avg <- avg[vapply(avg, function(v) pm_is_factor(mf[[v]]), logical(1))]
+  if (length(avg)) {
+    rows$avg <- pm_advice("slopes_averaged", paste0(
+      "In this model the slope of ", s$covariate, " differs between the levels of ", paste(avg, collapse = " and "),
+      " (an interaction): ", if (length(vars)) "each slope" else "this slope", " is an average over them; ",
+      "pm_slopes(fit, \"", s$covariate, "\", \"", paste(c(vars, avg), collapse = ":"), "\") gives one per level."), "note")
+  }
   # back-transformable (a link or a transformed response): the slope of the mean changes along the covariate
   back <- !is.null(pm_link_trans(model)) || !is.null(pm_response_trans(model))
   resp <- identical(s$scale, "response")
@@ -1416,6 +1639,7 @@ pm_slopes_advice <- function(x, model, health = TRUE) {
         "the slope there is an extrapolation", "give 'at' within the data"), "caution")
     }
   }
+  rows$rmat <- pm_advice_matrix_random(model, "slopes", s$covariate)
   pairs <- x$pairs
   rows <- c(rows, pm_advice_common(model, x$slopes$df, if (is.data.frame(pairs)) nrow(pairs) else 0, s$adjust,
                                    "pairs of slopes", s$df_cases, vcov = s$vcov,
@@ -1601,8 +1825,8 @@ pm_cat_advice_rows <- function(what, parts, others, sep, p = NULL, weights = "eq
   if (what == "prob_diff" && length(p) && any(p < pb | p > 1 - pb, na.rm = TRUE)) {
     rows$bound <- pm_advice("class_prob_near_bound", paste(
       "Some probabilities are below 0.05 or above 0.95: differences of probabilities are Wald tests on the",
-      "probability scale, less exact there (and their limits can leave 0-1); mean_type = \"prob\" compares on",
-      "the logit scale (odds ratios)."), "note")
+      "probability scale, less exact there; mean_type = \"prob\" tests on the logit scale (odds ratios) and gives",
+      "these differences with better limits (its 'response' columns)."), "note")
   }
   if (what == "link" && identical(parts$family, "multinomial")) {
     rows$ref <- pm_advice("class_reference", paste0(

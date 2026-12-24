@@ -25,6 +25,7 @@
       \bottomrule
       \end{tabular}
       \begin{tablenotes}[flushleft]\footnotesize
+      \item Each mean: averaged over Block with equal weights.
       \item Degrees of freedom of the means (residual): 55.
       \item Means sharing a letter: no difference detected at the 5\% level, p adjusted by 'tukey' (not evidence that they are equal).
       \item Confidence limits of the means: layout = "long".
@@ -66,6 +67,7 @@
       \bottomrule
       \end{tabular}
       \begin{tablenotes}[flushleft]\footnotesize
+      \item Each mean: averaged over Block with equal weights.
       \item Degrees of freedom of the means (residual): 55.
       \item Means sharing a letter: no difference detected at the 5\% level, p adjusted by 'tukey' within each level of Variety (not evidence that they are equal).
       \item SED: 9.21; LSD (5\%, tukey): 24.39.
@@ -85,6 +87,7 @@
       | 0.4 | 114.22 | c | 3.76 | (106.69, 121.75) |
       | 0.6 | 123.39 | c | 3.76 | (115.86, 130.92) |
       
+      Each mean: averaged over Variety, Block with equal weights.\
       Degrees of freedom of the means (residual): 55.\
       Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' (not evidence that they are equal).\
       SED: 5.31; LSD (5%, tukey): 14.08.
@@ -110,6 +113,7 @@
                    0.4    110.83 bc  6.51      97.79     123.88
                    0.6    118.50 c   6.51     105.46     131.54
       ---------------------------------------------------------
+      Each mean: averaged over Block with equal weights.
       Degrees of freedom of the means (residual): 55.
       Means sharing a letter: no difference detected at the 5% level, p adjusted by 'tukey' within each level of Variety (not evidence that they are equal).
       SED: 9.21; LSD (5%, tukey): 24.39.

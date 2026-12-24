@@ -201,3 +201,27 @@ test_that("profile limits are those of confint() for each component, matched by 
                tolerance = 1e-2)
   expect_true(all(v[["2.5 %"]] <= v$vcov & v$vcov <= v[["97.5 %"]]))
 })
+
+test_that("Satterthwaite limits of a variance far below its SE: the lower limit is 0, never above the estimate", {
+  # (the chi-square quantile falls to 0 with df near 0: the limits were 8e6 to Inf for an estimate of 1e-4)
+  est <- c(a = 1e-4, b = 0.02, c = 1)
+  se <- c(4e-3, 0.1, 0.4)
+  r <- pm_vc_table(est, se = se, type = rep("var", 3))
+  expect_identical(r[["2.5 %"]][1], 0)
+  expect_true(all(r[["2.5 %"]] <= r$vcov & r[["97.5 %"]] >= r$vcov))
+  nu <- 2 * (1/0.4)^2
+  expect_equal(r[["2.5 %"]][3], nu/qchisq(0.975, nu), tolerance = 1e-3)      # (4 decimals)
+})
+
+test_that("lmer fits made inside a function with 'start' and 'control' as its variables", {
+  skip_on_cran()
+  fit <- function(f) {
+    ctl <- lme4::lmerControl(optimizer = "bobyqa")
+    th <- c(1, 0, 0.2)
+    quiet(lme4::lmer(f, lme4::sleepstudy, start = th, control = ctl))
+  }
+  f <- Reaction ~ Days + (Days | Subject)
+  a <- fit(f)
+  b <- quiet(lme4::lmer(f, lme4::sleepstudy, control = lme4::lmerControl(optimizer = "bobyqa")))
+  expect_equal(quiet(varcomp(a))$SE, quiet(varcomp(b))$SE, tolerance = 1e-3)
+})

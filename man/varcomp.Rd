@@ -75,6 +75,9 @@ the Hessian lme4 stores for (theta, beta) (\code{nAGQ = 0} fits: the deviance in
 \code{gls} from the REML (ML) log-likelihood in their unconstrained \code{modelStruct} parameters (any
 \code{pdMat}, \code{corStruct} and \code{varFunc}), \code{glmmTMB} from \code{vcov(full = TRUE)}.
 
+GEE (\code{geepack::geeglm}, \code{gee::gee}) and survey (\code{survey::svyglm}) fits: the dispersion of the
+fit's own summary, with its robust or design-based SE.
+
 Bayesian fits (\code{brmsfit}, \code{stanreg}; see \code{\link{pm_draws}}): the posterior median, posterior SD
 (column \code{posterior.sd}, not \code{SE}) and equal-tailed credible interval of each component, named as for
 \code{lmer}; the draws are in \code{attr(, "draws")}. \code{ci_method}, \code{information} and \code{test} do not
@@ -125,7 +128,9 @@ distributions of Self and Liang (1987) and Stram and Lee (1994), not \eqn{\chi^2
 REML, the exact finite-sample null distribution of Crainiceanu and Ruppert (2004) is used (simulated); with
 other random effects present that distribution is no longer exact (in simulations it was too liberal), and
 the mixture is used. The mixture p-values equal SAS PROC GLIMMIX \code{COVTEST}, the likelihood ratios SAS
-PROC MIXED and Genstat REML (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-vc-test.R}{\code{tests/testthat/test-vc-test.R}}). Where a p-value may be inaccurate in
+PROC MIXED and Genstat REML
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-vc-test.R}{\code{tests/testthat/test-vc-test.R}}).
+Where a p-value may be inaccurate in
 either direction (a term with fewer than 6 levels; binary data with fewer than 5 observations per level, where
 the Laplace approximation is poor), a warning names the rows and suggests the bootstrap.
 
@@ -139,7 +144,8 @@ seconds to a minute for usual \code{lmer} and \code{glmer} models; \code{glmmTMB
 rebuilds the model). For \code{lme}, \code{gls}, \code{gam} and models without random effects
 \code{test = TRUE} is not available.
 
-Which method: in a simulation of seven designs (\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R}{\code{dev/sim-vc-defaults.R}}) the
+Which method: in a simulation of seven designs
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R}{\code{dev/sim-vc-defaults.R}}) the
 default rejected at most 4.5\% of the data sets without the component at the 5\% level: it was never
 liberal. For GLMMs it was conservative (binary data in clusters of four 0.5\%, Poisson 4\%, negative
 binomial 0\%), and there the bootstrap rejected 1.5-6\% and found 5-7\% more of the real components. Use

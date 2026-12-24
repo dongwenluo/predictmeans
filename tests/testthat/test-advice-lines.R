@@ -1,6 +1,5 @@
 ## Advice rules of covariatemeans() and pm_slopes() (R/advice.R)
 
-ids_of <- function(x) pm_advice_get(x)$id
 
 lines_data <- function() {
   set.seed(6142)

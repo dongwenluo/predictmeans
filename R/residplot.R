@@ -5,7 +5,8 @@
 #' \code{aov} (also with \code{Error()} strata), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
 #' \code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}} fits, and other classes with \code{fitted()} and
 #' \code{residuals()} methods. With \code{interactive = TRUE} they are shown with \pkg{plotly}: hovering a point gives
-#' its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two plots: deviance residuals against the
+#' its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two plots: deviance
+#' residuals against the
 #' linear predictor, and for a Cox model the proportional-hazards check of \code{survival::cox.zph()} (scaled
 #' Schoenfeld residuals against time, a panel per coefficient), for \code{survreg} the Cox-Snell plot (the
 #' cumulative hazard of the residuals follows the 45-degree line when the distribution fits).
@@ -17,7 +18,8 @@
 #'   model, or a vector with one value per observation. The default \code{"none"} uses one colour. The plots have no
 #'   legend; \code{interactive = TRUE} shows each point's row and group on hover, and the plots can be given one with
 #'   \code{+ ggplot2::theme(legend.position = "right")}.
-#' @param re_level For mixed models (\code{level} before 2.0): which random-effect term the random-effect plot shows, 1, 2, ... (in the order of
+#' @param re_level For mixed models (\code{level} before 2.0): which random-effect term the random-effect plot shows, 1,
+#'   2, ... (in the order of
 #'   \code{ranef()}: for \code{lme} the outermost grouping first, for \code{lmer} the innermost first).
 #' @param slope For mixed models: \code{TRUE} plots the random slopes (the second column of the random effects) instead
 #'   of the random intercepts.
@@ -91,10 +93,10 @@ NULL
 #' @export
 residplot <- function(model, group = "none", re_level = 1, slope = FALSE, id = 3, interactive = FALSE, plot = TRUE,
                       dense = c("auto", "points", "bins"), ...) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "residplot()")
-    return(pm_bayes_trace(pm_bayes_wrap(model), plot))   # (R/bayes.R)
+    return(pm_bayes_trace(pm_bayes_wrap(model), plot))   # (R/bayes-checks.R)
   }
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("residplot", match.call(), strict = TRUE, formals_of = formals(sys.function()))
@@ -185,7 +187,7 @@ pm_resid_data.aovlist <- function(model) {
 pm_resid_data.default <- function(model) {
   qfam <- pm_qresid_family(model)
   fitted_r <- as.vector(stats::fitted(model))
-  if (!length(fitted_r) || is.null(stats::residuals(model))) {
+  if (!length(fitted_r) || is.null(tryCatch(stats::residuals(model), error = function(e) NULL))) {
     stop("residplot() and pm_check() need fitted() and residuals() for a ", class(model)[1], " model (methods of ",
          "those generics; see ?pm_coef).", call. = FALSE)
   }
@@ -298,6 +300,8 @@ pm_link_predict <- function(model) {
 pm_qresid_family <- function(model) {
   if (!inherits(model, c("glm", "glmerMod", "glmmTMB", "gam"))) return(NULL)
   fam <- tryCatch(stats::family(model)$family, error = function(e) "")
+  # (GEE and survey fits estimate the dispersion of their counts: no Poisson distribution)
+  if (fam == "poisson" && inherits(model, c("gee", "svyglm"))) return(NULL)
   if (fam %in% c("poisson", "binomial")) return(fam)
   if (grepl("^Negative Binomial", fam) || identical(fam, "nbinom2")) return("negbin")
   NULL
@@ -366,7 +370,6 @@ pm_resid_ranef <- function(model, level, slope) {
 pm_resid_plots <- function(model, d, re, nlab, tooltip = FALSE, dense = "auto") {
   sty <- pm_style_defaults
   th <- pm_theme(base_size = 10)
-  n_all <- sum(is.finite(d$resid) & is.finite(d$x))
   # many points: smaller and more transparent, or shaded bins
   bins <- dense == "bins" && !tooltip
   rp_title <- function(x) pm_wrap_title(x, 10, panels = 2)      # (the panels are drawn two side by side)
@@ -486,7 +489,7 @@ pm_resid_plots <- function(model, d, re, nlab, tooltip = FALSE, dense = "auto") 
   }
 
   # 4. Cook's distances (lm, aov, glm) / calibration (0/1 response) / fitted vs observed
-  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam"))) {
+  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm"))) {
     cd <- data.frame(case = seq_len(nrow(d)), cook = as.vector(stats::cooks.distance(model)), label = d$label)
     p4 <- ggplot2::ggplot() +
       ggplot2::geom_segment(ggplot2::aes(x = .data$case, xend = .data$case, y = 0, yend = .data$cook), data = cd,

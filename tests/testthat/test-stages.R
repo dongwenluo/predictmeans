@@ -34,8 +34,7 @@ test_that("compare: SEDs and nested factors drop atvar", {
   mp <- predictmeans:::pm_model_parm(m)
   ok <- table(d$A, d$B)[cbind(k$fctnames$A, k$fctnames$B)] > 0   # cells with data
   K <- k$K[ok, mp$estimable, drop = FALSE]
-  r <- predictmeans:::pm_compare_sed(K, k$K, k$fctnames[ok, ], k$fctnames, c("A", "B"),
-                                     mp$coef, mp$vcov, atvar = "A")
+  r <- predictmeans:::pm_compare_sed(K, k$K, k$fctnames[ok, ], c("A", "B"), mp$coef, mp$vcov, atvar = "A")
   expect_equal(unname(r$SED.out[1:2]), rep(sqrt(2 * sigma(m)^2 / 3), 2))
   expect_null(r$atvar)                     # no pairs within a level of B
 })

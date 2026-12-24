@@ -41,6 +41,27 @@ pm_ord_vglm_parallel <- function(model) {
   all(vapply(slope, function(C) ncol(C) == 1 && all(C == 1), logical(1)))
 }
 
+## The covariance of a multinom fit without a stored Hessian, from the fit's own design X. nnet's vcov() makes the
+## design again with the options(contrasts = ) of now: SEs of another model when they changed since the fit.
+pm_multinom_vcov <- function(model, X, labels) {
+  P <- as.matrix(model$fitted.values)
+  if (ncol(P) > 1) P <- P[, -1, drop = FALSE]
+  w <- as.vector(model$weights)
+  k <- ncol(P)
+  p <- ncol(X)
+  info <- matrix(0, k*p, k*p, dimnames = list(labels, labels))
+  for (a in seq_len(k)) for (b in seq_len(a)) {
+    H <- crossprod(X, X*(w*P[, a]*((a == b) - P[, b])))
+    i <- (a - 1)*p + seq_len(p)
+    j <- (b - 1)*p + seq_len(p)
+    info[i, j] <- H
+    info[j, i] <- t(H)
+  }
+  V <- tryCatch(chol2inv(chol(info)), error = function(e) MASS::ginv(info))
+  dimnames(V) <- dimnames(info)
+  V
+}
+
 ## The parts of a fit: theta (the coefficients, named as vcov()), V their
 ## covariance, the design columns 'xnames', and the map to the predictors:
 ## eta(x) = H (theta * x[col]) (H: M x q; col: the design column of each
@@ -67,6 +88,12 @@ pm_cat_parts <- function(model) {
                   error = function(e) NULL)
     qx <- if (!is.null(X)) qr(X)
     if (!is.null(qx) && qx$rank < ncol(X)) {
+      gone <- vapply(stats::model.frame(model), function(v) is.factor(v) && nlevels(droplevels(v)) < nlevels(v), NA)
+      if (any(gone)) {
+        stop("Factor ", paste0("'", names(gone)[gone], "'", collapse = ", "), " of this multinom fit has levels ",
+             "without data, drop them (droplevels()) and refit: nnet keeps arbitrary values for their coefficients.",
+             call. = FALSE)
+      }
       stop("The design of the multinom fit is rank deficient (aliased: ",
            paste(colnames(X)[qx$pivot[-seq_len(qx$rank)]], collapse = ", "), "): nnet keeps arbitrary values for ",
            "these coefficients, so the means would not be unique. Refit with a design of full rank (leave out the ",
@@ -79,7 +106,8 @@ pm_cat_parts <- function(model) {
     p <- ncol(B)
     theta <- as.vector(t(B))
     names(theta) <- if (M == 1) colnames(B) else paste(rep(rownames(B), each = p), colnames(B), sep = ":")
-    V <- tryCatch(stats::vcov(model), error = function(e) NULL)
+    V <- if (is.null(model$Hessian) && !is.null(X)) pm_multinom_vcov(model, X, names(theta)) else
+      tryCatch(stats::vcov(model), error = function(e) NULL)
     H <- kronecker(diag(M), matrix(1, 1, p))
     col <- rep(seq_len(p), M)
     xnames <- colnames(B)
@@ -393,7 +421,7 @@ pm_cat_attach <- function(res, opt, est) {
   # the factors averaged over (covariates are held at their values, settings$covariates)
   tt <- stats::delete.response(cf$terms)
   mf <- est$mdf                                  # (the data of the means; model.frame() of a vglm can fail here)
-  fac <- names(mf)[vapply(mf, function(z) is.factor(z) || is.character(z) || is.logical(z), logical(1))]
+  fac <- names(mf)[vapply(mf, pm_is_factor, logical(1))]
   others <- setdiff(intersect(all.vars(tt), fac), strsplit(opt$modelterm, ":", fixed = TRUE)[[1]])
   p <- if (cf$what == "prob") res$means$response else if (cf$what == "prob_diff") res$means$estimate
   out <- if (cf$what == "mean_class") any(res$means$conf.low < 1 | res$means$conf.high > length(cf$parts$levels))
@@ -401,7 +429,7 @@ pm_cat_attach <- function(res, opt, est) {
   # NA means from crossing curves: class_crossing says why, not the generic non-estimable line
   a <- attr(res, "advice")
   if (!is.null(est$cat_cross) && !is.null(a)) attr(res, "advice") <- a[a$id != "nonestimable_means", , drop = FALSE]
-  pm_add_advice(res, pm_cat_advice_rows(cf$what, cf$parts, others, est$cat_sep, p, opt$weights, isTRUE(out),
+  pm_add_advice(res, pm_cat_advice_rows(cf$what, cf$parts, others, est$cat_sep, p, pm_weights_label(opt$weights), isTRUE(out),
                                         est$cat_cross))
 }
 
@@ -410,7 +438,8 @@ pm_cat_scale_text <- function(cl, name) {
   switch(cl$what,
     prob = paste0("logit of the probability of each class of ", name, " (column '", cl$var, "'), back-transformed ",
                   "in 'response'; pairs within a class: log odds ratios of that class against all the others (not the ",
-                  "model's coefficients, which compare classes with the reference class)"),
+                  "model's coefficients, which compare classes with the reference class); differences of the ",
+                  "probabilities in 'response'"),
     prob_diff = paste0("probability of each class of ", name, " (column '", cl$var, "'); pairs within a class: ",
                        "differences of probabilities (for two means they sum to 0 over the classes)"),
     link = paste0("the linear predictors of the model (column '", cl$var, "'); pairs within a predictor"),

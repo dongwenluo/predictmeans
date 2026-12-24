@@ -45,7 +45,8 @@ pm_boot_fit.default <- function(model, null_f, new_lhs, quiet) {
 
 #' @exportS3Method NULL
 pm_boot_fit.merMod <- function(model, null_f, new_lhs, quiet) {
-  null_fit <- if (is.null(null_f)) model else quiet(pm_refit(model, formula = null_f))
+  null_fit <- if (is.null(null_f)) model else
+    pm_refit_same_rows(model, function(data) quiet(pm_refit(model, data = data, formula = null_f)))
   return(list(null_fit = null_fit, simulate = function(nsim) stats::simulate(null_fit, nsim = nsim),
               refit = function(y) quiet(pm_mer_refit(model, y)), packages = "lme4"))
 }
@@ -54,14 +55,19 @@ pm_boot_fit.merMod <- function(model, null_f, new_lhs, quiet) {
 pm_boot_fit.lme <- function(model, null_f, new_lhs, quiet) {
   fa <- if (inherits(model, "lme")) "fixed" else "model"
   d <- as.data.frame(pm_get_data(model))
+  pm_check_nlme_refit(model, d)
   # (gls names its formula 'model', which pm_refit() takes for the fit: change the call here)
   refit_f <- function(f, data = NULL) {
-    cl <- stats::getCall(model)
+    cl <- pm_fit_call(model)
     cl[[fa]] <- f
-    if (!is.null(data)) cl$data <- data
+    if (!is.null(data)) {
+      cl$data <- data
+      # ('d' are the rows used; its factors carry the contrasts of the fit, and the null model may not have them)
+      cl$subset <- cl$contrasts <- NULL
+    }
     quiet(eval(cl, pm_fit_env(model)))
   }
-  null_fit <- if (is.null(null_f)) model else refit_f(null_f)
+  null_fit <- if (is.null(null_f)) model else pm_refit_same_rows(model, function(data) refit_f(null_f, data))
   P <- pm_nlme_reml(null_fit)
   V <- P$Sig(P$th0)
   R <- Matrix::chol(V)                                  # R'R = V
@@ -87,20 +93,26 @@ pm_boot_fit.gls <- pm_boot_fit.lme
 
 #' @exportS3Method NULL
 pm_boot_fit.lm <- function(model, null_f, new_lhs, quiet) {
+  if (inherits(model, "gee")) {
+    stop("bootmodels() does not handle GEE fits: they have no distribution to simulate the clusters from. Use a mixed ",
+         "model (lmer, glmer), or the Wald tests of pm_joint().", call. = FALSE)
+  }
+  if (inherits(model, "svyglm")) pm_refit_data(model)                  # (stops: the design can't be simulated)
   if (inherits(model, "glm")) {
     fam <- stats::family(model)$family
     if (grepl("^quasi", fam)) {
       stop("a quasi family has no distribution to simulate from (for tests use permmodels()).", call. = FALSE)
     }
   }
-  d <- as.data.frame(if (inherits(model, "glmmTMB")) pm_model_rows(model) else pm_get_data(model))
-  null_fit <- if (is.null(null_f)) model else quiet(pm_refit(model, formula = null_f))
-  f_full <- new_lhs(stats::formula(model))
+  d <- pm_refit_data_checked(model)
+  null_fit <- if (is.null(null_f)) model else
+    pm_refit_same_rows(model, function(data) quiet(pm_refit(model, data = data, formula = null_f)))
+  refit <- pm_refitter(model, d, formula = new_lhs(stats::formula(model)))
   return(list(null_fit = null_fit, simulate = function(nsim) as.list(stats::simulate(null_fit, nsim = nsim)),
               refit = function(y) {
                 dd <- d
                 dd$.pm_y <- y
-                quiet(pm_refit(model, data = dd, formula = f_full))
+                quiet(refit(dd))
               },
               packages = if (inherits(model, "glmmTMB")) "glmmTMB" else "stats"))
 }

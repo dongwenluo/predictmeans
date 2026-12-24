@@ -1,7 +1,7 @@
 ## pm_equation() for models with smooth terms (mgcv gam/bam): the parametric part as for a glm, each smooth as a
 ## function f_j of its covariates with a sentence on its basis, a random-intercept smooth (bs = "re") as a random
 ## term. Parts field 'smooths': one entry per smooth term (by-factor smooths of one term grouped), each with the
-## mgcv labels of its pieces (the columns of predict(type = "terms"), used by pm_eq_eval()).
+## mgcv labels of its pieces (the columns of predict(type = "terms"), used by the tests' pm_eq_eval()).
 
 #' @exportS3Method NULL
 pm_eq_parts.gam <- function(model, ...) {

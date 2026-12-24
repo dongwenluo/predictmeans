@@ -196,30 +196,29 @@ test_that("mean_type = 'overall' in covariatemeans() and semipred(): curves and 
   d <- expand.grid(x = seq(0, 10, length = 25), trt = factor(c("a", "b")), site = factor(1:6))
   d$y <- ifelse(runif(nrow(d)) < ifelse(d$trt == "a", 0.2, 0.4), 0,
                 rpois(nrow(d), exp(1 + 0.08 * d$x + 0.3 * (d$trt == "b") + rnorm(6, 0, 0.3)[d$site])))
-  q <- function(e) suppressWarnings(suppressMessages(e))
   m <- glmmTMB::glmmTMB(y ~ trt * x + (1 | site), ziformula = ~trt, family = poisson, data = d)
   xs <- c(2, 5, 8)
-  pd <- q(covariatemeans(m, "trt", "x", at = xs, mean_type = "overall"))$pred_df
+  pd <- quiet(covariatemeans(m, "trt", "x", at = xs, mean_type = "overall"))$pred_df
   expect_equal(pd$Mean, unname(predict(m, data.frame(x = pd$xvar, trt = pd$trt, site = NA), type = "response",
                                        re.form = NA, allow.new.levels = TRUE)), tolerance = 1e-8)
   skip_if_not_installed("emmeans")
   em <- summary(emmeans::emmeans(m, ~ trt | x, at = list(x = xs), component = "response"))
   o <- match(paste(em$trt, em$x), paste(pd$trt, pd$xvar))
   expect_equal(pd$Mean[o] * pd$ses[o], em$SE, tolerance = 1e-6)     # SE of m = m x SE of log m
-  cc <- q(covariatemeans(m, "trt", "x", at = xs, contr = c("b", "a"), mean_type = "overall"))$pred_df
+  cc <- quiet(covariatemeans(m, "trt", "x", at = xs, contr = c("b", "a"), mean_type = "overall"))$pred_df
   emc <- summary(emmeans::contrast(emmeans::emmeans(m, ~ trt | x, at = list(x = xs), component = "response"),
                                    "revpairwise"))
   expect_equal(cc$response.diff, emc$estimate, tolerance = 1e-6)
   expect_equal(cc$response.ses, emc$SE, tolerance = 1e-6)
   # semipred() on semireg_tmb(): the overall curve is (1 - pi) x the conditional one
-  f <- q(semireg_tmb(y ~ s(x, by = trt, bs = "os", k = 6) + (1 | site), ziformula = ~trt, family = poisson, data = d))
-  pc <- q(semipred(f, "trt", "x", at = xs, unconditional = FALSE))$pred_df
-  po <- q(semipred(f, "trt", "x", at = xs, unconditional = FALSE, mean_type = "overall"))$pred_df
+  f <- quiet(semireg_tmb(y ~ s(x, by = trt, bs = "os", k = 6) + (1 | site), ziformula = ~trt, family = poisson, data = d))
+  pc <- quiet(semipred(f, "trt", "x", at = xs, unconditional = FALSE))$pred_df
+  po <- quiet(semipred(f, "trt", "x", at = xs, unconditional = FALSE, mean_type = "overall"))$pred_df
   bz <- glmmTMB::fixef(f$semer)$zi
   expect_equal(po$y, (1 - plogis(bz[1] + bz[2] * (po$trt == "b"))) * pc$y, tolerance = 1e-8)
-  cr <- q(semipred(f, "trt", "x", at = xs, contr = c("b", "a"), unconditional = FALSE, mean_type = "overall"))$pred_df
+  cr <- quiet(semipred(f, "trt", "x", at = xs, contr = c("b", "a"), unconditional = FALSE, mean_type = "overall"))$pred_df
   expect_equal(cr$ratio, po$y[po$trt == "b"] / po$y[po$trt == "a"], tolerance = 1e-8)
-  expect_error(q(semipred(f, "trt", "x", deriv = 1, mean_type = "overall")), "not their derivatives")
+  expect_error(quiet(semipred(f, "trt", "x", deriv = 1, mean_type = "overall")), "not their derivatives")
 })
 
 test_that("a rank-deficient glmmTMB fit (aliased columns dropped) gives the means of the lmer ML fit", {
@@ -256,4 +255,49 @@ test_that("every front end loads glmmTMB first for a glmmTMB fit (a fit read wit
                  function(x) predictmeans(x, "A"))) {
     expect_error(f(m), "hook called")
   }
+})
+
+test_that("no overdispersion: the SEs of a negative binomial fit are those of the poisson fit", {
+  skip_if_not_installed("glmmTMB")
+  skip_on_cran()
+  # (the size runs to infinity, its second derivative is rounding error, which reached the SEs: 1.22 times too large)
+  set.seed(1012)
+  d <- expand.grid(A = gl(3, 1), B = gl(2, 1), g = gl(6, 1), r = 1:2)
+  d$x <- rnorm(72)
+  d$y <- rbinom(72, 8, plogis(-0.3 + 0.3 * rnorm(6)[d$g] + 0.2 * d$x))
+  fit <- function(fam) quiet(glmmTMB::glmmTMB(y ~ A * B + x + (1 | g), d, family = fam))
+  m <- fit(glmmTMB::nbinom2)
+  p <- fit(poisson)
+  expect_true(pm_tmb_disp_limit(m)$reached)
+  expect_equal(diag(pm_vcov(m)), diag(pm_vcov(p)), tolerance = 1e-4)
+  expect_equal(quiet(predictmeans(m, "A:B"))$pairs$std.error, quiet(predictmeans(p, "A:B"))$pairs$std.error,
+               tolerance = 1e-4)
+  expect_equal(pm_anova(m, type = "III")[["Chisq"]], pm_anova(p, type = "III")[["Chisq"]], tolerance = 1e-3)
+  # the covariance given the size, checked on a matrix with a usable size
+  o <- d
+  set.seed(2)
+  o$y <- rnbinom(72, size = 1, mu = 5)
+  mo <- quiet(glmmTMB::glmmTMB(y ~ A * B + x + (1 | g), o, family = glmmTMB::nbinom2))
+  expect_false(pm_tmb_disp_limit(mo)$reached)
+  expect_identical(pm_vcov(mo), as.matrix(vcov(mo)$cond))
+  V <- as.matrix(vcov(mo, full = TRUE))
+  k <- which(startsWith(rownames(V), "disp~"))
+  given <- solve(solve(V)[-k, -k])
+  local_mocked_bindings(pm_tmb_disp_limit = function(model) list(reached = TRUE))
+  expect_equal(pm_tmb_vcov_full(mo)[-k, -k], given, ignore_attr = TRUE, tolerance = 1e-6)
+})
+
+test_that("the limit without overdispersion of nbinom1, truncated and beta-binomial fits is named in the advice", {
+  skip_if_not_installed("glmmTMB")
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(A = gl(3, 40), y = pmax(rbinom(120, 8, 0.4), 1))
+  text <- function(m) {
+    a <- advice(quiet(predictmeans(m, "A")))
+    a$text[a$id == "component_at_boundary"]
+  }
+  expect_match(text(quiet(glmmTMB::glmmTMB(y ~ A, d, family = glmmTMB::nbinom1))), "dispersion goes to zero.*= poisson")
+  expect_match(text(quiet(glmmTMB::glmmTMB(y ~ A, d, family = glmmTMB::truncated_nbinom2))), "= truncated_poisson")
+  d$y <- rep(c(2, 4, 6, 4), 30)                                            # (less varied than a binomial)
+  expect_match(text(quiet(glmmTMB::glmmTMB(cbind(y, 8 - y) ~ A, d, family = glmmTMB::betabinomial))), "= binomial")
 })

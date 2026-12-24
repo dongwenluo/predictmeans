@@ -5,7 +5,8 @@
 \title{Matrix of Coefficients in a Linear Model}
 \usage{
 Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
-        exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat"),
+        exclude=NULL,
+        weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
         refgrid=FALSE, ...)
 }
 \arguments{
@@ -34,39 +35,36 @@ A factor created in the model formula, e.g. \code{factor(dose)}, can be given ei
   }
 For a \code{semireg} model this may also be a covariate that only appears in the smooth terms.}
 
-\item{at}{Values for the covariate(s) named in \code{covariate} (\code{covariateV} before 2.0). For one covariate, a numeric vector. For several covariates,
+\item{at}{Values for the covariate(s) named in \code{covariate} (\code{covariateV} before 2.0). For one covariate, a
+numeric vector. For several covariates,
 either a list of numeric vectors (all combinations are used; named by covariate, or in the order of
 \code{covariate}) or a matrix with one named column per covariate,
 where each row is one prediction point (e.g. a set of locations for a two-dimensional smooth).
-When \code{at} is \code{NULL}, 50 (one covariate) or 30 (several covariates) equally spaced values over the observed range are used.}
+When \code{at} is \code{NULL}, 50 (one covariate) or 30 (several covariates) equally spaced values over the
+observed range are used.}
 
 \item{data}{In some cases, you need to provide the data set used in model fitting, for example when the data
 used to fit the model can no longer be found. Usually the data are recovered from the model.}
 
 \item{...}{Not used: arguments removed in 2.0 (\code{covariateV}, \code{prtnum}) stop with their 2.0 spelling.}
 
-\item{cov_reduce}{How covariates that are not varied are handled. A function returning a single value, applied to each covariate
+\item{cov_reduce}{How covariates that are not varied are handled. A function returning a single value, applied to
+  each covariate
 (the default \code{mean}; \code{median} is another choice), or the string \code{"average"}, which averages the
 predictions over the observed values of those covariates instead of fixing them at one value. With
 \code{"average"}, nonlinear terms such as \code{poly(x, 2)} or \code{s(x)} are averaged over the data, which for a
 \code{gam} gives predicted means adjusted for (rather than evaluated at the centre of) a spatial or temporal trend.}
 
-\item{exclude}{For \code{gam} models only: labels of smooth terms to leave out of the predictions (their columns of \code{K} are
+\item{exclude}{For \code{gam} models only: labels of smooth terms to leave out of the predictions (their columns of
+  \code{K} are
 set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-effect smooths (\code{bs = "re"} and
 \code{bs = "fs"}), so the predicted means are population-level means, as for \code{lmer}. Use
 \code{exclude = character(0)} to keep all smooth terms.}
 
 \item{weights}{How the cells of the factors that are not in \code{modelterm} are weighted when averaging over them:
-\code{"equal"} (the default; equal weights), \code{"proportional"} (weights proportional to the frequencies of
-those cells in the data, the same for every mean, as SAS \code{LSMEANS / OM}), \code{"outer"} (products of each
-factor's own frequencies), \code{"cells"} (each mean weights the cells by their own frequencies) or
-\code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
-frequencies count rows, except when a row stands for several cases or trials: binomial and quasibinomial
-responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm},
-\code{clmm}, \code{vglm} with case weights). There they are the sums of the cases, so aggregated data and one
-row per case weight the factor combinations alike (as emmeans); \code{settings$weights_by} says which.
-Covariates are still set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and
-the \code{n} column of the means counts rows.}
+\code{"equal"} (the default), \code{"proportional"}, \code{"outer"}, \code{"cells"}, \code{"flat"},
+\code{"rows"}, or your own weights. See the sections \emph{Averaging over the other factors} and
+\emph{Frequencies, your own weights and rows}.}
 
 \item{refgrid}{Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables
@@ -81,7 +79,8 @@ when factors do not interact: for \code{y ~ Line + Block + Site} with 300, 90 an
  \item{fctnames}{A model frame contains factor(s) info in the model.}
  \item{response}{The name of response variable in the model.}
  \item{preddf}{The data of the predictor variables used in model fitting.}
- \item{refgrid}{\code{NULL}, or (see argument \code{refgrid}) the reference grid of all combinations: a list with the grid data (\code{grid}), the sparse
+ \item{refgrid}{\code{NULL}, or (see argument \code{refgrid}) the reference grid of all combinations: a list with the
+   grid data (\code{grid}), the sparse
  weight matrix \code{W} that averages grid rows into rows of \code{K}, and the rows of \code{fctnames}
  (\code{target}), and \code{basis}, the function that gives the model's basis for grid rows. Any other basis
  evaluated on \code{grid}, e.g. the smooth terms of a \code{semireg} model, can be averaged in the same way as
@@ -115,6 +114,91 @@ This function obtains a matrix of coefficients (the linear functions \eqn{K} suc
   \code{I(x^2)}, only through interactions (e.g. \code{A:x} without \code{x}, or \code{x:z}),
   or through smooth terms (\code{s(x)}, \code{te(x, z)}, \code{s(x, by = A)}) of a \code{gam}.
 }
+\section{Frequencies, your own weights and rows}{
+
+\emph{Frequencies} count rows, except when a row stands for several cases or trials: binomial and quasibinomial
+responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm}, \code{clmm},
+\code{vglm} with case weights), and \code{survey::svyglm} fits, whose rows stand for as many population units as
+their sampling weights. There they are the sums of the cases (or survey weights), so aggregated data and one row per
+case weight the factor combinations alike (as emmeans); \code{settings$weights_by} says which. Precision weights
+(\code{lm}, \code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them). Covariates are still
+set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and the \code{n} column of the
+means counts rows.
+
+\emph{Your own weights} (e.g. the intended share of each site): a named numeric vector over the levels of one factor
+averaged over (\code{c(A = 2, B = 1, C = 1)}), or a data frame with columns for one or more of those factors and a
+numeric column \code{weight}. They are scaled to sum to 1 in each mean, as emmeans' numeric weights; factors averaged
+over that the weights do not name get equal weights. Every combination of the named factors that has data needs a
+weight (0 leaves it out); combinations without data get 0. The scaled weights are in \code{settings$user_weights}.
+
+\emph{\code{"rows"}} is G-computation, as emmeans' \code{counterfactuals} and marginaleffects'
+\code{avg_predictions(variables = )}: each mean is the average, over the rows of the fit, of the prediction with the
+variables of \code{modelterm} set to that level, each row keeping its own other factors and covariates
+(\code{cov_reduce} is not used; covariates given in \code{covariate}/\code{at} are set). Each row counts once, or by
+the cases, trials or survey weight it stands for, as in the other schemes. The mean is linear on the model scale, so
+SEs and df are those of any mean; with \code{average = "response"} in \code{predictmeans()} the back-transformed rows
+are averaged (the mean response of the population of the data with every unit given that level). Random effects are
+at 0.
+}
+
+\section{Survey designs}{
+
+For \code{survey::svyglm} fits the weighted means are population means, and \code{\link{predictmeans}},
+\code{\link{contrastmeans}}, \code{\link{pm_joint}}, \code{\link{covariatemeans}} and \code{\link{pm_slopes}} give
+SEs that include the sampling error of what is averaged over: the covariate mix for \code{weights = "rows"}, the
+survey-weighted shares of the cells for \code{"proportional"} and \code{"cells"}, and of each factor's levels for
+\code{"outer"}. It is one influence function per row through \code{survey::svyrecvar()}, with the covariance of its
+two parts that \code{svypredmeans()} leaves out; for replicate-weight designs the replicates' coefficients, stored by
+\code{svyglm(return.replicates = TRUE)} or else refitted. Holding the mix fixed covered single means 73-83\% in a
+simulation, the full SEs 94-96\% (differences: about 95\% either way).
+\code{options(predictmeans.survey_margins = FALSE)} holds it fixed (the 2.0.2 SEs); \code{settings$survey_margins}
+says which. Covariates other than the term's stay at a fixed value, by default the unweighted sample mean (advice
+\code{survey_covariates_fixed}); \code{weights = "rows"} averages over them.
+
+With \code{weights = "rows"} and \code{average = "response"} (or an identity link) the means are the predictive
+margins of \code{survey::svypredmeans()} (Korn and Graubard; offsets at 0); with the default \code{average = "link"}
+and another link the rows are averaged on the link scale, then back-transformed.
+}
+
+\section{Averaging over the other factors}{
+
+A mean of \code{modelterm} averages the cells of the other factors of the model with these weights (the definitions
+of \pkg{emmeans}; computed by \code{\link{Kmatrix}}):
+\tabular{ll}{
+  \code{"equal"} \tab equal weights (the default) \cr
+  \code{"proportional"} \tab the frequencies of those cells in the data, the same for every mean, as SAS
+    \code{LSMEANS / OM} \cr
+  \code{"outer"} \tab products of each factor's own frequencies \cr
+  \code{"cells"} \tab each mean weights the cells by their own frequencies \cr
+  \code{"flat"} \tab equal weights over the non-empty cells \cr
+  \code{"rows"} \tab the average over the data rows, each with its own other factors and covariates
+    (G-computation) \cr
+  your own \tab a named numeric vector over the levels of one factor averaged over, e.g.
+    \code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} \cr
+}
+The frequencies are cases (trials, the case weights of class responses, or the survey weights of a \code{svyglm} fit)
+where a row holds several, else rows; see \code{\link{Kmatrix}} and \code{settings$weights_by}.
+
+\emph{Empty cells} are combinations of interacting factors without data (not those absent by design, as for nested
+factors). With \code{"equal"}, a mean that averages over them is the average of its observed cells (as predictmeans
+1.x, and ASReml and Genstat with \code{PRESENT}), with a warning naming those means. Two such means average over
+different cells, so their difference would also carry the effects of the other factors; a pair with such a mean is
+therefore compared on the cells both means have (column \code{over} of \code{pairs}; NA, \code{over = "none"}, when
+they have none). Only factors whose effects the two means share are matched: with \code{Sample_date/Farm} in the
+model, two dates are not matched on farms (each date has its own farm effects), but two treatments at one date are.
+In simulations comparing the averages rejected 8-78\% of true null hypotheses at the 5\% level when the other factor
+had an effect, the common cells 4-6\%. \code{contrastmeans()} and \code{pm_joint()} do the same. A cell is a
+combination of the factors of one interaction term: factors that do not interact do not make cells together, and a
+combination of them without data is estimated by the (additive) model.
+
+\emph{Confounded factors} are two factors that share no term and do not occur in all combinations: a factor nested in
+another only in the data, a spray volume used with one droplet size, each pasture on one farm. They have no mean over
+all their combinations; the means then average over the combinations that exist, with a warning that names the two
+factors. Three ways say what is wanted: the nesting in the formula (\code{G/T}) or the model without the factor that
+adds nothing give the same means (equal weights over the combinations that exist); \code{weights = "cells"} weights
+the combinations by their numbers of observations. See \code{vignette("missing-cells", package = "predictmeans")}.
+}
+
 \examples{
   library(predictmeans)
   data(Oats, package="nlme")

@@ -36,21 +36,6 @@ repeated measures, 2 groups x 6 subjects x 4 times, AR(1) rho 0.6, var 1; gls co
 
 Errors: system is computationally singular: reciprocal condition number = 1.75235e-17 1; system is computationally singular: reciprocal condition number = 1.88007e-17 1; system is computationally singular: reciprocal condition number = 8.39212e-18 1
 
-## rm_un
-
-as rm_ar1 with SDs 1, 1.3, 1.6, 2 and correlation 0.7^lag; gls unstructured (corSymm + varIdent)
-
-1000 data sets (0 failed); a true 5% lies in 3.2-6.8%.
-
-| | KR | KRSAS | Satt | BW | z | resid |
-|---|---|---|---|---|---|---|
-| tG | 4.9 | 4.9 | 4.9 | 4.9 | **7.2** | 6.2 |
-| tT | 5.0 | 5.0 | 5.0 | 5.0 | **8.2** | **7.3** |
-| tGatT | 5.7 | 5.7 | 5.7 | 5.7 | **8.4** | **7.1** |
-| tTinG | 4.5 | 4.5 | 4.5 | 4.5 | **6.8** | 6.3 |
-| FT | 4.2 | 4.2 | **9.9** | **9.9** | **18.4** | **15.9** |
-| FGT | 5.2 | 5.2 | **8.9** | **8.9** | **17.2** | **15.5** |
-
 ## rm_un_12
 
 as rm_un with 12 subjects per group
@@ -81,6 +66,21 @@ as rm_un, 10% of the observations missing at random
 | FT | **8.7** | 5.9 | **15.7** | **18.2** | **29.7** | **26.5** |
 | FGT | **8.5** | 6.0 | **15.4** | **18.1** | **28.3** | **24.1** |
 
+## rm_un
+
+as rm_ar1 with SDs 1, 1.3, 1.6, 2 and correlation 0.7^lag; gls unstructured (corSymm + varIdent)
+
+1000 data sets (0 failed); a true 5% lies in 3.2-6.8%.
+
+| | KR | KRSAS | Satt | BW | z | resid |
+|---|---|---|---|---|---|---|
+| tG | 4.9 | 4.9 | 4.9 | 4.9 | **7.2** | 6.2 |
+| tT | 5.0 | 5.0 | 5.0 | 5.0 | **8.2** | **7.3** |
+| tGatT | 5.7 | 5.7 | 5.7 | 5.7 | **8.4** | **7.1** |
+| tTinG | 4.5 | 4.5 | 4.5 | 4.5 | **6.8** | 6.3 |
+| FT | 4.2 | 4.2 | **9.9** | **9.9** | **18.4** | **15.9** |
+| FGT | 5.2 | 5.2 | **8.9** | **8.9** | **17.2** | **15.5** |
+
 ## sp_4blk_miss
 
 split plot 4 blocks x 4 A x 3 B, 15% missing at random
@@ -97,6 +97,36 @@ split plot 4 blocks x 4 A x 3 B, 15% missing at random
 | FAB | 5.7 | 5.7 | 6.0 | 5.8 | **2.9** | **10.4** | 5.8 | 5.8 |
 
 Errors: Singularity in backsolve at level 0, block 1 2
+
+## sp_4blk_wp_small
+
+split plot 4 blocks x 4 A x 3 B, whole-plot variance 0.1 (often estimated at 0); balanced
+
+1000 data sets (0 failed); a true 5% lies in 3.2-6.8%.
+
+| | KR | KRSAS | Satt | cont | BW | z | nlme | nlmeC |
+|---|---|---|---|---|---|---|---|---|
+| tA | 4.4 | 4.4 | 4.4 | 3.7 | 3.7 | 6.5 | 3.7 | 3.7 |
+| tB | 4.7 | 4.7 | 4.7 | 4.7 | **2.3** | 6.2 | 4.7 | 4.7 |
+| tAinB | 5.2 | 5.2 | 5.2 | 4.9 | 4.4 | 6.1 | 4.9 | 3.3 |
+| tBinA | 5.3 | 5.3 | 5.3 | 5.2 | 5.0 | 6.5 | 5.2 | 5.2 |
+| FA | 4.5 | 4.5 | 4.6 | **2.2** | **2.2** | **7.8** | **2.2** | **2.2** |
+| FAB | 5.2 | 5.2 | 5.3 | 4.9 | 4.2 | **10.2** | 4.9 | 4.9 |
+
+## sp_4blk_wp0
+
+split plot 4 blocks x 4 A x 3 B, whole-plot variance 0 (true zero); balanced
+
+1000 data sets (0 failed); a true 5% lies in 3.2-6.8%.
+
+| | KR | KRSAS | Satt | cont | BW | z | nlme | nlmeC |
+|---|---|---|---|---|---|---|---|---|
+| tA | 3.9 | 3.9 | 3.9 | **2.7** | **2.7** | 5.2 | **2.7** | **2.7** |
+| tB | **7.0** | **7.0** | **7.0** | 6.7 | **3.0** | **7.8** | 6.7 | 6.7 |
+| tAinB | 5.3 | 5.3 | 5.3 | 5.2 | 4.6 | 6.3 | 5.2 | **3.2** |
+| tBinA | 5.7 | 5.7 | 5.7 | 5.5 | 4.8 | **6.8** | 5.5 | 5.5 |
+| FA | **2.6** | **2.6** | **2.6** | **0.9** | **0.9** | 5.5 | **0.9** | **0.9** |
+| FAB | 5.4 | 5.4 | 5.4 | 4.8 | 3.8 | **10.2** | 4.8 | 4.8 |
 
 ## sp_bal
 

@@ -120,7 +120,7 @@ pm_ranef_cov.lme <- function(model) {
   }
   Z <- do.call(cbind, lapply(Zs, `[[`, "Z"))
   G <- Matrix::bdiag(lapply(names(Zs), function(lv) Matrix::kronecker(Zs[[lv]]$I, Matrix::Matrix(D[[lv]]))))
-  X <- R$X
+  X <- R$Xb                                                # (X, or its orthonormal basis: pm_x_basis(), R/kr.R)
   Ch <- Matrix::Cholesky(Srel(th), LDL = FALSE)
   ViX <- as.matrix(Matrix::solve(Ch, X, system = "A"))
   ZG <- Z %*% G
@@ -130,9 +130,13 @@ pm_ranef_cov.lme <- function(model) {
   C12 <- -C11 %*% XViZG
   Cc <- as.matrix(G - Matrix::crossprod(ZG, ViZG))         # Var(u | y), beta known
   C22 <- Cc + crossprod(XViZG, C11 %*% XViZG)
+  if (!is.null(R$basis)) {
+    C11 <- R$back(C11)
+    C12 <- R$basis$Rinv %*% C12
+  }
   V <- rbind(cbind(C11, C12), cbind(t(C12), C22)) * s2
   beta <- nlme::fixef(model)
-  u <- as.vector(Matrix::crossprod(ViZG, R$y - X %*% beta))
+  u <- as.vector(Matrix::crossprod(ViZG, R$y - R$X %*% beta))
   list(beta = beta, u = u, V = V, cond = diag(Cc) * s2, tab = do.call(rbind, unname(tab)), rows = rows, data = dat,
        fixed = pm_ranef_fixed_factors(stats::formula(model), dat), family = NULL,
        cond_label = "Var(u | y), fixed effects known (as lme4 condVar)")
@@ -142,5 +146,5 @@ pm_ranef_cov.lme <- function(model) {
 ## character in the data).
 pm_ranef_fixed_factors <- function(f, data) {
   v <- intersect(all.vars(stats::delete.response(stats::terms(f))), names(data))
-  v[vapply(v, function(x) is.factor(data[[x]]) || is.character(data[[x]]), logical(1))]
+  v[vapply(v, function(x) pm_is_factor(data[[x]]), logical(1))]
 }

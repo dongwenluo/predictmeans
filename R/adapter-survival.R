@@ -22,10 +22,10 @@ pm_surv_drop_specials <- function(tt) {
   fac <- attr(tt, "factors")
   sp <- c(unlist(attr(tt, "specials")), pm_surv_frailty_rows(tt))
   if (!length(sp) || !length(fac)) return(tt)
-  drop <- which(colSums(fac[sp, , drop = FALSE]) > 0)
-  if (!length(drop)) return(tt)
-  if (length(drop) == ncol(fac)) stop("The Cox model has no fixed effects besides strata or frailty terms.", call. = FALSE)
-  stats::drop.terms(tt, drop, keep.response = TRUE)
+  drop <- colSums(fac[sp, , drop = FALSE]) > 0
+  if (!any(drop)) return(tt)
+  if (all(drop)) stop("The Cox model has no fixed effects besides strata or frailty terms.", call. = FALSE)
+  pm_terms_drop(tt, sp)
 }
 #' @exportS3Method NULL
 pm_fixed_terms.survreg <- pm_fixed_terms.coxph
@@ -38,6 +38,12 @@ pm_surv_basis <- function(model, newdata, contrasts = NULL, xlev = NULL) {
   tt <- stats::delete.response(pm_fixed_terms(model))
   X <- pm_basis.default(model, newdata, terms = tt, contrasts = contrasts, xlev = xlev)
   X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
+  # (coxph() can write an interaction the other way round, z:x for x:z, when it takes strata() out)
+  parts <- function(nm) vapply(strsplit(nm, ":", fixed = TRUE), function(s) paste(sort(s), collapse = ":"), "")
+  b <- names(pm_coef(model))
+  i <- match(parts(colnames(X)), parts(b))
+  new <- !colnames(X) %in% b & !is.na(i)
+  colnames(X)[new] <- b[i[new]]
   pm_surv_supported(model, colnames(X))
   ctr <- pm_surv_centre(model)
   k <- intersect(colnames(X), names(ctr))

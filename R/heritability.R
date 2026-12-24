@@ -114,10 +114,11 @@ heritability <- function(model, genotype,
                          relationship = NULL, within_variance = NULL, within_n = NULL,
                          n_env = NULL, n_rep = NULL, piepho = c("fixed", "refit"),
                          nsim = 10000, nboot = 0, ncore = 1, seed = NULL, conf_level = 0.95) {
-  pm_bayes_refuse(model, "heritability()")                  # (Bayesian fits: R/bayes.R)
+  model <- pm_unpad(model)
+  pm_bayes_refuse(model, "heritability()")                  # (Bayesian fits: R/bayes-core.R)
   method <- match.arg(method)
   piepho <- match.arg(piepho)
-  pm_check_count(nsim, "nsim")                             # (R/misc.R)
+  pm_check_count(nsim, "nsim")                             # (R/checks.R)
   pm_check_count(nboot, "nboot", zero = TRUE)
   methods <- if (method == "all") c("standard", "cullis", "piepho", "oakey", "reliability", "simulated") else method
   if (!is.null(seed)) set.seed(seed)
@@ -283,7 +284,7 @@ pm_h2_gcol <- function(dat, genotype) {
 pm_h2_fixed_groups <- function(model, dat) {
   tl <- attr(stats::terms(pm_nobars(stats::formula(model))), "term.labels")
   tl[vapply(strsplit(tl, ":", fixed = TRUE), function(v) all(v %in% names(dat)) &&
-              all(vapply(dat[v], function(x) is.factor(x) || is.character(x), logical(1))), logical(1))]
+              all(vapply(dat[v], pm_is_factor, logical(1))), logical(1))]
 }
 
 ## A fixed factor that the genotypes are nested in (provenances, each family

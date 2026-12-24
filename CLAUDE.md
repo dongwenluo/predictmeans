@@ -1,7 +1,7 @@
 # predictmeans — notes for Claude Code
 
 R package for predicted means, pairwise comparisons, permutation tests and
-semiparametric models. Version 2.0.1. Read `HANDOVER.md`
+semiparametric models. Version 2.0.2.9000 (CRAN: 2.0.2). Read `HANDOVER.md`
 next (state, open steps in order); details in `dev/predictmeans-2.0-plan.md`
 (aims, decisions, row O16 = every recent change) and
 `dev/NEWS-2.0-development.md` (full log). `NEWS.md` is the short release note for users (newest
@@ -181,11 +181,30 @@ effective**. Check every change against all four before it is done:
 - mmrm fits (2026-11-30): predictmeans uses the fit's own df (`df_1d()`, `df_md()`) and covariance, never refits.
   mmrm's `vcov = "Kenward-Roger-Linear"` equals SAS DDFM=KR / KR(FIRSTORDER) and predictmeans' own KR; its default
   `"Kenward-Roger"` does not (parametrisation): advice `mmrm_kr_parametrisation` (`R/adapter-mmrm-betareg.R`).
+- scam and sommer adapters (2026-12-22, `R/adapter-scam.R`, `R/adapter-sommer.R`): means, contrasts, curves, slopes
+  and joint tests only (`pm_means_only`, `R/foreign.R`; other functions stop). scam: `coefficients.t`, `vcov()` and its
+  lpmatrix (= `predict(se.fit = TRUE)`), mgcv's route. sommer (single-trait gaussian `mmes`/`mmer`): fixed effects,
+  covariance from sommer's `predict(D = I)`, containment df from the random terms' factors (`pm_containment_core()`,
+  `R/df-containment.R`), no KR (advice `sommer_df`).
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.
+- Survey predictive margins (maintainer, 2026-12-22): `svyglm` fits with `weights = "rows"`, `"proportional"`,
+  `"cells"` or `"outer"` (predictmeans and every front end, `covariatemeans()`, `pm_slopes()`) get SEs that include the
+  sampling error of the covariate mix or the shares (one influence function through `survey::svyrecvar()`, or replicate refits),
+  carried by one zero coefficient per mean so every front end uses it; only in `R/survey-margins.R`
+  (`dev/sim-survey-margins/`); `options(predictmeans.survey_margins = FALSE)` holds the mix fixed.
+- Limits on the response scale (maintainer, 2026-12-23: accurate and robust, not just equal to emmeans): differences and
+  contrasts of back-transformed means get profile limits (extremes over the means' confidence region on the model
+  scale), never estimate +- t SE. The search: for pairs the whole edge of the region is scanned, so a flat part of the
+  inverse link or a second local maximum cannot stop it; for three or more means (and pairs whose back-transformation
+  turns) the starts come from dynamic programming, the best to a grid for independent or equally correlated means, then
+  it climbs; for other correlations it is a search from many starts, checked by brute force but not guaranteed.
+  Means with `average = "response"` get their limits on the link scale of the average;
+  `equivalence_scale = "response"` tests by the same limits; only in `R/response-limits.R`
+  (`dev/sim-response-limits/`). SEs stay delta-method. emmeans' `regrid()` is the reference for estimate and SE only.
 - Letter groups lowercase (a, b, c) by default everywhere (maintainer, 2026-12-09); `options(predictmeans.letters =
-  "upper")` keeps 1.x; one helper `pm_letter_set()` (`R/misc.R`). `pm$LSD` comes from the pairs' own df and family
+  "upper")` keeps 1.x; one helper `pm_letter_set()` (`R/letters.R`). `pm$LSD` comes from the pairs' own df and family
   (`pm_lsd_from_pairs()`), never one df for all pairs.
 - `R/p-adjust.R` decides multiplicity for every front end: families and their
   sizes (`pm_families()`), adjusted p-values (`pm_adjust_p()`) and the
@@ -203,12 +222,18 @@ effective**. Check every change against all four before it is done:
   `semireg()` (REML smoothing, KR/Satterthwaite df, derivatives), no package gives it in a form `semireg()` can
   fit (independent random-effect blocks), it can be checked against an outside reference (published
   parameterisation, Genstat/SAS run, mgcv at a fixed smoothing parameter), and it adds no hard dependency (own
-  bases so far: `os`, `ztps`, `lvis`, `pspline2d`, the `user` hook). Otherwise reuse: unpenalised bases
+  bases so far: `os`, `ztps`, `lvis`, `pspline2d`, the `user` hook; outside semireg os, ztps and user carry mgcv's
+  sum-to-zero constraint (`pm_sm_constraint()`) and lvis/pspline2d drop their constant (`pm_psp_constraint()`), so
+  gam/gamm4/brms fit semireg's model; gamm and bam can stop below the REML optimum of the many-variance bases; 2026-12-23). Otherwise reuse: unpenalised bases
   (`bs`, `ns`, splines2, `poly`) in the formula of lm/lmer/glmmTMB through their saved `predvars`
   (`pm_basis_stable_check()` stops a basis that cannot be rebuilt); penalised smooths from mgcv's constructors
   in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis
   another package provides, and never call an I-/C-spline basis a monotone/convex fit without constrained
   fitting.
+- semireg REML restart (maintainer, 2026-12-23: "Keep it for all"; two starts 2026-12-24): a gaussian lme4 fit with
+  some variances at 0 and others not is optimised twice more, from the zeros set to 1 and to 0.1, the highest REML kept
+  (`pm_sr_restart()`, `R/semireg-engine.R`; advice `reml_restart`); from 1 alone rounding decided whether the better
+  optimum was found (Windows). Up to three times the time for those fits, accepted for correctness.
 - gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use
   `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
   `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in
@@ -247,8 +272,9 @@ effective**. Check every change against all four before it is done:
   `@exportS3Method NULL`. Do not edit NAMESPACE by hand.
 
 ## Checks
-- Tests: `NOT_CRAN=true Rscript -e 'devtools::test()'` (the 1.1.1 reference
-  tests only run with NOT_CRAN). One file: `testthat::test_file(<file>, package =
+- Tests: `NOT_CRAN=true TESTTHAT_PARALLEL=TRUE TESTTHAT_CPUS=4 Rscript -e 'devtools::test()'` (about 11 minutes on
+  4 cores, 25 without the two TESTTHAT variables; the 1.1.1 reference tests only run with NOT_CRAN). Helpers shared by
+  test files are in `tests/testthat/helper-*.R` (`quiet()`, `oats_fac()`, ...): look there before writing one. One file: `testthat::test_file(<file>, package =
   "predictmeans", load_package = "source")` (with `pkgload::load_all()` +
   `test_file()` tests can't see unregistered internal methods). Mixed-model reference values are compared to
   2% because lme4/nlme versions move them; everything else to 1e-6.
@@ -283,7 +309,7 @@ effective**. Check every change against all four before it is done:
 - Add a short user-facing entry to the "development version" section of `NEWS.md` (in its right
   section) and update row O16 of the plan with each change.
 - The type of tests (I/II/III, 1/2/3) is parsed only by `pm_anova_type()`
-  (`R/anova.R`); advice on the type by `pm_anova_advice()`, with the design's
+  (`R/anova.R`); advice on the type by `pm_anova_advice_rows()`, with the design's
   balance from `pm_design_balance()` (also used by `pm_check()`).
 - The Wald form (L b)'(L V L')^-1 (L b) is only `pm_wald_quad()`
   (`R/perm-engine.R`); (X'X)^-1 from a QR is `pm_xtx_inv()`. Matrix style:

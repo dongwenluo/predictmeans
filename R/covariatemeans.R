@@ -7,7 +7,7 @@
 #' @usage
 #' covariatemeans(model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL,
 #'   conf_level=0.95, trans=NULL, cov_reduce=mean, exclude=NULL,
-#'   weights=c("equal", "proportional", "outer", "cells", "flat"),
+#'   weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
 #'   df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'     "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'   vcov_adjust=TRUE, contr=NULL, contr_scale=c("model", "response"),
@@ -27,10 +27,12 @@
 #'   left out of the result); the default \code{FALSE} uses the values of \code{at} for every group.
 #' @param at The values of \code{covariate} at which the lines are predicted (\code{covariateV} before 2.0); by
 #'   default 50 values over the observed range. See \code{\link{Kmatrix}}.
-#' @param data The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the model formula.
+#' @param data The data used to fit the model; needed in some cases, e.g. when a variable is transformed in the model
+#'   formula.
 #'   Without it the data are read again from the model's call or environment and checked against the fit, as in
 #'   \code{\link{predictmeans}}.
-#' @param conf_level The confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0). The limits
+#' @param conf_level The confidence level of the limits, the default is 0.95 (\code{level = 0.05} before 2.0). The
+#'   limits
 #'   are for each line on its own: whether the bands of two groups overlap is not a test of their difference
 #'   (the lines are estimated from the same model and are correlated; see \code{letter_ci} in
 #'   \code{\link{predictmeans}}). Use \code{contr} for the band of the difference between two groups, or compare
@@ -51,19 +53,29 @@
 #'   with this spelling.
 #' @param ... Not used: arguments removed in 2.0 (\code{level}, \code{Df}, \code{covariateV}, \code{transOff},
 #'   \code{responsen}, \code{newwd}, the plot settings) stop with their 2.0 spelling (see \code{vignette("migrating")}).
-#' @param cov_reduce How covariates that are not varied are handled when building the predicted means: a function such as
+#' @param cov_reduce How covariates that are not varied are handled when building the predicted means: a function such
+#'   as
 #'   \code{mean} (the default) or \code{median}, or \code{"average"} to average the predictions over the
 #'   observed covariate values (e.g. means adjusted for a spatial smooth in a \code{gam}). See \code{\link{Kmatrix}}.
-#' @param exclude For \code{gam} models: smooth terms to leave out of the predictions. The default excludes random-effect
+#' @param exclude For \code{gam} models: smooth terms to leave out of the predictions. The default excludes
+#'   random-effect
 #'   smooths. See \code{\link{Kmatrix}}.
-#' @param weights Passed to \code{\link{Kmatrix}}: how the cells of the factors that are not in \code{modelterm} are weighted when averaging over them:
+#' @param weights Passed to \code{\link{Kmatrix}}: how the cells of the factors that are not in \code{modelterm} are
+#'   weighted when averaging over them:
 #'   \code{"equal"} (the default; equal weights), \code{"proportional"} (weights proportional to the frequencies of
 #'   those cells in the data, the same for every mean, as SAS \code{LSMEANS / OM}), \code{"outer"} (products of each
 #'   factor's own frequencies), \code{"cells"} (each mean weights the cells by their own frequencies) or
 #'   \code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
-#'   frequencies are cases (trials, or the case weights of class responses) where a row holds several, else rows;
+#'   frequencies are cases (trials, the case weights of class responses, or the survey weights of a
+#'   \code{svyglm} fit) where a row holds several, else rows;
 #'   see \code{\link{Kmatrix}} and \code{settings$weights_by}.
-#' @param df_method,vcov_adjust As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed df, \code{Df} before 2.0): by default Kenward-Roger df (each point of the curves
+#'   Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
+#'   \code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
+#'   \code{\link{Kmatrix}}).
+#'   \code{"rows"}: average over the data rows, each with its own other factors and covariates (G-computation;
+#'   see \code{\link{Kmatrix}}).
+#' @param df_method,vcov_adjust As in \code{\link{predictmeans}} (a number in \code{df_method} is a fixed df, \code{Df}
+#'   before 2.0): by default Kenward-Roger df (each point of the curves
 #'   has its own) and adjusted standard errors for models fitted by REML (\code{lmer}, \code{lme}, \code{gls}).
 #'   predictmeans 1.x used the unadjusted covariance and, for \code{lmer}, one df per term; \code{vcov_adjust = FALSE}
 #'   and, for \code{lme} and \code{gls}, \code{df_method = "containment"} give its results.
@@ -71,7 +83,8 @@
 #'   (whose help also gives the default for \code{gam} fits: corrected for the estimated smoothing parameters for
 #'   non-gaussian families).
 #' @param contr Two levels of \code{modelterm}, by their names as in the data (e.g.
-#'   \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the combined labels such as
+#'   \code{c("Golden Rain", "Victory")}) or by their numbers (\code{c(1, 3)}; for a term with several factors the
+#'   combined labels such as
 #'   \code{"a:x"}): the difference between the first and the second along the covariate, with its confidence
 #'   band, is returned and plotted instead of the lines. See \sQuote{Comparing two lines}.
 #' @param contr_scale With \code{contr}: what is plotted. \code{"model"} (the default) is the difference on
@@ -79,9 +92,10 @@
 #'   of the two lines and for a logit link as the odds ratio (exact: exp of the difference and of its limits),
 #'   drawn on a log axis with the reference line at 1; the difference itself stays in the table (\code{diff},
 #'   \code{LL}, \code{UL}).
-#'   \code{"response"} is the difference of the back-transformed lines, in the units of the response, with a
-#'   delta-method band; it describes the size of the difference, the test stays on the model scale.
-#' @param band With \code{contr}: \code{"pointwise"} (the default) gives limits at the confidence level \code{conf_level} for
+#'   \code{"response"} is the difference of the back-transformed lines, in the units of the response, with its
+#'   profile band; it describes the size of the difference, the test stays on the model scale.
+#' @param band With \code{contr}: \code{"pointwise"} (the default) gives limits at the confidence level
+#'   \code{conf_level} for
 #'   each covariate value on its own; \code{"simultaneous"} gives Scheffe limits that hold for all covariate
 #'   values together, for saying over which range of the covariate the lines differ.
 #' @param mean_type Only for \code{glmmTMB} fits with zero inflation (\code{ziformula}; ignored, with a message,
@@ -93,7 +107,8 @@
 #'   means of the response (see \code{\link{predictmeans}}). \code{"lp2"}, \code{"lp3"}, ...: for \code{gam}
 #'   fits with several linear predictors, curves of that predictor on its own scale.
 #' @param plot Draw the plot now? The default is \code{FALSE} (since 2.0; 1.x drew it): \code{autoplot()} of the
-#'   result draws it (\code{\link{autoplot.pm_curves}}: layouts, scales, data), and \code{$plt} holds the default plot. \code{plot = TRUE}, or \code{options(predictmeans.plot = TRUE)} for a whole
+#'   result draws it (\code{\link{autoplot.pm_curves}}: layouts, scales, data), and \code{$plt} holds the default plot.
+#'   \code{plot = TRUE}, or \code{options(predictmeans.plot = TRUE)} for a whole
 #'   session, draws it as 1.x did; \code{plot_args = list(plotord = )} also draws it.
 #' @param bias_adjust,sigma For back-transformed lines (a link, a transformed response or \code{trans}), as in
 #'   \code{\link{predictmeans}}. By default a line is the back-transformed fitted value: the median of the response
@@ -108,7 +123,8 @@
 #'   \eqn{exp(\sigma^2/2)}, for a square root \eqn{+ \sigma^2}); \code{"taylor"} is the second-order formula of
 #'   emmeans. Use it for totals and expected amounts; ratios and tests do not need it while the SD is the same for
 #'   all points (with random slopes it is not: the ratio of two adjusted lines then differs from \code{ratio}, the
-#'   ratio of a typical cluster). The SD is in \code{settings$bias_adjust}. The limits treat the variance as known. With \code{contr} the response-scale difference is that of the adjusted lines.
+#'   ratio of a typical cluster). The SD is in \code{settings$bias_adjust}. The limits treat the variance as known. With
+#'   \code{contr} the response-scale difference is that of the adjusted lines.
 #' @section Comparing two lines:
 #' Whether the bands of two lines overlap does not say whether the lines differ: the lines are estimated from
 #' the same model and are correlated. The band of their difference does, and it is computed from the contrast
@@ -126,11 +142,13 @@
 #' \emph{Why back-transform.} Only to read the size of the difference in the units of the response; it is not
 #' needed to decide whether the lines differ. The response-scale difference \eqn{h(\eta_a) - h(\eta_b)} is
 #' another quantity: its standard error is an approximation (the delta method, gradient
-#' \eqn{h'(\eta_a) K_a - h'(\eta_b) K_b}; columns \code{response.diff}, \code{response.ses},
-#' \code{response.LL}, \code{response.UL}), it depends on the values of the other variables of the model, and
-#' lines that are parallel on the model scale are not parallel on the response scale. Its band can disagree
-#' with the test near the boundary, so with \code{contr_scale = "response"} the covariate values where the
-#' lines differ are still those of the model scale (marked along the axis). For a generalized linear mixed
+#' \eqn{h'(\eta_a) K_a - h'(\eta_b) K_b}; columns \code{response.diff}, \code{response.ses}) and its limits
+#' (\code{response.LL}, \code{response.UL}) are profile limits (see \code{vignette("response-scale")}), which leave
+#' out 0 where those of the model scale do when both have the same df and critical value (its own df, \code{response.df},
+#' and the wider band of parallel lines: below); it depends on the values of the other variables of the model, and
+#' lines that are parallel on the model scale are not parallel on the response scale. With
+#' \code{contr_scale = "response"} the covariate values where the lines differ are those of the model scale (marked
+#' along the axis). For a generalized linear mixed
 #' model it is the difference for a typical cluster (random effects at zero), as the lines are.
 #'
 #' \emph{Significance at a level.} Three questions have three answers:
@@ -146,19 +164,19 @@
 #' }
 #' Each set of limits in \code{pred_df} has a column that says whether it includes the value of no difference:
 #' \code{includes0} for \code{diff}, \code{ratio.includes1} or \code{odds.ratio.includes1} (always equal to
-#' \code{includes0}) and \code{response.includes0} for the response-scale difference (which can differ from
-#' \code{includes0} near the boundary). Column \code{significant} (\code{!includes0}) and \code{significant} in
+#' \code{includes0}) and \code{response.includes0} for the response-scale difference. The response-scale
+#' difference is another function of the coefficients: it has df of its own (\code{response.Df}, shown when they
+#' differ: mixed models with a transformed response), and its simultaneous band another critical value (two parallel
+#' lines have one difference on the model scale, but a different one at each covariate value on the response scale).
+#' So it can include 0 where \code{diff} does not. Column \code{significant} (\code{!includes0}) and \code{significant} in
 #' the result (the ranges of the covariate) follow the band asked for, on the model scale.
-#' @section Zero inflation (glmmTMB):
-#' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are those of the conditional (count)
-#' part, \eqn{\mu}, as \code{emmeans} and \code{predict(type = "conditional")} give, not the overall mean
-#' \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero); ratios are of these means, and equal the
-#' ratios of overall means only when \eqn{\pi} is the same. A message says so and \code{settings$component} is
-#' \code{"conditional"}. The two can order treatments differently when \eqn{\pi} differs between them.
-#' \code{mean_type = "overall"} (\code{predictmeans()}, \code{covariatemeans()}, \code{semipred()}) gives the overall
-#' means and their ratios.
+#' @section Zero inflation:
+#' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are by default those of the conditional
+#' (count) part, not the overall mean; \code{mean_type = "overall"} gives the overall means and their ratios. A message says so. See the section \emph{Zero inflation} of
+#' \code{\link{predictmeans}}.
 #' @section Bayesian fits:
-#' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) each point of a curve, and with
+#' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) each point of a curve, and
+#' with
 #' \code{contr} each difference, is summarised from the posterior draws: posterior median, posterior SD and
 #' equal-tailed pointwise interval (with \code{band = "simultaneous"} the Besag et al. (1995) band over the covariate
 #' values), and the probability of direction of the differences; the back-transformation is applied to each draw.
@@ -173,12 +191,15 @@
 #'   \code{contr}).}
 #' \item{pairs}{With \code{contr}: the difference of the two curves at each covariate value.}
 #' \item{settings}{The options that produced them (df method, level, band, back-transformation, ...).}
-#' \item{plt}{\code{autoplot()} of the result with \code{plot_args} (a \code{ggplot}); drawn only with \code{plot = TRUE}.}
-#' \item{pred_df}{(\code{pltdf} before 2.0; \code{x$pltdf} still gives it, with a message once per session) The 1.x table: the fitted values with their limits, or with \code{contr} the
+#' \item{plt}{\code{autoplot()} of the result with \code{plot_args} (a \code{ggplot}); drawn only with
+#'   \code{plot = TRUE}.}
+#' \item{pred_df}{(\code{pltdf} before 2.0; \code{x$pltdf} still gives it, with a message once per session) The 1.x
+#'   table: the fitted values with their limits, or with \code{contr} the
 #'   differences on the model scale and, when there is a back-transformation, on the response scale.}
 #' \item{test, significant}{With \code{contr}: the joint F test that the two lines are the same (numerator and
 #'   denominator df, F, p-value), and the ranges of the covariate where the band leaves out zero.}
-#' @seealso \code{\link{autoplot.pm_curves}}, \code{\link{tidy.pm_curves}}, \code{\link{advice}}, \code{\link{pm_slopes}}, \code{\link{predictmeans}}
+#' @seealso \code{\link{autoplot.pm_curves}}, \code{\link{tidy.pm_curves}}, \code{\link{advice}},
+#' \code{\link{pm_slopes}}, \code{\link{predictmeans}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
@@ -201,7 +222,7 @@ NULL
 #' @export
 covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NULL, data=NULL, conf_level=0.95, trans=NULL,
                             cov_reduce=mean, exclude=NULL,
-                            weights=c("equal", "proportional", "outer", "cells", "flat"),
+                            weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
                             df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
                             vcov_adjust=TRUE, contr=NULL, contr_scale=c("model", "response"),
                             band=c("pointwise", "simultaneous"), bias_adjust=FALSE, sigma=NULL,
@@ -236,6 +257,13 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   if (is.null(modelterm) || all(modelterm%in%c("NULL", ""))) {
     modelterm <- covariate
   }
+  typed <- NULL
+  if (!setequal(modelterm, covariate)) {
+    given <- modelterm
+    modelterm <- pm_modelterm_arg(model, modelterm)
+    typed <- pm_typed_vars(given, modelterm)
+  }
+  pm_trans_arg(trans)
 
   if (length(covariate) > 1) {
     # a surface: the points of 'at' are the rows of a matrix (a column per covariate)
@@ -250,8 +278,8 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   vars <- unlist(strsplit(modelterm, "\\:"))
   # the plot settings as autoplot() arguments (also checks plotord)
   pargs <- pm_curve_plot_args(pre$pa, if (setequal(modelterm, covariate)) character(0) else vars,
-                              if (!is.null(contr)) match.arg(contr_scale))
-  weights <- match.arg(weights)
+                              if (!is.null(contr)) match.arg(contr_scale), typed)
+  weights <- pm_weights_arg(weights)
   ctr.matrix <- Kmatrix(model, modelterm, covariate, at, data, cov_reduce=cov_reduce, exclude=exclude, weights=weights,
                         refgrid = pm_bias_needs_grid(model, bias_adjust, sigma))
   KK <- ctr.matrix$K
@@ -259,6 +287,11 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   preddf <- ctr.matrix$preddf
   inf <- pm_inference(model, df_method, vcov_adjust, vcov_adjust_default, vcov)     # R/inference.R
   mp <- inf$mp
+  svy <- pm_svy_curves(model, weights, vcov, KK, ctr.matrix, inf)      # survey margins (R/survey-margins.R)
+  if (!is.null(svy$KK)) {
+    KK <- svy$KK
+    mp <- inf$mp <- svy$mp
+  }
   if (mean_type == "overall" && pm_is_ziplss(model)) {
     # ziplss (hurdle Poisson): each curve point is one grid row; log m and its gradient (R/zero-inflation.R) as a
     # linear predictor in all coefficients: rows J/m, coefficients b, plus a constant column log m - (J/m) b, so
@@ -284,7 +317,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
     # df from the count model's columns
     bz <- glmmTMB::fixef(model)$zi
     b <- mp$coef
-    Vf <- as.matrix(stats::vcov(model, full = TRUE))[seq_len(length(b) + length(bz)), seq_len(length(b) + length(bz))]
+    Vf <- pm_tmb_vcov_full(model)[seq_len(length(b) + length(bz)), seq_len(length(b) + length(bz))]
     a <- pm_zi_augment(pm_K_cols(KK, mp), b, pm_zi_X(model, pltdf, names(bz)), bz, Vf)
     KK <- a$K
     mp$coef <- a$coef
@@ -299,16 +332,26 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 
   # the difference between two levels along the covariate, with its own band
   if (!is.null(contr)) {
-    if (pm_is_bayes(model)) {                     # (the draws, R/bayes.R)
+    if (pm_is_bayes(model)) {                     # (the draws, R/bayes-curves.R)
       pm_bayes_cat_refuse(model, "covariatemeans()")
       return(pm_bayes_curve_diff(contr, pm_K_cols(KK, mp), pltdf, vars, covariate, modelterm, model, level, trans,
                                  match.arg(contr_scale), match.arg(band), bias_adjust, sigma, plot_data, pargs, draw))
     }
     out <- pm_cov_difference(contr, pm_K_cols(KK, mp), pltdf, vars, covariate, modelterm, mp, inf,
                              level, Df, model, trans, match.arg(contr_scale), match.arg(band),
-                             bias_adjust, sigma, mean_type = mean_type, rg = ctr.matrix$refgrid)
+                             bias_adjust, sigma, mean_type = mean_type, rg = ctr.matrix$refgrid, svy = svy,
+                             weights = weights)
     attr(out, "plot_data") <- plot_data
     return(pm_curve_add_plot(out, pargs, draw))
+  }
+
+  # combinations of factor levels with no data have no curve (R/empty-cells.R)
+  if (!setequal(modelterm, covariate) && !all(seen <- pm_cells_seen(pltdf[vars], preddf[pm_term_vars(vars)]))) {
+    est_all <- attr(ctr.matrix$K, "estimable")
+    ctr.matrix$K <- ctr.matrix$K[seen, , drop = FALSE]
+    attr(ctr.matrix$K, "estimable") <- est_all[seen]
+    KK <- KK[seen, , drop = FALSE]
+    pltdf <- pltdf[seen, , drop = FALSE]
   }
 
   # points that are not estimable (Kmatrix()): a covariate aliased with a
@@ -343,10 +386,9 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 
   # We'll work only with the non-NA elements of bhat
   KK <- pm_K_cols(KK, mp)
-  if (pm_is_bayes(model)) {                       # (the draws, R/bayes.R)
+  if (pm_is_bayes(model)) {                       # (the draws, R/bayes-curves.R)
     pm_bayes_cat_refuse(model, "covariatemeans()")
-    mdf <- if (!is.null(data)) data else pm_data(model)
-    return(pm_bayes_curves(model, KK, pltdf, est, vars, covariate, modelterm, level, trans, bias_adjust, sigma, mdf,
+    return(pm_bayes_curves(model, KK, pltdf, est, vars, covariate, modelterm, level, trans, bias_adjust, sigma,
                            plot_data, pargs, draw))
   }
   pltdf$yhat <- as.numeric(KK%*%bhat)
@@ -362,7 +404,7 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   Df_arg <- Df
   if (is.null(Df) || all(Df%in%c("NULL", ""))) {
     Df <- inf$df(KK, modelterm)          # each point its own df (Kenward-Roger, Satterthwaite)
-    if (any(Df==0)) {
+    if (any(Df[rep_len(est, length(Df))] %in% 0)) {     # (NA at points that are not estimable)
       stop("You need provide Df for this model!")
     }
   }
@@ -414,23 +456,6 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   }
   if (length(covariate) == 1) colnames(pltdf)[colnames(pltdf)==covariate] <- "xvar"
 
-  # delete empty factor combinations
-  # (the model frame, else the recovered data: coxme's model.frame() has no rows)
-  mdf <- if (!is.null(data)) data else tryCatch(suppressWarnings(model.frame(model)), error = function(e) NULL)
-  if (is.null(mdf) || !nrow(mdf)) mdf <- ctr.matrix$data
-  mdf <- cbind(mdf, preddf[, !names(preddf)%in%names(mdf), drop=FALSE])
-  if (!setequal(modelterm, covariate)) {
-    ndf <- data.frame(table(mdf[, vars, drop = FALSE]))
-    if (any(ndf$Freq==0)) {
-      ndf0 <- ndf[ndf$Freq==0, , drop=FALSE]
-      ndf0$factors <- factor(do.call("paste", c(ndf0[, vars, drop=FALSE], sep=":")))
-      keep <- !pltdf$factors%in%ndf0$factors
-      sep_rows <- sep_rows[keep]
-      pltdf <- pltdf[keep, ]
-      means_tab <- means_tab[keep, , drop = FALSE]
-      rownames(means_tab) <- NULL
-    }
-  }
   pltdf[, c("Mean", "LL", "UL")] <- lapply(pltdf[, c("Mean", "LL", "UL")], as.numeric)
 
   settings <- pm_curve_settings(model, modelterm, covariate, level, pm_cov_df_label(inf, Df_arg), mean_type,
@@ -439,11 +464,13 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
                                 vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                                 response = pm_cov_response(model, trans_arg, bt),
                                 bias_adjust = if (!is.null(bt)) bt$sd,
-                                df_cases = pm_df_cases(inf, user = !is.null(Df_arg) && !all(Df_arg %in% c("NULL", ""))))
+                                df_cases = pm_df_cases(inf, user = !is.null(Df_arg) && !all(Df_arg %in% c("NULL", ""))),
+                                survey_margins = svy$label, weights = if (inherits(model, "svyglm")) weights)
   out <- pm_curve_result(means = means_tab, settings = settings, legacy = list(plt = FALSE, pred_df = pltdf))
   attr(out, "plot_data") <- plot_data
   attr(out, "sep_na") <- sum(sep_rows & is.na(means_tab$estimate))   # (no limit of one sign: not "not estimable")
-  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health), error = function(e) NULL))
+  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health, svy = svy$svy),
+                                     error = function(e) NULL))
   pm_curve_add_plot(out, pargs, draw)
 }
 
@@ -460,13 +487,13 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
 ##    back-transformed limits of d mean nothing.
 ##  * response scale: h(eta_a) - h(eta_b), h the inverse link or the back-
 ##    transformation. Not h of the limits of d, and not a difference of the
-##    lines' limits: by the delta method, with gradient
-##    g = h'(eta_a) Ka - h'(eta_b) Kb, SE^2 = g V g', limits +- t SE. In a
-##    GLMM this is the difference for a typical cluster (random effects at
-##    zero), as the lines of covariatemeans() are.
+##    lines' limits: SE by the delta method, with gradient
+##    g = h'(eta_a) Ka - h'(eta_b) Kb, SE^2 = g V g'; limits by
+##    R/response-limits.R. In a GLMM this is the difference for a typical
+##    cluster (random effects at zero), as the lines of covariatemeans() are.
 pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, inf, level, Df, model, trans,
                               contr_scale = "model", band = "pointwise", bias_adjust = FALSE,
-                              sigma = NULL, mean_type = "conditional", rg = NULL) {
+                              sigma = NULL, mean_type = "conditional", rg = NULL, svy = NULL, weights = "equal") {
   if (length(covariate) != 1 || setequal(modelterm, covariate)) {
     stop("'contr' compares two levels of 'modelterm' along one covariate.", call. = FALSE)
   }
@@ -506,18 +533,20 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   # the back-transformation: the inverse link, the response transformation
   # in the formula, or 'trans' (trans = I: the model scale only)
   bt <- pm_cov_back(model, trans, bias_adjust, sigma, rg = rg)
-  res <- if (is.null(bt$v)) pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$h, d1 = bt$d, kind = bt$kind,
-                                          health = health)
-    else pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = bt$hv, d1 = bt$dv, kind = bt$kind,
-                       va = bt$v[a], vb = bt$v[b], health = health)
+  simult <- band == "simultaneous"
+  row_v <- !is.null(bt$v)
+  res <- pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = if (row_v) bt$hv else bt$h,
+                       d1 = if (row_v) bt$dv else bt$d, kind = bt$kind, va = bt$v[a], vb = bt$v[b], work = bt$work,
+                       health = health,
+                       resp = pm_diff_resp(function(G) if (is.null(Df) || all(Df %in% c("NULL", ""))) inf$df(G, modelterm)
+                                           else rep_len(Df, nrow(G)), mp$vcov, level, simult))
   # the stable table (R/curves.R): pointwise limits, and with a simultaneous
   # band the Scheffe p-values and limits
-  simult <- band == "simultaneous"
   tt <- res$table$diff/res$table$ses
   p_adj <- if (simult) pm_adjust_p("scheffe", tt, 2*stats::pt(abs(tt), df, lower.tail = FALSE), df,
                                    list(list(idx = seq_along(tt), ok = which(is.finite(tt)), m = length(tt), k = 2, r = r)))
   pairs <- pm_diff_pairs(res$table, covariate, levs[k], level, kind = res$kind, back = res$back,
-                         crit_s = if (simult) crit, p_adj = p_adj)
+                         crit_s = if (simult) crit, p_adj = p_adj, resp = res$resp)
   out <- res$table
   names(out)[1] <- covariate
   settings <- pm_curve_settings(model, modelterm, covariate, level, pm_cov_df_label(inf, Df), mean_type,
@@ -529,11 +558,13 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
                                 vcov_adjust = isTRUE(inf$vcov_adjust),
                                 vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                                 response = pm_cov_response(model, trans, bt), contr_scale = contr_scale,
-                                bias_adjust = bt$sd)
+                                bias_adjust = bt$sd, survey_margins = svy$label,
+                                weights = if (inherits(model, "svyglm")) weights)
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
   curve_df <- tryCatch(inf$df(rbind(Ka, Kb), modelterm), error = function(e) NULL)
-  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df, health), error = function(e) NULL))
+  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df, health, svy = svy$svy),
+                              error = function(e) NULL))
 }
 
 ## The plot settings of covariatemeans() ('plot_args', superseded by the
@@ -652,7 +683,8 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
   # sd: the SD averaged over (settings$bias_adjust): one, or one per row; NA when not adjusted
   sd <- if (!ba) NA_real_ else if (!is.null(v)) sqrt(v) else sqrt(bs$s2)
   # d2: h'' (pm_slopes(scale = "response")); only without the bias adjustment
-  list(h = h, d = d, d2 = if (!ba) bf$d2, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v,
+  # work: what the limits of differences need (pm_work_h(), R/response-limits.R); s2: the variance of every row (v: NULL)
+  list(work = list(h = trans, method = bs$method, s2 = if (ba) bs$s2), h = h, d = d, d2 = if (!ba) bf$d2, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v,
        sd = sd)
 }
 
@@ -666,13 +698,16 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
 ##    d +- crit SE: the scale of the test. Exp of d and of its limits is a
 ##    ratio (log) or an odds ratio (logit).
 ##  * response scale: h(eta_a) - h(eta_b) with the delta-method SE from the
-##    gradient h'(eta_a) Ka - h'(eta_b) Kb: not h of the limits of d, and not
-##    a difference of the curves' limits (the curves are correlated).
+##    gradient h'(eta_a) Ka - h'(eta_b) Kb, and profile limits
+##    (R/response-limits.R): not h of the limits of d, and not a difference
+##    of the curves' limits.
 ## Each set of limits has a column that says whether it includes no
 ## difference; 'significant' is that of the model scale.
-## Returns list(table, significant (the ranges of x), kind, back).
+## 'resp': the df and the critical value of the response-scale differences from their gradient (pm_diff_resp()).
+## Returns list(table, significant (the ranges of x), kind, back, resp (for pm_diff_pairs(): list(lim, df, crit), the
+## response-scale limits at any critical value, pm_response_lim(), the df and the band's critical value)).
 pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kind = "none", va = NULL, vb = NULL,
-                          health = NULL) {
+                          work = NULL, health = NULL, resp = NULL) {
   Ka <- as.matrix(Ka)
   Kb <- as.matrix(Kb)
   V <- as.matrix(V)
@@ -689,6 +724,7 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
   out$UL <- out$diff + crit*out$ses
   out$includes0 <- out$LL <= 0 & out$UL >= 0
   back <- !is.null(h)
+  rs <- NULL
   if (back) {
     if (kind %in% c("ratio", "odds.ratio")) {
       out[[kind]] <- exp(out$diff)
@@ -711,8 +747,17 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
     out$response.diff <- pm_limit_fix(eta_a, at(h, eta_a, va)) - pm_limit_fix(eta_b, at(h, eta_b, vb))
     out$response.ses <- sqrt(rowSums((G %*% V) * G))
     out$response.ses[bnd | sa_a$sep | sa_b$sep] <- NA
-    out$response.LL <- out$response.diff - crit*out$response.ses
-    out$response.UL <- out$response.diff + crit*out$response.ses
+    # (the working scale of the points of both curves, a then b)
+    i <- seq_len(nrow(out))
+    w <- pm_work_scale(c(eta_a, eta_b), NULL, c(eta_a, eta_b), sqrt(pmax(c(rowSums((Ka %*% V) * Ka),
+                                                                          rowSums((Kb %*% V) * Kb)), 0)),
+                       work$h, NULL, v = if (is.null(va)) work$s2 else c(va, vb), method = work$method)
+    rs <- resp(G, is.finite(out$response.ses) & out$response.ses > 0, df, crit)
+    rs$lim <- pm_response_lim(out$response.diff, out$response.ses,
+                              pm_dist_pairs(w, i, nrow(out) + i, rowSums((Ka %*% V) * Kb)))
+    if (!is.null(rs$df)) out$response.Df <- rs$df
+    out$response.LL <- rs$lim(rs$crit, "lower")
+    out$response.UL <- rs$lim(rs$crit, "upper")
     out$response.includes0 <- out$response.LL <= 0 & out$response.UL >= 0
   }
   out$significant <- !out$includes0
@@ -721,7 +766,25 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
   start <- end - runs$lengths + 1L
   sig <- data.frame(from = out$xvar[start[runs$values]], to = out$xvar[end[runs$values]],
                     direction = ifelse(out$diff[start[runs$values]] > 0, ">", "<"))
-  list(table = out, significant = sig, kind = if (back) kind else "none", back = back)
+  list(table = out, significant = sig, kind = if (back) kind else "none", back = back, resp = rs)
+}
+
+## The df and the critical value of the differences h(eta_a) - h(eta_b) along the covariate, for pm_diff_table(): a
+## function of their gradient G. They are other functions of the coefficients than the differences of the model scale:
+##  * df: those of G ('dff'), as the pairs of predictmeans(); returned only when they are not those of the model scale;
+##  * simultaneous band: for two parallel lines the model scale has one difference, the response scale one per covariate
+##    value: its critical value (1.96 for a z band) covered 90% (dev/sim-response-limits/, part band). So: that of the
+##    largest |t| over the rows of G (pm_sim_crit()), and not less than that of the model scale.
+pm_diff_resp <- function(dff, V, level, simult) {
+  function(G, ok, df, crit) {
+    d <- rep_len(as.numeric(df), nrow(G))
+    if (any(ok)) d[ok] <- as.numeric(dff(G[ok, , drop = FALSE]))
+    d[is.na(d)] <- Inf
+    own <- !isTRUE(all.equal(d[ok], rep_len(as.numeric(df), nrow(G))[ok]))
+    q <- if (!simult) stats::qt(1 - level/2, d) else rep_len(crit, nrow(G))
+    if (simult && any(ok)) q[ok] <- pmax(q[ok], pm_sim_crit(G[ok, , drop = FALSE], V, level, df = d[ok]))
+    list(df = if (own) d, crit = q)
+  }
 }
 
 ## The plot of pm_diff_table(): contr_scale "model" draws the difference, as
@@ -760,7 +823,7 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
              else paste0("Curves equal: max |t| = ", format(round(test[["maxt"]], 2)), ", p ", pfmt(test[["p.value"]]))
            },
            if (what == "response") paste0(
-             "delta-method band", if (adjusted) " (bias-adjusted means)" else if (typical) " (random effects at zero)" else "",
+             "band", if (adjusted) " (bias-adjusted means)" else if (typical) " (random effects at zero)" else "",
              "; marks: where the lines differ on the model scale"),
            if (what != "response" && any(out$significant, na.rm = TRUE))
              paste0("marks: where the band leaves out ", if (what %in% c("ratio", "odds.ratio")) 1 else 0))

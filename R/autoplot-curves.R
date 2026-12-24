@@ -52,7 +52,8 @@
 #'   \code{diff_band} (a difference), \code{ref} (the reference line and the marks where a band leaves it out),
 #'   \code{alpha}, \code{linewidth}, \code{points}, \code{point_alpha}, \code{point_size}, \code{palette} (curves by
 #'   group; ggplot2's own beyond its length), \code{surface_points}.
-#' @param \dots Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
+#' @param \dots Not used: an argument the method does not take stops (a misspelled one names the closest, e.g.
+#'   \code{typr} for \code{type}).
 #' @return A \code{ggplot} object, or for \code{type = "3d"} a \pkg{plotly} widget. Add to it with \pkg{ggplot2}
 #'   (\code{+ labs(y = "Rate")}).
 #' @seealso \code{\link{covariatemeans}}, \code{\link{semipred}}, \code{\link{tidy.pm_curves}}
@@ -439,8 +440,11 @@ pm_clip_caption <- function(cap, clipped) {
 ## arguments of autoplot.pm_curves(): trellis, plotord, mtitle, ci, point,
 ## jitterv, threeD, scales and the colours. 'pa': pm_plot_args() output;
 ## 'vars': the factors of modelterm. Returns the list for do.call().
-pm_curve_plot_args <- function(pa, vars, contr_scale = NULL) {
+## 'typed' (pm_typed_vars()): the names the user gave the factors, which the result keeps (pm_curve_add_plot()).
+pm_curve_plot_args <- function(pa, vars, contr_scale = NULL, typed = NULL) {
   out <- list()
+  i <- match(vars, names(typed))
+  vars[!is.na(i)] <- typed[i[!is.na(i)]]
   po <- pa$plotord
   if (!is.null(po) && !all(po %in% c("NULL", ""))) {
     if (length(po) != length(vars)) stop("plotord must be a vector of length ", length(vars), ".", call. = FALSE)
@@ -463,6 +467,7 @@ pm_curve_plot_args <- function(pa, vars, contr_scale = NULL) {
   sty <- pa[intersect(names(pa), names(pm_curve_style_defaults))]
   if (length(sty)) out$style <- sty
   if (!is.null(contr_scale)) out$scale <- contr_scale
+  attr(out, "typed") <- typed
   out
 }
 
@@ -470,6 +475,8 @@ pm_curve_plot_args <- function(pa, vars, contr_scale = NULL) {
 ## with the mapped plot_args. A plot that cannot be made leaves $plt NULL with
 ## a warning; the tables are complete.
 pm_curve_add_plot <- function(out, args, draw = FALSE) {
+  out <- pm_as_typed(out, attr(args, "typed"))                      # (R/checks.R)
+  attr(args, "typed") <- NULL
   plt <- tryCatch(do.call(autoplot.pm_curves, c(list(out), args)), error = function(e) {
     if (draw || identical(args$type, "3d")) stop(conditionMessage(e), call. = FALSE)
     warning("The plot could not be made (", conditionMessage(e), "); the tables are complete.", call. = FALSE)

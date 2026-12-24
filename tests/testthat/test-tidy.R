@@ -1,17 +1,14 @@
 # The stable result tables of predictmeans(), checked against emmeans.
 
-oats_fac <- function() {
-  d <- as.data.frame(nlme::Oats)
-  # non-numeric labels, so emmeans doesn't prefix them in contrast names
-  d$nitro <- factor(d$nitro, labels = c("n0", "n2", "n4", "n6"))
-  d
-}
+# (non-numeric labels, so emmeans doesn't prefix them in contrast names)
+oats_lab <- function() transform(oats_fac(), nitro = factor(nitro, labels = c("n0", "n2", "n4", "n6")))
+
 key_em <- function(g, vars) do.call(paste, c(lapply(g[vars], as.character), sep = ":"))
 
 test_that("means match emmeans: estimates, SEs, KR df and confidence limits", {
   skip_if_not_installed("emmeans")
   set.seed(7)
-  Ou <- oats_fac()
+  Ou <- oats_lab()
   Ou <- Ou[-sample(nrow(Ou), 9), ]
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Ou)
   pm <- predictmeans(fm, "nitro:Variety", vcov_adjust = TRUE, df_method = "KR-expected", plot = FALSE)
@@ -32,7 +29,7 @@ test_that("means match emmeans: estimates, SEs, KR df and confidence limits", {
 
 test_that("pairs match emmeans: raw, Tukey and BH p-values", {
   skip_if_not_installed("emmeans")
-  fm <- lm(yield ~ Block + nitro*Variety, data = oats_fac())
+  fm <- lm(yield ~ Block + nitro*Variety, data = oats_lab())
   em_means <- emmeans::emmeans(fm, ~nitro)
   for (a in c("none", "tukey", "BH")) {
     pm <- predictmeans(fm, "nitro", adj = a, plot = FALSE)
@@ -48,7 +45,7 @@ test_that("pairs match emmeans: raw, Tukey and BH p-values", {
 
 test_that("pairs within atvar levels match emmeans 'by' comparisons", {
   skip_if_not_installed("emmeans")
-  fm <- lm(yield ~ Block + nitro*Variety, data = oats_fac())
+  fm <- lm(yield ~ Block + nitro*Variety, data = oats_lab())
   for (a in c("tukey", "holm")) {
     pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = a, plot = FALSE)
     pr <- tidy.predictmeans(pm, "pairs")
@@ -73,7 +70,7 @@ test_that("back-transformed means are on the response scale", {
 })
 
 test_that("permutation p-values in pairs equal the legacy p-value matrix", {
-  fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = oats_fac())
+  fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = oats_lab())
   perm <- suppressWarnings(permmodels(fm, method = "raw", nperm = 19, ncore = 1, seed = 2))
   pm <- predictmeans(fm, "nitro", permlist = perm, adj = "BH", plot = FALSE, ncore = 1)
   pr <- tidy.predictmeans(pm, "pairs")
@@ -84,7 +81,7 @@ test_that("permutation p-values in pairs equal the legacy p-value matrix", {
 })
 
 test_that("the legacy print hides the stable slots, which have fixed names", {
-  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
+  fm <- lm(yield ~ nitro*Variety, data = oats_lab())
   pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "BH", plot = FALSE)
   expect_s3_class(pm, c("predictmeans", "pdmlist"))
   out <- capture.output(print(pm, legacy = TRUE))
@@ -102,7 +99,7 @@ test_that("the legacy print hides the stable slots, which have fixed names", {
 test_that("coef() and vcov() of the means match emmeans and give the pairs' SEs", {
   skip_if_not_installed("emmeans")
   set.seed(7)
-  Ou <- oats_fac()
+  Ou <- oats_lab()
   Ou <- Ou[-sample(nrow(Ou), 9), ]
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Ou)
   pm <- predictmeans(fm, "nitro:Variety", adj = "none", df_method = "KR-expected", plot = FALSE)
@@ -121,7 +118,7 @@ test_that("coef() and vcov() of the means match emmeans and give the pairs' SEs"
 
 test_that("marginaleffects::hypotheses() works on predictmeans results", {
   skip_if_not_installed("marginaleffects")
-  fm <- lm(yield ~ Block + nitro*Variety, data = oats_fac())
+  fm <- lm(yield ~ Block + nitro*Variety, data = oats_lab())
   pm <- predictmeans(fm, "nitro", adj = "none", plot = FALSE)
   # newer marginaleffects only accepts classes listed in this option
   op <- options(marginaleffects_model_classes = c(getOption("marginaleffects_model_classes"), "predictmeans"))

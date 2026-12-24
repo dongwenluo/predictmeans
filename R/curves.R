@@ -73,10 +73,10 @@ pm_curve_means <- function(lab, eta, se, df, crit, h = NULL, d = NULL, crit_s = 
 ## simultaneous band (critical values crit_s) also p.adj (p_adj, which
 ## agrees with the band) and adj.conf.low, adj.conf.high; ratio or
 ## odds.ratio with its SE and limits (pm_ratio_cols()) for a log or logit; the
-## response-scale difference (response, ...) when there is a
-## back-transformation.
+## response-scale difference (response, ...; df, limits and critical value
+## by 'resp' of pm_diff_table()) when there is a back-transformation.
 pm_diff_pairs <- function(tab, covariate, levs, level, kind = "none", back = FALSE, crit_s = NULL, p_adj = NULL,
-                          x = NULL) {
+                          x = NULL, resp = NULL) {
   n <- nrow(tab)
   if (is.null(x)) x <- stats::setNames(data.frame(tab$xvar), covariate[1])
   out <- cbind(data.frame(level1 = rep(levs[1], n), level2 = rep(levs[2], n), stringsAsFactors = FALSE), x)
@@ -103,11 +103,15 @@ pm_diff_pairs <- function(tab, covariate, levs, level, kind = "none", back = FAL
   if (back) {
     out$response <- tab$response.diff
     out$response.std.error <- tab$response.ses
-    out$response.conf.low <- tab$response.diff - ct*tab$response.ses
-    out$response.conf.high <- tab$response.diff + ct*tab$response.ses
+    if (!is.null(resp$df)) {
+      out$response.df <- resp$df
+      ct <- stats::qt(1 - level/2, resp$df)
+    }
+    out$response.conf.low <- resp$lim(ct, "lower")
+    out$response.conf.high <- resp$lim(ct, "upper")
     if (simult) {
-      out$response.adj.conf.low <- tab$response.diff - crit_s*tab$response.ses
-      out$response.adj.conf.high <- tab$response.diff + crit_s*tab$response.ses
+      out$response.adj.conf.low <- resp$lim(resp$crit, "lower")
+      out$response.adj.conf.high <- resp$lim(resp$crit, "upper")
     }
   }
   out
@@ -316,6 +320,7 @@ print.pm_curves <- function(x, n = 10, digits = getOption("predictmeans.digits",
   }
   b <- s$back_transform
   if (!is.null(b)) cat("response: back-transformed by ", b$by, "; ", b$estimate, "\n", sep = "")
+  if (!is.null(s$survey_margins)) cat(pm_survey_text(s$survey_margins, s$weights), "\n", sep = "")
   if (!is.na(s$component)) cat("Zero inflation: ", s$component, " means\n", sep = "")
   if (is.null(tab) || !nrow(tab)) {
     pm_print_advice(x)

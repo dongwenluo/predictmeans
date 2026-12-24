@@ -5,7 +5,7 @@
 ## Adapted from code supplied by the maintainer (an outside AI's kit, 2026-11-29), checked against the
 ## maintainer's Genstat 24 runs (test-genstat-grid.R).
 
-#' Spatial P-spline bases: LVIS and cubic tensor P-splines
+#' Spatial P-Spline Bases: LVIS and Cubic Tensor P-Splines
 #'
 #' Smooth bases for \code{\link{semireg}} formulas, written \code{s(x, bs = "lvis")} or
 #' \code{s(col, row, bs = "pspline2d")}: the spline models of field-trial spatial analysis.
@@ -46,11 +46,17 @@
 #' share a variance keep their relative scales. \code{k}, \code{m}, \code{fx = TRUE}, \code{id} and random
 #' curves \code{(s(...) | g)} are not available; factors go in \code{by}. Blocks with more columns than
 #' observations (a full grid with missing plots) are fitted by \code{semireg()}; \code{semireg_tmb()} stops for
-#' them (use a smaller \code{nseg}).
+#' them (use a smaller \code{nseg}). In \code{s()} of \code{mgcv::gam()}, \code{bam()}, \code{gamm()}, \pkg{gamm4}
+#' or \pkg{brms} the constant column is dropped, so \code{gam(method = "REML")} and \pkg{gamm4} fit the same model
+#' as \code{semireg()} (REML to 1e-6). \code{gamm()} and \code{bam()} can stop well below the REML optimum of these
+#' many-variance bases (2-D \code{lvis}: 0.56 in log-likelihood with \code{gamm()}); use \code{gam()} or
+#' \pkg{gamm4}.
 #'
 #' Checked on a 15 x 10 trial with 3 missing plots against Genstat 24 runs with the same bases (LVIS with three
 #' variances and with one, cubic with the sum interaction): REML to 1e-8, treatment means, SEs and the surface to
-#' about 1e-6 (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-genstat-grid.R}{\code{tests/testthat/test-genstat-grid.R}}). The product interaction with \code{center = FALSE} is
+#' about 1e-6
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-genstat-grid.R}{\code{tests/testthat/test-genstat-grid.R}}).
+#' The product interaction with \code{center = FALSE} is
 #' Genstat's TENSORSPLINE: its REML likelihood at Genstat's estimates equals Genstat's to 0.005, and the SEDs at
 #' the optimum agree to 3e-4 (Genstat 24.2); the default centred form differs from it only in the
 #' origin of the linear-by-smooth terms.
@@ -297,7 +303,7 @@ pm_psp_construct <- function(object, data, knots, preset) {
   })
   object$rank <- unname(widths)
   object$null.space.dim <- ncol(parts$N)
-  object$C <- matrix(0, 0, ncol(object$X))
+  object$C <- pm_psp_constraint(ncol(object$X))
   object$bs.dim <- object$df <- ncol(object$X)
   object$no.rescale <- TRUE
   object$side.constrain <- FALSE
@@ -324,16 +330,27 @@ Predict.matrix.pm_pspline.smooth <- function(object, data) {
   do.call(cbind, c(list(parts$N), parts$Z))
 }
 
-## Whether lvis/pspline2d constructors return sparse penalties: TRUE only
+## The constraint of lvis/pspline2d outside semireg: the coefficient of the basis's constant (column 1 of N) is 0,
+## so the constant does not double the model's intercept; absorbed by mgcv, it drops that column and the penalties
+## stay disjoint diagonal selectors (smooth2random.pm_pspline.smooth()). semireg() takes N as fixed terms: none.
+pm_psp_constraint <- function(p) {
+  if (isTRUE(pm_psp_state$semireg)) return(matrix(0, 0, p))
+  C <- matrix(0, 1, p)
+  C[1, 1] <- 1
+  C
+}
+
+## Whether lvis/pspline2d constructors return sparse penalties, and whether the
+## own bases are set up without a constraint (pm_sm_constraint()): TRUE only
 ## while semireg builds its smooths (pm_sm_build()).
 pm_psp_state <- new.env(parent = emptyenv())
 pm_psp_state$sparse <- FALSE
+pm_psp_state$semireg <- FALSE
 
 #' @exportS3Method mgcv::smooth2random pm_pspline.smooth
-smooth2random.pm_pspline.smooth <- function(object, vnames, type = 2) {
-  if (!identical(as.numeric(type), 2)) {
-    stop("lvis and pspline2d smooths use the type = 2 random-effect representation in semireg.", call. = FALSE)
-  }
+smooth2random.pm_pspline.smooth <- function(object, vnames, type = 1) {
+  # type 2: lme4 form (semireg(), gamm4()); type 1: nlme form, mgcv's default (gamm())
+  if (!as.numeric(type) %in% 1:2) stop("smooth2random(): type must be 1 or 2.", call. = FALSE)
   q <- ncol(object$X)
   if (!length(object$S)) stop("The lvis/pspline2d basis has no penalty matrices.", call. = FALSE)
   diagonals <- lapply(object$S, function(S) {
@@ -364,15 +381,51 @@ smooth2random.pm_pspline.smooth <- function(object, vnames, type = 2) {
   nm <- names(object$S)
   if (is.null(nm)) nm <- names(object$pm_basis$groups)
   names(rand) <- names(trans.A) <- nm
+  used <- vnames
+  new_name <- function(base) {
+    k <- base
+    i <- 0L
+    while (k %in% used) {
+      i <- i + 1L
+      k <- paste0(base, i)
+    }
+    used <<- c(used, k)
+    k
+  }
   for (j in seq_along(idx)) {
     ii <- idx[[j]]
     dd <- sqrt(diagonals[[j]][ii])
-    rand[[j]] <- sweep(object$X[, ii, drop = FALSE], 2L, dd, "/")
-    attr(rand[[j]], "s.label") <- object$label
+    Xr <- sweep(object$X[, ii, drop = FALSE], 2L, dd, "/")
     trans.A[[j]] <- Matrix::sparseMatrix(i = ii, j = seq_along(ii), x = 1/dd, dims = c(q, length(ii)))
+    if (as.numeric(type) == 2) {
+      rand[[j]] <- Xr
+      attr(rand[[j]], "s.label") <- object$label
+      # semireg() reads the component names (smooth_col, ...) as tags; gamm4() needs unique term names, as mgcv's own
+      # smooth2random() gives (two levels of a factor 'by' would otherwise share them)
+      if (!isTRUE(pm_psp_state$semireg)) names(rand)[j] <- new_name("Xr")
+    } else {
+      # as mgcv's smooth2random() of type 1: an identity pdMat on a term Xr in a one-level group
+      term <- new_name("Xr")
+      rand[[j]] <- mgcv::pdIdnot(stats::as.formula(paste0("~", term, "-1"), env = .GlobalEnv))
+      names(rand)[j] <- new_name("g")
+      attr(rand[[j]], "group") <- factor(rep(1, nrow(Xr)))
+      attr(rand[[j]], "Xr.name") <- term
+      attr(rand[[j]], "Xr") <- Xr
+    }
   }
-  pen.ind <- integer(q)
-  pen.ind[penalized] <- rep(seq_along(idx), lengths(idx))
-  list(rand = rand, trans.A = trans.A, Xf = object$X[, null, drop = FALSE], fixed = FALSE,
-       pen.ind = pen.ind, rind = penalized, rinc = rep(lengths(idx), lengths(idx)))
+  # mgcv's form too (gamm(), gamm4(), brms): coefficients in the order [blocks, null part] back to the basis's order
+  # by trans.U (a permutation) after scaling by trans.D; rind indexes the random coefficients of the blocks, and
+  # pen.ind gives the block of each coefficient in that same order (gamm4's penalty, brms' s2rPred()).
+  # semireg() reads trans.A (pm_sm_map()), so the dense q x q trans.U is made only outside it.
+  pen.ind <- c(rep(seq_along(idx), lengths(idx)), integer(length(null)))
+  ord <- c(penalized, null)
+  trans.U <- NULL
+  if (!isTRUE(pm_psp_state$semireg)) {
+    trans.U <- matrix(0, q, q)
+    trans.U[cbind(ord, seq_len(q))] <- 1
+  }
+  trans.D <- c(unlist(lapply(seq_along(idx), function(j) 1/sqrt(diagonals[[j]][idx[[j]]])), use.names = FALSE),
+               rep(1, length(null)))
+  list(rand = rand, trans.A = trans.A, trans.U = trans.U, trans.D = trans.D, Xf = object$X[, null, drop = FALSE],
+       fixed = FALSE, pen.ind = pen.ind, rind = seq_along(penalized), rinc = rep(length(penalized), length(penalized)))
 }

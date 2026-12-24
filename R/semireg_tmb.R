@@ -1,9 +1,14 @@
 #' Semiparametric Mixed Models Fitted with glmmTMB
 #'
 #' @description
-#' Fit a semiparametric (additive mixed) model with \pkg{glmmTMB}: smooth terms written in the formula, as in \code{mgcv::gam}, are fitted as random effects, next to glmmTMB's families (e.g. negative binomial), zero inflation, dispersion models and covariance structures. \code{smZ()}/\code{smoothZ} of 1.x are superseded (removed in 2.0); see \code{vignette("migrating")}.
+#' Fit a semiparametric (additive mixed) model with \pkg{glmmTMB}: smooth terms written in the formula, as in
+#' \code{mgcv::gam}, are fitted as random effects, next to glmmTMB's families (e.g. negative binomial), zero inflation,
+#' dispersion models and covariance structures. \code{smZ()}/\code{smoothZ} of 1.x are superseded (removed in 2.0); see
+#' \code{vignette("migrating")}.
 #' @details
-#' A semiparametric model is fitted as a linear (or generalized linear) mixed model whose random effects are the penalised parts of smooth functions of covariates (Wand and Ormerod, 2008); each smooth's variance is its smoothing parameter, estimated by (RE)ML.
+#' A semiparametric model is fitted as a linear (or generalized linear) mixed model whose random effects are the
+#' penalised parts of smooth functions of covariates (Wand and Ormerod, 2008); each smooth's variance is its smoothing
+#' parameter, estimated by (RE)ML.
 #' @section Correlation structures:
 #' glmmTMB's covariance structures can be written next to the smooths and are kept as written: \code{ar1()},
 #' \code{ou()} (unequally spaced times, with \code{glmmTMB::numFactor()}), \code{cs()}, \code{toep()},
@@ -37,29 +42,44 @@
 #'   \code{s(x, f1*f2)} \tab common curve + deviation curves for \code{f1}, \code{f2} and \code{f1:f2}, a variance each \tab \code{x + f1*f2 + f1:x + f2:x + f1:f2:x} \cr
 #'   \code{s(x1, x2, f)} \tab common surface + a deviation surface per level \tab \code{x1 + x2 + f + f:x1 + f:x2} \cr
 #' }
-#' A factor term among the arguments of \code{s()} gives this ANOVA-like split (not an mgcv form): the deviation
-#' curves of a factor term are random effects with one variance, so \code{varcomp()} shows how much the curves differ
-#' by \code{f1}, by \code{f2} and by their interaction, and a variance of zero means the curves of that term have the
-#' same shape (their levels still differ by the fixed terms). The pieces are set up without constraints between them:
-#' the mixed model separates them by their variances, as nested random effects. Each level's curve is the fixed part
-#' plus the common curve plus its deviations.
 #' The fits equal \code{gam(..., method = "REML")} for gaussian models (with \code{s(g, bs = "re")} for a random
 #' intercept), and \code{semipred()} and \code{predictmeans()} give the curves, means and their standard errors of
-#' \code{predict.gam()}. The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)}, as in \code{\link{semireg}}
-#' (\code{te()} is fitted as \code{t2()}; \code{ti()} is not available).
+#' \code{predict.gam()}. The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)},
+#' as in \code{\link{semireg}} (\code{te()} is fitted as \code{t2()}; \code{ti()} is not available).
+#' @inheritSection semireg Curves by factor
 #' @usage
 #' semireg_tmb(formula, data, family = gaussian(), ziformula = ~0,
 #'         dispformula = ~1, weights = NULL, offset = NULL, contrasts = NULL, na.action,
 #'         se = TRUE, verbose = FALSE, doFit = TRUE, control = glmmTMB::glmmTMBControl(),
 #'         REML = TRUE, start = NULL, map = NULL, sparseX = NULL, ...)
-#' @param formula A two-sided linear formula object describing both the fixed-effects and random-effects part of the model, with the response on the left of a ~ operator and the terms, separated by + operators, on the right. Random-effects terms are distinguished by vertical bars ("|") separating expressions for design matrices from grouping factors.
-#' @param data data frame (tibbles are OK) containing model variables. Not required, but strongly recommended; if \code{data} is not specified, downstream methods such as prediction with new data (\code{predict(fitted_model, newdata = ...)}) will fail. If it is necessary to call \code{glmmTMB} with model variables taken from the environment rather than from a data frame, specifying \code{data=NULL} will suppress the warning message.
-#' @param family a family function, a character string naming a family function, or the result of a call to a family function (variance/link function) information. See \code{\link{family}} for a generic discussion of families or \code{\link[glmmTMB]{family_glmmTMB}} for details of \code{glmmTMB}-specific families.
-#' @param ziformula a \emph{one-sided} (i.e., no response variable) formula for zero-inflation combining fixed and random effects: the default \code{~0} specifies no zero-inflation. Specifying \code{~.} sets the zero-inflation formula identical to the right-hand side of \code{formula} (i.e., the conditional effects formula); terms can also be added or subtracted. \strong{When using \code{~.} as the zero-inflation formula in models where the conditional effects formula contains an offset term, the offset term will automatically be dropped}. The zero-inflation model uses a logit link.
-#' @param dispformula a \emph{one-sided} formula for dispersion containing only fixed effects: the default \code{~1} specifies the standard dispersion given any family. The argument is ignored for families that do not have a dispersion parameter. For an explanation of the dispersion parameter for each family, see \code{\link{sigma}}. The dispersion model uses a log link. In Gaussian mixed models, \code{dispformula=~0} fixes the residual variance to be 0 (actually a small non-zero value), forcing variance into the random effects. The precise value can be controlled via \code{control=glmmTMBControl(zero_dispval=...)}; the default value is \code{sqrt(.Machine$double.eps)}.
+#' @param formula A two-sided linear formula object describing both the fixed-effects and random-effects part of the
+#'   model, with the response on the left of a ~ operator and the terms, separated by + operators, on the right.
+#'   Random-effects terms are distinguished by vertical bars ("|") separating expressions for design matrices from
+#'   grouping factors.
+#' @param data data frame (tibbles are OK) containing model variables. Not required, but strongly recommended; if
+#'   \code{data} is not specified, downstream methods such as prediction with new data
+#'   (\code{predict(fitted_model, newdata = ...)}) will fail. If it is necessary to call \code{glmmTMB} with model
+#'   variables taken from the environment rather than from a data frame, specifying \code{data=NULL} will suppress the
+#'   warning message.
+#' @param family a family function, a character string naming a family function, or the result of a call to a family
+#'   function (variance/link function) information. See \code{\link{family}} for a generic discussion of families or
+#'   \code{\link[glmmTMB]{family_glmmTMB}} for details of \code{glmmTMB}-specific families.
+#' @param ziformula a \emph{one-sided} (i.e., no response variable) formula for zero-inflation combining fixed and
+#'   random effects: the default \code{~0} specifies no zero-inflation. Specifying \code{~.} sets the zero-inflation
+#'   formula identical to the right-hand side of \code{formula} (i.e., the conditional effects formula); terms can also
+#'   be added or subtracted. \strong{When using \code{~.} as the zero-inflation formula in models where the conditional
+#'   effects formula contains an offset term, the offset term will automatically be dropped}. The zero-inflation model
+#'   uses a logit link.
+#' @param dispformula a \emph{one-sided} formula for dispersion containing only fixed effects: the default \code{~1}
+#'   specifies the standard dispersion given any family. The argument is ignored for families that do not have a
+#'   dispersion parameter. For an explanation of the dispersion parameter for each family, see \code{\link{sigma}}. The
+#'   dispersion model uses a log link. In Gaussian mixed models, \code{dispformula=~0} fixes the residual variance to be
+#'   0 (actually a small non-zero value), forcing variance into the random effects. The precise value can be controlled
+#'   via \code{control=glmmTMBControl(zero_dispval=...)}; the default value is \code{sqrt(.Machine$double.eps)}.
 #' @param weights weights, as in \code{glm}. Not automatically scaled to have sum 1.
 #' @param offset offset for conditional model (only).
-#' @param contrasts an optional list, e.g., \code{list(fac1="contr.sum")}. See the \code{contrasts.arg} of \code{\link{model.matrix.default}}.
+#' @param contrasts an optional list, e.g., \code{list(fac1="contr.sum")}. See the \code{contrasts.arg} of
+#'   \code{\link{model.matrix.default}}.
 #' @param na.action a function that specifies how to handle observations
 #' containing \code{NA}s.  The default action (\code{na.omit},
 #' inherited from the 'factory fresh' value of
@@ -71,22 +91,35 @@
 #' because of missingness.
 #' @param se whether to return standard errors.
 #' @param verbose whether progress indication should be printed to the console.
-#' @param doFit whether to fit the full model, or (if FALSE) return the preprocessed data and parameter objects, without fitting the model.
+#' @param doFit whether to fit the full model, or (if FALSE) return the preprocessed data and parameter objects, without
+#'   fitting the model.
 #' @param control control parameters, see \code{\link[glmmTMB]{glmmTMBControl}}.
-#' @param REML whether to use REML estimation rather than maximum likelihood. Gaussian fits use REML by default; for other families the default is maximum likelihood (Laplace), as \code{glmer}, unless \code{REML = TRUE} is given. (Before 2.0 the default never reached glmmTMB, so gaussian fits were maximum likelihood.)
-#' @param start starting values, expressed as a list with possible components \code{beta}, \code{betazi}, \code{betad} (fixed-effect parameters for conditional, zero-inflation, dispersion models); \code{b}, \code{bzi} (conditional modes for conditional and zero-inflation models); \code{theta}, \code{thetazi} (random-effect parameters, on the standard deviation/Cholesky scale, for conditional and z-i models); \code{psi} (extra family parameters, e.g., shape for Tweedie models).
-#' @param map a list specifying which parameter values should be fixed to a constant value rather than estimated. \code{map} should be a named list containing factors corresponding to a subset of the internal parameter names (see \code{start} parameter). Distinct factor values are fitted as separate parameter values, \code{NA} values are held fixed: e.g., \code{map=list(beta=factor(c(1,2,3,NA)))} would fit the first three fixed-effect parameters of the conditional model and fix the fourth parameter to its starting value. In general, users will probably want to use \code{start} to specify non-default starting values for fixed parameters. See \code{\link[TMB]{MakeADFun}} for more details.
-#' @param sparseX a named logical vector containing (possibly) elements named "cond", "zi", "disp" to indicate whether fixed-effect model matrices for particular model components should be generated as sparse matrices, e.g. \code{c(cond=TRUE)}. Default is all \code{FALSE}
-#' @param ... Not used: arguments removed in 2.0 (\code{smoothZ}, \code{prt}, \code{predict_info}) stop with their 2.0 spelling;
+#' @param REML whether to use REML estimation rather than maximum likelihood. Gaussian fits use REML by default; for
+#'   other families the default is maximum likelihood (Laplace), as \code{glmer}, unless \code{REML = TRUE} is given.
+#'   (Before 2.0 the default never reached glmmTMB, so gaussian fits were maximum likelihood.)
+#' @param start starting values, expressed as a list with possible components \code{beta}, \code{betazi}, \code{betad}
+#'   (fixed-effect parameters for conditional, zero-inflation, dispersion models); \code{b}, \code{bzi} (conditional
+#'   modes for conditional and zero-inflation models); \code{theta}, \code{thetazi} (random-effect parameters, on the
+#'   standard deviation/Cholesky scale, for conditional and z-i models); \code{psi} (extra family parameters, e.g.,
+#'   shape for Tweedie models).
+#' @param map a list specifying which parameter values should be fixed to a constant value rather than estimated.
+#'   \code{map} should be a named list containing factors corresponding to a subset of the internal parameter names (see
+#'   \code{start} parameter). Distinct factor values are fitted as separate parameter values, \code{NA} values are held
+#'   fixed: e.g., \code{map=list(beta=factor(c(1,2,3,NA)))} would fit the first three fixed-effect parameters of the
+#'   conditional model and fix the fourth parameter to its starting value. In general, users will probably want to use
+#'   \code{start} to specify non-default starting values for fixed parameters. See \code{\link[TMB]{MakeADFun}} for more
+#'   details.
+#' @param sparseX a named logical vector containing (possibly) elements named "cond", "zi", "disp" to indicate whether
+#'   fixed-effect model matrices for particular model components should be generated as sparse matrices, e.g.
+#'   \code{c(cond=TRUE)}. Default is all \code{FALSE}
+#' @param ... Not used: arguments removed in 2.0 (\code{smoothZ}, \code{prt}, \code{predict_info}) stop with their 2.0
+#'   spelling;
 #'   nothing is printed during the fit (\code{print(fit$semer)}).
-#' @section Zero inflation (glmmTMB):
-#' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are those of the conditional (count)
-#' part, \eqn{\mu}, as \code{emmeans} and \code{predict(type = "conditional")} give, not the overall mean
-#' \eqn{(1 - \pi)\mu} (\eqn{\pi} the probability of an extra zero); ratios are of these means, and equal the
-#' ratios of overall means only when \eqn{\pi} is the same. A message says so and \code{settings$component} is
-#' \code{"conditional"}. The two can order treatments differently when \eqn{\pi} differs between them.
-#' \code{mean_type = "overall"} (\code{predictmeans()}, \code{covariatemeans()}, \code{semipred()}) gives the overall
-#' means and their ratios.
+#' @section Zero inflation:
+#' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are by default those of the conditional
+#' (count) part, not the overall mean; \code{mean_type = "overall"} (\code{predictmeans()}, \code{semipred()}) gives the overall means and their
+#' ratios. A message says so. See the section \emph{Zero inflation} of
+#' \code{\link{predictmeans}}.
 #' @return
 #' A list of class \code{semireg}, as for \code{\link{semireg}}: \code{print()} shows the formula, the smooth terms
 #' (with the \code{smooth}, \code{term} and \code{covariate} values that \code{\link{semipred}} takes for
@@ -106,7 +139,8 @@
 #' \item{df}{Degree of freedom of all random terms.}
 #' \item{tmbf}{The glmmTMB model result using doFit=FALSE.}
 #' @references
-#' Wand, M.P. and Ormerod, J.T. (2008). On semiparametric regression with O'Sullivan penalized splines. \emph{Australian and New Zealand Journal of Statistics.} \bold{50}, 179-198.
+#' Wand, M.P. and Ormerod, J.T. (2008). On semiparametric regression with O'Sullivan penalized splines. \emph{Australian
+#' and New Zealand Journal of Statistics.} \bold{50}, 179-198.
 #' @seealso \code{\link{semireg}}, \code{\link{anova.semireg}}, \code{\link{semipred}}, \code{\link{varcomp}}
 #' @author
 #' Dongwen Luo, Siva Ganesh, John Koolaard and James Curran

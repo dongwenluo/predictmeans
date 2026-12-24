@@ -76,11 +76,22 @@ pm_perm_check_index <- function(perms, n) {
 ## Apply FUN to each element of X (usually one permuted or simulated data set
 ## each), on 'ncore' cores: forked processes (mclapply) on Unix, a socket
 ## cluster on Windows with 'packages' attached on each worker. An error in
-## FUN gives NULL for that element, which pm_perm_drop() counts as a failure.
+## FUN gives NULL for that element, which pm_perm_drop() counts as a failure;
+## the first message is kept as attribute "error", for pm_perm_all_failed().
 pm_perm_map <- function(X, FUN, ncore = 1, packages = character()) {
   mapper <- pm_perm_mapper(ncore, packages, n = length(X))
   on.exit(mapper$stop(), add = TRUE)
-  mapper$map(X, FUN)
+  res <- mapper$map(X, pm_perm_catch(FUN))
+  bad <- which(vapply(res, inherits, NA, "pm_perm_error"))
+  if (length(bad)) {
+    msg <- res[[bad[1]]]$message
+    res[bad] <- list(NULL)
+    attr(res, "error") <- msg
+  }
+  res
+}
+pm_perm_catch <- function(FUN) function(x) {
+  tryCatch(FUN(x), error = function(e) structure(list(message = conditionMessage(e)), class = "pm_perm_error"))
 }
 
 ## The workers of pm_perm_map() kept for several calls (batches of a
@@ -122,7 +133,7 @@ pm_perm_mapper <- function(ncore = 1, packages = character(), n = Inf) {
 ## review F05); "keep" returns the empty list for callers that handle it.
 pm_perm_drop <- function(res, all_failed = c("stop", "keep")) {
   bad <- vapply(res, function(r) is.null(r) || inherits(r, "try-error"), logical(1))
-  if (length(res) && all(bad) && match.arg(all_failed) == "stop") pm_perm_all_failed(length(res))
+  if (length(res) && all(bad) && match.arg(all_failed) == "stop") pm_perm_all_failed(length(res), attr(res, "error"))
   list(res = res[!bad], failures = sum(bad))
 }
 
@@ -138,9 +149,10 @@ pm_perm_complete <- function(exact, failures) {
   FALSE
 }
 
-## The stop when no resampled data set gave a statistic.
-pm_perm_all_failed <- function(n) {
-  stop("All ", n, " refits to the permuted (or simulated) data failed, so there is no resampling p-value. Check ",
+## The stop when no resampled data set gave a statistic ('why': the message of the first refit, when known).
+pm_perm_all_failed <- function(n, why = NULL) {
+  stop("All ", n, " refits to the permuted (or simulated) data failed, so there is no resampling p-value",
+       if (length(why)) paste0(" (the first one: ", sub("\\.$", "", why), ")"), ". Check ",
        "that the model can be refitted (update(model)) and converges; a model that fails on every resampled data ",
        "set is beyond what the data support.", call. = FALSE)
 }
@@ -245,19 +257,10 @@ pm_perm_fl_object <- function(X, z, nperm, exact, start, coef_names, idx = NULL)
 ## A row with fewer valid statistics than permutations keeps e = 1.
 pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1, keep_T = FALSE) {
   if (identical(perm$scheme, "freedman-lane-refit")) return(pm_perm_fl_refit_t(perm, L, model, ncore))
-  if (isTRUE(perm$robust)) {
-    L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
-    if (ncol(L) != ncol(perm$X) || (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
-      stop("'permlist' was made for a different model.", call. = FALSE)
-    }
-    return(pm_perm_fl_t_robust(perm, L, keep_T))
-  }
+  L <- pm_perm_L(perm, L, model)
+  if (isTRUE(perm$robust)) return(pm_perm_fl_t_robust(perm, L, keep_T))
   X <- perm$X
   z <- perm$z
-  L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
-  if (ncol(L) != ncol(X) || (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
-    stop("'permlist' was made for a different model.", call. = FALSE)
-  }
   n <- nrow(X)
   qrX <- qr(X)
   df_res <- n - qrX$rank
@@ -299,6 +302,27 @@ pm_perm_fl_t <- function(perm, L, model = NULL, ncore = 1, keep_T = FALSE) {
   p[se1 == 0 | !is.finite(se1)] <- NA
   if (keep_T) attr(p, "T") <- do.call(cbind, Tl)
   p
+}
+
+## The rows of L (columns: the model's non-aliased coefficients) for the columns of perm$X, after checking that they
+## belong to the model of the permutations. gam: through the map of pm_fl_design.gam(); a row that uses the penalised
+## part of a smooth is a prediction, with no reduced model to permute.
+pm_perm_L <- function(perm, L, model = NULL) {
+  L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
+  if (ncol(L) != length(perm$coef_names) ||
+      (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
+    stop("'permlist' was made for a different model.", call. = FALSE)
+  }
+  map <- perm$map
+  if (is.null(map)) return(L)
+  small <- function(D) all(abs(D) <= 1e-8 * pmax(1, max(abs(L))))
+  L0 <- L %*% map$U0
+  Lk <- L0[, map$ok, drop = FALSE]
+  if (!small(L %*% map$Up) || !small(L0 - Lk %*% map$M)) {
+    stop("these comparisons involve the smooth terms of the gam fit (e.g. s(x, by = A)), for which there is no ",
+         "permutation test: leave 'permlist' out.", call. = FALSE)
+  }
+  Lk
 }
 
 ## Names of the non-aliased fixed-effect coefficients of a model.
@@ -437,7 +461,14 @@ pm_indep_rows <- function(L) {
 ## rows; V the covariance of b (dense or Matrix). 'Lb' if already computed.
 pm_wald_quad <- function(L, b, V, Lb = L %*% b) {
   L <- as.matrix(L)
-  as.numeric(crossprod(Lb, solve(L %*% tcrossprod(as.matrix(V), L), Lb)))
+  S <- L %*% tcrossprod(as.matrix(V), L)
+  r <- qr(S, tol = 1e-8)$rank                      # (q x q: cheap; solve() alone can pass a numerically singular S)
+  if (r < nrow(L)) {
+    stop("the joint test of these ", nrow(L), " contrasts needs their covariance to have rank ", nrow(L), ", but it ",
+         "has rank ", r, ": e.g. a cluster-robust covariance (vcov = ~ cluster) with too few clusters (at most ",
+         "clusters - 1 contrasts). Test fewer contrasts or use the model's covariance.", call. = FALSE)
+  }
+  as.numeric(crossprod(Lb, solve(S, Lb)))
 }
 
 ## Wald F of L b = 0 (L with independent rows), covariance V.
@@ -448,10 +479,7 @@ pm_waldF <- function(L, b, V) pm_wald_quad(L, b, V) / nrow(L)
 pm_perm_fl_T <- function(perm, L, model = NULL) {
   X <- perm$X
   z <- perm$z
-  L <- matrix(as.numeric(as.matrix(L)), ncol = ncol(as.matrix(L)))
-  if (ncol(L) != ncol(X) || (!is.null(model) && !identical(pm_perm_coef_names(model), perm$coef_names))) {
-    stop("'permlist' was made for a different model.", call. = FALSE)
-  }
+  L <- pm_perm_L(perm, L, model)
   if (isTRUE(perm$robust)) return(pm_perm_fl_T_robust(perm, L))
   n <- nrow(X)
   qrX <- qr(X)

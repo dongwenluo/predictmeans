@@ -89,7 +89,7 @@ pm_bias_sigma2 <- function(model, link_scale, exclude = NULL, smooths = NULL) {
     if (any(vapply(D, nrow, integer(1)) != 1)) stop("bias_adjust with random slopes needs 'sigma'.", call. = FALSE)
     s2 <- sum(unlist(D)) * model$sigma^2
   }
-  if (!link_scale) s2 <- s2 + stats::sigma(model)^2      # transformed response: the residual variance too
+  if (!link_scale) s2 <- s2 + pm_sigma2(model)      # transformed response: the residual variance too
   if (!is.finite(s2)) stop("bias_adjust: the variance of this fit is not available; give 'sigma'.", call. = FALSE)
   if (s2 == 0 && !length(terms))
     warning("bias_adjust: the model has no random effects; give 'sigma' for an adjustment.", call. = FALSE)
@@ -113,6 +113,14 @@ pm_bias_re_terms <- function(model, exclude = NULL, smooths = NULL) {
   f <- if (tmb) stats::formula(model, component = "cond") else stats::formula(model)
   fr <- if (tmb) model$frame else stats::model.frame(model)
   tt <- attr(fr, "terms")
+  # the contrasts of the fit (options(contrasts = ) may have changed since)
+  coded <- if (any(vapply(fr, pm_is_factor, NA)) && !all(vapply(vc, ncol, 1L) == 1)) {
+    pm_hidden_contrasts(model, pm_refit_data(model))
+  }
+  cols <- pm_refit_columns(coded)
+  for (v in intersect(names(cols), names(fr))) if (!is.null(attr(coded[[cols[[v]]]], "contrasts"))) {
+    fr[[v]] <- coded[[cols[[v]]]]
+  }
   pv <- list(vars = as.list(attr(tt, "variables"))[-1], pred = as.list(attr(tt, "predvars"))[-1])
   if (length(pv$pred) != length(pv$vars)) pv$pred <- pv$vars
   bars <- pm_findbars(f)
@@ -288,5 +296,5 @@ pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NUL
   J <- J*sc
   se <- sqrt(pmax(rowSums((J %*% as.matrix(V)) * J), 0))
   se[is.na(mu)] <- NA_real_
-  structure(list(mu = mu, se = se), partial = part & wok > 0)
+  structure(list(mu = mu, se = se, J = J), partial = part & wok > 0)     # (J: d mu / d b, for differences)
 }

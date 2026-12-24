@@ -6,7 +6,8 @@
 #' variance (equal across factor levels, constant with the fitted values); the distribution of generalized models
 #' (over- and underdispersion, excess zeros, separation); the design (balance and empty cells, aliasing,
 #' collinearity, few levels of a random effect); and the terms (interactions, straight lines). For any model that
-#' \code{\link{predictmeans}} handles. Survival fits (\code{coxph}, \code{survreg}) are checked for what applies to them: outlying deviance
+#' \code{\link{predictmeans}} handles. Survival fits (\code{coxph}, \code{survreg}) are checked for what applies to
+#' them: outlying deviance
 #' residuals, proportional hazards (\code{survival::cox.zph()}, per term and global) for Cox models, and the
 #' Cox-Snell plot of \code{\link{residplot}} for the distribution of \code{survreg}; not normality or equal spread.
 #' @usage
@@ -65,7 +66,8 @@
 #' @references
 #' Fox, J. and Monette, G. (1992). Generalized collinearity diagnostics. \emph{Journal of the American Statistical
 #' Association}, 87, 178-183.
-#' @seealso \code{\link{residplot}}, \code{\link{CookD}}, \code{\link{advice}}, \code{\link{pm_boxcox}}, \code{\link{residvariogram}}
+#' @seealso \code{\link{residplot}}, \code{\link{CookD}}, \code{\link{advice}}, \code{\link{pm_boxcox}},
+#' \code{\link{residvariogram}}
 #' @author Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #' @examples
 #' library(predictmeans)
@@ -103,10 +105,10 @@ pm_id_count <- function(id) if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(i
 
 #' @export
 pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "pm_check()")
-    return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes.R)
+    return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes-checks.R)
   }
   # the spatial check needs the data of the call's model (a semireg fit keeps them)
   vario <- if (!is.null(row) || !is.null(col) || !is.null(coords)) {
@@ -158,7 +160,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
 
   ## influence (models with closed-form Cook's distances)
-  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam"))) {
+  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm"))) {
     cd <- quiet(stats::cooks.distance(model))
     i <- which.max(cd)
     add("Residuals", "Influence (Cook's distance)", paste0("largest ", round(cd[i], 3), " (", d$label[i], ")"),
@@ -331,8 +333,10 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
     pcol <- if (!is.null(a)) grep("^Pr", colnames(a), value = TRUE)[1]
     for (it in inter) {
       p <- if (!is.null(a) && it %in% rownames(a)) a[it, pcol] else NA_real_
-      add("Terms", paste0("Interaction: ", it), "Type III test", p,
-          note = if (is.na(p)) "" else if (p < 0.05) paste("The effect of one factor depends on the other: compare",
+      add("Terms", paste0("Interaction: ", it), if (is.na(p)) "Type III test not available" else "Type III test", p,
+          info = is.na(p),
+          note = if (is.na(p)) "No test: the term has no estimable effect of its own, or the test failed." else
+            if (p < 0.05) paste("The effect of one factor depends on the other: compare",
                                                           "the levels of one within each level of the other (atvar",
                                                           "or pm_joint(by = ...)).")
           else "No evidence of interaction; keep the term if the design calls for it.")
@@ -447,7 +451,7 @@ pm_check_frame <- function(model, n) {
 pm_check_factors <- function(model, frame) {
   vars <- tryCatch(all.vars(stats::delete.response(pm_fixed_terms(model))), error = function(e) character(0))
   vars <- intersect(vars, names(frame))
-  vars[vapply(vars, function(v) is.factor(frame[[v]]) || is.character(frame[[v]]), logical(1))]
+  vars[vapply(vars, function(v) pm_is_factor(frame[[v]]), logical(1))]
 }
 
 ## Factors that are fixed main-effect terms with at least three numeric levels.
@@ -487,7 +491,8 @@ pm_check_dispersion <- function(model) {
   if (fam %in% c("gaussian", "")) return(NULL)
   kind <- pm_qresid_family(model)
   if (is.null(kind)) {
-    phi <- tryCatch(if (inherits(model, "glm")) summary(model)$dispersion else stats::sigma(model)^2,
+    phi <- tryCatch(if (inherits(model, "glm") && !inherits(model, c("svyglm", "gee"))) summary(model)$dispersion else
+                      pm_sigma2(model),
                     error = function(e) NA_real_)
     if (!is.finite(phi)) return(NULL)
     return(list(kind = "estimated", family = fam, ratio = phi))

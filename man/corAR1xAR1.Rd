@@ -2,7 +2,7 @@
 % Please edit documentation in R/cor-ar1xar1.R
 \name{corAR1xAR1}
 \alias{corAR1xAR1}
-\title{Separable AR1 x AR1 correlation for field trials}
+\title{Separable AR1 x AR1 Correlation for Field Trials}
 \usage{
 corAR1xAR1(
   value = c(0.5, 0.5),
@@ -65,7 +65,8 @@ A smooth field trend is the other common spatial model:
 \code{semireg(y ~ variety + t2(row, col) + (1 | rowf) + (1 | colf), data = d)}, a
 smooth surface over the field as SpATS fits, often as good as AR1 x AR1 in
 practice (on Slate Hall the AR1 x AR1 means are the more precise: average SED
-0.598, 0.617 with a nugget, against 0.679, all Kenward-Roger adjusted). \code{\link{residvariogram}()} shows whether a fit leaves
+0.598, 0.617 with a nugget, against 0.679, all Kenward-Roger adjusted). \code{\link{residvariogram}()} shows whether
+a fit leaves
 spatial correlation.
 
 Checked against Genstat (REML Guide's Slate Hall trial): \eqn{\phi} and the

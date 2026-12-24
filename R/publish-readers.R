@@ -10,8 +10,8 @@ pm_publish.contrastmeans <- function(x, digits = 2, caption = NULL, ...) {
   rows <- data.frame(Contrast = as.character(p$contrast), block = "", kind = "value", stringsAsFactors = FALSE)
   adj <- !is.null(s$adjust) && !identical(s$adjust, "none") && !is.null(p$p.adj)
   sim <- adj && !is.null(p$adj.conf.low)
-  pm_publish_pairs_like(x, p, s, list(rows = rows, head = "Contrast", adj = adj, sim = sim, type = "contrasts"),
-                        digits, caption)
+  pm_publish_pairs_like(x, p, s, list(rows = rows, head = "Contrast", adj = adj, sim = sim, type = "contrasts",
+                                      equiv = !is.null(p$p.equiv) && length(s$equivalence) == 2), digits, caption)
 }
 
 #' @rdname pm_publish
@@ -65,7 +65,7 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
                             back_span = if (back) "Response scale")
   cols <- ec$cols
   map <- ec$map
-  bayes <- identical(s$inference, "Bayesian")          # (posterior summaries, R/bayes.R)
+  bayes <- identical(s$inference, "Bayesian")          # (posterior summaries, R/bayes-means.R)
   if (bayes) {
     cols$label[cols$key == "se"] <- "Posterior SD"
     map$se <- "posterior.sd"
@@ -87,7 +87,8 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
                   if (!bayes && !any(is.finite(d$df))) " (normal reference distribution)", "."),
     adjustment = if (!is.null(map$p) && map$p == "p.adj") paste0("p-values adjusted: ", pm_curve_band_label(x), "."),
     back_transform = if (back) paste0("Back-transformed by ", if (is.list(bt)) bt$by else "trans",
-                                      if (bayes) " per draw" else "; SE on the model scale", "."))
+                                      if (bayes) " per draw" else "; SE on the model scale", "."),
+    survey = pm_survey_text(s$survey_margins, s$weights))
   attr(notes, "values") <- list(df = if (length(df)) df)
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, c(fac, cv), cols, cells, notes, digits, caption, type = if (length(fac)) "nested" else "long",
@@ -117,7 +118,8 @@ pm_publish_at <- function(d, cv, at) {
 }
 
 #' @rdname pm_publish
-#' @param intercept For \code{anova()} tables (and those of \code{permmodels()}): keep the \code{(Intercept)} row (\code{FALSE}, the default, leaves
+#' @param intercept For \code{anova()} tables (and those of \code{permmodels()}): keep the \code{(Intercept)} row
+#'   (\code{FALSE}, the default, leaves
 #'   it out: in a Type III table it tests whether the average of the cell means is zero, which is not a question of
 #'   the study; SAS and Genstat do not show it). \code{anova()} itself keeps the row.
 #' @export
@@ -266,6 +268,10 @@ pm_publish.pm_slopes <- function(x, table = c("slopes", "pairs"), digits = 2, ca
   } else {
     d <- x$slopes
     fac <- names(d)[seq_len(match("estimate", names(d)) - 1)]
+    if (!length(fac)) {                              # (one slope, no 'modelterm': its row is named by the covariate)
+      d <- cbind(Covariate = cv, d)
+      fac <- "Covariate"
+    }
     d <- pm_publish_sort(d, fac)
     out <- pm_publish_pairs_like(x, d, s2, list(rows = pm_publish_rows(d, fac), head = fac, adj = FALSE,
                                                 sim = FALSE, type = "slopes"), digits, caption)
@@ -360,7 +366,8 @@ pm_publish.pm_joint <- function(x, digits = 2, caption = NULL, ...) {
                                         if (length(by)) paste0(" within each level of ", paste(by, collapse = ":")), "."),
     df = if (bayes) attr(x, "method") else if (zden) "Wald tests: F = chi-square / df (no denominator df)." else
       paste0("Denominator df: ", attr(x, "df_method"), "."),
-    vcov = if (!is.null(attr(x, "vcov"))) paste0("Covariance: ", attr(x, "vcov"), "."))
+    vcov = if (!is.null(attr(x, "vcov"))) paste0("Covariance: ", attr(x, "vcov"), "."),
+    survey = pm_survey_text(attr(x, "survey_margins"), attr(x, "survey_weights")))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = "anova", settings = NULL)
 }

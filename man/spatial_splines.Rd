@@ -4,7 +4,7 @@
 \alias{spatial_splines}
 \alias{lvis}
 \alias{pspline2d}
-\title{Spatial P-spline bases: LVIS and cubic tensor P-splines}
+\title{Spatial P-Spline Bases: LVIS and Cubic Tensor P-Splines}
 \description{
 Smooth bases for \code{\link{semireg}} formulas, written \code{s(x, bs = "lvis")} or
 \code{s(col, row, bs = "pspline2d")}: the spline models of field-trial spatial analysis.
@@ -46,11 +46,17 @@ outside the grid's range stops. The bases are not orthogonalised against their f
 share a variance keep their relative scales. \code{k}, \code{m}, \code{fx = TRUE}, \code{id} and random
 curves \code{(s(...) | g)} are not available; factors go in \code{by}. Blocks with more columns than
 observations (a full grid with missing plots) are fitted by \code{semireg()}; \code{semireg_tmb()} stops for
-them (use a smaller \code{nseg}).
+them (use a smaller \code{nseg}). In \code{s()} of \code{mgcv::gam()}, \code{bam()}, \code{gamm()}, \pkg{gamm4}
+or \pkg{brms} the constant column is dropped, so \code{gam(method = "REML")} and \pkg{gamm4} fit the same model
+as \code{semireg()} (REML to 1e-6). \code{gamm()} and \code{bam()} can stop well below the REML optimum of these
+many-variance bases (2-D \code{lvis}: 0.56 in log-likelihood with \code{gamm()}); use \code{gam()} or
+\pkg{gamm4}.
 
 Checked on a 15 x 10 trial with 3 missing plots against Genstat 24 runs with the same bases (LVIS with three
 variances and with one, cubic with the sum interaction): REML to 1e-8, treatment means, SEs and the surface to
-about 1e-6 (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-genstat-grid.R}{\code{tests/testthat/test-genstat-grid.R}}). The product interaction with \code{center = FALSE} is
+about 1e-6
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-genstat-grid.R}{\code{tests/testthat/test-genstat-grid.R}}).
+The product interaction with \code{center = FALSE} is
 Genstat's TENSORSPLINE: its REML likelihood at Genstat's estimates equals Genstat's to 0.005, and the SEDs at
 the optimum agree to 3e-4 (Genstat 24.2); the default centred form differs from it only in the
 origin of the linear-by-smooth terms.

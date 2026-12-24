@@ -1,16 +1,9 @@
 ## Advice rules of permmodels()/bootmodels(), R2_model() and varcomp() (R/advice.R)
 
-ids_of <- function(x) pm_advice_get(x)$id
-
-oats <- function() {
-  d <- Oats
-  d$nitro <- factor(d$nitro)
-  d
-}
 
 test_that("permmodels(): few permutations are advised, enough are not", {
   skip_on_cran()
-  fm <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = oats())
+  fm <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = oats_fac())
   p49 <- permmodels(fm, nperm = 49, seed = 1)
   expect_identical(ids_of(p49), "few_permutations")
   expect_match(pm_advice_get(p49)$text, "at the floor")
@@ -29,7 +22,7 @@ test_that("R2_model(): latent scale for non-gaussian fits only", {
   gm <- lme4::glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial, data = lme4::cbpp)
   expect_identical(ids_of(R2_model(gm)), "r2_latent_scale")
   expect_identical(ids_of(R2_model(gm, method = "nakagawa")), "r2_latent_scale")
-  fm <- lme4::lmer(yield ~ nitro + (1 | Block), data = oats())
+  fm <- lme4::lmer(yield ~ nitro + (1 | Block), data = oats_fac())
   expect_length(ids_of(R2_model(fm)), 0)
   expect_true(any(grepl("^Advice:", capture.output(print(R2_model(gm))))))
 })
@@ -45,6 +38,6 @@ test_that("varcomp(): variance at zero and few levels", {
   expect_true(any(grepl("^Advice:", capture.output(print(v)))))
   # the printed table has no advice attribute line
   expect_false(any(grepl("attr", capture.output(print(v)))))
-  ok <- lme4::lmer(yield ~ nitro + (1 | Block), data = oats())
+  ok <- lme4::lmer(yield ~ nitro + (1 | Block), data = oats_fac())
   expect_length(ids_of(varcomp(ok)), 0)
 })

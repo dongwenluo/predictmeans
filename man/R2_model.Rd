@@ -23,11 +23,13 @@ random share; the model must have one. Default \code{FALSE}.}
 A named numeric vector of proportions (class \code{"pm_r2"}, printed as percentages). For \code{"nakagawa"},
 \code{Marginal} and \code{Conditional}, with attribute \code{"variances"}: the fixed-effect, random-effect and
 observation-level variances. The Nakagawa values agree with \code{performance::r2_nakagawa()}
-(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-r2-model.R}{\code{tests/testthat/test-r2-model.R}}). Notes on the choice of method are kept in \code{attr(, "advice")}
+(\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-r2-model.R}{\code{tests/testthat/test-r2-model.R}}).
+Notes on the choice of method are kept in \code{attr(, "advice")}
 (\code{\link{advice}}).
 }
 \description{
-The R-squared of a model as a numeric result, for every model class of \code{\link{predictmeans}}. \code{method = "piepho"} (the default) gives the same values as
+The R-squared of a model as a numeric result, for every model class of \code{\link{predictmeans}}.
+\code{method = "piepho"} (the default) gives the same values as
 \code{R2_glmm()} of predictmeans 1.x (removed in 2.0; Piepho, 2023), as proportions: total, fixed, random and
 each random-effect component.
 \code{method = "nakagawa"} gives the marginal (fixed effects) and conditional (fixed and random effects) R-squared of

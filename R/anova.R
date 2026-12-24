@@ -32,6 +32,7 @@ pm_anova <- function(model, type = c("II", "III", "2", "3"),
   type <- pm_anova_type(type[1], c("II", "III"))
   test_statistic <- match.arg(test_statistic)
 
+  if (inherits(model, c("svyglm", "gee"))) return(pm_anova_gee(model, type, type3_map))
   if (inherits(model, "glm")) {
     if (!test_statistic %in% c("LR", "Wald", "F")) test_statistic <- "LR"
     return(switch(test_statistic,
@@ -99,7 +100,7 @@ pm_anova_wald <- function(model, type, layout = c("default", "lme", "mer"), test
   not_aliased <- !is.na(b_all)
   b <- b_all[not_aliased]
   map <- NULL
-  V <- if (layout == "default" && inherits(model, "glm")) {
+  V <- if (layout == "default" && inherits(model, "glm") && !inherits(model, "gee")) {
     as.matrix(stats::vcov(model))
   } else {
     pm_vcov(model)
@@ -220,7 +221,7 @@ pm_anova_lm <- function(model, type, type3_map = NULL) {
   b <- b_all[not_aliased]
   V <- as.matrix(stats::vcov(model))
   if (nrow(V) == length(b_all)) V <- V[not_aliased, not_aliased, drop = FALSE]
-  s2 <- summary(model)$sigma^2
+  s2 <- stats::summary.lm(model)$sigma^2                               # (summary() of an aov fit has no sigma)
   map <- NULL
   if (type == "III") map <- if (is.null(type3_map)) pm_type3_map(model, names(b)) else type3_map
   assign <- model$assign
@@ -465,33 +466,47 @@ pm_type1_F <- function(Ls, b, V) {
 ## hypothesis of term j is B[term j, ] beta = 0: no refit.
 ## Returns list(B, assign (term of each row of B; 0 = intercept), Xs (the
 ## sum-to-zero design, rows as the model frame)).
-pm_type3_map <- function(model, coef_names) {
-  tt <- if (inherits(model, "merMod")) stats::terms(model, fixed.only = TRUE) else stats::terms(model)
+pm_type3_map <- function(model, coef_names, cells = FALSE) {
+  tt <- pm_fixed_only_terms(model)
   tt <- stats::delete.response(tt)
   # an offset is not part of any hypothesis, and glmmTMB's frame does not hold
   # its variables (only "offset(o)"): leave it out of the rebuilt design
-  if (!is.null(attr(tt, "offset"))) {
-    tl <- attr(tt, "term.labels")
-    tt <- stats::terms(stats::reformulate(if (length(tl)) tl else "1", intercept = attr(tt, "intercept") == 1))
-  }
+  if (!is.null(attr(tt, "offset"))) tt <- pm_terms_no_offset(tt)
   dat <- if (inherits(model, c("lme", "gls"))) pm_get_data(model) else stats::model.frame(model)
-  mf <- stats::model.frame(tt, dat, na.action = stats::na.omit)
-  facs <- names(mf)[vapply(mf, function(v) is.factor(v) || is.character(v), logical(1))]
+  # (log(x), scale(x): taken from the model frame, not computed again: it does not hold x, and another x could be found)
+  v <- vapply(as.list(attr(tt, "variables"))[-1], pm_term_text, "")
+  if (!inherits(model, c("lme", "gls")) && length(v) && all(v %in% names(dat))) {
+    attr(tt, "predvars") <- as.call(c(quote(list), lapply(v, as.name)))
+  }
+  # (a level without data is not in the fit: lme and gls keep contrasts of the levels they used)
+  mf <- stats::model.frame(tt, dat, na.action = stats::na.omit, drop.unused.levels = TRUE)
+  facs <- names(mf)[vapply(mf, pm_is_factor, logical(1))]
   ctr <- pm_contrasts(model)
   if (inherits(model, "merMod")) ctr <- attr(lme4::getME(model, "X"), "contrasts")
   ctr <- ctr[intersect(names(ctr), facs)]
   X <- stats::model.matrix(tt, mf, contrasts.arg = if (length(ctr)) ctr)
   if (!all(coef_names %in% colnames(X))) stop("cannot rebuild the model matrix for Type III tests", call. = FALSE)
+  Xf <- X                                                     # (with the columns of aliased coefficients)
   X <- X[, coef_names, drop = FALSE]
   Xs <- stats::model.matrix(tt, mf, contrasts.arg = if (length(facs)) stats::setNames(rep(list("contr.sum"), length(facs)), facs))
   qs <- qr(Xs)
   # empty cells (aliased coefficients): no sum-to-zero map; the hypotheses
   # on the cells with data instead
-  if (qs$rank < ncol(Xs) || qr(X)$rank < ncol(Xs)) return(pm_type3_map_cells(model, coef_names))
+  # (cells = TRUE: the same way for a design without empty cells, to check it)
+  if (cells || qs$rank < ncol(Xs) || qr(X)$rank < ncol(Xs)) {
+    return(pm_type3_map_cells(model, coef_names, tt, mf, facs, ctr, Xf))
+  }
   B <- qr.coef(qs, X)
   if (max(abs(Xs %*% B - X)) > 1e-8 * max(1, abs(X))) stop("cannot map the model's coefficients to sum-to-zero contrasts")
   dimnames(B) <- list(colnames(Xs), coef_names)
   list(B = B, assign = attr(Xs, "assign"), Xs = Xs)
+}
+
+## The terms of the fixed effects: without the random terms (lmer) or the variables of the smooths (gam).
+pm_fixed_only_terms <- function(model) {
+  if (inherits(model, "merMod")) return(stats::terms(model, fixed.only = TRUE))
+  if (inherits(model, "gam") && inherits(model$pterms, "terms")) return(model$pterms)
+  stats::terms(model)
 }
 
 ## The Type III hypothesis matrix of term j (0 = intercept), from pm_type3_map().
@@ -535,6 +550,95 @@ pm_type3_nested_C <- function(term, labs, fct, est, nested = list(), dat = NULL)
   do.call(rbind, c(list(matrix(0, 0, length(est))), rows))
 }
 
+## Type III hypotheses of the terms with covariates (x, A:x) of a rank-deficient fit. The coefficients with the same
+## covariates (x, A:x, B:x) are a factor model of the slopes, so the sum-to-zero map of pm_type3_map() is found on a
+## grid of all levels of their factors, which has no empty cells. A hypothesis is kept when the data can estimate it
+## (Xf: the design with its aliased columns); of a term within no other, the part of it that the data can estimate.
+## Returns a list of hypothesis matrices by term (NULL: none).
+pm_type3_numeric <- function(tt, mf, facs, ctr, Xf, coef_names) {
+  labs <- attr(tt, "term.labels")
+  fac <- pm_frame_factors(tt, mf)
+  if (!length(labs)) return(list())
+  asgn <- attr(Xf, "assign")
+  num <- lapply(labs, function(k) setdiff(rownames(fac)[fac[, k] > 0], facs))
+  key <- vapply(num, paste, "", collapse = "\r")
+  alias <- pm_alias_null(Xf)
+  out <- list()
+  for (g in setdiff(unique(key), "")) {
+    block <- which(key == g)
+    v <- num[[block[1]]]
+    fv <- intersect(facs, rownames(fac)[rowSums(fac[, block, drop = FALSE]) > 0])
+    rows <- which(!duplicated(mf[v]))
+    rows <- rows[unique(round(seq(1, length(rows), length.out = 25)))]
+    grid <- expand.grid(c(list(.row = rows), lapply(mf[fv], function(x) match(unique(x), x))))
+    if (nrow(grid) > 1e5) next
+    d <- mf[grid$.row, , drop = FALSE]
+    for (k in fv) d[[k]] <- mf[[k]][grid[[k]]]
+    attr(d, "terms") <- attr(mf, "terms")
+    cols <- which(asgn %in% block)
+    G <- stats::model.matrix(tt, d, contrasts.arg = if (length(ctr)) ctr)
+    if (!identical(colnames(G), colnames(Xf))) next
+    Gs <- stats::model.matrix(tt, d, contrasts.arg = if (length(facs)) {
+      stats::setNames(rep(list("contr.sum"), length(facs)), facs)
+    })
+    as <- attr(Gs, "assign")
+    Gs <- Gs[, as %in% block, drop = FALSE]
+    as <- as[as %in% block]
+    qs <- qr(Gs)
+    B <- qr.coef(qs, G[, cols, drop = FALSE])
+    if (qs$rank < ncol(Gs) || max(abs(Gs %*% B - G[, cols])) > 1e-8 * max(1, abs(G[, cols]))) next
+    for (j in block) {
+      L <- matrix(0, sum(as == j), ncol(Xf), dimnames = list(NULL, colnames(Xf)))
+      L[, cols] <- B[as == j, , drop = FALSE]
+      est <- pm_estimable_part(L, alias)
+      if (!identical(est, L)) {
+        if (length(pm_relatives(labs[j], labs, fac))) next
+        L <- est
+      }
+      if (nrow(L)) out[[labs[j]]] <- pm_indep_rows(L)[, coef_names, drop = FALSE]
+    }
+  }
+  out
+}
+
+## The null space of a design with aliased columns, on the scale of its columns (a column of zeros, the cell without
+## data of an interaction, keeps scale 1). The columns are aliased as lm() and lme4 decide it, by qr() with a
+## tolerance of 1e-7: the eigenvalues of X'X took year and year^2 of 2001 to 2004 as aliased, which lm() estimates.
+pm_alias_null <- function(X) {
+  scale <- sqrt(colSums(X^2))
+  scale[scale == 0] <- 1
+  Z <- sweep(X, 2, scale, "/")
+  q <- qr(Z)
+  drop <- q$pivot[seq_len(ncol(X)) > q$rank]
+  keep <- q$pivot[seq_len(q$rank)]
+  N <- matrix(0, ncol(X), length(drop))
+  if (!length(drop)) return(list(scale = scale, Null = N))
+  N[keep, ] <- -backsolve(qr.R(q)[seq_along(keep), seq_along(keep), drop = FALSE],
+                          qr.qty(q, Z[, drop, drop = FALSE])[seq_along(keep), , drop = FALSE])
+  N[cbind(drop, seq_along(drop))] <- 1
+  list(scale = scale, Null = qr.Q(qr(N)))
+}
+
+## The part of the hypotheses in the rows of L (coefficients of the design) that the data can estimate: L itself when
+## they can estimate all of it.
+pm_estimable_part <- function(L, alias) {
+  Z <- sweep(L, 2, alias$scale, "/")
+  size <- sqrt(rowSums(Z^2))
+  size[size == 0] <- 1
+  off <- (Z / size) %*% alias$Null
+  if (!any(abs(off) > 1e-7)) return(L)
+  e <- svd(off, nu = nrow(L))
+  crossprod(e$u[, setdiff(seq_len(nrow(L)), which(e$d > 1e-7)), drop = FALSE], L / size)
+}
+
+## The 'factors' of a terms object with its rows named as the columns of the model frame (a variable `my x` has
+## backticks in the first only).
+pm_frame_factors <- function(tt, mf) {
+  fac <- attr(tt, "factors")
+  if (is.matrix(fac)) rownames(fac) <- names(mf)[seq_len(nrow(fac))]
+  fac
+}
+
 ## The heading line of a Type III table on the cells with data.
 pm_cells_note <- function(map) {
   if (!isTRUE(map$cells) || isFALSE(map$empty)) return(character(0))
@@ -554,28 +658,75 @@ pm_cells_note <- function(map) {
 ##  * means that average over empty cells of other factors: compared on the
 ##    cells all the means have (pm_common_rows(), R/empty-cells.R), the
 ##    hypotheses of pm_joint().
-## A term that is not made of factors, or whose means have no cell in common,
-## is not tested (NA). Returns list(cells = TRUE, hyp (per term, in the
+## Everything is done on the design alone: the factor terms are fitted to the
+## cells with data (factors made in the formula, such as factor(dose), are
+## columns like the others), and each hypothesis is written in the columns of
+## the fit. Terms with covariates: pm_type3_numeric(). A term whose means have
+## no cell in common is not tested (NA). Returns list(cells = TRUE, hyp (per term, in the
 ## columns 'coef_names'), coef, over (the common cells, per term)).
-pm_type3_map_cells <- function(model, coef_names) {
-  tt <- if (inherits(model, "merMod")) stats::terms(model, fixed.only = TRUE) else stats::terms(model)
-  labs <- labels(tt)
-  dat <- tryCatch(pm_get_data(model), error = function(e) stats::model.frame(model))
-  fvars <- unique(unlist(strsplit(labs, ":")))
-  fvars <- fvars[fvars %in% names(dat) & vapply(fvars, function(v) is.factor(dat[[v]]) || is.character(dat[[v]]),
-                                                logical(1))]
+pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
+  labs <- attr(tt, "term.labels")
+  written <- rownames(attr(tt, "factors"))                             # (`my A`: in the names of the coefficients)
+  fac <- pm_frame_factors(tt, mf)
+  is_fac <- vapply(labs, function(k) all(rownames(fac)[fac[, k] > 0] %in% facs), NA)
+  numeric_hyp <- pm_type3_numeric(tt, mf, facs, ctr, Xf, coef_names)
+  # The factor terms alone, on the cells with data: their means are those at covariate = 0, as in the sum-to-zero map of
+  # a full-rank fit. Factors made in the formula (factor(dose)) are columns like the others, under plain names.
+  fvars <- facs[facs %in% rownames(fac)[rowSums(fac[, is_fac, drop = FALSE]) > 0]]
+  plain <- stats::setNames(sprintf(".pm_f%d_", seq_along(fvars)), fvars)
+  dat <- as.data.frame(lapply(stats::setNames(fvars, plain), function(v) {
+    x <- if (is.factor(mf[[v]])) mf[[v]] else factor(mf[[v]])
+    attr(x, "contrasts") <- ctr[[v]]
+    x
+  }), optional = TRUE)
+  dat <- unique(dat)
+  dat <- dat[rep(seq_len(nrow(dat)), 2), , drop = FALSE]
+  dat$.pm_y <- as.numeric(seq_len(nrow(dat)))
+  vars_of <- lapply(stats::setNames(labs, labs), function(k) rownames(fac)[fac[, k] > 0])
+  short <- vapply(vars_of[is_fac], function(v) paste(plain[v], collapse = ":"), "")
+  cells <- stats::lm(stats::reformulate(if (length(short)) unname(short) else "1", ".pm_y",
+                                        intercept = attr(tt, "intercept") == 1), data = dat)
+  short[] <- labels(stats::terms(cells))                              # (its order of the variables: B:A may be A:B)
+  # its coefficients as those of the design: by name, whatever the order of the variables in an interaction
+  asgn <- attr(Xf, "assign")
+  own <- which(asgn == 0 | asgn %in% which(is_fac))
+  Xc <- stats::model.matrix(cells)
+  written <- written[match(fvars, rownames(fac))]
+  parts <- function(nm, from) vapply(strsplit(nm, ":", fixed = TRUE), function(s) {
+    if (from) s <- Reduce(function(a, k) sub(plain[[k]], written[k], a, fixed = TRUE), seq_along(plain), s)
+    paste(sort(s), collapse = ":")
+  }, "")
+  pos <- match(parts(colnames(Xc), TRUE), parts(colnames(Xf)[own], FALSE))
+  own <- own[pos]
+  kept <- !is.na(stats::coef(cells))
+  M <- if (!anyNA(pos) && !anyDuplicated(pos)) qr.coef(qr(Xc[, kept, drop = FALSE]), Xc)
+  alias <- pm_alias_null(Xf)
+  # a hypothesis on the coefficients of 'cells' as one on those of the model: the part of it the data can estimate
+  to_model <- function(H) {
+    H[abs(H) < 1e-10 * max(1, abs(H))] <- 0
+    H <- H[rowSums(abs(H)) > 0, , drop = FALSE]
+    if (!nrow(H)) return(none)
+    L <- matrix(0, nrow(H), ncol(Xf), dimnames = list(NULL, colnames(Xf)))
+    L[, own] <- H %*% M
+    L <- pm_estimable_part(L, alias)
+    L[abs(L) < 1e-10] <- 0
+    L <- L[rowSums(abs(L)) > 0, coef_names, drop = FALSE]
+    if (nrow(L)) pm_indep_rows(L) else none
+  }
+  none <- matrix(0, 0, length(coef_names), dimnames = list(NULL, coef_names))
+  model_labs <- labs
+  labs <- unname(short)
+  fvars <- unname(plain)
   nested <- pm_nested_pairs(dat, fvars)                        # b nested in a, from the data
   over <- stats::setNames(rep(NA_character_, length(labs)), labs)
+  cell_names <- names(stats::coef(cells))[kept]
   hyp <- lapply(labs, function(term) {
-    none <- matrix(0, 0, length(coef_names), dimnames = list(NULL, coef_names))
     vars <- unlist(strsplit(term, ":"))
-    if (!all(vars %in% names(dat)) || !all(vapply(dat[vars], function(v) is.factor(v) || is.character(v), logical(1)))) {
-      return(none)
-    }
-    km <- suppressWarnings(suppressMessages(Kmatrix(model, term)))
+    km <- tryCatch(suppressWarnings(suppressMessages(Kmatrix(cells, term))), error = function(e) NULL)
+    if (is.null(km) || is.null(M)) return(none)
     K <- km$K
-    if (!all(coef_names %in% colnames(K))) return(none)
-    K <- K[, coef_names, drop = FALSE]
+    if (!all(cell_names %in% colnames(K))) return(none)
+    K <- K[, cell_names, drop = FALSE]
     est <- attr(km$K, "estimable")
     if (is.null(est)) est <- rep(TRUE, nrow(K))
     est <- est & !apply(K, 1, function(r) any(is.na(r)))
@@ -606,17 +757,22 @@ pm_type3_map_cells <- function(model, coef_names) {
       return(none)
     }
     # means over empty cells of other factors: on the cells all of them have
-    cr <- pm_common_rows(km$empty_cells, C, C %*% K, coef_names, together = TRUE)
+    cr <- pm_common_rows(km$empty_cells, C, C %*% K, cell_names, together = TRUE)
     if (any(cr$na)) {
       over[term] <<- "none"
       return(none)
     }
     if (any(cr$sub)) over[term] <<- cr$over[which(cr$sub)[1]]
-    H <- cr$L
-    q <- qr(t(H))
-    H[q$pivot[seq_len(q$rank)], , drop = FALSE]
+    to_model(cr$L)
   })
-  list(cells = TRUE, hyp = hyp, coef = coef_names, over = over,
+  # by the terms of the model; 'over' names the factors as the model does
+  for (k in names(plain)) over <- gsub(plain[[k]], k, over, fixed = TRUE)
+  all_hyp <- lapply(model_labs, function(k) {
+    if (is_fac[[k]]) hyp[[match(short[[k]], labs)]] else if (is.null(numeric_hyp[[k]])) none else numeric_hyp[[k]]
+  })
+  all_over <- stats::setNames(rep(NA_character_, length(model_labs)), model_labs)
+  all_over[is_fac] <- unname(over)
+  list(cells = TRUE, hyp = all_hyp, coef = coef_names, over = all_over,
        empty = identical(as.vector(pm_design_balance(model)), "empty"))
 }
 
@@ -634,7 +790,9 @@ pm_type3_map_cells <- function(model, coef_names) {
 #' Type III hypotheses do not depend on the contrasts the model was fitted with (sum-to-zero coding, as SAS Type 3).
 #' With empty cells (aliased coefficients) each term is tested on the cells with data: an interaction by its
 #' contrasts that use no empty cell (one df fewer per empty cell), a main effect whose means average over empty
-#' cells on the cells its means share, as \code{\link{pm_joint}}; the table says so, and the intercept is not tested;
+#' cells on the cells its means share, as \code{\link{pm_joint}}; the table says so, and the intercept is not tested. A
+#' covariate, and its interactions, are tested as with complete data where the data can estimate the hypothesis, else
+#' the row is NA (two covariates that measure the same thing);
 #' Type II are those of \code{car::Anova()}; Type I (sequential) are by default those of SAS (\code{HTYPE=1}) and
 #' lmerTest, built from \eqn{X'X}, so they depend on the design only. Genstat's "sequentially adding terms" builds
 #' them from \eqn{X'V^{-1}X} (\code{type1_basis = "fitted"}): each term after the earlier ones in the mixed model's
@@ -693,6 +851,7 @@ anova.lmerMod <- function(object, ..., type = c("III", "II", "I"),
   # several models: lme4's comparison, by NextMethod() so that lme4 sees the
   # original call (model names), also when lmerTest's anova() hands on to here
   if (length(list(...))) return(NextMethod())
+  object <- pm_unpad(object)
   type <- pm_anova_type(type[1])
   ddf <- pm_anova_ddf(object, match.arg(ddf))
   type1_basis <- match.arg(type1_basis)
@@ -746,7 +905,7 @@ pm_design_balance <- function(model) {
                   error = function(e) NULL)
   if (is.null(dat)) return(NA_character_)
   vars <- intersect(all.vars(stats::delete.response(tt)), names(dat))
-  isfac <- vapply(dat[vars], function(v) is.factor(v) || is.character(v), logical(1))
+  isfac <- vapply(dat[vars], pm_is_factor, logical(1))
   facs <- vars[isfac]
   inter <- grep(":", attr(tt, "term.labels"), value = TRUE)
   cov_in <- any(vapply(vars[!isfac], function(v) any(vapply(strsplit(inter, ":"), function(s) v %in% s,
@@ -814,12 +973,6 @@ pm_anova_advice_rows <- function(model, type) {
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
-}
-
-## The texts of the advice (character; kept for pm_check() and tests).
-pm_anova_advice <- function(model, type) {
-  r <- pm_anova_advice_rows(model, type)
-  if (is.null(r)) character(0) else r$text
 }
 
 ## Store the advice on an anova table (and the fit's health, R/fit-health.R); it is printed below the table by

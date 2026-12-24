@@ -14,7 +14,8 @@
 
 \item{type}{\code{"edges"} or \code{"surface"} (grid layouts only).}
 
-\item{...}{Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).}
+\item{...}{Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr}
+for \code{type}).}
 
 \item{x}{A result of \code{residvariogram()}, for \code{plot()}.}
 }

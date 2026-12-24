@@ -42,3 +42,6 @@ It is also the generic through which a new model class can say where its data ar
   head(d[c("yield", ".y", ".y_orig")])
   attr(d, "response")
 }
+\seealso{
+\code{\link{pm_coef}} (the other generics for a new model class), \code{\link{residplot}}
+}

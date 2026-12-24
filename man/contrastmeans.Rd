@@ -6,50 +6,80 @@
 \usage{
 contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
               vcov_adjust=TRUE,
-              weights=c("equal", "proportional", "outer", "cells", "flat"),
+              weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
               df_method=c("auto", "Kenward-Roger", "Satterthwaite", "containment",
       "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
               joint=FALSE, conf_level=0.95, vcov=NULL, equivalence=NULL,
-              mean_type=NULL, ...)
+              mean_type=NULL, equivalence_scale=c("comparison", "ratio", "response"), ...)
 }
 \arguments{
-\item{model}{A fitted model, as for \code{\link{predictmeans}}.}
+\item{model}{A fitted model, as for \code{\link{predictmeans}}; or a \code{predictmeans()} result: its means,
+covariance and df method are used without the model (also after \code{saveRDS()}), with the same numbers as from
+the model. Then \code{modelterm} may be left out (\code{contrastmeans(result, contrasts)}), and \code{permlist}, \code{df_method}, \code{weights},
+\code{vcov}, \code{vcov_adjust} and \code{mean_type} can't be given (they are the result's). Results with
+means over empty cells, permutation and Bayesian results stop: pass the model.}
 
 \item{modelterm}{Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
 "A:B" (the order of the factors does not matter).}
 
-\item{ctrmatrix}{A specified contrast matrix. If it is missing, an edit window asks for it (interactive sessions only). The columns can be named by level (e.g. from \code{\link{specify_contrast}}); levels that are not given get zero weight.}
+\item{ctrmatrix}{The contrasts, as one of:
+\itemize{
+\item the name of a family of \code{\link{contrast_family}}, e.g. \code{"trt.vs.ctrl"} (each level against the
+  first), \code{"poly"} or \code{"eff"}; for another reference level, families within groups (\code{by}) or
+  interaction contrasts call \code{contrast_family()} itself;
+\item a matrix (or data frame) with one row per contrast and one column per mean, in their order or named by
+  level (e.g. from \code{\link{specify_contrast}}; levels that are not given get weight 0);
+\item a numeric vector (one contrast), or a list of vectors whose names name the contrasts, e.g.
+  \code{list("A - B" = c(A = 1, B = -1))}.
+}
+If it is missing, an edit window asks for it (interactive sessions only).}
 
 \item{ctrnames}{Names of the contrasts, e.g. \code{c("A vs D", "C vs B")}; by default the row names of
 \code{ctrmatrix}.}
 
-\item{adj}{The method for adjusting the p-values of the contrasts (within the set given). The choices are "none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
-"mvt" and "westfall", in any letter case. "sidak", "scheffe" (rank of \code{ctrmatrix}) and "mvt" (single-step multivariate t, the exact counterpart of SAS
+\item{adj}{The method for adjusting the p-values of the contrasts (within the set given, or within each level of the
+\code{by} factor of a \code{\link{contrast_family}(by = )} matrix). The choices are "none", "holm", "hochberg",
+"hommel", "bonferroni", "BH", "BY", "fdr", "sidak", "scheffe",
+"mvt" and "westfall", in any letter case. "sidak", "scheffe" (rank of \code{ctrmatrix}) and "mvt" (single-step
+multivariate t, the exact counterpart of SAS
 \code{ADJUST=SIMULATE}; needs package \pkg{mvtnorm}) are as in \pkg{emmeans}; "tukey" applies to all pairs only:
 use "mvt", which equals it there. With \code{permlist}, "mvt" gives the
 single-step and "westfall" the step-down max-|t| adjustment of the permutation p-values (Westfall and Young,
 1993); "westfall" needs \code{permlist}, and "scheffe" is not available with it.
 The default method is "none".}
 
-\item{permlist}{A list from \code{\link{permmodels}}: each contrast is then tested by permutation, with p-value \eqn{(b + 1)/(B + 1)} (\eqn{b} of the \eqn{B} permuted |t| at least the observed one), and \code{df_method} is not used.
+\item{permlist}{A list from \code{\link{permmodels}}: each contrast is then tested by permutation, with p-value
+\eqn{(b + 1)/(B + 1)} (\eqn{b} of the \eqn{B} permuted |t| at least the observed one), and \code{df_method} is not
+used.
 With the result of \code{permmodels(method = "freedman-lane")} (\code{lm} and
 \code{aov} models), each contrast is tested by Freedman-Lane permutations of the model in which that contrast is
 0. With a \code{permlist}, \code{vcov_adjust} is not used (the permuted refits use the unadjusted covariance).}
 
-\item{vcov_adjust}{For models fitted by REML (\code{lmer}, \code{lme}, \code{gls}) with Kenward-Roger df: if \code{TRUE} (the default), standard errors use the Kenward-Roger
+\item{vcov_adjust}{For models fitted by REML (\code{lmer}, \code{lme}, \code{gls}) with Kenward-Roger df: if
+\code{TRUE} (the default), standard errors use the Kenward-Roger
 adjusted covariance matrix of the fixed effects, as SAS \code{DDFM=KR} and \pkg{emmeans} do, to go with the
 Kenward-Roger degrees of freedom. \code{FALSE} uses the unadjusted covariance and reproduces results of
 predictmeans 1.x. It has no effect for other models.}
 
-\item{weights}{Passed to \code{\link{Kmatrix}}: how the cells of factors not in \code{modelterm} are weighted when averaging
-over them (\code{"equal"}, the default, \code{"proportional"}, \code{"outer"}, \code{"cells"} or \code{"flat"}).}
+\item{weights}{Passed to \code{\link{Kmatrix}}: how the cells of factors not in \code{modelterm} are weighted when
+averaging
+over them (\code{"equal"}, the default, \code{"proportional"}, \code{"outer"}, \code{"cells"} or \code{"flat"}).
+Or your own weights: a named numeric vector over the levels of one factor averaged over, e.g.
+\code{c(L = 2, M = 1, H = 1)}, or a data frame of factor columns and a numeric \code{weight} (see
+\code{\link{Kmatrix}}).
+\code{"rows"}: average over the data rows, each with its own other factors and covariates (G-computation;
+see \code{\link{Kmatrix}}).}
 
-\item{df_method}{Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"} (Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
-Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS \code{DDFM=CONTAIN}), and
+\item{df_method}{Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"}
+(Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
+Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS
+\code{DDFM=CONTAIN}), and
 for \code{lmer}, \code{lme} and \code{gls} models \code{"between-within"} (SAS \code{DDFM=BETWITHIN}), and
 \code{"KR-expected"} (Kenward-Roger with the expected information, as \pkg{pbkrtest}; \code{"Kenward-Roger"} uses
-the observed information, as SAS \code{DDFM=KR}), \code{"KR-average"} (the average information, as Genstat); for \code{lme} and \code{gls} also \code{"Satterthwaite"},
-\code{"Kenward-Roger"}, \code{"KR-expected"}, \code{"KR-average"} and \code{"containment"} (\pkg{nlme}'s or the residual df, as
+the observed information, as SAS \code{DDFM=KR}), \code{"KR-average"} (the average information, as Genstat); for
+\code{lme} and \code{gls} also \code{"Satterthwaite"},
+\code{"Kenward-Roger"}, \code{"KR-expected"}, \code{"KR-average"} and \code{"containment"} (\pkg{nlme}'s or the
+residual df, as
 predictmeans 1.x); see \code{\link{predictmeans}}.}
 
 \item{joint}{Logical: also test all the contrasts together (all of them zero), as \code{\link{pm_joint}} does: an F
@@ -62,13 +92,16 @@ permutations (for Freedman-Lane, the model with all the contrasts zero). For a B
 \code{p.contour}; see \code{\link{pm_joint}}). The default is \code{FALSE}.}
 
 \item{conf_level}{Confidence level of the limits of the contrasts (\code{level = 0.05} before 2.0); the tests
-are at the significance level \code{1 - conf_level}. The limits are t limits of each contrast, or with \code{permlist} permutation-t limits:
+are at the significance level \code{1 - conf_level}. The limits are t limits of each contrast, or with
+\code{permlist} permutation-t limits:
 estimate +- c SE, with c the critical value of the permutation test (the k-th largest permuted |t|,
-k = floor((1 - conf_level) (nperm + 1))). With \code{adj} "bonferroni", "sidak", "scheffe" or "mvt" (with \code{permlist}:
+k = floor((1 - conf_level) (nperm + 1))). With \code{adj} "bonferroni", "sidak", "scheffe" or "mvt" (with
+\code{permlist}:
 "bonferroni", "sidak", "mvt" or "westfall", from the largest permuted |t| of the contrasts) the table also has
 \code{adj.conf.low} and \code{adj.conf.high} (\code{adj.lower.CL}, \code{adj.upper.CL} in the 1.x table):
 simultaneous limits that exclude 0 exactly when the adjusted
-p-value is below \code{1 - conf_level}, as \pkg{emmeans}' \code{confint()} and SAS \code{AdjLower}/\code{AdjUpper}. The
+p-value is below \code{1 - conf_level}, as \pkg{emmeans}' \code{confint()} and SAS \code{AdjLower}/\code{AdjUpper}.
+The
 step-down and false discovery rate methods have none.}
 
 \item{vcov}{Optional covariance of the coefficients to use instead of the model's. For \code{lm}, \code{aov}
@@ -86,7 +119,15 @@ contrasts: a positive number \eqn{d} (equivalence region \eqn{-d} to \eqn{d}) or
 scale of the comparisons (the link scale for GLMs: e.g. log ratios). The TOST p-value is the larger of the two
 one-sided p-values; below \code{1 - conf_level}, the contrast lies within the margins (as emmeans'
 \code{test(..., side = "equivalence")}). Not adjusted for multiplicity; with a \code{permlist} it is
-normal-based.}
+normal-based.
+\code{c(-d, Inf)} gives a non-inferiority test (one one-sided t test of H0: difference \eqn{\le -d}; the
+\code{p.equiv} column is its p-value) and \code{c(-Inf, d)} a non-superiority test; the printed note says
+which.}
+
+\item{equivalence_scale}{The scale of \code{equivalence}: \code{"comparison"} (the default) or \code{"ratio"}
+(ratios of log, logit or Cox contrasts whose weights sum to 0, as in \code{\link{predictmeans}}), or
+\code{"response"} (the contrasts of the back-transformed means: "at most 0.05 below the control in probability";
+not with a \code{permlist} or for Bayesian fits).}
 
 \item{mean_type}{For an mgcv gam with several linear predictors (\code{gaulss}, \code{multinom}, ...): \code{"lp2"},
 \code{"lp3"}, ... compares the means of that predictor, on its own scale (as in \code{\link{predictmeans}});
@@ -111,9 +152,14 @@ and then the tables in the layout of \code{\link{predictmeans}}, unrounded:
   \code{adj.conf.low}, \code{adj.conf.high} (simultaneous, with the adjustments that have them),
   \code{p.method}, and for a log or logit scale (link, or a log response) \code{ratio} or
   \code{odds.ratio} (Cox: \code{hazard.ratio}, survreg: \code{time.ratio}) with its SE (delta method) and its
-  limits (simultaneous ones too) when the weights of every contrast sum to zero.}
+  limits (simultaneous ones too) when the weights of every contrast sum to zero. When the means are
+  back-transformed: \code{response}, the same contrast of the back-transformed means (a difference of
+  probabilities, of counts, ...; an interaction contrast: a difference of such differences), with
+  \code{response.std.error} (delta method), \code{response.conf.low} and \code{response.conf.high} (profile
+  limits), as in the pairs of \code{\link{predictmeans}}. A result made with \code{bias_adjust} or \code{average = "response"} keeps them.}
 \item{joint}{With \code{joint = TRUE}: the joint test, unrounded.}
-\item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust}, \code{df_method}, \code{vcov_adjust}, \code{vcov},
+\item{settings}{\code{modelterm}, \code{level} (significance level, \code{1 - conf_level}), \code{adjust},
+  \code{df_method}, \code{vcov_adjust}, \code{vcov},
   \code{equivalence}, \code{nperm}, \code{model_class}, \code{version}.}
 }
 \description{
@@ -135,17 +181,33 @@ cm <- rbind(c(-1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
             c(0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0))
 contrastmeans(fm, "nitro:Variety", ctrmatrix=cm)
 
-# 3. ... and both contrasts tested together (an F test with 2 numerator df)
+# 3. ... a family by its name (each nitrogen level against the first), or contrasts by level name
+contrastmeans(fm, "nitro", ctrmatrix="trt.vs.ctrl", adj="holm")
+contrastmeans(fm, "Variety", ctrmatrix=list("M - V"=c(Marvellous=1, Victory=-1)))
+
+# 4. ... and both contrasts of cm tested together (an F test with 2 numerator df)
 ct <- contrastmeans(fm, "nitro:Variety", ctrmatrix=cm, joint=TRUE)
 ct
 as.data.frame(ct)
+
+# 5. Contrasts of a saved result, without the model; the change of a probability against the
+# first period
+gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), family = binomial,
+  data = cbpp)
+pm <- predictmeans(gm, "period")
+contrastmeans(pm, "trt.vs.ctrl", adj="holm")$contrasts[c("contrast", "odds.ratio", "response",
+  "response.conf.low", "response.conf.high", "p.adj")]
 }
 \references{
 Hothorn, T., Bretz, F. and Westfall, P. (2008), \emph{Simultaneous inference in general parametric models},
   Biometrical Journal, 50(3), 346--363.
+
+Venzon, D. J. and Moolgavkar, S. H. (1988), \emph{A method for computing profile-likelihood-based confidence
+  intervals}, Applied Statistics, 37(1), 87--94.
 }
 \seealso{
-\code{\link{specify_contrast}}, \code{\link{contrast_family}}, \code{\link{pm_joint}}, \code{\link{predictmeans}}, \code{\link{tidy.predictmeans}}, \code{\link{advice}}
+\code{\link{specify_contrast}}, \code{\link{contrast_family}}, \code{\link{pm_joint}},
+\code{\link{predictmeans}}, \code{\link{tidy.predictmeans}}, \code{\link{advice}}
 }
 \author{
 Dongwen Luo, Siva Ganesh, John Koolaard and James Curran

@@ -272,3 +272,17 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   list(pairs = pairs, group = group)
 }
 
+
+## Equivalence margins of semireg means (R/vcov.R): ratios on a log or logit link (or trans = exp), as the pairs'
+## ratio columns; the pairs have no response-scale differences, so "response" stops.
+pm_semireg_equiv <- function(semireg, equivalence, scale, trans = NULL) {
+  if (is.null(equivalence)) return(NULL)
+  if (identical(scale, "response")) {
+    stop("equivalence_scale = \"response\" is not available for semireg fits: their pairs are differences on the ",
+         "model scale; give the margins there (or as ratios on a log or logit link).", call. = FALSE)
+  }
+  fam <- tryCatch(stats::family(semireg$semer), error = function(e) NULL)
+  link <- if (is.list(fam)) fam$link else ""
+  kind <- if (!is.null(trans)) (if (identical(trans, exp)) "log") else switch(link, log = "log", logit = "logit", NULL)
+  pm_equiv_arg(equivalence, scale, kind = kind)
+}

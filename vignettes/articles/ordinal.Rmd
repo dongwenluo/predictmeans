@@ -104,8 +104,13 @@ summary(pd)
 head(pd$pairs[, c("level1", "level2", "by", "estimate", "std.error", "p.value")], 3)
 ```
 
-For two means these differences sum to zero over the classes. Near 0 or 1 they are less exact than the
-logit-scale tests; the advice says so when it applies.
+For two means these differences sum to zero over the classes. Near 0 or 1 these Wald tests are less exact than the
+logit-scale ones; the advice says so when it applies. The default `mean_type = "prob"` gives the same differences in the
+`response` columns of its pairs, with limits that hold better there (see `vignette("response-scale")`):
+
+```{r}
+head(ph$pairs[, c("level1", "level2", "by", "response", "response.conf.low", "response.conf.high")], 3)
+```
 
 The model's own linear predictors (`mean_type = "link"`) give exact Wald tests on the model scale, but for a
 multinomial model each depends on the reference class.

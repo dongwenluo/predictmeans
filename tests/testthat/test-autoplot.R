@@ -1,9 +1,3 @@
-oats_fac <- function() {
-  d <- as.data.frame(nlme::Oats)
-  d$nitro <- factor(d$nitro)
-  d
-}
-
 test_that("autoplot() draws the means with one LSD bar per atvar panel", {
   skip_on_cran()
   fm <- lm(yield ~ Block + nitro*Variety, data = oats_fac())
@@ -205,4 +199,15 @@ test_that("autoplot() stops on a misspelled or unknown argument, naming the clos
   expect_error(ggplot2::autoplot(cm, grop = "Variety"), "did you mean 'group'?", fixed = TRUE)
   ct <- contrastmeans(fm, "Variety", ctrmatrix = rbind(c(1, -1, 0)))
   expect_error(ggplot2::autoplot(ct, scael = "model"), "did you mean 'scale'?", fixed = TRUE)
+})
+
+test_that("pairs with atvar: one panel per level, rows name only the levels compared", {
+  skip_on_cran()
+  Oats <- as.data.frame(nlme::Oats)
+  Oats$nitro <- factor(Oats$nitro)
+  fm <- lm(yield ~ Block + nitro * Variety, data = Oats)
+  pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+  p <- ggplot2::autoplot(pm, type = "pairs")
+  expect_setequal(levels(p$data$row), unique(pm$pairs$contrast))
+  expect_equal(p$facet$params$ncol, 1)
 })

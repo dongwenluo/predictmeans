@@ -1,0 +1,17 @@
+        fitter    what cover    df  time fails
+1          gam   a2-a1 0.939 165.1 0.212     0
+2        gamm4   a2-a1 0.939 179.5 0.187     0
+3      semireg   a2-a1 0.959  15.6 0.217     0
+4  semireg_tmb   a2-a1 0.959  15.6 0.435     0
+5          gam   a3-a1 0.925 165.1 0.212     0
+6        gamm4   a3-a1 0.925 179.5 0.187     0
+7      semireg   a3-a1 0.942  15.6 0.217     0
+8  semireg_tmb   a3-a1 0.942  15.6 0.435     0
+9          gam   a3-a2 0.931 165.1 0.212     0
+10       gamm4   a3-a2 0.930 179.5 0.187     0
+11     semireg   a3-a2 0.952  15.6 0.217     0
+12 semireg_tmb   a3-a2 0.952  15.6 0.435     0
+13         gam mean a1 0.917 165.1 0.212     0
+14       gamm4 mean a1 0.917 179.5 0.187     0
+15     semireg mean a1 0.940  11.7 0.217     0
+16 semireg_tmb mean a1 0.940  11.7 0.435     0

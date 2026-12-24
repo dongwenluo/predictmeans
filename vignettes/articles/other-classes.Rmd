@@ -15,19 +15,29 @@ library(ggplot2)
 
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
 `glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg`, the survival
-models `coxph`, `coxme` and `survreg`, and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
+models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits and single-trait gaussian `sommer` fits
+(`mmes()`, `mmer()`), and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
 `pm_joint()`, `Kmatrix()`) take the linear basis from another package, chosen once in this order:
 
 | source | when | what predictmeans takes from it |
 |---|---|---|
-| **emmeans** | emmeans supports the class (`rq`, `gee`, `geeglm`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
+| **emmeans** | emmeans supports the class (`rq`, ...) | the design rows for predictmeans' grid, coefficients, covariance, the df of each mean, contrast and joint test, the link |
 | the default methods | `coef()` and `vcov()` work and agree | as for any new class (`?pm_coef`) |
 | **marginaleffects** | it can set the coefficients and predict on the link scale | the derivatives of those predictions, used only when they are exactly linear in the coefficients |
 
 The grid, weights, empty cells, pairs, adjustments, letters and plots are always predictmeans' own. Every result
 says where its basis came from: `settings$source` (`"model"`, `"emmeans"` or `"marginaleffects"`) and, for the
 last two, the advice line `foreign_basis`.
+
+GEE and survey fits are not foreign: `geepack::geeglm()` and `survey::svyglm()` are `glm` fits whose `vcov()` is
+the sandwich and the design-based covariance, and `gee::gee()` fits use their `robust.variance` with z tests. The
+means, SEs and df equal emmeans' (`tests/testthat/test-gee-survey.R`), except that binomial and Poisson `geeglm`
+fits get z tests where emmeans uses the residual df. For a `svyglm` fit, `weights = "proportional"` and `"cells"`
+weight the factor cells by their survey-weighted shares, with covariates held at one value (advice
+`survey_covariates_fixed`); `weights = "rows"` averages over the rows, so the means are population means
+(the predictive margins of `survey::svypredmeans()`). The SEs include the sampling error of the shares or of the
+covariate mix (see `?Kmatrix`).
 
 ## Repeated measures: mmrm
 
@@ -126,6 +136,52 @@ average linear predictor and their differences log hazard ratios; `survreg` mean
 their differences log time ratios. The [survival article](survival.html) works through these models on one study:
 their checks (`pm_check()`, `residplot()`), hazard ratios, survival curves (`survmeans()`), random effects and the
 comparison with SAS.
+
+## Shape-constrained smooths (scam) and sommer
+
+`scam` fits (monotone or convex smooths) take mgcv's route: the basis is scam's own `predict(type = "lpmatrix")`,
+the coefficients its constrained ones (`coefficients.t`) and the covariance `vcov(fit)`, so every mean, curve and
+contrast equals `predict(fit, se.fit = TRUE)`; the df are the residual df, as for `gam`. The SEs are conditional on
+the smoothing parameters (scam has no correction for them).
+
+`sommer` fits (`mmes()`, and the deprecated `mmer()`), single-trait and gaussian: the fixed effects of the fit and
+their covariance from sommer's own `predict()`, so the means equal sommer's; sommer gives no df, so predictmeans uses
+containment df from the factors of the random terms (as SAS without `DDFM=`), which equal `lmer()`'s containment df
+for the same model. There is no Kenward-Roger adjustment; the advice says when that matters (unbalanced groups, few
+df) and when a random term is not made of factors (z tests). Multi-trait and non-gaussian fits stop.
+
+Both classes give means, contrasts, curves, slopes and joint tests; the functions that refit the model or use its
+residuals (`residplot()`, `permmodels()`, `varcomp()`, ...) stop and name what to use. Slopes of a scam smooth next
+to a flat stretch (the edge of its constraint) have normal limits that cover poorly (74% for 95% in a simulation);
+the advice `scam_constraint` says when. Their tests are in `test-unsupported-smooths.R` and `test-sommer.R`, not in
+the table below.
+
+## predictmeans' spline bases in other classes
+
+The bases of `semireg()` (`bs = "os"`, `"ztps"`, `"lvis"`, `"pspline2d"`, `"user"`) are mgcv smooth classes, so any
+fitter that builds smooths with mgcv takes them in `s()`. Outside `semireg()` they carry mgcv's constraint, so the
+fit is `semireg()`'s model: `gam(method = "REML")` and `gamm4()` give `semireg()`'s REML fit (to 1e-6), and brms or
+`stan_gamm4()` the same model with priors. `gamm()` and `bam()` fit them too, but with several variances (2-D
+`lvis`, `pspline2d`) they can stop well below the REML optimum: use `gam()` or `gamm4()` for those.
+
+```r
+library(mgcv)
+fo <- y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = list(col = 1:12, row = 1:10)))
+predictmeans(gam(fo, data = d, method = "REML"), "trt", covariate = c(col = 6.5, row = 5.5))
+predictmeans(semireg(fo, data = d), "trt", covariate = c(col = 6.5, row = 5.5))   # the same means (to 2e-5)
+```
+
+A spline can also be given as a random-effect matrix Z (sommer `vsm(ism(Z))`, lme `pdIdent(~ Z - 1)`, lmer or
+glmmTMB `(0 + Z | g)`). Then predictmeans sees only the fixed part:
+
+| what | `s()` in semireg, gam, gamm4 | Z in a random term (sommer, lme, lmer, glmmTMB) |
+|---|---|---|
+| treatment differences | right | right (= semireg's to 1e-6) |
+| means | the fitted surface at `covariate` | the fixed part, spline at 0 |
+| curves and slopes of x | the smooth | the straight-line part only |
+
+So for curves use `s()` in `semireg()`, `gam()` or `gamm4()`; for spatially adjusted treatment differences either
+route works. The advice `random_matrix` says when a fit has such a term.
 
 ## What works for which class
 

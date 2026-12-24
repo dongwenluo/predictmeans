@@ -14,11 +14,25 @@ pm_satt_parts <- function(model) {
   if (is.null(Jac)) {
     Jac <- numDeriv::jacobian(func = get_covbeta, x = vp$varpar, devfun = vp$devfun)
     vp$devfun(vp$varpar[-length(vp$varpar)])  # leave the deviance function at the optimum
+    if (!is.null(vp$basis)) Jac <- apply(Jac, 2, function(v) vp$basis$back(matrix(v, p)))
   }
   structure(list(vcov_beta = as.matrix(stats::vcov(model)),
                  vcov_varpar = vp$vcov_varpar,
                  Jac_list = lapply(seq_len(ncol(Jac)), function(i) array(Jac[, i], dim = c(p, p)))),
             class = "pm_satt")
+}
+
+## The joint F test of the rows of L (full row rank) by lmerTest's rule (contestMD): L V L' split into its
+## eigen-directions, each with a Satterthwaite df nu_m, combined as E = sum(nu_m / (nu_m - 2)), df2 = 2E / (E - q).
+## Used by pm_inference() and by tests of a predictmeans() result (R/df-basis.R).
+pm_satt_ftest <- function(L, beta, parts) {
+  q <- nrow(L)
+  eg <- eigen(L %*% parts$vcov_beta %*% t(L), symmetric = TRUE)
+  PtL <- crossprod(eg$vectors, L)
+  Fv <- sum(drop(PtL %*% beta)^2/eg$values)/q
+  nu <- pm_satt_ddf(PtL, parts)
+  E <- sum((nu/(nu - 2))[nu > 2])
+  c(F = Fv, ddf = if (E > q) 2*E/(E - q) else NA_real_)
 }
 
 pm_satt_ddf <- function(L, parts) {

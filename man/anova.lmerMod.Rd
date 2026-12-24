@@ -51,7 +51,9 @@ session; lme4's own table (sequential sums of squares, no df) stays available as
 Type III hypotheses do not depend on the contrasts the model was fitted with (sum-to-zero coding, as SAS Type 3).
 With empty cells (aliased coefficients) each term is tested on the cells with data: an interaction by its
 contrasts that use no empty cell (one df fewer per empty cell), a main effect whose means average over empty
-cells on the cells its means share, as \code{\link{pm_joint}}; the table says so, and the intercept is not tested;
+cells on the cells its means share, as \code{\link{pm_joint}}; the table says so, and the intercept is not tested. A
+covariate, and its interactions, are tested as with complete data where the data can estimate the hypothesis, else
+the row is NA (two covariates that measure the same thing);
 Type II are those of \code{car::Anova()}; Type I (sequential) are by default those of SAS (\code{HTYPE=1}) and
 lmerTest, built from \eqn{X'X}, so they depend on the design only. Genstat's "sequentially adding terms" builds
 them from \eqn{X'V^{-1}X} (\code{type1_basis = "fitted"}): each term after the earlier ones in the mixed model's

@@ -33,13 +33,13 @@ pm_lmm_parts.lmerMod <- function(model) {
   Wof <- function(m) pm_mer_whiten(m)
   bars <- vapply(pm_findbars(stats::formula(model)),
                  function(b) paste0("(", paste(deparse(b), collapse = ""), ")"), "")
-  d <- pm_model_rows(model)
+  d <- pm_refit_data(model)
   fit_reduced <- function(XN) {
     dd <- d
     dd$.pm_y <- y
     dd$.pm_X <- XN
     .pm_wts <- wts
-    f <- stats::as.formula(paste(".pm_y ~ 0 + .pm_X +", paste(bars, collapse = " + ")))
+    f <- pm_frame_formula(stats::as.formula(paste(".pm_y ~ 0 + .pm_X +", paste(bars, collapse = " + "))), d)
     environment(f) <- environment()
     m0 <- quiet(lme4::lmer(f, data = dd, weights = .pm_wts, REML = lme4::isREML(model), control = ctl))
     list(f0 = as.vector(XN %*% lme4::fixef(m0)), W = Wof(m0))
@@ -54,11 +54,11 @@ pm_lmm_parts.lmerMod <- function(model) {
 ## lme and gls (also any other class sent here, as before)
 #' @exportS3Method NULL
 pm_lmm_parts.default <- function(model) {
-  ctl <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
   quiet <- pm_quiet
 
   # lme and gls
   d <- as.data.frame(pm_get_data(model))
+  pm_check_nlme_refit(model, d)
   Terms <- stats::terms(model)
   X0 <- stats::model.matrix(Terms, d)
   b <- pm_fixef(model)
@@ -78,9 +78,11 @@ pm_lmm_parts.default <- function(model) {
     dd$.pm_y <- y
     dd$.pm_X <- XN
     # (gls names its formula 'model', so the call is changed here, not by pm_refit())
-    cl <- stats::getCall(model)
+    cl <- pm_fit_call(model)
     cl[[fa]] <- .pm_y ~ 0 + .pm_X
     cl$data <- dd
+    # ('d' are the rows used; its factors carry the contrasts of the fit: pm_nlme_codings())
+    cl$subset <- cl$contrasts <- NULL
     m0 <- quiet(eval(cl, pm_fit_env(model)))
     list(f0 = as.vector(XN %*% pm_fixef(m0)), W = Wof(m0))
   }
@@ -99,7 +101,7 @@ pm_lmm_parts.default <- function(model) {
 pm_fl_F <- function(Xw, zw, A, B) {
   fit <- function(cols) {
     if (!length(cols)) return(list(rss = sum(zw^2), rank = 0L))
-    q <- qr(Xw[, cols, drop = FALSE])
+    q <- qr(pm_fl_cols(Xw, cols))
     list(rss = sum(qr.resid(q, zw)^2), rank = q$rank)
   }
   full <- fit(seq_len(ncol(Xw)))
@@ -116,6 +118,8 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   P <- pm_lmm_parts(model)
   ord <- P$ord
   X <- P$X[ord, , drop = FALSE]                  # internal (group) order
+  fit_names <- function(nm) if (glmm) pm_refit_names(nm, cols = attr(model, "pm_columns")) else nm
+  colnames(X) <- fit_names(colnames(X))          # (the working model's factor(dose) is a column of its own)
   y <- P$y[ord]
   n <- nrow(X)
   asgn <- P$asgn
@@ -125,8 +129,9 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   }
   src <- pm_perm_source(n, seed, perms)
   idx <- src(nperm)
-  labs <- attr(P$Terms, "term.labels")
+  labs <- fit_names(attr(P$Terms, "term.labels"))
   fac <- attr(P$Terms, "factors")
+  if (length(fac)) dimnames(fac) <- lapply(dimnames(fac), fit_names)
   all_cols <- seq_len(ncol(X))
   cols_of <- function(terms) which(asgn %in% terms)
   Xw <- P$Wfit$solve(X)
@@ -134,16 +139,17 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   cv0 <- P$coefvcov(model)
   t_obs <- abs(cv0$b) / sqrt(diag(cv0$V))
   tests <- list()
+  H3 <- if (type %in% c("III", "3")) pm_fl_type3(model0, colnames(X), labs)
   for (j in seq_along(labs)) {
-    if (!any(asgn == j)) next
+    if (!any(asgn == j) || (!is.null(H3) && is.null(H3[[j]]))) next
     rel <- pm_relatives(labs[j], labs, fac)
     red <- setdiff(all_cols, cols_of(c(j, rel)))
     AB <- switch(type,
       I = , "1" = list(cols_of(0:(j - 1)), cols_of(0:j)),
       II = , "2" = list(red, setdiff(all_cols, cols_of(rel))),
-      list(setdiff(all_cols, cols_of(j)), all_cols))
-    if (type %in% c("III", "3")) red <- AB[[1]]
-    tests[[labs[j]]] <- list(red = red, A = AB[[1]], B = AB[[2]], cols = cols_of(j))
+      list(H3[[j]]$N, all_cols))
+    if (!is.null(H3)) red <- AB[[1]]
+    tests[[labs[j]]] <- list(red = red, A = AB[[1]], B = AB[[2]], cols = cols_of(j), L = H3[[j]]$L)
   }
   back <- order(ord)                              # internal order -> model order
   pval <- numeric(0)
@@ -154,11 +160,11 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   if (!is.null(only)) tests <- tests[intersect(names(tests), only)]
   for (k in names(tests)) {
     tk <- tests[[k]]
-    R0 <- P$fit_reduced(P$X[, tk$red, drop = FALSE])
+    R0 <- P$fit_reduced(pm_fl_cols(P$X, tk$red))
     f0 <- R0$f0[ord]
     e0 <- R0$W$solve(y - f0)
     tk$value <- pm_fl_F(Xw, zw, tk$A, tk$B)
-    tk$df <- qr(Xw[, tk$B, drop = FALSE])$rank - (if (length(tk$A)) qr(Xw[, tk$A, drop = FALSE])$rank else 0)
+    tk$df <- qr(pm_fl_cols(Xw, tk$B))$rank - (if (length(tk$A)) qr(pm_fl_cols(Xw, tk$A))$rank else 0)
     one <- function(i) {
       ys <- f0 + R0$W$mult(e0[idx[, i]])
       m <- P$refit_full(ys[back])
@@ -168,7 +174,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     }
     res <- pm_perm_map(seq_len(nperm), one, ncore, P$packages)
     bad <- vapply(res, function(r) is.null(r) || inherits(r, "try-error"), logical(1))
-    if (all(bad)) pm_perm_all_failed(length(res))                     # (R/perm-engine.R)
+    if (all(bad)) pm_perm_all_failed(length(res), attr(res, "error"))                     # (R/perm-engine.R)
     failures <- max(failures, sum(bad))
     S <- matrix(NA_real_, 1 + length(tk$cols), nperm)
     S[, !bad] <- unlist(res[!bad])
@@ -182,7 +188,8 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     st$Ls[c(k, cn)] <- c(list(I[tk$cols, , drop = FALSE]), lapply(tk$cols, function(j) I[j, , drop = FALSE]))
     tests[[k]] <- tk
   }
-  tabs <- pm_fl_tables(Xw, zw, n - qr(Xw)$rank, tests, pval, type, if (glmm) "refit-working" else "refit")
+  tabs <- pm_fl_tables(Xw, zw, n - qr(Xw)$rank, tests, pval, type, if (glmm) "refit-working" else "refit",
+                       untested = names(H3)[lengths(H3) == 0])
   COEF <- tabs$COEF
   ANOVA <- tabs$ANOVA
   failnote <- pm_perm_failnote(failures)
@@ -219,7 +226,6 @@ pm_perm_fl_refit_t <- function(perm, L, model, ncore = 1, joint = FALSE) {
   N <- qr.Q(q, complete = TRUE)[, -seq_len(q$rank), drop = FALSE]
   R0 <- P$fit_reduced(P$X %*% N)
   y <- P$y[ord]
-  X <- P$X[ord, , drop = FALSE]
   f0 <- R0$f0[ord]
   e0 <- R0$W$solve(y - f0)
   idx <- pm_perm_source(n, perms = perm$idx, state = perm$start)(perm$nperm)
@@ -250,11 +256,13 @@ pm_working_lmm <- function(model) {
     stop("A random effect with one level per observation cannot be used on the working scale; use refit = FALSE.",
          call. = FALSE)
   }
-  d <- pm_model_rows(model)
+  d <- pm_refit_data(model)
   d$.pm_z <- wk$z
   .pm_wts <- 1 / wk$resvar
-  f <- pm_working_formula(stats::formula(model))
+  f <- pm_frame_formula(pm_working_formula(stats::formula(model)), d)
   environment(f) <- environment()
   ctl <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
-  suppressWarnings(suppressMessages(lme4::lmer(f, data = d, weights = .pm_wts, REML = TRUE, control = ctl)))
+  ctr <- pm_column_keys(pm_fit_contrasts(model), pm_refit_columns(d))
+  fit <- pm_quiet(lme4::lmer(f, data = d, weights = .pm_wts, REML = TRUE, control = ctl, contrasts = ctr))
+  structure(pm_check_refit(model, fit), pm_columns = pm_refit_columns(d))
 }

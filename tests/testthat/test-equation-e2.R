@@ -372,3 +372,21 @@ test_that("coxme: contrasts other than the fit's stop; strata, no fixed effects,
   ev <- pm_equation(mv, type = "fitted")
   expect_match(paste(ev$notes, collapse = " "), "inst is fixed by 'vfixed'", fixed = TRUE)
 })
+
+test_that("pm_equation() of glmmTMB: transformed covariates, and an offset written once", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  d <- data.frame(x = seq(0.1, 1, length.out = 40), o = rep(c(0.2, 0.9, 0.5, 0.7), 10), g = gl(8, 5))
+  set.seed(1)
+  d$y <- rnorm(40)
+  d$y[3] <- NA
+  O <- log(d$o)
+  txt <- function(m, type = "fitted") format(pm_equation(m, type = type))
+  a <- txt(glmmTMB::glmmTMB(y ~ log(x) + (1 | g), d))
+  expect_match(a[1], " = .* log\\(x\\)$")
+  b <- txt(glmmTMB::glmmTMB(y ~ x + offset(log(o)) + (1 | g), d))
+  expect_match(b[1], " x \\+ log\\(o\\)$")
+  e <- glmmTMB::glmmTMB(y ~ x + (1 | g), d, offset = O)
+  expect_match(txt(e)[1], " x \\+ O$")                                 # ("+ O + O" before)
+  expect_match(txt(e, "model")[1], "x_ij \\+ O_ij \\+ u_i")
+})

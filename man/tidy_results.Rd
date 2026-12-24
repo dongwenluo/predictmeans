@@ -89,3 +89,7 @@ Means, pairs, contrasts and slopes are described in \code{\link{tidy.predictmean
   cm <- contrastmeans(fm, "nitro", ctrmatrix = rbind(c(-1, 1, 0, 0), c(0, -1, 1, 0)))
   glance(cm)
 }
+\seealso{
+\code{\link{predictmeans}} (its tables), \code{\link{tidy.pm_curves}} (curves), \code{\link{pm_publish}}
+  (tables for a paper)
+}

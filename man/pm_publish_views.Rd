@@ -7,7 +7,7 @@
 \alias{pm_publish_views}
 \alias{format.pm_publish}
 \alias{print.pm_publish}
-\title{Drawing a pm_publish Table}
+\title{Draw a pm_publish Table}
 \usage{
 \method{as_flextable}{pm_publish}(
   x,

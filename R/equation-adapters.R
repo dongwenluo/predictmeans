@@ -110,6 +110,13 @@ pm_eq_tmb_families <- c("gaussian", "poisson", "binomial", "Gamma", "nbinom1", "
 pm_eq_tmb_cov <- c(us = "unstructured", diag = "independent", homdiag = "identity", homcs = "compound symmetry",
                    cs = "heterogeneous compound symmetry")
 
+## The columns of the terms 'tt' in the fit's model frame, which holds log(x) or an offset already computed ('x' itself
+## may not be there).
+pm_eq_frame <- function(tt, fr) {
+  v <- vapply(as.list(attr(tt, "variables"))[-1], function(e) paste(deparse(e, 500L), collapse = ""), "")
+  if (all(v %in% names(fr))) fr[v] else stats::model.frame(tt, fr)
+}
+
 #' @exportS3Method NULL
 pm_eq_parts.glmmTMB <- function(model, ...) {
   pm_need("glmmTMB", "a glmmTMB fit")
@@ -126,7 +133,7 @@ pm_eq_parts.glmmTMB <- function(model, ...) {
   }
   fr <- model$frame
   tt <- stats::terms(model)
-  mf <- stats::model.frame(tt, fr)
+  mf <- pm_eq_frame(tt, fr)
   X <- glmmTMB::getME(model, "X")
   # random terms: VarCorr() of the conditional model, with the covariance structure of each term
   vc <- glmmTMB::VarCorr(model)$cond
@@ -151,7 +158,7 @@ pm_eq_parts.glmmTMB <- function(model, ...) {
   sub_lp <- function(form, b, Xm) {
     if (!length(b)) return(NULL)
     t2 <- stats::terms(form)
-    list(X = Xm, fixed = pm_eq_fixed(t2, stats::model.frame(t2, fr)), coef = b, contrasts = attr(Xm, "contrasts"))
+    list(X = Xm, fixed = pm_eq_fixed(t2, pm_eq_frame(t2, fr)), coef = b, contrasts = attr(Xm, "contrasts"))
   }
   af <- model$modelInfo$allForm
   has_disp <- !fam$family %in% c("poisson", "binomial")
@@ -163,7 +170,8 @@ pm_eq_parts.glmmTMB <- function(model, ...) {
   normal <- fam$family == "gaussian" && fam$link == "identity"
   call_w <- model$call$weights
   list(response = pm_eq_response(tt), family = if (!normal) fam, fixed = pm_eq_fixed(tt, mf),
-       offsets = pm_eq_offsets(tt, model$call),
+       # (terms() of the fit holds the offset argument too: it was written twice)
+       offsets = pm_eq_offsets(stats::terms(pm_nobars(stats::formula(model))), model$call),
        weights = if (!is.null(call_w)) deparse1(call_w), random = random, data = data, terms = tt,
        levels_random = pm_eq_random_levels(random, data), coef = fe$cond, X = X,
        contrasts = attr(X, "contrasts"), sigma = if (fam$family == "gaussian") s,
@@ -185,7 +193,7 @@ pm_eq_nlme_fixed <- function(model) {
   form <- stats::formula(model)
   data <- pm_get_data(model)                                        # (R/utils-refit.R: the rows the fit used)
   tt <- stats::terms(form, data = data)
-  mf <- stats::model.frame(tt, data = data, na.action = stats::na.omit)
+  mf <- stats::model.frame(tt, data = data, na.action = stats::na.omit, drop.unused.levels = TRUE)
   X <- stats::model.matrix(tt, mf, contrasts.arg = model$contrasts)
   list(tt = tt, mf = mf, X = X, data = data)
 }
@@ -306,7 +314,7 @@ pm_eq_ord_link <- function(l) {
 #' @exportS3Method NULL
 pm_eq_parts.polr <- function(model, ...) {
   tt <- stats::terms(model)
-  mf <- stats::model.frame(model)
+  mf <- droplevels(stats::model.frame(model))      # (polr() leaves out the columns of a level without data)
   cf <- pm_eq_cat_fixed(tt, mf, model$contrasts)
   b <- stats::coef(model)
   if (!identical(names(b), colnames(cf$X))) stop("pm_equation(): the coefficients of this polr fit do not match ",
@@ -540,7 +548,7 @@ pm_eq_parts.mmrm <- function(model, ...) {
   if (!is.list(V)) V <- list(V)
   list(response = pm_eq_response(tt), family = NULL, fixed = pm_eq_fixed(tt, mf), offsets = character(),
        weights = if (!is.null(w) && any(w != w[1])) deparse1(model$call$weights), random = list(), data = mf,
-       terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"),
+       terms = tt, coef = stats::coef(model), X = X, contrasts = pm_contrasts(model),
        residual = list(mmrm = list(type = fp$cov_type, visit = fp$visit_var, subject = fp$subject_var,
                                    group = fp$group_var, V = V)))
 }

@@ -39,6 +39,8 @@
 #' @return A data frame without row names (they are in \code{term}); \code{glance()}: one row. Values are those the
 #'   result stores: \code{permmodels()} and \code{bootmodels()} store their tables rounded to 4 decimals (a p-value
 #'   below 0.00005 is 0; printed \code{<1e-04}), \code{varcomp()} its table to 4 decimals; the others are unrounded.
+#' @seealso \code{\link{predictmeans}} (its tables), \code{\link{tidy.pm_curves}} (curves), \code{\link{pm_publish}}
+#'   (tables for a paper)
 #' @examples
 #'   library(predictmeans)
 #'   Oats <- as.data.frame(nlme::Oats)
@@ -187,3 +189,6 @@ glance.pm_curves <- function(x, ...) pm_glance_result(x, x[[pm_curve_what(x)]])
 
 #' @exportS3Method generics::glance pm_slopes
 glance.pm_slopes <- function(x, ...) pm_glance_result(x, x$slopes)
+
+#' @exportS3Method generics::tidy pm_eff_size
+tidy.pm_eff_size <- function(x, ...) pm_tidy_names(x)

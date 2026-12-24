@@ -43,7 +43,8 @@ corresponding generic only; nothing inside predictmeans needs to change.
   \item{\code{pm_vcov(model)}}{Covariance matrix of the non-aliased estimates. Default: \code{vcov(model)}.}
   \item{\code{pm_basis(model, newdata, ...)}}{Design matrix of the fixed effects for \code{newdata}, with columns
   named as in \code{pm_coef(model)}: the columns are matched to the coefficients by name, and a coefficient
-  without a column stops with a message (a column for an aliased coefficient may be there or not). Default: \code{model.matrix()} of the model's terms (with their stored
+  without a column stops with a message (a column for an aliased coefficient may be there or not). Default:
+  \code{model.matrix()} of the model's terms (with their stored
   \code{predvars}, so \code{poly()}, \code{ns()}, \code{scale()} etc. use the fitted basis), contrasts and factor
   levels. The \code{gam} method uses the linear predictor matrix of package \pkg{mgcv}.}
   \item{\code{pm_data(model)}}{The data used to fit the model. The default method (see \code{\link{pm_data}})
@@ -55,8 +56,8 @@ corresponding generic only; nothing inside predictmeans needs to change.
   \item{\code{pm_linkinv(model)}}{Inverse link function used to back-transform the means, or \code{NULL} for
   none. Default: the inverse link of \code{family(model)} unless it is the identity.}
   \item{\code{pm_contrasts(model)}}{The contrasts of the factors used in the fit, as for the
-  \code{contrasts.arg} argument of \code{model.matrix()}. Default: those of \code{model.matrix(model)}, else
-  \code{model$contrasts}; a method is only needed for a class that has neither.}
+  \code{contrasts.arg} argument of \code{model.matrix()}. Default: \code{model$contrasts}, else those of
+  \code{model.matrix(model)}; a method is only needed for a class that has neither.}
 }
 The model also needs a \code{terms()} method for its fixed effects (used to find the variables in the model), and
 its call (\code{getCall()}) or a \code{pm_data()} method so that the data can be found.

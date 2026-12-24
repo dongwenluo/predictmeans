@@ -36,16 +36,27 @@ pm_upper_sym <- function(A) {
 ## parameter k (G_k = Z E_k Z'), A = Z' Sigma^-1 Z and B = Z' Sigma^-2 Z,
 ##   tr(G_r Sigma^-1 G_s Sigma^-1) = tr(E_r A E_s A),
 ##   tr(G_r Sigma^-2) = tr(E_r B), and so on. Same results as pbkrtest.
+##
+## Nearly collinear columns (year and year^2, not centred): the products of covariances below lose all their digits (SE
+## 34 instead of 0.39), so they are computed for the orthonormal columns Q of X = Q R, whose coefficients are R beta,
+## and transformed back (pm_x_basis(); also for Satterthwaite and for lme and gls). The pieces Phi P_i Phi of the df are
+## then given as attribute "D".
 pm_vcov_kr <- function(model, information = c("observed", "expected", "average")) {
   information <- match.arg(information)
-  if (!lme4::getME(model, "is_REML")) model <- pm_refit(model, REML = TRUE)
+  coefs <- names(lme4::fixef(model))
+  if (!lme4::getME(model, "is_REML")) model <- pm_lmer_reml(model, REML = TRUE)
   Phi <- as.matrix(stats::vcov(model))
   X <- as.matrix(lme4::getME(model, "X"))
+  dimnames(Phi) <- list(coefs, coefs)
+  colnames(X) <- coefs
   Z <- lme4::getME(model, "Z")
   Lambda <- lme4::getME(model, "Lambda")
   s2 <- stats::sigma(model)^2
   n <- nrow(X)
   q <- ncol(Z)
+  resid0 <- lme4::getME(model, "y") - lme4::getME(model, "offset") - X %*% lme4::fixef(model)
+  basis <- pm_x_basis(X)
+  if (!is.null(basis)) X <- basis$Q
 
   # prior weights w: Sigma = sigma^2 (W^-1 + U U'), W = diag(w), and the
   # residual variance parameter has derivative R = W^-1 (not I). Whitened with
@@ -62,6 +73,7 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
     sw * (Y - as.matrix(Ut %*% (M %*% as.matrix(Matrix::crossprod(Ut, Y)))))/s2
   }
   SX <- Sinv(X)                               # Sigma^-1 X        (n x p)
+  if (!is.null(basis)) Phi <- solve(pm_sym(crossprod(X, SX)))
   SZ <- Sinv(Z)                               # Sigma^-1 Z        (n x q)
   A <- as.matrix(Matrix::crossprod(Z, SZ))     # Z' Sigma^-1 Z     (q x q)
   B <- crossprod(SZ, SZ/w)                    # Z' Sigma^-1 R Sigma^-1 Z (q x q)
@@ -152,7 +164,7 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
       sv <- Sinv(v)
       sv - SX %*% (Phi %*% crossprod(X, sv))
     }
-    Py <- Sinv(lme4::getME(model, "y") - lme4::getME(model, "offset") - X %*% lme4::fixef(model))
+    Py <- Sinv(resid0)
     ZPy <- as.matrix(Matrix::crossprod(Z, Py))
     a <- c(lapply(E, function(Ek) as.matrix(Z %*% (Ek %*% ZPy))), list(Py/w))   # G_r P y
     Pa <- lapply(a, Pv)
@@ -186,8 +198,14 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   UU <- UU + t(UU)
   for (ii in seq_len(n_g)) UU <- UU + WW[ii, ii] * (QQ[[index(ii, ii)]] - PP[[ii]] %*% Phi %*% PP[[ii]])
   PhiA <- Phi + 2 * (Phi %*% UU %*% Phi)
-  dimnames(PhiA) <- dimnames(Phi)
+  if (!is.null(basis)) {
+    D <- lapply(PP, function(P) basis$back(Phi %*% P %*% Phi))
+    PP <- lapply(PP, function(P) crossprod(basis$R, P %*% basis$R))
+    PhiA <- basis$back(PhiA)
+  }
+  dimnames(PhiA) <- list(coefs, coefs)
   attr(PhiA, "P") <- PP
+  if (!is.null(basis)) attr(PhiA, "D") <- D
   attr(PhiA, "W") <- WW
   attr(PhiA, "condi") <- condi
   attr(PhiA, "information") <- information_used
@@ -195,27 +213,59 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   PhiA
 }
 
+## Nearly collinear columns of X: list(Q (orthonormal), R (X = Q R), Rinv, back()), 'back' taking a covariance of the
+## coefficients of Q to those of X; NULL when the columns are far enough apart for the usual formulas (errors of the KR
+## results below 1e-6, of the numerical derivatives below 1e-4).
+pm_x_basis <- function(X, tol = 1e-3) {
+  X <- as.matrix(X)
+  p <- ncol(X)
+  if (p < 2L) return(NULL)
+  scale <- sqrt(colSums(X^2))
+  if (any(!is.finite(scale) | scale == 0)) return(NULL)
+  # the pivots from the p x p cross-product first (fast; exact enough down to 1e-6), the QR only when they are small
+  M <- if (p > 20L && mean(X[seq_len(min(nrow(X), 200L)), ] == 0) > 0.7) Matrix::Matrix(X, sparse = TRUE) else X
+  r <- tryCatch(diag(chol(as.matrix(Matrix::crossprod(M)) / outer(scale, scale))), error = function(e) 0)
+  if (min(r) > tol * max(r)) return(NULL)
+  q <- qr(sweep(X, 2, scale, "/"), tol = 1e-11)
+  r <- abs(diag(qr.R(q)))
+  if (q$rank < p || min(r) > tol * max(r)) return(NULL)
+  R <- qr.R(q)[, order(q$pivot), drop = FALSE]
+  Rinv <- backsolve(qr.R(q), diag(p))[order(q$pivot), , drop = FALSE] / scale
+  list(Q = qr.Q(q), R = sweep(R, 2, scale, "*"), Rinv = Rinv, columns = colnames(X)[q$pivot[r <= tol * max(r)]],
+       back = function(V) pm_sym(Rinv %*% tcrossprod(as.matrix(V), Rinv)))
+}
+
+pm_sym <- function(M) (M + t(M))/2          # (rounding: a symmetric matrix)
+
 ## Kenward-Roger F test of L beta = 0 (as pbkrtest::KRmodcomp(model, L)$test["Ftest", ]).
 ## L is first reduced to linearly independent rows (q = its rank), as
 ## pbkrtest does; a df that is not positive and finite stops
 ## (pm_kr_ddf_formula() in R/df-kr.R).
 pm_kr_ftest <- function(model, L, PhiA = pm_vcov_kr(model)) {
+  beta <- if (inherits(model, "merMod")) lme4::fixef(model) else if (inherits(model, "lme")) nlme::fixef(model) else
+    stats::coef(model)
+  pm_kr_ftest_parts(L, beta, as.matrix(stats::vcov(model)), PhiA)
+}
+## The same from its pieces: coefficients, unadjusted covariance Phi, adjusted PhiA with attributes P and W (also used
+## by contrastmeans() and pm_joint() of a predictmeans() result, R/df-basis.R)
+pm_kr_ftest_parts <- function(L, beta, Phi, PhiA) {
   if (!is.matrix(L)) L <- matrix(L, nrow = 1)
   r <- qr(t(L))
   L <- L[r$pivot[seq_len(r$rank)], , drop = FALSE]
-  Phi <- as.matrix(stats::vcov(model))
-  beta <- if (inherits(model, "merMod")) lme4::fixef(model) else if (inherits(model, "lme")) nlme::fixef(model) else
-    stats::coef(model)
   Theta <- crossprod(L, solve(L %*% tcrossprod(Phi, L), L))
-  P <- attr(PhiA, "P")
   W <- attr(PhiA, "W")
   A1 <- A2 <- 0
+  # Theta Phi P_i Phi: from the pieces Phi P_i Phi when given (attribute "D", a result's basis in the space of the
+  # means), else in the model's order of products
+  D <- attr(PhiA, "D")
+  P <- attr(PhiA, "P")
   ThetaPhi <- Theta %*% Phi
-  n_g <- length(P)
+  u <- function(i) if (!is.null(D)) Theta %*% D[[i]] else ThetaPhi %*% P[[i]] %*% Phi
+  n_g <- if (!is.null(D)) length(D) else length(P)
   for (ii in seq_len(n_g)) for (jj in ii:n_g) {
     e <- if (ii == jj) 1 else 2
-    ui <- ThetaPhi %*% P[[ii]] %*% Phi
-    uj <- ThetaPhi %*% P[[jj]] %*% Phi
+    ui <- u(ii)
+    uj <- u(jj)
     A1 <- A1 + e * W[ii, jj] * (sum(diag(ui)) * sum(diag(uj)))
     A2 <- A2 + e * W[ii, jj] * sum(ui * t(uj))
   }
@@ -226,6 +276,15 @@ pm_kr_ftest <- function(model, L, PhiA = pm_vcov_kr(model)) {
   Fstat <- F_scaling * Wald/q
   c(stat = Fstat, ndf = q, ddf = ddf, F.scaling = F_scaling,
     p.value = stats::pf(Fstat, q, ddf, lower.tail = FALSE))
+}
+
+## The pieces Phi P_i Phi of Kenward-Roger's df and F test: attribute "D" of the adjusted covariance when given (a
+## result's basis projected to the means, R/df-basis.R), else from its attribute "P".
+pm_kr_D <- function(Phi, PhiA) {
+  D <- attr(PhiA, "D")
+  if (!is.null(D)) return(D)
+  Phi <- as.matrix(Phi)
+  lapply(attr(PhiA, "P"), function(Pi) Phi %*% as.matrix(Pi) %*% Phi)
 }
 
 ## Is the observed (or average) information of the variance parameters

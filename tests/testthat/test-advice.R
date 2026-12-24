@@ -1,13 +1,14 @@
 test_that("the ids of the code and of the ?advice table match, both ways", {
-  src <- list.files(test_path("..", "..", "R"), full.names = TRUE)
-  skip_if(!length(src), "package sources not available")
+  adv <- test_path("..", "..", "R", "advice.R")
+  skip_if(!file.exists(adv), "package sources not available")     # (an installed package has an R directory too)
+  src <- list.files(dirname(adv), pattern = "[.]R$", full.names = TRUE)
   code <- unlist(lapply(src, readLines, warn = FALSE))
   # every pm_advice("id", ...) call, all of them on a line (gregexpr), plus the ids built with paste0()
   ids <- unique(unlist(regmatches(code, gregexpr('(?<=pm_advice\\(")[a-z0-9_]+', code, perl = TRUE))))
   built <- c(paste0("anova_unbalanced_type", c("I", "II", "III")))   # (R/anova.R: paste0("anova_unbalanced_type", type))
   ids <- union(ids, built)
   # the table: the roxygen source of ?advice (R/advice.R), not the generated Rd (which can be stale)
-  rox <- readLines(test_path("..", "..", "R", "advice.R"), warn = FALSE)
+  rox <- readLines(adv, warn = FALSE)
   rox <- rox[startsWith(rox, "#'")]
   tab <- unique(unlist(regmatches(rox, gregexpr("(?<=\\\\code\\{)[a-z0-9_<>]+(?=\\} \\\\tab)", rox, perl = TRUE))))
   tab <- c(tab, paste0("anova_unbalanced_type", c("I", "II", "III")))   # (one row: anova_unbalanced_typeI, _typeII, ...)

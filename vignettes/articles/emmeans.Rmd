@@ -1,0 +1,257 @@
+---
+title: "predictmeans for emmeans users"
+author: "Dongwen Luo"
+---
+
+<!-- Every number is computed here by both packages; nothing is typed in. -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 7,
+                      fig.height = 3.5)
+```
+
+```{r setup}
+library(predictmeans)
+library(emmeans)
+library(lme4)
+```
+
+emmeans builds results in steps: a reference grid, then means (`emmeans()`), then comparisons
+(`pairs()`, `contrast()`), then summaries (`summary()`, `confint()`, `test()`). predictmeans gives the
+means and all their pairs from one call, `predictmeans()`, and other contrasts from `contrastmeans()`.
+Both use the same reference grid and the same weights, so in most models the numbers are the same.
+This article maps the common emmeans calls to predictmeans, shows the numbers side by side, and lists
+where the two packages differ on purpose.
+
+## The calls
+
+| emmeans | predictmeans |
+|---|---|
+| `emmeans(fit, ~ A)` | `predictmeans(fit, "A")$means` |
+| `emmeans(fit, ~ A * B)` | `predictmeans(fit, "A:B")` |
+| `pairs(emmeans(fit, ~ A), adjust = "tukey")` | `predictmeans(fit, "A", adj = "tukey")$pairs` |
+| `pairs(emmeans(fit, ~ A \| B))` | `predictmeans(fit, "A:B", atvar = "B", adj = ...)` |
+| `contrast(emm, "trt.vs.ctrl")`, `"poly"`, `"consec"`, `"eff"` | `contrastmeans(fit, "A", ctrmatrix = contrast_family(K, "trt.vs.ctrl"))` |
+| `contrast(emm, list(c1 = c(1, -1, 0)))` | `contrastmeans(fit, "A", ctrmatrix = specify_contrast(K, c1 = ...))` |
+| `contrast(emm, interaction = c("poly", "pairwise"))` | `contrast_family(K, interaction = c("poly", "pairwise"))` |
+| `contrast(emm, "trt.vs.ctrl", by = "B")` (families by `B`) | `contrast_family(K, "trt.vs.ctrl", by = "B")` |
+| `contrast(emm_saved, ...)` (a saved grid) | `contrastmeans(pm, ...)` (a saved result; the same df) |
+| `contrast(regrid(emm), ...)` (differences of probabilities) | `contrastmeans(fit, "A", ...)`: the `response` columns (other limits, see below) |
+| `adjust = "mvt"` (Dunnett with `trt.vs.ctrl`) | `adj = "mvt"` |
+| `confint(emm, level = 0.9)` | `conf_level = 0.9` |
+| `test(pairs(emm), delta = d)` (equivalence) | `equivalence = d` (two one-sided tests) |
+| `joint_tests(fit)` | `anova(fit)` (`lmer`: F tests with Kenward-Roger df), `pm_joint()` |
+| `emmeans(fit, ~ A, type = "response")` | automatic: the response columns of `$means` |
+| `regrid(emm)` | `average = "response"` |
+| `bias.adjust = TRUE, sigma = s` | `bias_adjust = "taylor"` (the same formula) or `TRUE` (exact, see below) |
+| `weights = "proportional"`, `"outer"`, `"cells"`, `"flat"` | `weights =` the same names |
+| `weights = c(...)` (numeric) | `weights = c(L = 2, M = 1, H = 1)` (named) or a data frame with `weight` |
+| `ref_grid(fit, counterfactuals = "A")` | `weights = "rows"` (with `average = "response"`: the same numbers) |
+| `at = list(x = 5)`, `cov.reduce = median` | `covariate = list(x = 5)`, `cov_reduce = median` |
+| `lmer.df = "satterthwaite"` | `df_method = "Satterthwaite"` |
+| `component = "response"` (zero-inflated glmmTMB) | `mean_type = "overall"` |
+| `emtrends(fit, ~ A, var = "x")` | `pm_slopes(fit, "x", "A")` |
+| `emmip(fit, A ~ x, cov.reduce = range)` | `covariatemeans(fit, "A", covariate = "x")`, then `autoplot()` |
+| `plot(emm)`, `pwpp()` | `autoplot(pm)`, `autoplot(pm, type = "pairs")`, `autoplot(pm, type = "pvalue")` |
+| `multcomp::cld(emm)` | letters are in `$means` (`group` column) and the printed table |
+| `as.data.frame(emm)`, `vcov(emm)` | `tidy(pm)`, `vcov(pm)` |
+
+`K` above is `Kmatrix(fit, "A")` or a predictmeans result for the same term.
+
+## A split plot (lmer)
+
+The oats trial: Variety on whole plots, nitrogen on subplots, blocks random.
+
+```{r}
+Oats <- as.data.frame(nlme::Oats)
+Oats$nitro <- factor(Oats$nitro)
+fm <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = Oats)
+
+pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+emm <- emmeans(fm, ~ nitro | Variety)
+```
+
+The means, standard errors and Kenward-Roger df:
+
+```{r}
+em <- as.data.frame(summary(emm))
+both <- merge(pm$means[, c("nitro", "Variety", "estimate", "std.error", "df")],
+              em[, c("nitro", "Variety", "emmean", "SE", "df")], by = c("nitro", "Variety"),
+              suffixes = c(".pm", ".emm"))
+head(both, 4)
+with(both, c(mean = max(abs(estimate - emmean)), SE = max(abs(std.error - SE)),
+             df = max(abs(df.pm - df.emm))))
+```
+
+The means and SEs are equal; the df differ in the fifth digit. predictmeans computes Kenward-Roger with
+the observed information of the variance parameters (as SAS), emmeans with the expected information;
+`df_method = "KR-expected"` gives emmeans' df:
+
+```{r}
+all.equal(predictmeans(fm, "nitro:Variety", df_method = "KR-expected")$means$df, both$df.emm)
+```
+
+The Tukey-adjusted pairs within each variety:
+
+```{r}
+ep <- as.data.frame(summary(pairs(emm, adjust = "tukey")))
+pp <- pm$pairs
+ep$key <- paste(ep$Variety, gsub("nitro", "", ep$contrast))
+pp$key <- paste(pp$by, pp$contrast)   # the atvar groups are column 'by'
+k <- match(pp$key, ep$key)
+c(estimate = max(abs(pp$estimate - ep$estimate[k])), p.adj = max(abs(pp$p.adj - ep$p.value[k])))
+```
+
+## Counts on the response scale (glm)
+
+```{r}
+fp <- glm(breaks ~ wool * tension, family = poisson, data = warpbreaks)
+pw <- predictmeans(fp, "tension", adj = "tukey")
+ew <- emmeans(fp, ~ tension, type = "response")
+pw$means[, c("tension", "response", "response.std.error")]
+summary(ew)[, c("tension", "rate", "SE")]
+```
+
+emmeans' `pairs()` of these means gives ratios; predictmeans has them next to the differences on the
+log scale (`ratio.adj.conf.*` are the Tukey limits, `ratio.conf.*` the unadjusted ones):
+
+```{r}
+pw$pairs[, c("contrast", "estimate", "ratio", "ratio.adj.conf.low", "ratio.adj.conf.high", "p.adj")]
+confint(pairs(ew, adjust = "tukey"))
+```
+
+## Comparisons with a control, and trends
+
+```{r}
+K <- Kmatrix(fm, "nitro")
+cf <- contrast_family(K, "trt.vs.ctrl")
+cm <- contrastmeans(fm, "nitro", ctrmatrix = cf, adj = "mvt")
+cm
+contrast(emmeans(fm, ~ nitro), "trt.vs.ctrl", adjust = "mvt")
+```
+
+The `mvt` (Dunnett) p-values come from a multivariate t integral computed with random numbers in both
+packages; they agree to the integral's accuracy (about 1e-4). Polynomial trends within each variety:
+
+```{r}
+K2 <- Kmatrix(fm, "nitro:Variety")
+contrastmeans(fm, "nitro:Variety", ctrmatrix = contrast_family(K2, "poly", by = "Variety", max_degree = 2))
+contrast(emm, "poly", max.degree = 2)
+```
+
+The estimates and SEs agree. The p-values here are unadjusted in both. With an adjustment both adjust
+within each variety: a `contrast_family(by = )` matrix marks each row's variety, and `contrastmeans()`
+makes one family per variety, as emmeans' `by` (and `predictmeans(atvar = )` for pairs).
+
+Does the linear trend in nitrogen differ between two varieties? An interaction contrast (a comparison of
+comparisons), from a saved result, without the model:
+
+```{r}
+ic <- contrast_family(K2, interaction = c("poly", "pairwise"), max_degree = 1)
+pm_all <- predictmeans(fm, "nitro:Variety")
+ci <- contrastmeans(pm_all, ctrmatrix = ic)$contrasts
+ei <- as.data.frame(contrast(emmeans(fm, ~ nitro * Variety), interaction = c("poly", "pairwise"), max.degree = 1))
+cbind(ci[, c("contrast", "estimate", "std.error", "df")], emmeans.SE = ei$SE, emmeans.df = ei$df)
+```
+
+The estimates and SEs are emmeans'; the df are Kenward-Roger's with the observed information, as above,
+computed from what the result keeps (the same df as `contrastmeans(fm, "nitro:Variety", ...)`).
+
+## Slopes
+
+```{r}
+fs <- lm(mpg ~ factor(cyl) * wt, data = mtcars)
+pm_slopes(fs, "wt", "cyl")$slopes[, c("cyl", "estimate", "std.error", "df")]
+summary(emtrends(fs, ~ cyl, var = "wt"))[, c("cyl", "wt.trend", "SE", "df")]
+```
+
+## Where the two packages differ on purpose
+
+**Empty cells.** Where a combination of the factors has no data, emmeans calls every mean that
+involves it non-estimable (`nonEst`). predictmeans keeps the rule of version 1: the mean averages over
+the combinations that were observed, with a warning that says so.
+
+```{r, warning = TRUE}
+Oats_miss <- Oats[!(Oats$Variety == "Victory" & Oats$nitro == "0.6"), ]
+fm_miss <- lmer(yield ~ nitro * Variety + (1 | Block / Variety), data = Oats_miss)
+predictmeans(fm_miss, "Variety")$means[, c("Variety", "estimate", "std.error")]
+emmeans(fm_miss, ~ Variety)
+```
+
+When such a mean is not what you want, compare the cell means instead, or say which weights to use
+(`weights = "cells"`); see `vignette("missing-cells")`. For nested treatment structures emmeans weights
+by the nesting, predictmeans equally over the combinations that exist (the tree-improvement article).
+
+**Kenward-Roger with unbalanced data.** predictmeans computes Kenward-Roger with the observed
+information of the variance parameters, as SAS does; emmeans (through pbkrtest) uses the expected
+information. In balanced designs they differ only in the fifth digit, as above. With missing data the df
+can differ more (8.35 against 9.25 for a split plot with one whole plot missing), and the observed
+information kept the 5% level in simulations (`vignette("sas")`;
+`df_method = "KR-expected"` gives emmeans' value). Variance components estimated at zero are left out
+of the adjustment, as in SAS. predictmeans also gives Kenward-Roger and Satterthwaite df for `lme` and
+`gls` fits, where emmeans uses containment df by default:
+
+```{r}
+fo <- nlme::lme(distance ~ Sex * factor(age), random = ~ 1 | Subject, data = nlme::Orthodont)
+cbind(predictmeans = predictmeans(fo, "Sex")$means$df, emmeans = summary(emmeans(fo, ~ Sex))$df)
+```
+
+**Limits of differences on the response scale.** For a difference of two probabilities or counts,
+`regrid()` gives estimate ± t SE. Such a difference is not symmetric around its estimate, so with small
+samples these limits miss too often on one side (up to 6 to 8% of data sets in simulations, instead of
+2.5%) and can disagree with the odds ratio about whether there is a difference. predictmeans gives profile limits: the
+smallest and the largest difference over the confidence region of the two means on the link scale. Estimates and SEs
+are the same; see `vignette("response-scale")`.
+
+```{r}
+d2 <- data.frame(g = c("a", "b"), y = c(1, 7), n = 20)
+f2 <- glm(cbind(y, n - y) ~ g, family = binomial, data = d2)
+predictmeans(f2, "g", adj = "none")$pairs[, c("p.value", "odds.ratio.conf.low", "odds.ratio.conf.high", "response",
+                                              "response.std.error", "response.conf.low", "response.conf.high")]
+confint(pairs(regrid(emmeans(f2, ~ g))))
+```
+
+**Means of a GLMM over the random effects.** Back-transformed GLMM means are those of a typical
+cluster (random effects at zero) in both packages. For the average over clusters, emmeans'
+`bias.adjust = TRUE` uses a second-order approximation; predictmeans' `bias_adjust = TRUE` computes the
+mean exactly (by quadrature), and `bias_adjust = "taylor"` gives emmeans' value. With a large
+random-effect variance the approximation is too low:
+
+```{r}
+set.seed(1)
+d <- data.frame(herd = factor(rep(1:30, each = 8)), trt = factor(rep(c("a", "b"), 120)))
+d$y <- rpois(240, exp(1 + 0.4 * (d$trt == "b") + rnorm(30, sd = 1.2)[d$herd]))
+fg <- glmer(y ~ trt + (1 | herd), family = poisson, data = d)
+s <- sqrt(VarCorr(fg)$herd[1])
+exact <- predictmeans(fg, "trt", bias_adjust = TRUE)$means
+taylor <- predictmeans(fg, "trt", bias_adjust = "taylor")$means
+emm_b <- summary(emmeans(fg, ~ trt, type = "response", bias.adjust = TRUE, sigma = s))
+data.frame(trt = exact$trt, exact = exact$response, taylor = taylor$response, emmeans = emm_b$rate,
+           lognormal_mean = exp(exact$estimate + s^2 / 2))
+```
+
+For a log link the exact mean is `exp(eta + sigma^2/2)`, which `bias_adjust = TRUE` reproduces.
+
+**Weights of a weighted fit.** With `weights = "proportional"`, emmeans counts the fit's prior weights as
+frequencies; predictmeans counts rows (or trials and case weights, where a row stands for several),
+because precision weights say how precise a row is, not how many units it stands for:
+
+```{r}
+set.seed(2)
+dw <- data.frame(a = factor(rep(1:2, c(10, 30))), b = factor(rep(1:2, 20)), w = runif(40, 0.2, 5))
+dw$y <- rnorm(40) + as.integer(dw$a)
+fw <- lm(y ~ a + b, data = dw, weights = w)
+cbind(predictmeans = predictmeans(fw, "b", weights = "proportional")$means$estimate,
+      emmeans = summary(emmeans(fw, ~ b, weights = "proportional"))$emmean)
+```
+
+## Only in one of them
+
+predictmeans: permutation p-values and simultaneous limits (`permlist`, `permmodels()`), the SED and LSD
+tables and letter groups of version 1, `aov` fits with `Error()` analysed by strata as Genstat, smooths
+fitted by REML in `semireg()`, advice on the fit and data (`advice()`), tables for papers
+(`pm_publish()`).
+
+emmeans: many more model classes (predictmeans uses emmeans' basis for classes it has no code for, see
+the other-classes article), chains of steps on saved grids (`regrid()`, `update()`, `rbind()`,
+`add_grouping()`) and effect sizes (`eff_size()`).

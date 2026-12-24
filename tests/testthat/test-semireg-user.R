@@ -1,6 +1,5 @@
 ## bs = "user": a basis function of the user's own in the formula of semireg()
 
-q <- function(e) suppressWarnings(suppressMessages(e))
 user_data <- function() {
   set.seed(11)
   sp <- expand.grid(t = 0:10, A = factor(c("a1", "a2", "a3")), Block = factor(1:6))
@@ -15,8 +14,8 @@ test_that("bs = \"user\" with the O'Sullivan basis is the bs = \"os\" fit (curve
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
   sp <- user_data()
-  fo <- q(semireg(y ~ s(t, by = A, bs = "os", xt = list(knots = kn, range = rg)) + (1 | Block), data = sp))
-  fu <- q(semireg(y ~ s(t, by = A, bs = "user", xt = list(basis = ob)) + (1 | Block), data = sp))
+  fo <- quiet(semireg(y ~ s(t, by = A, bs = "os", xt = list(knots = kn, range = rg)) + (1 | Block), data = sp))
+  fu <- quiet(semireg(y ~ s(t, by = A, bs = "user", xt = list(basis = ob)) + (1 | Block), data = sp))
   expect_equal(as.numeric(logLik(fu$semer)), as.numeric(logLik(fo$semer)), tolerance = 1e-8)
   expect_true(all(c("A", "A:t") %in% attr(terms(fu$semer, fixed.only = TRUE), "term.labels")))
   for (dv in 0:1) {
@@ -28,11 +27,11 @@ test_that("bs = \"user\" with the O'Sullivan basis is the bs = \"os\" fit (curve
   expect_equal(predictmeans(fu, "A", covariate = c(t = 5))$means, predictmeans(fo, "A", covariate = c(t = 5))$means,
                tolerance = 1e-8)
   # xt as the function itself; the crossed-factor syntax
-  fx <- q(semireg(y ~ s(t, A, bs = "user", xt = ob) + (1 | Block), data = sp))
+  fx <- quiet(semireg(y ~ s(t, A, bs = "user", xt = ob) + (1 | Block), data = sp))
   expect_setequal(names(fx$u_lst), c("s_t", "s_t_A"))
   # the glmmTMB engine
-  a <- q(semireg_tmb(y ~ s(t, bs = "user", xt = ob) + (1 | Block), data = sp))
-  b <- q(semireg_tmb(y ~ s(t, bs = "os", xt = list(knots = kn, range = rg)) + (1 | Block), data = sp))
+  a <- quiet(semireg_tmb(y ~ s(t, bs = "user", xt = ob) + (1 | Block), data = sp))
+  b <- quiet(semireg_tmb(y ~ s(t, bs = "os", xt = list(knots = kn, range = rg)) + (1 | Block), data = sp))
   expect_equal(a$semer$fit$objective, b$semer$fit$objective, tolerance = 1e-8)
 })
 
@@ -42,8 +41,8 @@ test_that("bs = \"user\" with two covariates: the Ztps basis gives the bs = \"zt
   s2$w <- sin(3*s2$u) + cos(3*s2$v) + 0.4*(s2$g == "b") + rnorm(200, sd = 0.2)
   kk <- as.matrix(expand.grid(u = seq(0.1, 0.9, length = 4), v = seq(0.1, 0.9, length = 4)))
   zb <- function(u, v) unclass(as.matrix(Ztps(cbind(u, v), knots = kk)))
-  fz <- q(semireg(w ~ g + s(u, v, bs = "ztps", xt = list(knots = kk)), data = s2))
-  fu <- q(semireg(w ~ g + s(u, v, bs = "user", xt = list(basis = zb)), data = s2))
+  fz <- quiet(semireg(w ~ g + s(u, v, bs = "ztps", xt = list(knots = kk)), data = s2))
+  fu <- quiet(semireg(w ~ g + s(u, v, bs = "user", xt = list(basis = zb)), data = s2))
   expect_equal(as.numeric(logLik(fu$semer)), as.numeric(logLik(fz$semer)), tolerance = 1e-8)
   pts <- cbind(u = c(0.2, 0.5, 0.8), v = c(0.3, 0.5, 0.7))
   expect_equal(semipred(fu, "g", c("u", "v"), at = pts)$pred_df$w,
@@ -69,17 +68,17 @@ test_that("bs = \"user\": the basis function is checked before the fit", {
   expect_error(fit(function(x) { if (length(x) < 20) stop("needs 20 values"); ob(x) }),
                "failed on a single value \\(as at prediction\\): needs 20 values")
   # dependent columns are allowed (the penalty keeps the fit defined; review-semireg-2 J)
-  expect_s3_class(q(fit(one_row(function(B, x) cbind(B, B[, 1] + B[, 2])))), "semireg")
+  expect_s3_class(quiet(fit(one_row(function(B, x) cbind(B, B[, 1] + B[, 2])))), "semireg")
   expect_error(fit(one_row(function(B, x) cbind(1, B))), "span of the fixed part \\(the constant\\).*null = \"none\"")
   expect_error(fit(one_row(function(B, x) cbind(x, B))), "a linear function of t; the constant is not.*null = \"constant\"")
-  expect_s3_class(q(fit(list(basis = one_row(function(B, x) cbind(x, B)), null = "constant"))), "semireg")
+  expect_s3_class(quiet(fit(list(basis = one_row(function(B, x) cbind(x, B)), null = "constant"))), "semireg")
   # with dependent columns the message still names the column really in the span (before: "the constant")
   expect_error(fit(one_row(function(B, x) cbind(x, B, B[, 1] + B[, 2]))),
                "a linear function of t; the constant is not.*null = \"constant\"")
   expect_error(fit(one_row(function(B, x) cbind(1, B, B[, 1] + B[, 2]))), "span of the fixed part \\(the constant\\)")
   # no fixed part: a periodic basis
   fr <- function(x) cbind(sin(2*pi*x/10), cos(2*pi*x/10), sin(4*pi*x/10), cos(4*pi*x/10))
-  f0 <- q(fit(list(basis = fr, null = "none")))
+  f0 <- quiet(fit(list(basis = fr, null = "none")))
   expect_false("t" %in% attr(terms(f0$semer, fixed.only = TRUE), "term.labels"))
   # failing just beyond the ends of the data (a grid lookup): fitted quietly; slopes stop with the reason
   inside <- function(x) { if (any(x < 0 | x > 10)) stop("outside [0, 10]"); ob(x) }
@@ -97,7 +96,7 @@ test_that("smooths written alike keep their own blocks and labels; sm_term picks
   b3 <- function(u, v) cbind(sin(pi*u)*sin(pi*v), sin(2*pi*u)*sin(pi*v))
   f3 <- y ~ s(u, v, bs = "user", xt = list(basis = b1, null = "none")) +
     s(u, v, bs = "user", xt = list(basis = b2, null = "none")) + s(u, v, bs = "user", xt = list(basis = b3, null = "none"))
-  f <- q(semireg(f3, data = d))
+  f <- quiet(semireg(f3, data = d))
   # three blocks (3 + 3 + 2 random effects), named by the basis functions (before: one block of 2)
   expect_identical(names(f$u_lst), c("s_u_v_b1", "s_u_v_b2", "s_u_v_b3"))
   expect_identical(f$smooths$labels, c("s(u,v)[b1]", "s(u,v)[b2]", "s(u,v)[b3]"))
@@ -111,7 +110,7 @@ test_that("smooths written alike keep their own blocks and labels; sm_term picks
   expect_identical(pm_sm_resolve(f, "s(u,v)[b3]"), "s_u_v_b3")
   expect_identical(pm_sm_resolve(f, "s_u_v_b1"), "s_u_v_b1")
   # the basis given as xt = b1 (the function itself; before: "closure is not subsettable")
-  fx <- q(semireg(y ~ s(u, v, bs = "user", xt = b1) + s(u, v, bs = "user", xt = b2), data = d))
+  fx <- quiet(semireg(y ~ s(u, v, bs = "user", xt = b1) + s(u, v, bs = "user", xt = b2), data = d))
   expect_identical(fx$smooths$labels, c("s(u,v)[b1]", "s(u,v)[b2]"))
   expect_identical(pm_sm_resolve(fx, 's(u, v, bs = "user", xt = b2)'), "s_u_v_b2")
   expect_length(pm_sm_resolve(f, "u"), 3)
@@ -123,7 +122,7 @@ test_that("smooths written alike keep their own blocks and labels; sm_term picks
   expect_error(semireg(y ~ s(u) + s(u, k = 5) + v, data = d), "same covariate")
   expect_error(semireg(y ~ s(u, v) + t2(u, v) , data = d), "same covariate")
   # two user bases without a name: tagged by position; a written term is ambiguous
-  f2 <- q(semireg(y ~ s(u, bs = "user", xt = list(basis = function(x) cbind(sin(pi*x), sin(2*pi*x)), null = "none")) +
+  f2 <- quiet(semireg(y ~ s(u, bs = "user", xt = list(basis = function(x) cbind(sin(pi*x), sin(2*pi*x)), null = "none")) +
                     s(u, k = 5, bs = "user", xt = list(basis = function(x) cbind(cos(pi*x), cos(3*pi*x)), null = "none")) +
                     v, data = d))
   expect_identical(f2$smooths$labels, c("s(u)[1]", "s(u)[2]"))
@@ -137,11 +136,11 @@ test_that("null = \"constant\" adds the constant only, not the covariate's line 
   d <- data.frame(u = runif(120), f = factor(rep(c("a", "b"), 60)))
   d$y <- sin(3*d$u) + rnorm(120, sd = 0.2)
   bc <- function(x) cbind(sin(pi*x), cos(pi*x))
-  f1 <- q(semireg(y ~ s(u, bs = "user", xt = list(basis = bc, null = "constant")), data = d))
+  f1 <- quiet(semireg(y ~ s(u, bs = "user", xt = list(basis = bc, null = "constant")), data = d))
   expect_identical(names(lme4::fixef(f1$semer)), "(Intercept)")            # (before: "(Intercept)", "u")
-  f2 <- q(semireg(y ~ s(u, by = f, bs = "user", xt = list(basis = bc, null = "constant")), data = d))
+  f2 <- quiet(semireg(y ~ s(u, by = f, bs = "user", xt = list(basis = bc, null = "constant")), data = d))
   expect_identical(names(lme4::fixef(f2$semer)), c("(Intercept)", "fb"))    # a constant per level of f
-  expect_true("u" %in% names(lme4::fixef(q(semireg(y ~ s(u, bs = "os"), data = d))$semer)))   # the line stays
+  expect_true("u" %in% names(lme4::fixef(quiet(semireg(y ~ s(u, bs = "os"), data = d))$semer)))   # the line stays
 })
 
 test_that("the formula keeps its environment: a basis local to the function that made it (review-semireg-2 F2)", {

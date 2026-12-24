@@ -39,7 +39,7 @@ pm_perm_clmm <- function(model, nperm, type, data, seed, ncore) {
   fvars <- all.vars(stats::delete.response(stats::terms(ff)))
   const <- function(x, g) all(tapply(as.character(x), g, function(v) length(unique(v)) == 1L))
   nested_in <- function(g, f) nlevels(f) < nlevels(g) && const(f, g)
-  is_fac <- function(x) is.factor(x) || is.character(x) || is.logical(x)
+  is_fac <- pm_is_factor
   # the variables the model uses as factors (from its frame: factor(block) of a numeric column is a factor)
   mf <- stats::model.frame(stats::delete.response(stats::terms(ff)), d, na.action = stats::na.pass)
   fac_vars <- unique(unlist(lapply(names(mf)[vapply(mf, is_fac, logical(1))],

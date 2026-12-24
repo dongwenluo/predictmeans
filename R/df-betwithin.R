@@ -93,7 +93,7 @@ pm_betwithin_df <- function(model) {
   if (!unstructured && any(within_term)) {
     is_fac <- vapply(vv, function(v) {
       x <- dat[[v]]
-      is.factor(x) || is.character(x) || is.logical(x)
+      pm_is_factor(x)
     }, logical(1))
     wv <- lapply(term_vars, function(v) v[within_var[v]])            # the within part of each term
     has_fac <- vapply(seq_along(labs), function(j) within_term[j] && any(is_fac[term_vars[[j]]]), logical(1))

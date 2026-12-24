@@ -50,7 +50,7 @@
 ##   ftest(L, terms)  F test of L beta = 0: c(df1, df2, F, p)
 pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adjust_default = TRUE,
                          vcov = NULL, permlist = NULL, term_df = FALSE) {
-  ## Bayesian fits: the posterior draws, no df (R/bayes.R)
+  ## Bayesian fits: the posterior draws, no df (R/bayes-core.R)
   draws <- pm_draws(model)
   if (!is.null(draws)) return(pm_inference_posterior(model, draws, df_method, vcov, permlist))
   ## covariance: which one
@@ -77,7 +77,10 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     vcov_adj <- pm_try_vcov_kr(model, fallback = "unadjusted SEs")
 
   ## coefficients and covariance
-  mp <- if (aovl) sa$mp else if (lmer && !term_df) pm_model_parm(model, df = 0) else
+  # (lmer with inner-outer df: the terms' df come with them)
+  io_df <- if (lmer && !is.null(dfm$io)) stats::na.omit(attr(dfm$io, "terms"))
+  mp <- if (aovl) sa$mp else if (!is.null(io_df)) pm_model_parm(model, df = io_df) else
+    if (lmer && !term_df) pm_model_parm(model, df = 0) else
     pm_model_parm(model, df_type = df_type, vcov_adj = vcov_adj)
   adjusted <- FALSE
   if (vcov_adjust) {
@@ -107,9 +110,18 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     d <- mp$df
     if (is.numeric(d) && length(d) == 1 && is.finite(d) && d > 0) d else Inf    # normal-based when unknown
   }
+  # cluster-robust covariance (vcov = ~ cluster): t tests with G - 1 df, clusters minus one. With the residual df a
+  # 5% test rejected 12.9% (6 clusters), 8.8% (10), 6.9% (20); with G - 1 6.9%, 5.8%, 5.5%; normal tests worse
+  # (dev/sim-cluster-df/results.md; Cameron and Miller 2015); for Poisson and binomial glm (z otherwise) z rejected
+  # 17.2% / 13.5% with 6 clusters and 11.9% / 7.6% with 10, G - 1 9.0% / 5.8% and 7.0% / 5.5%.
+  # df_method = "residual" keeps the residual df.
+  G_cl <- attr(V, "clusters")
+  cluster_df <- !is.null(G_cl) && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
+    !identical(df_method, "residual")
+  if (cluster_df) resid_df <- G_cl - 1
   # (a pm_df() method gives the model's own df; df_method = "residual" keeps the residual df, unless the class's
   # rule says its own df are those (dfm$own: mmrm))
-  df0 <- if ((!identical(df_method, "residual") || isTRUE(dfm$own)) && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
+  df0 <- if (!cluster_df && (!identical(df_method, "residual") || isTRUE(dfm$own)) && is.null(one_df) && !per_row_kr_satt && is.null(io) &&
              !identical(df_type, "asymptotic")) {
     tryCatch(pm_df(model, matrix(0, 1, length(mp$coef))), error = function(e) NULL)
   }
@@ -152,12 +164,9 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
       # lmerTest's rule for several contrasts (contestMD): split L V L' into
       # its eigen-directions, each with a Satterthwaite df nu_m, and combine
       # E = sum(nu_m / (nu_m - 2)), df2 = 2E / (E - q)
-      eg <- eigen(L %*% vcov_adj$vcov_beta %*% t(L), symmetric = TRUE)
-      PtL <- crossprod(eg$vectors, L)
-      Fv <- sum(drop(PtL %*% beta)^2/eg$values)/q
-      nu <- pm_satt_ddf(PtL, vcov_adj)
-      E <- sum((nu/(nu - 2))[nu > 2])
-      ddf <- if (E > q) 2*E/(E - q) else NA_real_
+      st <- pm_satt_ftest(L, beta, vcov_adj)
+      ddf <- st[["ddf"]]
+      Fv <- st[["F"]]
     } else {
       # a pm_df() method may give the df of the joint test (e.g. mmrm's df_md() through emmeans); else the smallest
       # (and its own F statistic: mmrm's Kenward-Roger F is scaled)
@@ -171,6 +180,8 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
 
   label <- if (aovl) {
     "multistratum"                                  # stratum mean squares, Satterthwaite across strata
+  } else if (cluster_df) {
+    paste0("clusters - 1 (", G_cl, " clusters)")
   } else if (identical(df_type, "asymptotic")) {
     "asymptotic (z)"                                # glm with a known dispersion
   } else if (df_method %in% c("KR-expected", "KR-average") && identical(df_type, "Kenward-Roger")) {
@@ -186,7 +197,8 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
   }
   structure(list(mp = mp, df_type = df_type, vcov_adj = vcov_adj, vcov_adjust = adjusted,
                  vcov_label = attr(V, "label"), per_row = per_row_kr_satt || custom || !is.null(io), label = label,
-                 df = df, ftest = ftest, df_cases = if (!is.null(io)) attr(io, "count"), df_trials = attr(io, "trials_df")),
+                 df = df, ftest = ftest, df_cases = if (!is.null(io)) attr(io, "count"), df_trials = attr(io, "trials_df"),
+                 io = io),
             class = "pm_inference")
 }
 
@@ -367,7 +379,7 @@ pm_try_vcov_kr <- function(model, information = "observed", fallback = "Satterth
 
 ## The model terms that contain variable 'v' (e.g. the covariate of slopes).
 pm_terms_with <- function(model, v) {
-  tl <- tryCatch(attr(stats::terms(model), "term.labels"), error = function(e) NULL)
+  tl <- tryCatch(attr(pm_fixed_terms(model), "term.labels"), error = function(e) NULL)     # (terms(), or the adapter's)
   if (is.null(tl)) tl <- tryCatch(attr(stats::terms(stats::formula(model)), "term.labels"), error = function(e) NULL)
   tl[vapply(strsplit(tl, ":"), function(x) v %in% x, logical(1))]
 }

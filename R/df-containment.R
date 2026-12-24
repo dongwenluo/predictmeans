@@ -46,16 +46,38 @@ pm_random_effects <- function(model) {
 }
 
 ## Containment df of every fixed term (named, "(Intercept)" included), with
-## attribute "residual" (N - rank([X Z])).
-pm_containment_df <- function(model) {
+## attribute "residual" (N - rank([X Z])). lmer fits; sommer fits in R/adapter-sommer.R (the same rule from their
+## fixed formula and random terms, pm_containment_core()).
+pm_containment_df <- function(model) UseMethod("pm_containment_df")
+#' @exportS3Method NULL
+pm_containment_df.default <- function(model) {
   stopifnot(inherits(model, "merMod"))
-  X <- Matrix::Matrix(lme4::getME(model, "X"), sparse = TRUE)
+  X0 <- lme4::getME(model, "X")
   Z <- methods::as(lme4::getME(model, "Z"), "CsparseMatrix")
+  pm_containment_core(Matrix::Matrix(X0, sparse = TRUE), Z, pm_random_effects(model), stats::terms(model),
+                      assign = attr(X0, "assign"))
+}
+
+## The rule itself: X (n x p) and Z (n x q) sparse, 're' the random effects (list of vars, cols of Z, pos: their
+## order in the formula), 'tt' the terms of the fixed part, 'assign' the term of each column of X (0: intercept).
+## A random effect contains a fixed term when it has the term's variables (SAS's syntactic rule) or, in the data,
+## when the term's columns lie in the span of the effect's Z (2026-12-22, Rule 1 review: plots labelled 1..12
+## rather than within treatment gave the treatment the residual df, 44 against Kenward-Roger's 8, with no warning;
+## coding the plot as trt:rep gave 8, as the span rule now does for either coding).
+pm_containment_core <- function(X, Z, re, tt, assign = attr(X, "assign")) {
   # rank(M) = rank(M'M): a (p+q) x (p+q) problem instead of n x (p+q)
-  rk <- function(M) qr(as.matrix(Matrix::crossprod(M)), tol = 1e-10)$rank
+  # (in the scale of the columns; a year and its square, not centred: the orthonormal basis of X, R/kr.R)
+  rk <- function(M) {
+    C <- as.matrix(Matrix::crossprod(M))
+    s <- sqrt(diag(C))
+    s[s == 0] <- 1
+    qr(C / outer(s, s), tol = 1e-10)$rank
+  }
+  X0 <- X
+  basis <- pm_x_basis(X)
+  if (!is.null(basis)) X <- basis$Q
   r_full <- rk(cbind(X, Z))
   res_df <- nrow(X) - r_full
-  re <- pm_random_effects(model)
   re <- re[order(vapply(re, function(e) length(e$vars), integer(1)),
                  vapply(re, function(e) e$pos, numeric(1)))]
   contrib <- numeric(length(re))
@@ -69,7 +91,6 @@ pm_containment_df <- function(model) {
   }
   re_vars <- lapply(re, `[[`, "vars")
 
-  tt <- stats::terms(model)
   labs <- attr(tt, "term.labels")
   fac <- attr(tt, "factors")
   term_vars <- lapply(labs, function(l) rownames(fac)[fac[, l] > 0])
@@ -81,8 +102,20 @@ pm_containment_df <- function(model) {
     labs <- c("(Intercept)", labs)
     term_vars <- c(list(character(0)), term_vars)
   }
-  df <- vapply(term_vars, function(v) {
-    ok <- vapply(re_vars, function(rv) all(v %in% rv), logical(1))
+  # columns of each term (by 'assign'), for the span rule; without 'assign' only the names decide
+  cols_of <- if (length(assign) == ncol(X)) {
+    lapply(seq_along(labs), function(j) which(assign == (j - (attr(tt, "intercept") == 1))))
+  }
+  rk_Z <- lapply(re, function(e) NULL)
+  spans <- function(k, j) {
+    if (is.null(cols_of) || !length(cols_of[[j]]) || !length(re[[k]]$cols)) return(FALSE)
+    Zk <- Z[, re[[k]]$cols, drop = FALSE]
+    if (is.null(rk_Z[[k]])) rk_Z[[k]] <<- rk(Zk)
+    rk(cbind(Zk, X0[, cols_of[[j]], drop = FALSE])) == rk_Z[[k]]
+  }
+  df <- vapply(seq_along(term_vars), function(j) {
+    v <- term_vars[[j]]
+    ok <- vapply(seq_along(re_vars), function(k) all(v %in% re_vars[[k]]) || spans(k, j), logical(1))
     if (any(ok)) min(contrib[ok]) else res_df
   }, numeric(1))
   names(df) <- labs

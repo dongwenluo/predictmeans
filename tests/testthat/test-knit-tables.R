@@ -43,6 +43,9 @@ test_that("the notes say what print() says: covariance, df or z, permutations, c
   expect_length(pm_knit_tables(eq), 2)
   tx <- md(eq)
   expect_match(tx, "margins -3 to 3): 0 of 1 pairs equivalent", fixed = TRUE)
+  # with comparisons too: a document shows the means only, so their notes give the answer (as print())
+  expect_match(md(predictmeans(fm, "N", equivalence = 3, adj = "tukey")),
+               "margins -3 to 3): 0 of 1 pairs equivalent at the 5% level (not adjusted).", fixed = TRUE)
   expect_match(tx, "| Equivalence p |", fixed = TRUE)
   expect_false(grepl("| p |", tx, fixed = TRUE))                       # (no test of difference asked for)
   op <- options(predictmeans.advice = FALSE)

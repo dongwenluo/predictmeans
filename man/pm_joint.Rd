@@ -7,12 +7,13 @@
 pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-         weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
-         advice = TRUE, mean_type = NULL)
+         weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
+         vcov = NULL, advice = TRUE, mean_type = NULL)
 }
 \arguments{
 \item{model}{A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
-\code{anova()} of the fit).}
+\code{anova()} of the fit). Or a \code{predictmeans()} result: tested without the model, with the result's
+settings and the same numbers (as for \code{\link{contrastmeans}}).}
 
 \item{modelterm}{Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.}
 
@@ -20,11 +21,13 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 their levels. Without \code{by} and \code{ctrmatrix}, all differences among the means of \code{modelterm} are
 tested.}
 
-\item{ctrmatrix}{Optional contrast matrix over the means of \code{modelterm} (as for \code{\link{contrastmeans}},
-e.g. from \code{\link{contrast_family}} or \code{\link{specify_contrast}}); its rows are tested together.}
+\item{ctrmatrix}{Optional contrasts over the means of \code{modelterm}, tested together: a matrix, a list of vectors
+or
+the name of a family, e.g. \code{"poly"} (as for \code{\link{contrastmeans}}).}
 
 \item{df_method}{For \code{lmer} models (\code{"between-within"} also for \code{lme} and \code{gls}): the
-denominator df (see Details).}
+denominator df (see Details). A number: that denominator df, with the Wald F of the model's covariance (as
+\code{df_method = 12} in \code{\link{predictmeans}}).}
 
 \item{weights}{How the means average over other factors, as in \code{\link{predictmeans}}.}
 
@@ -62,7 +65,8 @@ The F statistic and its denominator degrees of freedom follow the model:
   df (Genstat's F statistic is Kenward-Roger's scaling factor times the Wald F of the unadjusted covariance).}
 \item{between-within}{(\code{lmer}, \code{lme}, \code{gls}) the Wald F with the between-within df of
   \code{modelterm} (SAS \code{DDFM=BETWITHIN}; see \code{\link{predictmeans}}).}
-\item{\code{lme}, \code{gls} with \code{df_method = "Satterthwaite"}, \code{"Kenward-Roger"}, \code{"KR-expected"} or \code{"KR-average"}}{as for \code{lmer} (Satterthwaite df of the
+\item{\code{lme}, \code{gls} with \code{df_method = "Satterthwaite"}, \code{"Kenward-Roger"}, \code{"KR-expected"} or
+  \code{"KR-average"}}{as for \code{lmer} (Satterthwaite df of the
   F test, lmerTest's rule).}
 \item{\code{lme}, \code{gls}}{Kenward-Roger for REML fits and Satterthwaite for ML fits (the defaults), as for
   \code{lmer}; with \code{df_method = "containment"} the Wald F with \pkg{nlme}'s df of \code{modelterm} (as
@@ -79,7 +83,8 @@ Cornelius 1996), and with this basis they equal SAS's.
 }
 \section{Bayesian fits}{
 
-For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
+For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) there is no F test: each set
+of contrasts
 gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
 contrasts (in their posterior covariance) and \code{p.contour} = (b + 1) / (S + 1), b of the S draws at least as
 far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies

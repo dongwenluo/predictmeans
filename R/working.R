@@ -36,6 +36,20 @@ pm_working_out <- function(eta, mu, mu_eta, y, resvar, X, beta, A, size, family,
        y = as.vector(y), size = size, family = family, link = link, binary = binary)
 }
 
+## model.matrix() of a gam with the contrasts of the fit: mgcv codes the factors of the fit's own rows by
+## options("contrasts") of the moment, so after a fit under other options the columns are not those of its coefficients.
+pm_gam_model_matrix <- function(model) {
+  use <- getOption("contrasts")
+  for (v in names(model$contrasts)) {
+    ctr <- model$contrasts[[v]]
+    x <- model$model[[v]]
+    if (is.character(ctr) && is.null(attr(x, "contrasts"))) use[if (is.ordered(x)) 2 else 1] <- ctr
+  }
+  op <- options(contrasts = use)
+  on.exit(options(op))
+  stats::model.matrix(model)
+}
+
 pm_working_glm <- function(model) {
   fam <- stats::family(model)
   eta_full <- model$linear.predictors
@@ -47,7 +61,8 @@ pm_working_glm <- function(model) {
   # gam: its scale estimate (summary.gam() gives the same, with more work)
   phi <- if (inherits(model, "gam")) model$sig2 else summary(model)$dispersion
   b <- stats::coef(model)
-  X <- stats::model.matrix(model)[, !is.na(b), drop = FALSE]
+  X <- if (inherits(model, "gam")) pm_gam_model_matrix(model) else stats::model.matrix(model)
+  X <- X[, !is.na(b), drop = FALSE]
   resvar <- phi * fam$variance(mu) / (a * mu_eta^2)
   size <- if (fam$family == "binomial") a else rep(1, length(mu))
   pm_working_out(eta, mu, mu_eta, model$y, resvar, X, b[!is.na(b)], matrix(0, length(mu), 0),
@@ -140,18 +155,10 @@ pm_drop_offset <- function(rhs) {
   if (is.null(out)) 1 else out
 }
 
-## The rows of the data used to fit a glmer or glmmTMB model.
+## The rows of the data used to fit a model with a model frame, in the order of the fit. Data changed since the fit stop
+## here. Only for variables that the frame does not hold; a refit uses pm_refit_data().
 pm_model_rows <- function(model) {
-  if (inherits(model, "glmmTMB")) {
-    d <- eval(stats::getCall(model)$data, environment(stats::formula(model)))
-    fr <- model$frame
-  } else {
-    d <- pm_mer_data(model)
-    fr <- stats::model.frame(model)
-  }
-  if (!is.data.frame(d)) stop("Can't find the data used to fit the model; please refit it with a 'data' argument.",
-                              call. = FALSE)
-  d <- as.data.frame(d)
-  if (nrow(d) != nrow(fr)) d <- d[rownames(fr), , drop = FALSE]
+  d <- as.data.frame(pm_get_data(model))
+  pm_check_refit_data(d, stats::model.frame(model), pm_fit_env(model))
   d
 }

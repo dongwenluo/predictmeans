@@ -110,7 +110,16 @@ autoplot(pb, type = "draws", what = "pairs")
 Period 1 against the mean of the later periods, from the same draws:
 
 ```{r}
-contrastmeans(fit, "period", ctrmatrix = rbind(`1 vs later` = c(1, -1/3, -1/3, -1/3)))
+ct <- contrastmeans(fit, "period", ctrmatrix = rbind(`1 vs later` = c(1, -1/3, -1/3, -1/3)))
+ct
+```
+
+The table (a result's `pm_publish()` tables in R Markdown, as for any other model) gives the odds ratio. The difference
+between the incidences themselves is in the `response` columns of the result, for contrasts and for pairs: the same
+contrast of the back-transformed means of each draw, with its credible interval.
+
+```{r}
+ct$contrasts[, c("contrast", "response", "response.conf.low", "response.conf.high")]
 ```
 
 ## Curves and slopes

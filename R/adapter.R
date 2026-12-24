@@ -38,7 +38,8 @@
 #'   \item{\code{pm_vcov(model)}}{Covariance matrix of the non-aliased estimates. Default: \code{vcov(model)}.}
 #'   \item{\code{pm_basis(model, newdata, ...)}}{Design matrix of the fixed effects for \code{newdata}, with columns
 #'   named as in \code{pm_coef(model)}: the columns are matched to the coefficients by name, and a coefficient
-#'   without a column stops with a message (a column for an aliased coefficient may be there or not). Default: \code{model.matrix()} of the model's terms (with their stored
+#'   without a column stops with a message (a column for an aliased coefficient may be there or not). Default:
+#'   \code{model.matrix()} of the model's terms (with their stored
 #'   \code{predvars}, so \code{poly()}, \code{ns()}, \code{scale()} etc. use the fitted basis), contrasts and factor
 #'   levels. The \code{gam} method uses the linear predictor matrix of package \pkg{mgcv}.}
 #'   \item{\code{pm_data(model)}}{The data used to fit the model. The default method (see \code{\link{pm_data}})
@@ -50,8 +51,8 @@
 #'   \item{\code{pm_linkinv(model)}}{Inverse link function used to back-transform the means, or \code{NULL} for
 #'   none. Default: the inverse link of \code{family(model)} unless it is the identity.}
 #'   \item{\code{pm_contrasts(model)}}{The contrasts of the factors used in the fit, as for the
-#'   \code{contrasts.arg} argument of \code{model.matrix()}. Default: those of \code{model.matrix(model)}, else
-#'   \code{model$contrasts}; a method is only needed for a class that has neither.}
+#'   \code{contrasts.arg} argument of \code{model.matrix()}. Default: \code{model$contrasts}, else those of
+#'   \code{model.matrix(model)}; a method is only needed for a class that has neither.}
 #' }
 #' The model also needs a \code{terms()} method for its fixed effects (used to find the variables in the model), and
 #' its call (\code{getCall()}) or a \code{pm_data()} method so that the data can be found.
@@ -168,7 +169,37 @@ pm_vcov.default <- function(model, ...) as.matrix(stats::vcov(model))
 #' @exportS3Method pm_vcov glmmTMB
 pm_vcov.glmmTMB <- function(model, ...) {
   pm_need_tmb()
-  as.matrix(stats::vcov(model)$cond)
+  V <- as.matrix(stats::vcov(model)$cond)
+  if (!isTRUE(pm_tmb_disp_limit(model)$reached)) return(V)
+  Vf <- pm_tmb_vcov_full(model)[seq_len(nrow(V)), seq_len(nrow(V)), drop = FALSE]
+  if (identical(rownames(Vf), rownames(V))) Vf else V
+}
+
+## The dispersion parameter of a glmmTMB family that ends in a simpler one (no overdispersion): NULL when the family has
+## no such limit or a dispersion model; else its log value, the family and whether the fit has reached the limit (over
+## boundary_est, R/advice.R). Used by pm_tmb_vcov_full() and the advice (R/fit-health.R).
+pm_tmb_disp_limit <- function(model) {
+  fam <- pm_health_family(model)
+  est <- glmmTMB::fixef(model)$disp
+  if (is.na(fam) || length(est) != 1 || !is.finite(est)) return(NULL)
+  base <- sub("^truncated_", "", fam)
+  if (!base %in% c("nbinom1", "nbinom2", "betabinomial")) return(NULL)
+  sign <- if (base == "nbinom1") -1 else 1                    # (nbinom1: variance mu (1 + phi), phi to 0)
+  list(est = est[[1]], family = fam, reached = sign * est[[1]] > pm_advice_limits$boundary_est)
+}
+
+## vcov(model, full = TRUE) of a glmmTMB fit; with a dispersion parameter at its limit, the other parameters given it.
+## The likelihood is flat in it there, so its second derivatives are rounding error, which its inverse carried into the
+## SEs of the fixed effects (up to 22% too large in simulated data without overdispersion). Given it, they are those of
+## the poisson or binomial fit.
+pm_tmb_vcov_full <- function(model) {
+  V <- as.matrix(stats::vcov(model, full = TRUE))
+  k <- which(startsWith(rownames(V), "disp~"))
+  if (!isTRUE(pm_tmb_disp_limit(model)$reached) || length(k) != 1 || !is.finite(V[k, k]) || V[k, k] == 0) return(V)
+  out <- V - tcrossprod(V[, k]) / V[k, k]
+  out[k, ] <- out[, k] <- 0
+  out[k, k] <- V[k, k]
+  out
 }
 
 ## Design matrix of the fixed effects for new data, with one column per
@@ -180,7 +211,8 @@ pm_basis <- function(model, newdata, ...) UseMethod("pm_basis")
 #' @exportS3Method pm_basis default
 pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xlev = NULL, ...) {
   if (is.null(terms)) terms <- stats::delete.response(stats::terms(model))
-  m <- stats::model.frame(terms, newdata, na.action = stats::na.pass, xlev = xlev)
+  m <- tryCatch(stats::model.frame(terms, newdata, na.action = stats::na.pass, xlev = xlev),
+                error = function(e) pm_grid_stop(e, terms, newdata, xlev))
   # (only the fixed part's factors: lme keeps contrasts for the random factors too, which model.matrix()
   # would ignore with a warning each)
   if (length(contrasts)) contrasts <- contrasts[names(contrasts) %in% names(m)]
@@ -189,13 +221,27 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
 #' @exportS3Method pm_basis gam
 pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), ...) {
   pm_need("mgcv", "'gam' models")
-  X <- mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
+  newdata <- pm_logicals_back(newdata, model)
+  X <- tryCatch(mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude),
+                error = function(e) pm_grid_stop(e, stats::delete.response(model$terms), newdata, model$xlevels))
   # several linear predictors (gaulss, gammals, twlss, ziplss, ...): lpmatrix has the columns of all of them; the
   # means are those of one (the first, the location, unless mean_type = "lp2", ... chose another: pm_gam_lp()), so
   # the others' columns are 0 (before: added in, silently wrong). lp = NULL: all of them (ziplss overall means)
   lpi <- attr(X, "lpi")
   if (length(lpi) > 1 && !is.null(lp)) X[, setdiff(seq_len(ncol(X)), lpi[[lp]])] <- 0
   X
+}
+
+## Is a variable a factor in a model? A logical is one: its two values are two levels, in the means and in the tests.
+pm_is_factor <- function(x) is.factor(x) || is.character(x) || is.logical(x)
+
+## The grid holds a logical as a factor; mgcv's predict() takes it only as it was in the fit.
+pm_logicals_back <- function(newdata, model) {
+  cls <- attr(model$terms, "dataClasses")
+  for (v in intersect(names(cls)[cls == "logical"], names(newdata))) {
+    if (is.factor(newdata[[v]])) newdata[[v]] <- as.logical(as.character(newdata[[v]]))
+  }
+  newdata
 }
 
 ## The linear predictor whose means are given for a gam with several (1 unless predictmeans(mean_type = "lp2",
@@ -318,8 +364,11 @@ pm_link_trans <- function(model) {
 pm_contrasts <- function(model, ...) UseMethod("pm_contrasts")
 #' @exportS3Method pm_contrasts default
 pm_contrasts.default <- function(model, ...) {
-  ctr <- tryCatch(attr(stats::model.matrix(model), "contrasts"), error = function(e) NULL)
-  if (is.null(ctr)) ctr <- tryCatch(model$contrasts, error = function(e) NULL)
+  # the stored ones first: model.matrix() of a class without its own method (polr) takes the options("contrasts") of now
+  ctr <- tryCatch(model$contrasts, error = function(e) NULL)
+  if (!is.list(ctr) || is.null(names(ctr))) {
+    ctr <- tryCatch(attr(stats::model.matrix(model), "contrasts"), error = function(e) NULL)
+  }
   ctr
 }
 #' @exportS3Method pm_contrasts lme
@@ -338,9 +387,10 @@ pm_fit <- function(model) if (inherits(model, "semireg")) model$semer else model
 ## R/aovlist.R); a class predictmeans has no adapter for through emmeans or
 ## marginaleffects (R/foreign.R); any other model as it is.
 pm_means_model <- function(model) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  pm_check_model(model)
+  model <- pm_unsupported_stop(model, means = TRUE)        # gss, SpATS, fields; scam passes (R/foreign.R)
   if (inherits(model, "aovlist")) return(pm_aov_carrier(model))
-  if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes.R)
+  if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes-fits.R)
   pm_foreign(model)
 }
 

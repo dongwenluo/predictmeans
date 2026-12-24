@@ -61,7 +61,7 @@ PMplot <- function(pmatrix, conf_level=0.95, mtitle=NULL, xylabel=NULL, values=F
     blocks <- vapply(mats, nrow, integer(1))
     labs <- unlist(lapply(mats, function(m) if (is.null(rownames(m))) rep(NA_character_, nrow(m)) else rownames(m)))
     for (i in seq_along(mats)) mats[[i]][upper.tri(mats[[i]], diag = TRUE)] <- NA
-    P <- do.call(adiag, c(unname(mats), pad = NA))
+    P <- pm_block_diag(mats)
     if (anyNA(labs)) labs <- as.character(seq_len(nrow(P)))
   } else if (is.matrix(pmatrix)) {
     P <- pmatrix
@@ -163,4 +163,15 @@ pm_legend_inside <- function(pos) {
   if (utils::packageVersion("ggplot2") >= "3.5.0") {
     ggplot2::theme(legend.position = "inside", legend.position.inside = pos)
   } else ggplot2::theme(legend.position = pos)
+}
+
+## Square matrices as the diagonal blocks of one matrix, NA outside the blocks.
+pm_block_diag <- function(mats) {
+  n <- vapply(mats, nrow, 1L)
+  P <- matrix(NA_real_, sum(n), sum(n))
+  for (k in seq_along(mats)) {
+    i <- sum(n[seq_len(k - 1)]) + seq_len(n[k])
+    P[i, i] <- mats[[k]]
+  }
+  P
 }

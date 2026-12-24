@@ -35,7 +35,8 @@ pm_perm_dist_of <- function(x) {
 #'   coefficient), \code{"all"}, or the names of the tests to draw.
 #' @param bins Number of bins of each histogram.
 #' @param x A result, for \code{plot()}.
-#' @param \dots For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
+#' @param \dots For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not
+#'   take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @return A \code{ggplot} object (\code{plot()} returns it invisibly).
 #' @details The p-value is the share of resampled statistics at least as large as the observed one, (b + 1)/(B + 1)
 #'   (see \code{\link{permmodels}}): the area of the histogram to the right of the line. Results made before

@@ -1,7 +1,7 @@
 ## Verbs that change how a pm_publish() table is shown (headers, notes, caption, digits), a number for the running
 ## text read from the table, and tables side by side or one above the other. None of them changes a number.
 
-#' Change, quote and combine publication tables
+#' Change, Quote and Combine Publication Tables
 #'
 #' Small functions that change how a \code{\link{pm_publish}} table is shown and return the table, so they can be
 #' piped; none of them changes a number. \code{pm_inline()} gives one number (or a few) of the table for the running

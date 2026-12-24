@@ -1,0 +1,212 @@
+---
+title: "Plots by question"
+author: "Dongwen Luo"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 6.5,
+                      fig.height = 3.6)
+```
+
+Every result of predictmeans has an `autoplot()` method (`plot()` draws the same). Start from the question; each section
+gives the call, the figure and how to read it.
+
+| Question | Section |
+|---|---|
+| What are the means, and which differ? | [Means with letters](#means-with-letters), [Interaction](#an-interaction) |
+| How large are the differences, and how well are they known? | [Differences](#differences-with-their-limits) |
+| Which of many pairs differ? | [All p-values](#all-p-values-at-once) |
+| What are the means as counts, probabilities or ratios? | [Response scale](#means-on-the-response-scale) |
+| What do my planned contrasts say? | [Contrasts](#planned-contrasts) |
+| How does the response change along a covariate, and where do two groups differ? | [Curves](#curves-along-a-covariate), [Difference of two curves](#where-two-curves-differ), [Slopes](#slopes-by-group) |
+| Is the curve not a straight line? | [Smooth curves](#smooth-curves) |
+| Where does the variation come from? Which subjects are unusual? | [Variance components](#variance-components), [Random effects](#random-effects) |
+| Does the model fit? Is there a trend over the field? | [Residuals](#residuals), [Variogram](#spatial-correlation) |
+| Is the p-value valid without normality? | [Permutations](#a-permutation-test) |
+| How long do they survive? | [Survival](#survival-curves) |
+
+```{r}
+library(predictmeans)
+library(ggplot2)
+Oats <- as.data.frame(nlme::Oats)
+Oats$nitro <- factor(Oats$nitro)
+fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
+```
+
+## Means with letters
+
+```{r}
+pm <- predictmeans(fm, "nitro", adj = "tukey")
+autoplot(pm, type = "bar", letters = TRUE)
+```
+
+Means that share a letter were not found to differ; that is not evidence that they are equal. The one bar is the average
+LSD.
+
+## An interaction
+
+```{r}
+pmi <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")
+autoplot(pmi, group = "Variety")
+```
+
+Lines that run parallel mean no interaction. `panel = "Variety"` gives each variety its own panel.
+
+## Differences with their limits
+
+```{r}
+autoplot(pm, type = "pairs")
+```
+
+A row per pair: the distance from the dashed line is the size of the difference, the limits say how well it is known.
+Filled points have an adjusted p-value below 0.05. This plot says more than letters do.
+
+## All p-values at once
+
+```{r, fig.width = 5.5, fig.height = 5}
+autoplot(pmi, type = "pvalue")
+```
+
+For many means, when a table of pairs is too long to read.
+
+## Means on the response scale
+
+```{r}
+fg <- glm(count ~ spray, family = quasipoisson, data = InsectSprays)
+pg <- predictmeans(fg, "spray", adj = "tukey")
+autoplot(pg, type = "ci")
+```
+
+The model works on the log scale; the plot shows counts, with limits that cannot be negative. For the same fit
+`autoplot(pg, type = "pairs")` shows ratios of means on a log axis:
+
+```{r}
+autoplot(pg, type = "pairs")
+```
+
+## Planned contrasts
+
+```{r, fig.height = 2.8}
+ct <- contrastmeans(pm, ctrmatrix = contrast_family(Kmatrix(fm, "nitro"), "trt.vs.ctrl"), adj = "mvt")
+autoplot(ct)
+```
+
+Each nitrogen rate against no nitrogen, with simultaneous limits.
+
+## Curves along a covariate
+
+```{r}
+data(sleepstudy, package = "lme4")
+Dial <- as.data.frame(nlme::Dialyzer)
+fd <- lmer(rate ~ poly(pressure, 3) * QB + (pressure | Subject), data = Dial)
+cv <- covariatemeans(fd, "QB", covariate = "pressure")
+autoplot(cv)
+```
+
+The ultrafiltration rate of 20 dialyzers over pressure, for two blood flow rates: fitted curves with 95% bands and the
+data.
+
+## Where two curves differ
+
+```{r}
+autoplot(covariatemeans(fd, "QB", covariate = "pressure", contr = c("300", "200")))
+```
+
+The difference of the two curves. Where its band leaves out zero (marked in red) the curves differ. For a statement
+about the whole range use `band = "simultaneous"`.
+
+## Slopes by group
+
+```{r, fig.height = 2.6}
+ov <- transform(as.data.frame(nlme::Oats), nitro = as.numeric(nitro))
+fv <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = ov)
+autoplot(pm_slopes(fv, "nitro", "Variety"))
+```
+
+The change of yield per unit of nitrogen in each variety. `what = "pairs"` shows the differences between the slopes.
+
+## Smooth curves
+
+```{r}
+fs <- semireg(rate ~ s(pressure, by = QB, bs = "os", k = 4) + (pressure | Subject), data = Dial)
+sp <- semipred(fs, "QB", "pressure")
+autoplot(sp)
+```
+
+The data choose the shape. `semipred(deriv = 1)` gives the slope of the curve and `contr` the difference of two curves;
+see [Smooth curves](smooth.html).
+
+## Variance components
+
+```{r, fig.height = 2.4}
+autoplot(varcomp(fm))
+```
+
+## Random effects
+
+```{r, fig.height = 4}
+fl <- lmer(Reaction ~ Days + (Days | Subject), data = sleepstudy)
+autoplot(se_ranef(fl))
+```
+
+One row per subject, ordered: subjects whose limits leave out zero are unlike the average subject.
+
+## Residuals
+
+```{r, fig.height = 5.5}
+residplot(fm, group = "nitro")
+```
+
+What to look for is in [Checking the model](checking.html).
+
+## Spatial correlation
+
+```{r, fig.height = 3.6}
+d <- read.csv(system.file("extdata", "slatehall.csv", package = "predictmeans"))
+d[c("variety", "rep")] <- lapply(d[c("variety", "replicates")], factor)
+m0 <- lm(yield ~ rep + variety, data = d)
+residvariogram(m0, row = "fieldrow", col = "fieldcolumn", data = d)
+```
+
+Points below the band at short lags: neighbouring plots are more alike than the model allows. The remedy is in [Spatial
+analysis](spatial.html).
+
+## A permutation test
+
+```{r}
+set.seed(1)
+fa <- lm(weight ~ group, data = PlantGrowth)
+pt <- permmodels(fa, nperm = 999, type = "I")
+autoplot(pt, which = "group")
+```
+
+The histogram is what the statistic does when the groups do not matter; the red line is the observed one. The p-value is
+the share of the histogram at least as far out.
+
+## Survival curves
+
+```{r, eval = requireNamespace("survival", quietly = TRUE)}
+library(survival)
+lung <- transform(survival::lung, sex = factor(sex, labels = c("male", "female")))
+fc <- coxph(Surv(time, status) ~ sex + age, data = lung)
+autoplot(survmeans(fc, "sex"))
+```
+
+Curves for each sex at the same age; see [Survival analysis](survival.html).
+
+## For the paper
+
+Each plot is a ggplot, so labels and themes are added as usual. `pm_figure()` gives it one text size and a journal's
+column width, and `pm_save()` writes the file:
+
+```{r, fig.width = 3.35, fig.height = 2.8}
+fig <- autoplot(pm, type = "bar", letters = TRUE) + labs(x = "Nitrogen (cwt/acre)", y = "Yield (bushels/acre)")
+fig <- pm_figure(fig, width = "single")
+fig
+```
+
+```{r, eval = FALSE}
+pm_save(fig, "figure1.tiff")
+```
+
+Bayesian fits have two more plots, the posterior of each mean and the chains: see [Bayesian fits](bayesian.html).

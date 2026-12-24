@@ -17,17 +17,15 @@
 ## Classes with their own methods in predictmeans (any class that inherits one is native too)
 pm_native_classes <- c("lm", "gls", "lme", "merMod", "glmmTMB", "gam", "semireg", "aovlist", "polr", "clm", "clmm",
                        "vglm", "multinom", "pm_catfit", "pm_lm_reml", "mmrm", "betareg", "coxph", "coxme", "survreg",
-                       "pm_bayesfit")
+                       "pm_bayesfit", "mmes", "mmer")
 pm_adapter_generics <- c("pm_coef", "pm_vcov", "pm_basis", "pm_df", "pm_linkinv", "pm_contrasts", "pm_data")
 ## emmeans' arguments for classes whose default basis is not the linear predictor of the mean
 pm_fb_emm_args <- list(betareg = list(mode = "link"))
 
 ## Smoothing classes predictmeans does not handle (the maintainer's decision of 2026-12-09: a clear stop, no
-## adapter yet): what each is and what to use. scam inherits "lm" and would otherwise take the lm route with the
-## constrained (re-parameterised) coefficients; the others fail late with a generic message.
+## adapter yet): what each is and what to use; they would otherwise fail late with a generic message. (scam left
+## this list on 2026-12-22: R/adapter-scam.R, and pm_means_only below.)
 pm_unsupported_smooths <- list(
-  scam = c("shape-constrained smooths (scam)",
-           "predict(fit, newdata, se.fit = TRUE) on your grid, or the smooth without its constraint in mgcv::gam()"),
   ssanova = c("smoothing-spline ANOVA (gss)", "predict(fit, newdata, se.fit = TRUE), or the smooth in mgcv::gam()"),
   ssanova0 = c("smoothing-spline ANOVA (gss)", "predict(fit, newdata, se.fit = TRUE), or the smooth in mgcv::gam()"),
   gssanova = c("smoothing-spline ANOVA (gss)", "predict(fit, newdata, se.fit = TRUE), or the smooth in mgcv::gam()"),
@@ -40,10 +38,25 @@ pm_unsupported_smooths <- list(
   rms = c("an rms fit (ols, lrm, cph, ...)",
           "the same formula in lm(), glm() or survival::coxph(): rcs() keeps its knots there"))
 
-pm_unsupported_stop <- function(model) {
+## Classes whose means, contrasts, curves and slopes predictmeans gives (an adapter for their basis, coefficients and
+## covariance) but no function that refits them or uses their residuals: they stop everywhere else (means = FALSE).
+pm_means_only <- list(scam = c("shape-constrained smooths (scam)",
+                               "its own predict(), plot() and summary(), or the smooth without its constraint in mgcv::gam()"),
+                      mmes = c("a sommer mixed model", "sommer's own summary(), predict() and residuals, or lme4::lmer()"),
+                      mmer = c("a sommer mixed model", "sommer's own summary(), predict() and residuals, or lme4::lmer()"))
+
+pm_unsupported_stop <- function(model, means = FALSE) {
   pm_class_ns(model)                              # (a glmmTMB fit: glmmTMB loaded, R/refgrid.R)
+  mo <- intersect(class(model), names(pm_means_only))
+  if (length(mo) && !means) {
+    u <- pm_means_only[[mo[1]]]
+    stop("For class '", class(model)[1], "' (", u[1], ") predictmeans gives means, contrasts, curves and slopes ",
+         "(predictmeans(), contrastmeans(), covariatemeans(), pm_slopes(), pm_joint(); their df are in the results), not ",
+         "this function, which has no code for this class (it refits the model, uses its residuals or its variance ",
+         "components). Use ", u[2], ".", call. = FALSE)
+  }
   hit <- intersect(class(model), names(pm_unsupported_smooths))
-  if (!length(hit)) return(invisible())
+  if (!length(hit)) return(pm_unpad(model))            # (na.exclude fits: no NA rows in residuals; R/utils-refit.R)
   u <- pm_unsupported_smooths[[hit[1]]]
   why <- if (identical(hit[1], "rms")) "its coefficients are named and coded by rms, not by the model frame" else
     "its smooth has no linear basis with coefficients and covariance that predictmeans can use"

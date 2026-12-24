@@ -107,12 +107,11 @@ test_that("semireg(): cbind() responses, data as an expression, nothing written 
 test_that("unconditional = TRUE: the smoothing-parameter correction, close to mgcv's; lme4 and glmmTMB agree", {
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   set.seed(1)
   n <- 200
   d <- data.frame(x = runif(n, 0, 3), f = gl(2, n/2, labels = c("a", "b")))
   d$y <- sin(2*d$x) + 0.6*(d$f == "b")*d$x + rnorm(n, 0, 0.4)
-  fit <- q(semireg(y ~ s(x, by = f), data = d))
+  fit <- quiet(semireg(y ~ s(x, by = f), data = d))
   g <- mgcv::gam(y ~ f + s(x, by = f), data = d, method = "REML")
   xs <- c(0.2, 1.5, 2.8)
   nd <- expand.grid(x = xs, f = levels(d$f))
@@ -132,10 +131,10 @@ test_that("unconditional = TRUE: the smoothing-parameter correction, close to mg
   options(op)
   # Poisson: the lme4 correction (stage-1 deviance) and glmmTMB's joint precision agree
   d$cnt <- rpois(n, exp(0.5 + sin(2*d$x)))
-  p <- q(semireg(cnt ~ s(x), family = poisson, data = d))
-  t1 <- q(semireg_tmb(cnt ~ s(x), family = poisson, data = d))
-  pb <- q(semipred(p, NULL, "x", at = xs, unconditional = TRUE))$pred_df
-  tb <- q(semipred(t1, NULL, "x", at = xs, unconditional = TRUE))$pred_df
+  p <- quiet(semireg(cnt ~ s(x), family = poisson, data = d))
+  t1 <- quiet(semireg_tmb(cnt ~ s(x), family = poisson, data = d))
+  pb <- quiet(semipred(p, NULL, "x", at = xs, unconditional = TRUE))$pred_df
+  tb <- quiet(semipred(t1, NULL, "x", at = xs, unconditional = TRUE))$pred_df
   pa <- semipred(p, NULL, "x", at = xs)$pred_df
   expect_true(all(pb$SE_mu >= pa$SE_mu))
   expect_equal(pb$SE_mu, tb$SE_mu, tolerance = 0.01)
@@ -143,15 +142,14 @@ test_that("unconditional = TRUE: the smoothing-parameter correction, close to mg
 
 test_that("anova() of a semireg fit: Kenward-Roger with a smooth variance at zero, smooth LRTs, no lmerTest", {
   skip_on_cran()
-  q <- function(e) suppressWarnings(suppressMessages(e))
   data(Dialyzer, package = "nlme", envir = environment())
-  fit <- q(semireg(rate ~ s(pressure, QB, k = 6) + (1 | Subject), data = Dialyzer))
+  fit <- quiet(semireg(rate ~ s(pressure, QB, k = 6) + (1 | Subject), data = Dialyzer))
   expect_false(methods::is(fit$semer, "lmerModLmerTest"))
-  a <- q(anova(fit))
+  a <- quiet(anova(fit))
   expect_equal(a$smooth$variance[a$smooth$term == "s_pressure_QB"], 0, tolerance = 1e-8)
   # the deviation block is estimated at zero: KR leaves it out, so the df are those of the
   # model without it (before: 0.54 and 0.04 df for QB and pressure:QB)
-  b <- q(semireg(rate ~ s(pressure, k = 6) + QB + pressure:QB + (1 | Subject), data = Dialyzer))
+  b <- quiet(semireg(rate ~ s(pressure, k = 6) + QB + pressure:QB + (1 | Subject), data = Dialyzer))
   ab <- anova(b$semer)
   expect_equal(a$fixed["QB", "Df.res"], ab["QB", "Df.res"], tolerance = 1e-4)
   expect_equal(a$fixed["pressure:QB", "Df.res"], ab["QB:pressure", "Df.res"], tolerance = 1e-4)
@@ -160,7 +158,7 @@ test_that("anova() of a semireg fit: Kenward-Roger with a smooth variance at zer
   set.seed(7)
   d <- data.frame(x = runif(200, 0, 3), f = gl(2, 100))
   d$y <- sin(2*d$x) + rnorm(200, 0, 0.3)
-  f1 <- q(semireg(y ~ f + s(x, k = 8), data = d))
+  f1 <- quiet(semireg(y ~ f + s(x, k = 8), data = d))
   s1 <- anova(f1)$smooth
   expect_equal(s1$LRT, 2*(as.numeric(logLik(f1$semer)) - as.numeric(logLik(lm(y ~ f + x, d), REML = TRUE))),
                tolerance = 1e-6)
@@ -250,21 +248,20 @@ test_that("subset, weights and offset choose the rows once: = the fit on prefilt
     expect_equal(as.numeric(logLik(a)), as.numeric(logLik(b)), tolerance = 1e-8)
     expect_equal(unlist(coef(a)), unlist(coef(b)), tolerance = 1e-8)
   }
-  q <- function(e) suppressMessages(suppressWarnings(e))
-  b <- q(semireg(y ~ s(x) + (1 | g), data = d[d$x > 0.2, ], weights = w))
+  b <- quiet(semireg(y ~ s(x) + (1 | g), data = d[d$x > 0.2, ], weights = w))
   # (before: "all(dim(Zt[rowsi, ]) == dim(smoothZt[[i]])) is not TRUE", the basis built on all rows)
-  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = w)), b)
+  same(quiet(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = w)), b)
   ww <- d$w                                                   # a weights vector outside the data
-  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = ww)), b)
-  same(q(semireg(cnt ~ s(x), family = poisson, data = d, subset = g != "3", offset = o)),
-       q(semireg(cnt ~ s(x), family = poisson, data = d[d$g != "3", ], offset = o)))
+  same(quiet(semireg(y ~ s(x) + (1 | g), data = d, subset = x > 0.2, weights = ww)), b)
+  same(quiet(semireg(cnt ~ s(x), family = poisson, data = d, subset = g != "3", offset = o)),
+       quiet(semireg(cnt ~ s(x), family = poisson, data = d[d$g != "3", ], offset = o)))
   oo <- d$o; d2 <- d; d2$x[5] <- NA                           # an offset vector and a missing covariate
-  same(q(semireg_tmb(cnt ~ s(x), family = poisson, data = d2, offset = oo)),
-       q(semireg_tmb(cnt ~ s(x), family = poisson, data = d2[-5, ], offset = o)))
+  same(quiet(semireg_tmb(cnt ~ s(x), family = poisson, data = d2, offset = oo)),
+       quiet(semireg_tmb(cnt ~ s(x), family = poisson, data = d2[-5, ], offset = o)))
   expect_error(semireg(y ~ s(x), data = d, weights = ww[-1]), "one value per row of 'data' \\(60\\), not 59")
   # negative indices and row names, as lm()'s subset (before: every row dropped)
-  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = -(1:20))), q(semireg(y ~ s(x) + (1 | g), data = d[-(1:20), ])))
-  same(q(semireg(y ~ s(x) + (1 | g), data = d, subset = as.character(21:60))), q(semireg(y ~ s(x) + (1 | g), data = d[21:60, ])))
+  same(quiet(semireg(y ~ s(x) + (1 | g), data = d, subset = -(1:20))), quiet(semireg(y ~ s(x) + (1 | g), data = d[-(1:20), ])))
+  same(quiet(semireg(y ~ s(x) + (1 | g), data = d, subset = as.character(21:60))), quiet(semireg(y ~ s(x) + (1 | g), data = d[21:60, ])))
   expect_error(semireg(y ~ s(x), data = d, subset = c(1:30, 1)), "a row twice")
 })
 
@@ -361,14 +358,13 @@ test_that("update() of a gaussian fit keeps weights, offset and the smooth bases
   d <- data.frame(x = runif(80), g = factor(rep(1:8, 10)), h = factor(rep(1:4, 20)))
   d$y <- sin(3*d$x) + rnorm(8)[d$g]*0.5 + rnorm(80, sd = 0.3)
   d$w <- runif(80, 0.5, 2); d$o <- rnorm(80, sd = 0.1)
-  q <- function(e) suppressMessages(suppressWarnings(e))
-  f <- q(semireg(y ~ s(x) + (1 | g) + (1 | h), data = d, weights = w, offset = o))
+  f <- quiet(semireg(y ~ s(x) + (1 | g) + (1 | h), data = d, weights = w, offset = o))
   ll <- function(m) as.numeric(logLik(m))
-  ref <- q(semireg(y ~ s(x) + (1 | g), data = d, weights = w, offset = o))
-  expect_equal(ll(q(update(f$semer, ~ . - (1 | h)))), ll(ref), tolerance = 1e-6)              # was -48.2 vs -25.9
-  expect_equal(ll(q(update(f$semer, y ~ x + (1 | s_x) + (1 | g)))), ll(ref), tolerance = 1e-6)  # written in full
-  expect_equal(ll(q(update(f$semer, ~ . - (1 | s_x)))),
-               ll(q(lme4::lmer(y ~ x + (1 | g) + (1 | h), data = d, weights = w, offset = o))), tolerance = 1e-6)
+  ref <- quiet(semireg(y ~ s(x) + (1 | g), data = d, weights = w, offset = o))
+  expect_equal(ll(quiet(update(f$semer, ~ . - (1 | h)))), ll(ref), tolerance = 1e-6)              # was -48.2 vs -25.9
+  expect_equal(ll(quiet(update(f$semer, y ~ x + (1 | s_x) + (1 | g)))), ll(ref), tolerance = 1e-6)  # written in full
+  expect_equal(ll(quiet(update(f$semer, ~ . - (1 | s_x)))),
+               ll(quiet(lme4::lmer(y ~ x + (1 | g) + (1 | h), data = d, weights = w, offset = o))), tolerance = 1e-6)
 })
 
 test_that("semireg() refits count an offset() term once (anova(), varcomp(), update())", {
@@ -484,4 +480,37 @@ test_that("advice joint_mixture: only for mixture joint rows with p in (0.05, 0.
   expect_match(pm_advice_joint_mixture(sm, gaussian = FALSE)$text, "Poisson")
   x <- pm_add_advice(structure(list(fixed = NULL, smooth = NULL), class = "pm_semi_anova"), pm_advice_joint_mixture(NULL))
   expect_identical(nrow(advice(x)), 0L)
+})
+
+test_that("a second REML start leaves a local optimum with variances at 0 (P5)", {
+  skip_on_cran()
+  set.seed(2)
+  d <- cbind(expand.grid(col = 1:12, row = 1:10), trt = factor(sample(rep(1:6, 20))))
+  d$y <- as.numeric(d$trt) / 2 + sin(d$col / 3) + cos(d$row / 4) + rnorm(120, sd = 0.3)
+  fo <- y ~ trt + s(col, row, bs = "pspline2d", xt = list(grid = list(col = 1:12, row = 1:10), nseg = c(6, 4)))
+  sr <- suppressMessages(semireg(fo, data = d))
+  g <- mgcv::gam(fo, data = d, method = "REML")
+  # lme4 alone stopped at -57.066; gam, gamm4 and 30 random starts of the same deviance function reach -56.958
+  expect_equal(as.numeric(logLik(sr$semer)), -as.numeric(g$gcv.ubre), tolerance = 1e-6)
+  a <- advice(sr)
+  expect_true("reml_restart" %in% a$id)
+  expect_match(a$text[a$id == "reml_restart"], "-57.066.*-56.958")
+  # ... whatever the rounding (from the zeros set to 1 alone this y, or Windows, kept -57.066)
+  y <- d$y
+  for (k in 1:3) {
+    set.seed(k)
+    d$y <- y*(1 + 1e-7*rnorm(120))
+    expect_equal(as.numeric(logLik(suppressMessages(semireg(fo, data = d))$semer)), -56.9582, tolerance = 1e-5)
+  }
+  d$y <- y
+  # anova's refits start from the full fit too: a variance estimated at 0 gets LRT 0 (review of 2026-12-23: 0.21
+  # when the reduced fit stopped at the local optimum the full fit had left)
+  sm <- anova(sr)$smooth
+  v0 <- !is.na(sm$variance) & sm$variance < 1e-8
+  expect_true(any(v0))
+  expect_equal(sm$LRT[v0], rep(0, sum(v0)), tolerance = 1e-6)
+  # a fit whose restart finds nothing better keeps the first fit and says nothing
+  set.seed(1)
+  d$y <- as.numeric(d$trt) / 2 + sin(d$col / 3) + cos(d$row / 4) + rnorm(120, sd = 0.3)
+  expect_false("reml_restart" %in% advice(suppressMessages(semireg(fo, data = d)))$id)
 })

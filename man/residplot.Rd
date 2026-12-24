@@ -15,7 +15,8 @@ model, or a vector with one value per observation. The default \code{"none"} use
 legend; \code{interactive = TRUE} shows each point's row and group on hover, and the plots can be given one with
 \code{+ ggplot2::theme(legend.position = "right")}.}
 
-\item{re_level}{For mixed models (\code{level} before 2.0): which random-effect term the random-effect plot shows, 1, 2, ... (in the order of
+\item{re_level}{For mixed models (\code{level} before 2.0): which random-effect term the random-effect plot shows, 1,
+2, ... (in the order of
 \code{ranef()}: for \code{lme} the outermost grouping first, for \code{lmer} the innermost first).}
 
 \item{slope}{For mixed models: \code{TRUE} plots the random slopes (the second column of the random effects) instead
@@ -50,7 +51,8 @@ Four diagnostic plots, drawn with \pkg{ggplot2}, for any model that \code{\link{
 \code{aov} (also with \code{Error()} strata), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
 \code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}} fits, and other classes with \code{fitted()} and
 \code{residuals()} methods. With \code{interactive = TRUE} they are shown with \pkg{plotly}: hovering a point gives
-its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two plots: deviance residuals against the
+its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two plots: deviance
+residuals against the
 linear predictor, and for a Cox model the proportional-hazards check of \code{survival::cox.zph()} (scaled
 Schoenfeld residuals against time, a panel per coefficient), for \code{survreg} the Cox-Snell plot (the
 cumulative hazard of the residuals follows the 45-degree line when the distribution fits).

@@ -201,6 +201,29 @@ pm$pairs[c("level1", "level2", "estimate", "std.error", "df", "p.value")]
 The smooth terms are written in the formula: `s(t, by = A)` adds the fixed terms `A + A:t`
 (the straight lines) itself.
 
+**The same model in `mgcv::gam()`.** With the random effects as `s(., bs = "re")` terms, `gam()` reaches the same
+REML fit, and predictmeans gives the same differences and standard errors. Only the df differ: `gam()` has the
+residual df, `semireg()` the df of the whole-plot comparison:
+
+```{r}
+library(mgcv)
+sp$BA <- interaction(sp$Block, sp$A)
+fgam <- gam(y ~ A + s(t, by = A, bs = "os", k = 6) + s(Block, bs = "re") + s(BA, bs = "re"),
+            data = sp, method = "REML")
+pg <- predictmeans(fgam, "A", covariate = c(t = 5), adj = "none")
+data.frame(pair = paste(pm$pairs$level1, pm$pairs$level2), estimate = pm$pairs$estimate,
+           se_semireg = pm$pairs$std.error, se_gam = pg$pairs$std.error,
+           df_semireg = pm$pairs$df, df_gam = pg$pairs$df) |> format(digits = 3)
+```
+
+The df matter. In 1000 simulated split plots like this one (`dev/sim-semireg-vs-others/` in the source
+repository), the 95% limits covered as follows; every fitter gave the same standard errors:
+
+| fitter | the three differences at t = 5 | mean of a1 at t = 5 | df |
+|---|---|---|---|
+| `semireg()`, `semireg_tmb()` | 0.94-0.96 | 0.94 | 16 and 12 |
+| `gam()`, `gamm4()` | 0.93-0.94 | 0.92 | 165-180 |
+
 **Which differences between curves are needed?** In `s(x, f1*f2)` the curves are a common
 curve plus deviation curves for `f1`, `f2` and `f1:f2`, each with its own variance.
 `anova()` tests each variance (the likelihood ratio against its boundary distribution, as `varcomp(fit, test = TRUE)`) and
@@ -317,9 +340,9 @@ head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a")))[
 With a log or logit link, `contr` plots the ratio (or odds ratio) of the two curves on a log
 axis with the line at 1: the exponential of the difference on the model scale, whose values are
 in the columns `diff`, `ses` (also as `SE_contr`), `LL` and `UL`. `contr_scale = "response"`
-plots the difference of the back-transformed curves instead, with a delta-method band; the marks
-under it still show where the curves differ on the model scale, where the test is made, so the
-band can include 0 where the marks are.
+plots the difference of the back-transformed curves instead, with a band of its own (profile limits, see
+`vignette("response-scale")`); the marks under it show where the curves differ on the model scale,
+where the test is made.
 
 **Curves by two factors, and an empty cell.** A curve for each cell of two factors can be
 written three ways; they are different models:
@@ -488,6 +511,27 @@ P2 <- crossprod(diff(diag(length(kn) - 4), differences = 2))
 fp <- semireg(y ~ g + s(x, bs = "user", xt = list(basis = bsp, penalty = P2)), data = dp)
 predictmeans(fp, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.error", "df")]
 ```
+
+## semireg(), semireg_tmb() or another fitter?
+
+| The data and model | Fit with | Why |
+|---|---|---|
+| A designed experiment (blocks, plots, subjects, crossed or nested effects) with curves | `semireg()` | smoothing variances by REML with the design's; means and differences with the design's df; derivatives, simultaneous bands, tests of equal curves and of each smooth (`anova()`) |
+| As above, with counts (negative binomial, zero inflation), proportions (beta) or AR1 errors | `semireg_tmb()` | glmmTMB's families and covariance structures, the same df; slower |
+| A field trial with a spatial trend | `semireg()` with `bs = "lvis"` or `"pspline2d"` (`?spatial_splines`) | checked against Genstat; the same bases fit the same model in `gam()`, `gamm4()` and brms |
+| Many observations, independent | `gam()`, or `bam()` for very large data | fast; the residual df are right when the observations are independent; `bam()` slows down with a random effect of many levels |
+| `te()`/`ti()`, soap film, location-scale families | `gam()` | not available in `semireg()` |
+| A monotone or convex curve | `scam::scam()` | shape constraints |
+| A Bayesian fit | brms or `rstanarm::stan_gamm4()` | `s()` with mgcv's bases, or semireg's |
+
+Time for one smooth and a random intercept of 50 groups (one core): `semireg()` 0.7 s at 2,000 rows and 7.5 s at
+50,000; `semireg_tmb()` 5 s and 89 s; `gam()` 0.9 s and 39 s; `bam()` 0.07 s and 0.8 s; `gamm4()` 1.6 s and 52 s.
+With many groups the order turns: at 10,000 rows and 2,000 groups `semireg()` took 5 s and `bam()` 325 s (67 s with
+`discrete = TRUE`), because `bam()` holds the random effect as dense columns and lme4 keeps it sparse.
+
+A spline basis given as a matrix in a random term (sommer, `lme()`, `lmer()`) gives the right treatment
+differences, but predictmeans then sees only its fixed part: its curves are straight lines (advice
+`random_matrix`). Write the smooth as `s()` instead.
 
 ## Which spline, where
 

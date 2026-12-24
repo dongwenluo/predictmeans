@@ -25,6 +25,12 @@ df (normal, chi-square).
 
 ## Findings
 
+**Small split plots with a whole-plot variance near or at zero (2026-12-22; cells `sp_4blk_wp_small`,
+`sp_4blk_wp0`, 4 blocks).** Variance 0.1: Kenward-Roger 4.4-5.3% everywhere; containment, between-within and nlme
+are conservative for the whole-plot F (2.2%). Variance 0: KR whole-plot F 2.6%, subplot t 7.0% (just outside
+3.2-6.8%), the rest 3.9-5.7%; containment 0.9% for the whole-plot F, normal tests 10.2% for A x B. KR stays the
+most reliable; the boundary case is the one place it is off 5%.
+
 **Split plots (`lmer`, `lme`), balanced or with 15–30% missing or a whole
 plot missing.** Kenward–Roger (either information), Satterthwaite,
 containment and nlme's df all hold 5% (2.9–6.6%). Between-within is

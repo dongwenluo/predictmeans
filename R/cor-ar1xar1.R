@@ -5,7 +5,7 @@
 ## the plots present is the sub-matrix). Parameters on the optimiser's scale:
 ## atanh(phi_r), atanh(phi_c), qlogis(nugget).
 
-#' Separable AR1 x AR1 correlation for field trials
+#' Separable AR1 x AR1 Correlation for Field Trials
 #'
 #' A correlation structure for \code{nlme::gls()} and \code{nlme::lme()}: the
 #' correlation of two plots is \eqn{\phi_r^{|dr|}\phi_c^{|dc|}}, with \eqn{dr} and
@@ -48,7 +48,8 @@
 #' \code{semireg(y ~ variety + t2(row, col) + (1 | rowf) + (1 | colf), data = d)}, a
 #' smooth surface over the field as SpATS fits, often as good as AR1 x AR1 in
 #' practice (on Slate Hall the AR1 x AR1 means are the more precise: average SED
-#' 0.598, 0.617 with a nugget, against 0.679, all Kenward-Roger adjusted). \code{\link{residvariogram}()} shows whether a fit leaves
+#' 0.598, 0.617 with a nugget, against 0.679, all Kenward-Roger adjusted). \code{\link{residvariogram}()} shows whether
+#' a fit leaves
 #' spatial correlation.
 #'
 #' Checked against Genstat (REML Guide's Slate Hall trial): \eqn{\phi} and the

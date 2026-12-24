@@ -8,10 +8,13 @@
 #' The arguments start with a dot so that contrasts can be given any name, including \code{x}.
 #' @usage
 #' specify_contrast(.x, ..., .zero_sum = TRUE)
-#' @param .x A result of \code{\link{Kmatrix}} or \code{\link{predictmeans}} for the term, or a character vector of its level
+#' @param .x A result of \code{\link{Kmatrix}} or \code{\link{predictmeans}} for the term, or a character vector of its
+#'   level
 #'   names (as in the row names of \code{Kmatrix(model, modelterm)$K}).
-#' @param \dots Named expressions, one per contrast, e.g. \code{Bio_vs_None = (`Wet:Bio` + `Dry:Bio`)/2 - (`Wet:None` + `Dry:None`)/2}.
-#' @param .zero_sum If \code{TRUE} (the default), every contrast's weights must sum to zero. Use \code{FALSE} for other linear
+#' @param \dots Named expressions, one per contrast, e.g.
+#'   \code{Bio_vs_None = (`Wet:Bio` + `Dry:Bio`)/2 - (`Wet:None` + `Dry:None`)/2}.
+#' @param .zero_sum If \code{TRUE} (the default), every contrast's weights must sum to zero. Use \code{FALSE} for other
+#'   linear
 #'   combinations of the means, such as the average of two means.
 #' @return
 #' A matrix with one row per contrast (named as given) and one column per level. Columns of levels that are not
@@ -53,8 +56,7 @@ specify_contrast <- function(.x, ..., .zero_sum = TRUE) {
     estimable <- attr(x$K, "estimable")
     if (!is.null(estimable)) estimable <- estimable & !apply(x$K, 1, function(r) any(is.na(r)))
   } else if (inherits(x, "predictmeans")) {
-    vars <- unlist(strsplit(x$settings$modelterm, ":"))
-    levs <- do.call(paste, c(lapply(x$means[vars], as.character), sep = ":"))
+    levs <- do.call(paste, c(lapply(pm_result_factors(x), as.character), sep = ":"))
     estimable <- x$means$estimable
   } else if (is.matrix(x) && !is.null(rownames(x))) {
     levs <- rownames(x)

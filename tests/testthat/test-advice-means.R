@@ -1,6 +1,5 @@
 ## Advice rules of predictmeans() and contrastmeans() (R/advice.R)
 
-ids_of <- function(x) pm_advice_get(x)$id
 
 test_that("a covariate aliased with a factor, and means with large SEs, get advice", {
   data("DataExam5.2", package = "predictmeans", envir = environment())

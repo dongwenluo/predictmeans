@@ -14,7 +14,9 @@ followed by hand (see "How a block is finished").
 
 ### Shared state (whoever finishes a PR updates this part)
 
-- R package **predictmeans**, DESCRIPTION 2.0.2 (resubmission being prepared 2026-12-22: CRAN's pre-test rejected the 2.0.2 of 2026-12-11, tag `v2.0.2` on `1e67383`, for the moved vsni URL only; the resubmission of 2026-12-22 from `0c69b9f` (PR #95, closed) was rejected by the Debian R-devel pre-test for an Rd NOTE, `tidy_results.Rd` without `\usage`, fixed in `357d98a`; the tarball for the next submission is built from `9748609` (PR #96; md5 `b8e7d46863e5b3fd8407a0e0add99939`, the package files unchanged since); re-tag `v2.0.2` on the commit submitted, then bump to 2.0.2.9000; CRAN has 2.0.1 until it is accepted). GitHub `dongwenluo/predictmeans`, default branch `main`: the
+- R package **predictmeans**: **2.0.2 is on CRAN** (accepted 2026-12-23; the tarball built from `9748609`, PR #96, md5
+  `b8e7d46863e5b3fd8407a0e0add99939`). The cloud branch is 2.0.2.9000 (development); `main` still has 2.0.2 until the
+  next PR. Tag `v2.0.2` is on `9748609` (moved there 2026-12-23). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
@@ -46,9 +48,10 @@ followed by hand (see "How a block is finished").
 
 ### Branch rules: every change reaches `main`, `local-dev` and the cloud branch
 
-Work on one of the two dev branches, never both at the same time. The **active branch** now: `local-dev`
-(change this line when you switch; set 2026-12-22, the maintainer's choice, for the example timings; before: the cloud
-branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle and equal to `local-dev` at the switch.
+Work on one of the two dev branches, never both at the same time. The **active branch** now: `claude/wizardly-gauss-gpqwr4` (the cloud branch)
+(change this line when you switch; set 2026-12-22 evening, the maintainer's choice; before:
+`local-dev` from 2026-12-22 (example timings, the 2.0.2 resubmission), the cloud branch from 2026-12-11, `local-dev`
+from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switch.
 
 | You work on | Do this |
 |---|---|
@@ -84,8 +87,15 @@ branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle a
   tarball's md5, and R-devel's Rd contents check on the tarball before R CMD check (`rdevel_rd_contents()`: R-devel's
   `checkRdContents()` from its `tools/R/QC.R`, with `--as-cran`'s `_R_CHECK_RD_CONTENTS_USAGE_`). It gives CRAN's
   NOTE word for word on `0c69b9f` and nothing now. NEWS.md not changed: it is in the tarball submitted from `9748609`.
+  Rule 1 review of `0c69b9f..dc260f4`: one finding, fixed in `f498207`. PR #96 merged as `90f156e` with all 9 checks
+  green; `local-dev` and the cloud branch fast-forwarded to it. `main`'s package files equal `9748609`'s, so the
+  tarball built from it (md5 `b8e7d46863e5b3fd8407a0e0add99939`) is the one to submit. Submitted the same day:
+  pre-tests OK on Windows and Debian (R-devel r91136); CRAN's copy in `incoming/recheck/` has the same md5; CRAN's
+  reverse-dependency check (eda4treeR) followed. **Accepted 2026-12-23**; bumped to 2.0.2.9000 the same day; `v2.0.2`
+  moved from `1e67383` to `9748609` by the maintainer. Then (evening) the cloud branch became the active branch: see "Cloud",
+  2026-12-22.
 - Last done (2026-12-11): **2.0.2 submitted to CRAN** (tag `v2.0.2` on `1e67383`, the commit the submitted tarball was built from; PRs #85 and #86, then `main` = `12a9444`, which differs from the tag only by the Cave (2021) URL fix `82a0661` and one duplicate logo removed). Block A: the agent skill restructured (`SKILL.md` + seven `references/*.md`; `inst/llms-context.md` an index). Block B: documentation review of the README, NEWS (regrouped), DESCRIPTION, every vignette, article and help page. Tarball 5.45 MB -> 3.05 MB (`workflow.webp`, palette PNGs for the smooth vignette, the Genstat grid fixture left out of the CRAN build). `dev/ai-eval/` works on Windows (`proc.R`) and has a Codex agent; the real evaluation was never run (no `claude`/`codex` CLI here). The local `R CMD check --as-cran` on the submitted tarball had one NOTE, the moved Cave URL (fixed on `main` after the build). `dev/build-cran.R` now fetches and builds from `origin/<branch>` (a build from a stale local `main` produced 2.0.1.9000 once). Development version 2.0.2.9000 started.
-- Next after CRAN accepts 2.0.2: watch the CRAN reply (a human reviewer may ask about the URL NOTE: it is already fixed on `main`); then the paper (plan Part C) and the Piepho note as below.
+- Next (2.0.2 accepted 2026-12-23): the PR of the cloud branch to `main`; then the paper (plan §8, Phase 4) and the Piepho note as below.
 - Last done: predictmeans 2.0.1 released on CRAN (2026-12-03; tag `v2.0.1` on `a8147de`): splines blocks 1-10, plot style, Bayesian block F, docs (PRs #66-#74). Development version 2.0.1.9000 started. The articles `bayesian` and `survival` are now precomputed (website build installs no Stan packages).
 - Last done (2026-12-07, PRs #76 and #77 and the SAS runs): see "State at the move to the cloud" below.
 - Next (handover to the cloud, 2026-12-11): the cloud branch is active. First message to a cloud session: work on
@@ -112,6 +122,30 @@ branch from 2026-12-11, `local-dev` from 2026-12-10). The cloud branch is idle a
   Run R with `RENV_CONFIG_AUTOLOADER_ENABLED=FALSE` (inside the repo renv would otherwise activate an empty library).
 - A cloud session may start on a new random `claude/...` branch: tell it in the first message to work on
   `claude/wizardly-gauss-gpqwr4`, or merge its branch into this one by PR.
+- Next (handover to the cloud, 2026-12-22): the cloud branch is active, equal to `local-dev` (`main` plus HANDOVER
+  commits). First message to a cloud session: work on `claude/wizardly-gauss-gpqwr4` (or the random `claude/...`
+  branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4` into it); read AGENTS.md, CLAUDE.md and
+  this file; start with `git fetch`, `git merge origin/main`. State: 2.0.2 accepted by CRAN on 2026-12-23,
+  DESCRIPTION 2.0.2.9000 (shared state above). PRs to `main` are possible again.
+  - PR #97 (all work since `90f156e`) is open and watched (2026-12-24): reviewed to `a3543ec` (6 findings, all
+    fixed in the commit after it, with the glmmTMB SEs of fits without overdispersion, see the dev log). Merge on "all
+    green, merge"; next Rule 1 review from `a3543ec`. Older problems found from now on go into the next, small PR.
+  - Type III of `permmodels()` (Freedman-Lane, treatment contrasts) gave wrong permutation p-values for main effects in
+    an interaction, also in 2.0.2 on CRAN: fixed in PR #97; a patch release is the maintainer's decision.
+  - Coding check (2026-12-24): `test-contrast-coding-1.R`, `-2.R` (lists in `helper-messy.R`): every class and function
+    gives the same results whatever the contrasts of the fit and the options of the session.
+  - Messy-data test (2026-12-24, in PR #97): `helper-messy.R`, `test-messy-*.R`; every class and function on data with
+    missing values, an empty level or cell. A new class or function goes into its lists. Fixes in the dev log.
+  - Refits of `lme4` fits with a new response only through `pm_mer_refit()` (2026-12-24): never `lme4::refit()` itself,
+    which can stop at once from a variance of 1e-9 and runs only the second stage of `glmer()`. The data of a refit
+    only through `pm_refit_data()`, which finds the contrasts of random slopes again.
+  - Model-form check (2026-12-24): `test-model-forms.R`: the same model written in another way gives the same results.
+  - Logical check (2026-12-24): `test-logical-factor.R`: a logical variable gives the results of the factor made of it.
+  - Tag `v2.0.2` is on `9748609`, the commit CRAN accepted (moved by the maintainer, 2026-12-23). A cloud session may not
+    push tags (HTTP 403): the maintainer runs tag commands in the local copy.
+  - Next release: PR on "open PR", merge on "all green, merge"; the maintainer then runs `Rscript dev/build-cran.R main
+    check` on Windows and submits. A test build in the cloud only with
+    `options(pm.out = tempdir())` set before `source("dev/build-cran.R")` (the default folder is a Windows path).
 - Last done (2026-12-20, R Markdown tables as the default, after the output fixes): in a document a result shows its
   `pm_publish()` tables (`pm_knit_publish()`, `pm_knit_tables()` in `R/publish-markdown.R`: every table print() shows,
   advice once under the last); `options(predictmeans.knit = "console")` gives the console view; results pm_publish()
@@ -255,7 +289,7 @@ Done since 2.0.1 (details: NEWS.md development section, `dev/NEWS-2.0-developmen
 Cloud-session notes: the maintainer's Nematode data (FEC_df) is private and not in the repo; the examples that use the
 same structure are simulated (`vignette("smooth")`, `tests/testthat/test-advice-ranges.R`).
 
-Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done", 2026-12-11); if CRAN asks for changes, fix on the active branch, PR, rebuild with `dev/build-cran.R main check`;
+Next, in order (maintainer to confirm): (1) 2.0.2 is on CRAN (2026-12-23); the PR of the cloud branch to `main` when the maintainer says "open PR";
   (2) the paper and the Piepho note (below);
 (3) a Rule no. 1 review of anything after the last reviewed commit (below) before the next PR.
 
@@ -267,12 +301,38 @@ Next, in order (maintainer to confirm): (1) 2.0.2 is submitted (see "Last done",
 2. **SAS same-draws check** — done (`88f620f`).
 3. **Remaining Bayesian limits** — done (block F, `dev/review-bayes-2.md`). One documented limit stays, the
    maintainer's decision: MCMCglmm models with several responses (F4; in `?pm_draws` "What is not done").
-4. **Paper** (plan Part C): `dev/paper/outline.md`; journal to be chosen (JSS or The R Journal).
+4. **Paper** (plan §8, Phase 4: a software paper with the SAS validation and the permutation simulation study): the
+   outline is not written yet (planned as `dev/paper/outline.md`); journal to be chosen (JSS or The R Journal).
 5. **Piepho note** (`dev/sas/piepho-table6-note.md`): the maintainer checks tone and sends it.
+6. **Competitive assessment** (outside paper of 2026-12-20, reviewed 2026-12-22): checks and plan in
+   `dev/review-competitive-2026-12-22.md` (blocks A-F; A0 first: `svyglm` means with `weights = "proportional"`
+   use sample shares, emmeans population shares; probe `dev/check-gee-survey.R`). Started 2026-12-22, in
+   the order the maintainer chooses; drafts of articles (D) can be written in `dev/` before.
+   D1 drafted: `dev/drafts/emmeans.Rmd` (knits with emmeans installed).
+   A0 done on the cloud branch (survey weights; NEWS has the development heading, DESCRIPTION still 2.0.2).
+   A1 done (response-scale differences in the pairs).
+   A2 done (non-inferiority labels). A3 done (contrastmeans families by `by` level). B1 done (your own weights). B2 done (`weights = "rows"`, G-computation). B3 done (estimand line). C2 done (interaction contrasts). C1 done (`contrastmeans()`/`pm_joint()` of a result, `R/df-basis.R`). D1-D5 done (emmeans article, question and design indexes, letters caution, validation article). E1-E3 and F1-F3 done (gee/geeglm/svyglm; clusters - 1 df for vcov = ~cluster; pm_eff_size(); timings vs emmeans in dev/bench-emmeans/). Rule 1 review of `90f156e..bed8cc9`: 15 findings, 14 fixed and 1 answered (`497b020`, `4dd61d6`, `2070b36`, `f113c57`); third outside review tested (svyglm df <= 0 now stops). Full suite 0 failures and R CMD check 0/0/0 on `a88a49e`. Then the three proposals (maintainer: "Do all three"): svypredmeans() test, survey margins with the covariate mix in their SEs (`R/survey-margins.R`), `equivalence_scale` (`9cdfe95`, `dbaa459`, `0d26b62`). Rule 1 review of `a88a49e..9bea3de`: 12 findings (11 in the block, 1 older: a level with all rows at weight 0 gave another level's mean), all fixed in `d6bf0c7`, `4531be9`, `94de282`. Outside-check answers tested (one advice clause added); advice `rd_wald_few_events` (`dev/sim-rd-wald/`). R CMD check with the full suite: 0 errors, 0 notes, 2 warnings (usage lines without `equivalence_scale`, fixed in `92622c8`, doc checks then OK). Snapshot of the 52 calls unchanged by the review fixes. Then (maintainer, 2026-12-22) survey SEs for `weights = "proportional"`/`"cells"`, `covariatemeans()` and `pm_slopes()` (share influence functions, checked against JK1 refits; `pm_slopes()` now finds `svyglm` data); `"outer"` still takes shares as known. Rule 1 review of `94de282..e6abddd`: 12 findings, all fixed in `1c4233a` (survey domains, distinct-row engine: proportional/cells 4x faster, memory 598 -> 139 MB; factor() terms; difference-curve labels; advice `survey_covariates_fixed`; rd advice per cell and counts only; see `dev/review-competitive-2026-12-22.md`). R CMD check with the full suite on `1c4233a`: 0 errors, 0 warnings, 0 notes; full suite 0 failures of 10441; snapshot of the 52 calls unchanged. Then (maintainer's plan `dev/review-outer-scam-sommer.md`, 2026-12-22): survey SEs for `weights = "outer"` (shares' error; coverage 97.5%/94.6% vs 85.6%/80.1% fixed, `dev/sim-survey-outer.R`), scam adapter (= `predict.scam(se.fit = TRUE)`; advice `scam_constraint`: slopes next to a flat stretch covered 74%, `dev/sim-scam.R`), sommer adapter (`mmes`/`mmer`, single-trait gaussian; covariance from sommer's `predict()`, containment df; sommer in Suggests). Rule 1 review of `46e390e..29add44`: 8 findings, all fixed (`29add44`, `3f0d497`): containment now also by span in the data (whole-plot df 44 -> 8 with plots labelled 1..12; lmer containment too), sommer design checked against the fit's `W`, outer cells counted first. R CMD check with the full suite on `3f0d497`: 0 errors, 0 warnings, 0 notes (10466 tests, sommer tests run); snapshot of the 52 calls unchanged; check_pkgdown clean.
 
 Pending with the maintainer:
 - Spline items done 2026-12-09 (see "Last done"). Still open, only when a user needs one: adapters for scam, gss,
   SpATS, fields and brms smooths (they stop clearly now).
+- Spline bases in other classes (2026-12-23, `dev/review-splines-other-classes.md`), P1-P5 done on the cloud branch
+  (`a7ae13d`..`c847652`): os/ztps/user carry mgcv's sum-to-zero constraint and lvis/pspline2d drop their constant
+  outside semireg (gam/gamm4/brms fit semireg's model); semireg's REML restart from zero variances (`pm_sr_restart()`,
+  advice `reml_restart`; maintainer: "Keep it for all"); advice `random_matrix`; article section in
+  `other-classes.Rmd`; then the review of semireg against other fitters (`dev/review-semireg-vs-others.md`) and the
+  smooth vignette. Rule 1 review done (13 findings fixed in `6580071`). Not covered by the restart: GLMMs and
+  `semireg_tmb()`.
+- Review of the whole package (2026-12-23, `dev/review-package-2026-12-23.md`), five blocks done on the cloud branch
+  (`6580071`..`ecbdb99`): input checks, refactoring without a change of results, shared test helpers and new tests, help
+  pages and two articles, the competitive assessment checked item by item. The main change of results: limits on the
+  response scale are profile limits, not estimate +- t SE (`R/response-limits.R`, `dev/sim-response-limits/`; the
+  maintainer: "statistically accurate and robust, not just match emmeans"). The Rule 1 review found that the first
+  search could stop on a flat part of the inverse link (limits 0 to 0); rewritten and checked by brute force
+  (`5b1137f`). The rewrite was reviewed too (`ffc92ea..684aa02`, 8 findings, all fixed in `e884517`):
+  contrasts of more than 8 means could still be too short; the starts now come from dynamic programming, and `p.equiv`
+  takes half the time. CLAUDE.md now says what the search guarantees (pairs) and what it does not (3 or more means with
+  other correlations).
 
 ## The splines block (2026-12-03): where things are
 
@@ -348,7 +408,7 @@ Design note `dev/review-plot-style.md` (decisions, audit table, Rule 1 review fi
 Design note `dev/review-bayes.md`; user docs `?pm_draws` (sections "What is done", "What is not done", "Accuracy
 and checks") and the articles `vignettes/articles/bayesian.Rmd` and `survival.Rmd`.
 
-- **Code**: all in `R/bayes.R` (about 1,700 lines). The fit is wrapped once by `pm_bayes_wrap()` (brmsfit,
+- **Code**: `R/bayes-*.R` (core, fits, means, families, checks, survival, curves; split 2026-12-23). The fit is wrapped once by `pm_bayes_wrap()` (brmsfit,
   stanreg, MCMCglmm -> class `pm_bayesfit`: fixed formula, rows used, fit-time predvars, draws named as design
   columns, link, and the family parts `surv`, `cox`, `ord`, `zih`). `pm_inference()` has a posterior branch; the
   front ends (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()`, `varcomp()`,
@@ -422,7 +482,13 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** the review commit after `dc260f4` (2026-12-22, local: review of `0c69b9f..dc260f4`, `\usage` sections, CI fails on a NOTE, `dev/build-cran.R` checks; docs and tooling, medium; one finding, `dev/build-cran.R` took only `.9000` as a development version, fixed in that commit, which is reviewed with the next block). Before it: the commit of the 2.0.2 release block (2026-12-22, local: review of `8630154..5259192`, example timings; no findings). Before it: `8630154` (2026-12-21, cloud: review of `690366a..20632d3`, outside review 2026-12-21 items and speed; 7 findings fixed in `8630154`). Before it: `013f1d7` (2026-12-20, cloud: review of `ea0a52b..57fab8b`, R Markdown tables as the default; 14 findings fixed in `013f1d7`). Before it: `2dcdecb` (2026-12-20, cloud: review of `9bc75cf..13a88bd`, output fixes; 11 findings). Before it: `9bc75cf` (2026-12-18, output review blocks). Before it: `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
+**Last reviewed commit (Rule no. 1):** `a3543ec` (2026-12-24, cloud: review of `71447e5..a3543ec`; 6 findings, fixed in
+the next commit); before it `71447e5` (review of `f8109f2..71447e5`; 6 findings, fixed to `a3543ec`); before it `f8109f2` (review of `e3fadd3..f8109f2`; 7 findings, fixed in `74db603`); before it `e3fadd3` (review of `c16007e..e3fadd3`; 8 findings, fixed to `f8109f2`); before it `c16007e` (review of `478465f..c16007e`; 8 findings, fixed to `e3fadd3`); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
+review before; 8 findings, fixed in `49bed1b`); before it `dbd6582` (review of `d9da4d2..dbd6582`, messy-data
+test and refits; 9 findings, fixed in `63e8ee1`); before it `d9da4d2` (review of `684aa02..d9da4d2`, the fixes of the limit
+search; 10 findings, no wrong number for ordinary fits; 1-7 fixed in `c5d601e` with tests, 8 answered by a simulation
+(`average-df.R`), 9 (version lines of CLAUDE.md and AGENTS.md) corrected, 10 (time with many means) noted; after
+the fixes: full suite 11,165 tests, 0 failures, snapshots unchanged; R CMD check without tests 0/0/0, `check_pkgdown()` clean). Before it: `684aa02` (2026-12-23, cloud: review of `ffc92ea..684aa02`, the rewritten limit search; 8 findings fixed in `e884517`, which the next review covers: new starts, new solver of `p.equiv`, df of zero gradients and of `average = "response"` means, stops for `interaction()` and `cut()`). Before it: `ffc92ea` (2026-12-23, cloud: review of `6580071..ffc92ea`, the whole-package blocks 1-5 and the response-scale limits; 11 findings fixed in `5b1137f`, `ecbdb99`; after the fixes: full suite 11,094 tests, 0 failures, snapshots change only the response-scale limits, by 1e-14, every vignette and article knits, `check_pkgdown()` clean, R CMD check 0/0/0 without the tests, on `ecbdb99`). Before it: `6580071` (2026-12-23, cloud: review of `3f0d497..5e7e7ca`, spline bases in other classes, REML restart, random_matrix, smooth vignette; 13 findings fixed in `6580071`; R CMD check 0/0/0 on `5e7e7ca` and again on `def1842` after the fixes, snapshot of the 52 calls unchanged after the fixes). Before it: `3f0d497` (2026-12-22, cloud: review of `46e390e..29add44`, outer survey SEs, scam and sommer adapters; 8 findings fixed in `29add44`, `3f0d497`). Before it: `1c4233a` (2026-12-22, cloud: review of `94de282..e6abddd`, advice clause, rd advice, survey extension; 12 findings fixed in `1c4233a`). Before it: `94de282` (2026-12-22, cloud: review of `a88a49e..9bea3de`, survey margins and `equivalence_scale`; 12 findings fixed in `d6bf0c7`, `4531be9`, `94de282`). Before it: the review commit after `dc260f4` (2026-12-22, local: review of `0c69b9f..dc260f4`, `\usage` sections, CI fails on a NOTE, `dev/build-cran.R` checks; docs and tooling, medium; one finding, `dev/build-cran.R` took only `.9000` as a development version, fixed in that commit, which is reviewed with the next block). Before it: the commit of the 2.0.2 release block (2026-12-22, local: review of `8630154..5259192`, example timings; no findings). Before it: `8630154` (2026-12-21, cloud: review of `690366a..20632d3`, outside review 2026-12-21 items and speed; 7 findings fixed in `8630154`). Before it: `013f1d7` (2026-12-20, cloud: review of `ea0a52b..57fab8b`, R Markdown tables as the default; 14 findings fixed in `013f1d7`). Before it: `2dcdecb` (2026-12-20, cloud: review of `9bc75cf..13a88bd`, output fixes; 11 findings). Before it: `9bc75cf` (2026-12-18, output review blocks). Before it: `a9e7d3f` (2026-12-17, cloud: review of `a0bfa8f..5502ebb`, coxme and MCMCglmm equations, curve covariates; 9 findings fixed in `a9e7d3f`). Before it: `a0bfa8f` (2026-12-16, cloud: review of `c79bb2b..411e544`, pm_equation, pm_publish readers, 11 findings fixed). Before it: `19f62ed` (2026-12-13; R CMD check 0/0/0 on it, cloud: review of `c79bb2b..f09d9b8`, `pm_slopes(scale = "response")`, 12 findings, 11 fixed, 1 answered). Before it: `c79bb2b` (2026-12-11, local: review of `3db9db4..HEAD` for 2.0.2, 3 Low findings fixed in `c79bb2b`). Before it: `3db9db4` (2026-12-10, cloud: review of a309b50..98474c2, the outside review
 F01-F11, R >= 4.4, glmmTMB to Suggests; F02 TOST, F03 legitimate uses, F01, F05, F09 algebra and the glmmTMB refit
 paths checked fine; 14 findings, all fixed in `3db9db4`; snapshot of the 52 calls unchanged by the fixes;
 `check_pkgdown()` clean; R CMD check 0 errors, 0 warnings, 0 notes (tests included). The fixes themselves are reviewed with the next block). Before it:

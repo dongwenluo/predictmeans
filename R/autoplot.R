@@ -76,16 +76,20 @@
 #'   (the mean of the LSDs of the pairs the letters compare; \code{interval = "none"} for no bar) and no error bars,
 #'   and says in one caption sentence what the letters mean (level, adjustment, within which \code{atvar} levels) and
 #'   what the bar is. No LSD bar on the response scale (an LSD is a difference on the model scale) or with
-#'   \code{scales = "free_y"} (one bar cannot be read across panels). The result must have letters (comparisons asked for with \code{adj}, \code{atvar} or
+#'   \code{scales = "free_y"} (one bar cannot be read across panels). The result must have letters (comparisons asked
+#'   for with \code{adj}, \code{atvar} or
 #'   \code{letter_ci}). For a journal figure add \code{\link{pm_figure}}.
 #' @param digits Significant digits printed (4 by default). \code{options(predictmeans.digits = )} sets it for
 #'   every print and summary method of the package; \code{\link{pm_publish}} has its own \code{digits} (decimals, 2).
 #' @param legacy \code{TRUE} prints the tables of predictmeans 1.x (\code{"Predicted Means"},
-#'   \code{"Standard Error of Means"}, ...), as \code{print()} did up to version 2.0.2; \code{options(predictmeans.print =
+#'   \code{"Standard Error of Means"}, ...), as \code{print()} did up to version 2.0.2;
+#'   \code{options(predictmeans.print =
 #'   "legacy")} makes it the default. The 1.x tables stay elements of the result either way.
 #' @param pairs_table \code{FALSE} leaves out the table of pairs (as \code{print()}).
-#' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()} \code{x} is the
-#'   result). In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
+#' @param \dots For \code{plot()}: arguments of \code{autoplot()}, with \code{xvar} for its \code{x} (in \code{plot()}
+#'   \code{x} is the
+#'   result). In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g.
+#'   \code{typr} for \code{type}).
 #' @return
 #' \code{autoplot()} returns a \code{ggplot} object; \code{plot()} prints it and returns it invisibly;
 #' \code{summary()} returns an object whose print method shows the table and footer.
@@ -531,7 +535,7 @@ pm_pvalue_plot <- function(object, values = FALSE) {
     P[cbind(pmax(i, j), pmin(i, j))] <- pg$p.adj
     P
   })
-  P <- do.call(adiag, c(unname(mats), pad = NA))
+  P <- pm_block_diag(mats)
   labs <- unlist(lapply(mats, rownames))
   if (!is.null(pairs$by)) {
     # the panel names the level of 'atvar': the axes show the other factors only
@@ -585,13 +589,15 @@ pm_comparison_text <- function(s, fmt = function(v) format(signif(v, 4))) {
          pm_comparison_caveat(cmp), ". The ", (1 - s$level) * 100, "% confidence limits are not for comparing means.")
 }
 
-## The equivalence tests (TOST) of the pairs, in one line: margins and how many pairs are equivalent. NULL without.
-pm_equiv_text <- function(s, p, fmt = function(v) format(signif(v, 4))) {
+## The equivalence (TOST), non-inferiority or non-superiority tests of the pairs (or contrasts: 'what'), in one line:
+## the test and how many pass it. NULL without.
+pm_equiv_text <- function(s, p, fmt = function(v) format(signif(v, 4)), what = "pairs") {
   eq <- s$equivalence
   if (length(eq) != 2 || is.null(p) || is.null(p$p.equiv)) return(NULL)
   neq <- sum(!is.na(p$p.equiv) & p$p.equiv < s$level)
-  paste0("Equivalence (two one-sided tests, margins ", fmt(eq[1]), " to ", fmt(eq[2]), "): ", neq, " of ", nrow(p),
-         " pairs equivalent at the ", s$level * 100, "% level")
+  paste0(pm_equiv_desc(eq, fmt), ": ", neq, " of ", nrow(p), " ", what, " ",
+         switch(pm_equiv_kind(eq), `non-inferiority` = "non-inferior", `non-superiority` = "non-superior", "equivalent"),
+         " at the ", s$level * 100, "% level")
 }
 
 #' @exportS3Method print summary.predictmeans
@@ -605,6 +611,7 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
       if (!is.null(s$vcov) && !identical(s$vcov, "model")) paste0(", covariance: ", s$vcov) else "", ")\n", sep = "")
   cat("Confidence limits: ", conf, if (identical(s$df_method, "permutation"))
     " (the model's t limits of each mean; the permutation tests are of the comparisons)", "\n", sep = "")
+  if (!is.null(s$estimand)) cat(s$estimand, "\n", sep = "")
   if (identical(s$response$scale, "latent")) {
     cat("Scale: latent mean of ", s$response$name, " (", s$response$link, "); differences are ",
         pm_ord_scale_text(s$response$family, s$response$link),
@@ -684,6 +691,8 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
 
     method <- if (identical(s$df_method, "permutation")) paste0("permutation (", s$nperm, " permutations)") else if (all(is.infinite(x$table$df))) "z tests" else "t tests"
     cat("p-values: ", method, if (identical(s$adjust, "none")) ", not adjusted" else paste0(", adjusted by '", s$adjust, "'"), ".\n", sep = "")
+    eqt <- pm_equiv_text(s, p, fmt)                 # (equivalence or non-inferiority asked for: what p.equiv tests)
+    if (!is.null(eqt)) cat(eqt, " (p.equiv, not adjusted).\n", sep = "")
     if (!is.null(pm_letters_of(x$table))) {
       cat("Means sharing a letter: no difference detected at the ", s$level * 100, "% level",
           within, " (not evidence that they are equal).\n", sep = "")
@@ -702,16 +711,20 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
   if (!is.null(s$covariates)) {
     cv <- s$covariates
     if (nrow(cv) == 1) {
-      cat("Covariates fixed at: ", paste(names(cv), fmt(unlist(cv)), sep = " = ", collapse = ", "), "\n", sep = "")
+      cat(if (s$cov_reduce %in% c("average", "rows")) "Covariates averaged over their observed values (mean): " else
+        "Covariates fixed at: ", paste(names(cv), fmt(unlist(cv)), sep = " = ", collapse = ", "), "\n", sep = "")
     }
   }
+  uwt <- pm_user_weights_text(s$user_weights)
+  if (!is.null(uwt)) cat(uwt, "\n", sep = "")
   if (x$nonestimable > 0) cat(x$nonestimable, "mean(s) cannot be estimated.\n")
   pm_print_advice(x)
   invisible(x)
 }
 
 ## The pairs table as summary() prints it: the comparison, its limits (the simultaneous ones when the adjustment has
-## them: they go with p.adj), then its test, and the ratio when there is one (the order of pm_col_order()); p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
+## them: they go with p.adj), then its test, the ratio when there is one and the difference of the back-transformed
+## means ('response'; the order of pm_col_order()); p-values below 1e-4 as "<1e-04"; at most 'max_rows' rows.
 pm_print_pairs <- function(p, digits, adjust, max_rows = 50, equiv_only = FALSE) {
   adj <- !is.null(p$adj.conf.low)
   rcol <- pm_ratio_col(p)
@@ -719,7 +732,7 @@ pm_print_pairs <- function(p, digits, adjust, max_rows = 50, equiv_only = FALSE)
   padj <- !identical(adjust, "none") || any(p$p.method %in% "permutation")
   keep <- c("by", "over", "contrast", "estimate", "std.error", "df",
             if (adj) c("adj.conf.low", "adj.conf.high") else c("conf.low", "conf.high"),
-            if (!equiv_only) c("statistic", "p.value", if (padj) "p.adj"), "p.equiv", rcol)
+            if (!equiv_only) c("statistic", "p.value", if (padj) "p.adj"), "p.equiv", rcol, "response")
   tab <- p[intersect(keep, names(p))]
   if (!is.null(tab$by)) tab$by <- as.character(tab$by)
   n <- nrow(tab)
@@ -767,7 +780,12 @@ pm_pairs_plot <- function(object, scale = "auto") {
     fin <- c(d$est, d$lo, d$hi, 1)
     d$est[inf & pairs$estimate < 0] <- min(fin[is.finite(fin) & fin > 0]) / 2
   }
-  if (!is.null(pairs$by)) d$by <- pairs$by
+  if (!is.null(pairs$by)) {
+    # (with 'atvar': the panel names the level, so a row names only the levels compared; panels one above another,
+    # each with the full width)
+    d$by <- pairs$by
+    if (!is.null(pairs$contrast)) d$row <- if (ratio) sub(" - ", " / ", pairs$contrast, fixed = TRUE) else pairs$contrast
+  }
   d$row <- factor(d$row, levels = rev(unique(d$row)))
   what <- if (ratio) pm_ratio_label(rcol, s$average) else "difference"
   title <- pm_wrap_title(paste0("Pairwise ", sub("^ratio of", "ratios of", sub("(ratio|difference)$", "\\1s", what)),
@@ -777,14 +795,15 @@ pm_pairs_plot <- function(object, scale = "auto") {
                     if (!adj && !identical(s$adjust, "none")) "; the limits are not adjusted")
   pm_forest(d, ref = if (ratio) 1 else 0, log = ratio,
             xlab = if (ratio) paste0(what, " (log axis)") else paste("difference,", pm_scale_label(s, "model")),
-            title = title, caption = caption)
+            title = title, caption = caption, ncol = if (!is.null(d$by)) 1)
 }
 
 ## A forest plot: one row per estimate ('d': est, lo, hi, row (a factor, top to bottom in reverse level order),
 ## sig (a key of pm_shape_values: "TRUE" filled, "FALSE" open, "-Inf"/"+Inf" triangles), optional by (panels)),
 ## a dashed reference line at 'ref', a log axis when 'log'. Used by the pairs of predictmeans(), contrastmeans()
 ## and varcomp(). free_x: each panel its own x axis (random intercepts and slopes are in different units).
-pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, caption = NULL, free_x = FALSE) {
+pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, caption = NULL, free_x = FALSE,
+                      ncol = NULL) {
   sty <- pm_style_defaults
   ggplot2::ggplot(d, ggplot2::aes(x = .data$est, y = .data$row)) +
     (if (!is.null(ref)) ggplot2::geom_vline(xintercept = ref, linetype = sty$ref_linetype, colour = sty$ref,
@@ -794,7 +813,7 @@ pm_forest <- function(d, ref = 0, log = FALSE, xlab = NULL, title = NULL, captio
     ggplot2::geom_point(ggplot2::aes(shape = .data$sig), colour = sty$line, size = 2.2) +
     ggplot2::scale_shape_manual(values = pm_shape_values, guide = "none") +
     (if (log) ggplot2::scale_x_log10()) +
-    (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = if (free_x) "free" else "free_y")) +
+    (if (!is.null(d$by)) ggplot2::facet_wrap(~ by, scales = if (free_x) "free" else "free_y", ncol = ncol)) +
     ggplot2::labs(x = xlab, y = NULL, title = title, caption = caption) +
     pm_theme()
 }

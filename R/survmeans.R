@@ -57,8 +57,8 @@
 #' ggplot2::autoplot(sm)
 #' @export
 survmeans <- function(model, modelterm, at = NULL, times = NULL, conf_level = 0.95, data = NULL, marginal = FALSE) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
-  if (inherits(model, pm_bayes_classes)) {                # (Bayesian fits: curves for each draw, R/bayes.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
+  if (inherits(model, pm_bayes_classes)) {                # (Bayesian fits: curves for each draw, R/bayes-survival.R)
     return(pm_bayes_survmeans(pm_bayes_wrap(model), modelterm, at, times, conf_level, marginal))
   }
   if (!isFALSE(marginal)) {
@@ -184,7 +184,8 @@ print.pm_survmeans <- function(x, digits = getOption("predictmeans.digits", 4), 
 #' @rdname survmeans
 #' @param object A \code{survmeans()} result.
 #' @param limits Draw the pointwise limits as bands.
-#' @param \dots Not used: an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
+#' @param \dots Not used: an argument the method does not take stops (a misspelled one names the closest, e.g.
+#'   \code{typr} for \code{type}).
 #' @exportS3Method ggplot2::autoplot pm_survmeans
 autoplot.pm_survmeans <- function(object, limits = TRUE, ...) {
   pm_check_dots(...)
@@ -240,12 +241,14 @@ pm_surv_pattern <- function(d, modelterm, used, at) {
   bad <- setdiff(names(at), used)
   if (length(bad)) stop("'at' names variables that are not in the model: ", paste(bad, collapse = ", "), ".",
                         call. = FALSE)
-  if (!all(vapply(d[vars], function(z) is.factor(z) || is.character(z), logical(1)))) {
+  if (!all(vapply(d[vars], pm_is_factor, logical(1)))) {
     stop("'modelterm' must be made of factors; for a covariate give its values in 'at'.", call. = FALSE)
   }
   # the covariate pattern of the other variables: 'at', numeric means, first levels (said)
   other <- setdiff(used, vars)
   pat <- list()
+  lgl <- names(Filter(is.logical, d[used]))                            # (a factor here, a logical again in 'nd')
+  d[lgl] <- lapply(d[lgl], factor)
   first <- character(0)
   for (v in other) {
     x <- d[[v]]
@@ -266,5 +269,6 @@ pm_surv_pattern <- function(d, modelterm, used, at) {
   levs <- expand.grid(lapply(d[vars], function(z) levels(factor(z))), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = TRUE)
   nd <- levs
   for (v in names(pat)) nd[[v]] <- rep(pat[[v]], nrow(nd))
+  nd[intersect(lgl, names(nd))] <- lapply(nd[intersect(lgl, names(nd))], function(z) as.logical(as.character(z)))
   list(pat = pat, levs = levs, nd = nd)
 }

@@ -73,7 +73,7 @@ pm_hc_reduced <- function(X, z, L) {
 }
 
 pm_perm_fl_robust <- function(model, nperm, type, exact, seed, perms = NULL) {
-  if (!inherits(model, "lm")) {
+  if (!inherits(model, "lm") || inherits(model, "gam")) {
     stop("robust = TRUE is for lm, aov and glm models.", call. = FALSE)
   }
   if (!is.null(perms)) {
@@ -90,17 +90,18 @@ pm_perm_fl_robust <- function(model, nperm, type, exact, seed, perms = NULL) {
   P <- pm_hc_parts(X)
   if (P$df_res < 1) stop("residual df = 0", call. = FALSE)
   labs <- attr(des$Terms, "term.labels")
+  H3 <- if (type %in% c("III", "3")) pm_fl_type3(model, colnames(X), labs)
   fac <- attr(des$Terms, "factors")
   I.p <- diag(p)
   L1 <- if (type %in% c("I", "1")) pm_type1_L(X, labs, asgn) else NULL
   tests <- list()
   for (j in seq_along(labs)) {
     cols <- which(asgn == j)
-    if (!length(cols)) next
+    if (!length(cols) || (!is.null(H3) && is.null(H3[[j]]))) next
     L <- switch(type,
       I = , "1" = L1[[labs[j]]],
       II = , "2" = pm_type2_hyp(labs[j], labs, asgn, fac, I.p, rep(TRUE, p), P$XtXi),
-      I.p[cols, , drop = FALSE])
+      H3[[j]]$L)
     tests[[labs[j]]] <- list(L = pm_indep_rows(L), F = TRUE)
   }
   for (k in seq_len(p)) {

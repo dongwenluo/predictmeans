@@ -200,8 +200,9 @@ pm_sm_derive <- function(data, derived, levels = NULL) {
 pm_sm_build <- function(sp, data) {
   # lvis/pspline2d penalties sparse here (R/semireg-spatial.R)
   old_sparse <- pm_psp_state$sparse
-  pm_psp_state$sparse <- TRUE
-  on.exit(pm_psp_state$sparse <- old_sparse, add = TRUE)
+  old_semireg <- pm_psp_state$semireg
+  pm_psp_state$sparse <- pm_psp_state$semireg <- TRUE
+  on.exit({pm_psp_state$sparse <- old_sparse; pm_psp_state$semireg <- old_semireg}, add = TRUE)
   gd <- pm_sm_derive(data, sp$derived)
   lev <- lapply(sp$derived, function(x) NULL)
   for (nm in names(sp$derived)) lev[[nm]] <- levels(gd[[nm]])
@@ -528,8 +529,9 @@ pm_sm_map <- function(sm, Xd, R, r = NULL, j = 1L) {
 ## 1% (xt = list(knots = <interior knots>, range = c(lo, hi)) sets them).
 ## bs = "ztps": the thin-plate basis of Ztps() for two covariates (k knots
 ## per axis; xt = list(knots = <two-column matrix>) sets the knots). Both give the design [1, x, Z] with the identity penalty
-## on Z and no constraint (the constant and x are the fixed part), so the
-## random effects have exactly smZ()'s design. (Registered as S3 methods of
+## on Z; in semireg() no constraint (the constant and x are the fixed part), so the
+## random effects have exactly smZ()'s design; in other fitters mgcv's sum-to-zero
+## constraint (pm_sm_constraint()). (Registered as S3 methods of
 ## mgcv's generics in NAMESPACE.)
 
 #' @exportS3Method mgcv::smooth.construct os.smooth.spec
@@ -547,7 +549,7 @@ smooth.construct.os.smooth.spec <- function(object, data, knots) {
   object$S <- list(diag(c(0, 0, rep(1, q))))
   object$rank <- q
   object$null.space.dim <- 2
-  object$C <- matrix(0, 0, ncol(object$X))
+  object$C <- pm_sm_constraint(object$X)
   object$bs.dim <- ncol(object$X)
   object$df <- ncol(object$X)
   object$intKnots <- intKnots
@@ -561,6 +563,17 @@ Predict.matrix.os.smooth <- function(object, data) {
   x <- data[[object$term]]
   pm_os_range_check(x, object$range.x, object$term)
   cbind(1, x, ZOSull(x, intKnots = object$intKnots, range.x = object$range.x))
+}
+
+## The identifiability constraint of the own bases. They hold the constant (and x) unpenalised: semireg() takes
+## that part as fixed terms (no constraint, pm_sm_build() sets pm_psp_state$semireg), so its random effects have
+## smZ()'s design. Any other fitter (gam, bam, gamm, gamm4, scam, brms) gets mgcv's sum-to-zero constraint
+## colSums(X), which it absorbs: without it the constant doubles the model's intercept, gam's REML counts one
+## unpenalised column too many (curves 1e-4 off semireg's) and gamm, gamm4 and brms cannot fit
+## (dev/review-splines-other-classes.md). 'constant' FALSE: the basis has no constant column (user, null "none").
+pm_sm_constraint <- function(X, constant = TRUE) {
+  if (!constant || isTRUE(pm_psp_state$semireg)) return(matrix(0, 0, ncol(X)))
+  matrix(colSums(X), 1)
 }
 
 ## The O'Sullivan B-spline basis is zero outside range.x (the boundary knots),
@@ -592,7 +605,7 @@ smooth.construct.ztps.smooth.spec <- function(object, data, knots) {
   object$S <- list(diag(c(0, 0, 0, rep(1, q))))
   object$rank <- q
   object$null.space.dim <- 3
-  object$C <- matrix(0, 0, ncol(object$X))
+  object$C <- pm_sm_constraint(object$X)
   object$bs.dim <- ncol(object$X)
   object$df <- ncol(object$X)
   object$ztps_k <- k
@@ -650,7 +663,7 @@ smooth.construct.user.smooth.spec <- function(object, data, knots) {
   object$S <- list(as.matrix(Matrix::bdiag(matrix(0, ncol(N), ncol(N)), P)))
   object$rank <- attr(P, "rank")
   object$null.space.dim <- ncol(N) + ncol(B) - attr(P, "rank")
-  object$C <- matrix(0, 0, ncol(object$X))
+  object$C <- pm_sm_constraint(object$X, pm_user_has_constant(N, B, P))
   object$bs.dim <- ncol(object$X)
   object$df <- ncol(object$X)
   object$user_basis <- f
@@ -672,6 +685,19 @@ Predict.matrix.user.smooth <- function(object, data) {
          "at the values to predict.", call. = FALSE)
   }
   cbind(pm_user_null(x, object$user_null), B)
+}
+
+## Whether the unpenalised part of a user basis (its null part N and the basis directions B v the penalty leaves
+## alone, P v = 0) holds the constant: then it doubles the model's intercept outside semireg() and needs mgcv's
+## constraint (pm_sm_constraint()); e.g. B-splines, which sum to 1, with a difference penalty.
+pm_user_has_constant <- function(N, B, P) {
+  if (ncol(N)) return(TRUE)                                  # null = "linear" or "constant": the constant itself
+  if (attr(P, "rank") >= ncol(P)) return(FALSE)
+  e <- eigen(P, symmetric = TRUE)
+  U <- B %*% e$vectors[, e$values <= 1e-8 * max(abs(e$values), 1), drop = FALSE]
+  one <- rep(1, nrow(B))
+  r <- qr.resid(qr(U), one)
+  sum(r^2) <= 1e-10 * length(one)
 }
 
 ## The fixed part of a user basis: the constant and the covariates, the

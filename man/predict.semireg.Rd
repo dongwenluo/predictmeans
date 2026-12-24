@@ -2,7 +2,7 @@
 % Please edit documentation in R/semireg-methods.R
 \name{predict.semireg}
 \alias{predict.semireg}
-\title{Predictions from a semireg fit}
+\title{Predictions from a semireg Fit}
 \usage{
 \method{predict}{semireg}(
   object,
@@ -61,4 +61,7 @@ d <- data.frame(x = runif(100), g = gl(10, 10))
 d$y <- sin(2 * pi * d$x) + rnorm(10, sd = 0.3)[d$g] + rnorm(100, sd = 0.3)
 fit <- semireg(y ~ s(x) + (1 | g), data = d)
 predict(fit, data.frame(x = c(0.25, 0.5)), se.fit = TRUE)
+}
+\seealso{
+\code{\link{semireg}}, \code{\link{semipred}} (curves with bands and their differences)
 }

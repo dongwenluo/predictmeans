@@ -22,16 +22,16 @@ test_that("type advice appears only for unbalanced or empty-cell data", {
   dat$nitro <- factor(dat$nitro)
   fm <- lme4::lmer(yield ~ nitro * Variety + (1 | Block), data = dat)
   expect_identical(as.vector(pm_design_balance(fm)), "balanced")
-  expect_length(pm_anova_advice(fm, "III"), 0)
+  expect_length(pm_anova_advice_rows(fm, "III")$text, 0)
   ub <- lme4::lmer(yield ~ nitro * Variety + (1 | Block), data = dat[-c(1, 5), ])
   expect_identical(as.vector(pm_design_balance(ub)), "unbalanced")
-  expect_match(pm_anova_advice(ub, "I"), "order")
+  expect_match(pm_anova_advice_rows(ub, "I")$text, "order")
   expect_match(paste(pm_advice_get(anova(ub, type = 2))$text, collapse = ""), "Type II tests")
   expect_false(any(grepl("Advice:", attr(anova(ub, advice = FALSE), "heading"))))
   em <- lme4::lmer(yield ~ nitro * Variety + (1 | Block),
                    data = dat[!(dat$nitro == "0" & dat$Variety == "Victory"), ])
   expect_identical(as.vector(pm_design_balance(em)), "empty")
-  expect_match(paste(pm_anova_advice(em, "III"), collapse = " "), "Empty cells")
+  expect_match(paste(pm_anova_advice_rows(em, "III")$text, collapse = " "), "Empty cells")
 })
 
 test_that("anova advice is stored for code and AI, and the option hides only the printed note", {
@@ -41,7 +41,7 @@ test_that("anova advice is stored for code and AI, and the option hides only the
   a <- pm_advice_get(anova(ub, type = 1))
   expect_identical(a$id, "anova_unbalanced_typeI")
   expect_identical(a$level, "caution")
-  expect_identical(a$text, pm_anova_advice(ub, "I"))
+  expect_identical(a$text, pm_anova_advice_rows(ub, "I")$text)
   op <- options(predictmeans.advice = FALSE)
   tab <- tryCatch(anova(ub, type = 1), finally = options(op))
   expect_false(any(grepl("Advice:", attr(tab, "heading"))))

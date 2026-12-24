@@ -34,7 +34,8 @@
 #'   \eqn{\chi^2_0, \ldots, \chi^2_k}, exact for orthogonal blocks) or \code{"bootstrap"} (the parametric
 #'   bootstrap of \code{varcomp(test = TRUE)}, \code{nboot} draws on \code{ncore} cores). In a simulation
 #'   (\code{t2()}, \code{s(x, by = f)} and \code{pspline2d}, gaussian and Poisson, 500 data sets each; script
-#'   \href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-joint.R}{\code{dev/sim-semireg-joint.R}}) the mixture never rejected above the level (0.4-2.6\% at
+#'   \href{https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-semireg-joint.R}{\code{dev/sim-semireg-joint.R}})
+#'   the mixture never rejected above the level (0.4-2.6\% at
 #'   5\%): it is conservative, most for Poisson fits, whose Laplace (ML) fits often put the curves at their straight
 #'   lines. Its 5\% point was a p of 0.1-0.2 for gaussian fits and 0.2-0.6 for Poisson fits. The bootstrap held its
 #'   level (4-7\% on 100 data sets) and had a little more power (0.92 against 0.87 for a difference between gaussian
@@ -64,7 +65,7 @@ anova.semireg <- function(object, type = c("III", "II", "I"), smooth = TRUE, joi
                           joint_method = c("mixture", "bootstrap"), nboot = 999L, ncore = 1L, ...) {
   type <- pm_anova_type(type[1])
   joint_method <- match.arg(joint_method)
-  if (joint_method == "bootstrap") pm_check_count(nboot, "nboot")   # (R/misc.R)
+  if (joint_method == "bootstrap") pm_check_count(nboot, "nboot")   # (R/checks.R)
   semer <- object$semer
   fixed <- if (type == "I") pm_anova_type1(semer) else if (inherits(semer, "lmerMod"))
     pm_anova(semer, type = type, test_statistic = "F") else pm_anova(semer, type = type, test_statistic = "Chisq")
@@ -129,7 +130,7 @@ pm_sr_joint_tests <- function(object, sets, method = "mixture", nboot = 999L, nc
     if (is.null(rm)) NA_real_ else pm_vc_loglik(rm)
   }, 0)
   tab <- data.frame(key = names(sets), term = NA_character_, kind = "drop_set", npar = lengths(sets),
-                    LRT = pmax(0, 2 * (ll1 - ll0)), stringsAsFactors = FALSE)
+                    LRT = pm_lrt(ll1, ll0), stringsAsFactors = FALSE)
   info <- list(engine = "semireg", fit = semer)
   tab <- pm_vc_pvalues(tab, info)
   if (method == "bootstrap") {
@@ -239,10 +240,41 @@ pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALS
     if (!is.null(r$offset)) cl$offset <- quote(sr_off)
   }
   fit <- quiet(eval(cl, e))
+  # gaussian lme4 refits: also from the full fit's variances (the dropped ones left out), the higher REML kept. A
+  # reduced model that holds the full optimum (a dropped variance at 0) then cannot stop below it at a local optimum
+  # (review of 2026-12-23: LRT 0.21 for a variance estimated at 0 after the full fit's restart, pm_sr_restart())
+  fam <- r$family
+  if (identical(cl[[1]], as.name("pm_semireg_lme4")) &&
+      (is.null(fam) || (identical(fam$family, "gaussian") && identical(fam$link, "identity")))) {
+    fit <- pm_sr_refit_from_full(object, fit, cl, e)
+  }
   # whole = TRUE: the semireg result (its glmmTMB structure 'tmbf' is needed
   # by the parametric bootstrap, R/vc-test.R)
   if (whole) return(fit)
   if (is.list(fit) && !is.null(fit$semer)) fit$semer else fit
+}
+
+## A second refit started from the full fit's variance parameters (matched by name; the reduced model's own value
+## for any it does not share), made only when the reduced deviance is lower there than at the first refit's optimum
+## (one evaluation), and kept when its REML is higher by more than 1e-4.
+pm_sr_refit_from_full <- function(object, fit, cl, e) {
+  sem <- function(f) if (is.list(f) && !is.null(f$semer)) f$semer else f
+  th0 <- tryCatch(lme4::getME(object$semer, "theta"), error = function(e) NULL)
+  th1 <- tryCatch(lme4::getME(sem(fit), "theta"), error = function(e) NULL)
+  if (length(th0) < 2 || !length(th1) || is.null(names(th1)) || !all(names(th1) %in% names(th0))) return(fit)
+  st <- th0[names(th1)]
+  if (max(abs(st - th1)) < 1e-6) return(fit)
+  # one evaluation first: refit only when the reduced model's deviance is already lower at the full fit's values
+  dfn <- tryCatch(sem(fit)@semireg_info$devfun, error = function(e) NULL)
+  if (is.function(dfn)) {
+    better <- tryCatch(dfn(unname(st)) < dfn(unname(th1)) - 2e-4, error = function(e) TRUE)
+    dfn(unname(th1))                       # the fit's own state back (its merMod reads the deviance's environment)
+    if (!isTRUE(better)) return(fit)
+  }
+  cl$start <- unname(st)
+  fit2 <- tryCatch(pm_quiet(eval(cl, e)), error = function(err) NULL)
+  if (is.null(fit2)) return(fit)
+  if (as.numeric(stats::logLik(sem(fit2))) > as.numeric(stats::logLik(sem(fit))) + 1e-4) fit2 else fit
 }
 
 ## logLik of an lm on the REML scale when the full fit was REML.

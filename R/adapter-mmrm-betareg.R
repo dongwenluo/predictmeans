@@ -13,7 +13,19 @@ pm_coef.mmrm <- function(model, ...) stats::coef(model, complete = TRUE)
 #' @exportS3Method pm_vcov mmrm
 pm_vcov.mmrm <- function(model, ...) as.matrix(stats::vcov(model))
 #' @exportS3Method pm_contrasts mmrm
-pm_contrasts.mmrm <- function(model, ...) attr(mmrm::component(model, "x_matrix"), "contrasts")
+pm_contrasts.mmrm <- function(model, ...) {
+  ctr <- attr(mmrm::component(model, "x_matrix"), "contrasts")
+  # mmrm keeps the levels without data: their coefficients are NA and the contrasts have rows no mean can use
+  fr <- mmrm::component(model, "full_frame")
+  for (f in names(ctr)) if (is.matrix(ctr[[f]]) && !is.null(fr[[f]])) {
+    gone <- setdiff(rownames(ctr[[f]]), as.character(fr[[f]]))
+    if (length(gone)) {
+      stop("Factor '", f, "' of this mmrm fit has levels without data, drop them (droplevels()) and refit: ",
+           paste(utils::head(gone, 5), collapse = ", "), if (length(gone) > 5) ", ...", ".", call. = FALSE)
+    }
+  }
+  ctr
+}
 #' @exportS3Method pm_linkinv mmrm
 pm_linkinv.mmrm <- function(model, ...) NULL
 

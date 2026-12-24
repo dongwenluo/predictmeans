@@ -239,13 +239,46 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   # GLMMs: a builder of the stage-1 deviance (a function of theta, with beta
   # and u by PIRLS) for the smoothing-parameter correction (pm_sr_uncond())
   if (!gaus) return(list(semer = glmm_fit(family), devfun = NULL,
-                         devfun0 = function() do.call(lme4::mkGlmerDevfun, c(dfl, list(family = family)))))
+                         devfun0 = function(X = dfl$X) {          # (X: another basis of the fixed effects)
+                           dfl$X <- X
+                           do.call(lme4::mkGlmerDevfun, c(dfl, list(family = family)))
+                         }))
   dfl$REML <- lf$REML
   devfun <- do.call(lme4::mkLmerDevfun, dfl)
-  opt <- lme4::optimizeLmer(devfun, start = start, verbose = verbose, optimizer = control$optimizer,
-                            control = control$optCtrl, calc.derivs = calc, ...)
+  run <- function(st) lme4::optimizeLmer(devfun, start = st, verbose = verbose, optimizer = control$optimizer,
+                                         control = control$optCtrl, calc.derivs = calc, ...)
+  opt <- pm_sr_restart(devfun, run(start), run)
   list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt)),
-       devfun = devfun)
+       devfun = devfun, restart = attr(opt, "pm_restart"))
+}
+
+## A second start for the REML of a gaussian fit (dev/review-splines-other-classes.md, P5). With several variances
+## lme4 can stop where some are 0 and the rest fit the data, a local optimum: lme4's own restart_edge only restarts
+## when a small step off 0 lowers the deviance, which it does not there. On a 12 x 10 pspline2d field (5 variances)
+## semireg stopped at REML -57.066 against -56.958 (gam, gamm4, 30 random starts; 1 of 40 simulated fields,
+## dev/sim-semireg-restart.R). So
+## it starts again from the fit with its zero variances set to 1 (the scale of lme4's start, blocks are scaled in
+## pm_sm_build()) and to 0.1: from 1 alone, rounding decides whether that field reaches -56.958 (missed on Windows and
+## with y changed by 1e-11 of itself), and in 109 other fits, 6 of them short, either start alone missed 3, both 2. Run only when some but not all variances are 0. The better fit is
+## kept; 'pm_restart' records both REMLs when the restart won (advice 'reml_restart'). 'run(start)' optimises from
+## 'start'; the deviance function is evaluated last at the parameters kept (mkMerMod() reads its state).
+pm_sr_restart <- function(devfun, opt, run) {
+  th <- opt$par
+  lower <- environment(devfun)$lower
+  zero <- lower == 0 & th < 1e-4
+  if (length(th) < 2 || !any(zero) || all(zero[lower == 0])) return(opt)
+  opt2 <- opt
+  for (v in c(1, 0.1)) {
+    o <- tryCatch(run(replace(th, zero, v)), error = function(e) NULL)
+    if (!is.null(o) && o$fval < opt2$fval - 2e-4) opt2 <- o
+  }
+  if (opt2$fval < opt$fval) {
+    attr(opt2, "pm_restart") <- c(first = -opt$fval/2, restart = -opt2$fval/2)
+    devfun(opt2$par)
+    return(opt2)
+  }
+  devfun(opt$par)
+  opt
 }
 
 ## Smooth blocks with at least as many columns as observations ("wide": a
@@ -466,12 +499,16 @@ pm_sr_uncond <- function(semireg) {
     return((Vj - as.matrix(semireg$CovMat) * s2)/s2)
   }
   th0 <- lme4::getME(semer, "theta")
+  # (nearly collinear fixed effects: the coefficients of their orthonormal basis, pm_x_basis(), R/kr.R)
+  basis <- pm_x_basis(lme4::getME(semer, "X"))
   if (methods::is(semer, "semerMod")) {
-    devfun <- pm_sr_devfun(semer)
+    devfun <- pm_sr_devfun(semer, X = basis$Q)
     vp <- pm_lmer_varpar(semer)
     Vth <- vp$vcov_varpar[seq_along(th0), seq_along(th0), drop = FALSE]
   } else if (!is.null(semireg$devfun0)) {
-    devfun <- semireg$devfun0()
+    # (fits made before 2026-12-24: no other basis)
+    if (!length(formals(semireg$devfun0))) basis <- NULL
+    devfun <- if (is.null(basis)) semireg$devfun0() else semireg$devfun0(basis$Q)
     devfun(th0)
     h <- numDeriv::hessian(devfun, th0)
     Vth <- 2 * pm_vc_inv(h)
@@ -486,6 +523,10 @@ pm_sr_uncond <- function(semireg) {
   }
   J <- numDeriv::jacobian(coefs, th0)
   devfun(th0)                                   # leave the deviance function at the optimum
+  if (!is.null(basis)) {
+    b <- seq_len(ncol(basis$Q))
+    J[b, ] <- basis$Rinv %*% J[b, , drop = FALSE]
+  }
   (J %*% Vth %*% t(J))/s2
 }
 
@@ -542,19 +583,24 @@ pm_sr_kr <- function(semireg, L, idx) {
 ## review-semireg-2 F3) one rebuilt by lme4::mkLmerDevfun() from the fit's R
 ## data (the frame with its weights and offset, X, Zt, Lambdat, theta), kept
 ## in the fit's cache. Left at the fitted theta. GLMM fits rebuild theirs
-## from R data already (devfun0).
-pm_sr_devfun <- function(semer) {
+## from R data already (devfun0). 'X': another basis of the fixed effects (pm_x_basis()), not kept.
+pm_sr_devfun <- function(semer, X = NULL) {
   info <- semer@semireg_info
   th <- lme4::getME(semer, "theta")
+  g <- function(nm) lme4::getME(semer, nm)
+  make <- function(X) {
+    rt <- list(Zt = g("Zt"), theta = th + 0, Lind = g("Lind"), Lambdat = g("Lambdat"), lower = g("lower"),
+               flist = g("flist"), cnms = semer@cnms, Gp = g("Gp"))
+    f <- lme4::mkLmerDevfun(semer@frame, X, rt, REML = lme4::isREML(semer), start = th)
+    f(th)
+    f
+  }
+  if (!is.null(X)) return(make(X))
   ok <- function(f) is.function(f) && isTRUE(tryCatch(is.finite(f(th)), error = function(e) FALSE))
   if (ok(info$devfun)) return(info$devfun)
   cache <- info$cache
   if (is.environment(cache) && ok(cache$devfun)) return(cache$devfun)
-  g <- function(nm) lme4::getME(semer, nm)
-  rt <- list(Zt = g("Zt"), theta = th + 0, Lind = g("Lind"), Lambdat = g("Lambdat"), lower = g("lower"),
-             flist = g("flist"), cnms = semer@cnms, Gp = g("Gp"))
-  f <- lme4::mkLmerDevfun(semer@frame, g("X"), rt, REML = lme4::isREML(semer), start = th)
-  f(th)
+  f <- make(g("X"))
   if (is.environment(cache)) cache$devfun <- f
   f
 }
@@ -623,6 +669,11 @@ pm_sr_satt_ddf <- function(semireg, L, idx, hold = names(semireg$refit$smoothZ))
   q <- ncol(Z)
   Lf <- matrix(0, nrow(L), p + q)
   Lf[, idx] <- L
+  basis <- pm_x_basis(X)                        # (nearly collinear fixed effects: R/kr.R)
+  if (!is.null(basis)) {
+    X <- basis$Q
+    Lf[, seq_len(p)] <- Lf[, seq_len(p), drop = FALSE] %*% basis$Rinv
+  }
   k <- length(vp$varpar)
   v <- function(psi) {
     Lt@x <- psi[-k][Lind]
@@ -690,7 +741,7 @@ pm_tmb_psi_vcov <- function(m, extra = c("betad", "betadisp")) {
   pn <- names(pf)[keep]
   vp <- c("theta", "thetazi", extra)
   use <- pn %in% vp
-  V <- tryCatch(stats::vcov(m, full = TRUE), error = function(e) NULL)
+  V <- tryCatch(pm_tmb_vcov_full(m), error = function(e) NULL)
   Vu <- if (!is.null(V) && nrow(V) == length(pn)) V[use, use, drop = FALSE] else {
     cf <- m$sdr$cov.fixed
     fp <- unname(names(m$fit$par))

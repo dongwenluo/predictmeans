@@ -25,7 +25,8 @@
 #'   or through smooth terms (\code{s(x)}, \code{te(x, z)}, \code{s(x, by = A)}) of a \code{gam}.
 #' @usage
 #' Kmatrix(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean,
-#'         exclude=NULL, weights=c("equal", "proportional", "outer", "cells", "flat"),
+#'         exclude=NULL,
+#'         weights=c("equal", "proportional", "outer", "cells", "flat", "rows"),
 #'         refgrid=FALSE, ...)
 #' @param model A fitted model: \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
 #' \code{glmer}, \code{glmmTMB}, \code{gam}/\code{bam} (package \pkg{mgcv}; for \code{gamm} use its
@@ -49,39 +50,77 @@
 #'     covariates (see \code{at}).
 #'   }
 #' For a \code{semireg} model this may also be a covariate that only appears in the smooth terms.
-#' @param at Values for the covariate(s) named in \code{covariate} (\code{covariateV} before 2.0). For one covariate, a numeric vector. For several covariates,
+#' @param at Values for the covariate(s) named in \code{covariate} (\code{covariateV} before 2.0). For one covariate, a
+#'   numeric vector. For several covariates,
 #'   either a list of numeric vectors (all combinations are used; named by covariate, or in the order of
 #'   \code{covariate}) or a matrix with one named column per covariate,
 #'   where each row is one prediction point (e.g. a set of locations for a two-dimensional smooth).
-#'   When \code{at} is \code{NULL}, 50 (one covariate) or 30 (several covariates) equally spaced values over the observed range are used.
+#'   When \code{at} is \code{NULL}, 50 (one covariate) or 30 (several covariates) equally spaced values over the
+#'   observed range are used.
 #' @param data In some cases, you need to provide the data set used in model fitting, for example when the data
 #' used to fit the model can no longer be found. Usually the data are recovered from the model.
 #' @param ... Not used: arguments removed in 2.0 (\code{covariateV}, \code{prtnum}) stop with their 2.0 spelling.
-#' @param cov_reduce How covariates that are not varied are handled. A function returning a single value, applied to each covariate
+#' @param cov_reduce How covariates that are not varied are handled. A function returning a single value, applied to
+#'   each covariate
 #' (the default \code{mean}; \code{median} is another choice), or the string \code{"average"}, which averages the
 #' predictions over the observed values of those covariates instead of fixing them at one value. With
 #' \code{"average"}, nonlinear terms such as \code{poly(x, 2)} or \code{s(x)} are averaged over the data, which for a
 #' \code{gam} gives predicted means adjusted for (rather than evaluated at the centre of) a spatial or temporal trend.
-#' @param exclude For \code{gam} models only: labels of smooth terms to leave out of the predictions (their columns of \code{K} are
+#' @param exclude For \code{gam} models only: labels of smooth terms to leave out of the predictions (their columns of
+#'   \code{K} are
 #' set to zero), e.g. \code{"s(Block)"}. The default \code{NULL} excludes random-effect smooths (\code{bs = "re"} and
 #' \code{bs = "fs"}), so the predicted means are population-level means, as for \code{lmer}. Use
 #' \code{exclude = character(0)} to keep all smooth terms.
 #' @param weights How the cells of the factors that are not in \code{modelterm} are weighted when averaging over them:
-#'   \code{"equal"} (the default; equal weights), \code{"proportional"} (weights proportional to the frequencies of
-#'   those cells in the data, the same for every mean, as SAS \code{LSMEANS / OM}), \code{"outer"} (products of each
-#'   factor's own frequencies), \code{"cells"} (each mean weights the cells by their own frequencies) or
-#'   \code{"flat"} (equal weights over the non-empty cells). The definitions are those of \pkg{emmeans}. The
-#'   frequencies count rows, except when a row stands for several cases or trials: binomial and quasibinomial
-#'   responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm},
-#'   \code{clmm}, \code{vglm} with case weights). There they are the sums of the cases, so aggregated data and one
-#'   row per case weight the factor combinations alike (as emmeans); \code{settings$weights_by} says which.
-#'   Covariates are still set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and
-#'   the \code{n} column of the means counts rows.
+#'   \code{"equal"} (the default), \code{"proportional"}, \code{"outer"}, \code{"cells"}, \code{"flat"},
+#'   \code{"rows"}, or your own weights. See the sections \emph{Averaging over the other factors} and
+#'   \emph{Frequencies, your own weights and rows}.
 #' @param refgrid Return the grid of all combinations (element \code{refgrid})? The default \code{FALSE} builds
 #'   it only when it is needed (\code{semireg} models, means over empty cells). Otherwise each group of variables
 #'   that share a model term is averaged on its own grid, which gives the same \code{K} and is much smaller
 #'   when factors do not interact: for \code{y ~ Line + Block + Site} with 300, 90 and 4 levels, grids of 300,
 #'   90 and 4 rows instead of 108,000.
+#' @inheritSection predictmeans Averaging over the other factors
+#' @section Frequencies, your own weights and rows:
+#' \emph{Frequencies} count rows, except when a row stands for several cases or trials: binomial and quasibinomial
+#' responses of any model class (trials) and class responses (\code{multinom}, \code{polr}, \code{clm}, \code{clmm},
+#' \code{vglm} with case weights), and \code{survey::svyglm} fits, whose rows stand for as many population units as
+#' their sampling weights. There they are the sums of the cases (or survey weights), so aggregated data and one row per
+#' case weight the factor combinations alike (as emmeans); \code{settings$weights_by} says which. Precision weights
+#' (\code{lm}, \code{lme}, \code{gls}) are not frequencies: rows are counted (emmeans counts them). Covariates are still
+#' set from the rows (their mean, or the profiles of \code{cov_reduce = "average"}), and the \code{n} column of the
+#' means counts rows.
+#'
+#' \emph{Your own weights} (e.g. the intended share of each site): a named numeric vector over the levels of one factor
+#' averaged over (\code{c(A = 2, B = 1, C = 1)}), or a data frame with columns for one or more of those factors and a
+#' numeric column \code{weight}. They are scaled to sum to 1 in each mean, as emmeans' numeric weights; factors averaged
+#' over that the weights do not name get equal weights. Every combination of the named factors that has data needs a
+#' weight (0 leaves it out); combinations without data get 0. The scaled weights are in \code{settings$user_weights}.
+#'
+#' \emph{\code{"rows"}} is G-computation, as emmeans' \code{counterfactuals} and marginaleffects'
+#' \code{avg_predictions(variables = )}: each mean is the average, over the rows of the fit, of the prediction with the
+#' variables of \code{modelterm} set to that level, each row keeping its own other factors and covariates
+#' (\code{cov_reduce} is not used; covariates given in \code{covariate}/\code{at} are set). Each row counts once, or by
+#' the cases, trials or survey weight it stands for, as in the other schemes. The mean is linear on the model scale, so
+#' SEs and df are those of any mean; with \code{average = "response"} in \code{predictmeans()} the back-transformed rows
+#' are averaged (the mean response of the population of the data with every unit given that level). Random effects are
+#' at 0.
+#' @section Survey designs:
+#' For \code{survey::svyglm} fits the weighted means are population means, and \code{\link{predictmeans}},
+#' \code{\link{contrastmeans}}, \code{\link{pm_joint}}, \code{\link{covariatemeans}} and \code{\link{pm_slopes}} give
+#' SEs that include the sampling error of what is averaged over: the covariate mix for \code{weights = "rows"}, the
+#' survey-weighted shares of the cells for \code{"proportional"} and \code{"cells"}, and of each factor's levels for
+#' \code{"outer"}. It is one influence function per row through \code{survey::svyrecvar()}, with the covariance of its
+#' two parts that \code{svypredmeans()} leaves out; for replicate-weight designs the replicates' coefficients, stored by
+#' \code{svyglm(return.replicates = TRUE)} or else refitted. Holding the mix fixed covered single means 73-83\% in a
+#' simulation, the full SEs 94-96\% (differences: about 95\% either way).
+#' \code{options(predictmeans.survey_margins = FALSE)} holds it fixed (the 2.0.2 SEs); \code{settings$survey_margins}
+#' says which. Covariates other than the term's stay at a fixed value, by default the unweighted sample mean (advice
+#' \code{survey_covariates_fixed}); \code{weights = "rows"} averages over them.
+#'
+#' With \code{weights = "rows"} and \code{average = "response"} (or an identity link) the means are the predictive
+#' margins of \code{survey::svypredmeans()} (Korn and Graubard; offsets at 0); with the default \code{average = "link"}
+#' and another link the rows are averaged on the link scale, then back-transformed.
 #' @return
 #' \item{K}{Coefficients matrix. It has an attribute \code{"estimable"}, a logical vector with one value per row that is
 #'  \code{FALSE} for rows that are not estimable functions of the model parameters (e.g. means for a missing cell in a
@@ -89,7 +128,8 @@
 #'  \item{fctnames}{A model frame contains factor(s) info in the model.}
 #'  \item{response}{The name of response variable in the model.}
 #'  \item{preddf}{The data of the predictor variables used in model fitting.}
-#'  \item{refgrid}{\code{NULL}, or (see argument \code{refgrid}) the reference grid of all combinations: a list with the grid data (\code{grid}), the sparse
+#'  \item{refgrid}{\code{NULL}, or (see argument \code{refgrid}) the reference grid of all combinations: a list with the
+#'    grid data (\code{grid}), the sparse
 #'  weight matrix \code{W} that averages grid rows into rows of \code{K}, and the rows of \code{fctnames}
 #'  (\code{target}), and \code{basis}, the function that gives the model's basis for grid rows. Any other basis
 #'  evaluated on \code{grid}, e.g. the smooth terms of a \code{semireg} model, can be averaged in the same way as
@@ -132,10 +172,11 @@ NULL
 
 #' @export
 Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_reduce=mean, exclude=NULL,
-                    weights=c("equal", "proportional", "outer", "cells", "flat"), refgrid=FALSE, ...) {
+                    weights=c("equal", "proportional", "outer", "cells", "flat", "rows"), refgrid=FALSE, ...) {
   pm_defunct("Kmatrix", match.call(), strict = TRUE, formals_of = formals(sys.function()))
 
-  weights <- match.arg(weights)
+  user_w <- pm_weights_arg(weights)                # a scheme, or the user's weights (class pm_user_weights)
+  weights <- pm_weights_label(user_w)
   model <- pm_means_model(model)
   if (pm_cat_is(model)) pm_cat_stop(model)        # a vector of means per row (R/categorical.R)
 
@@ -150,7 +191,7 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
 
   ## 2. The rows of K: the variables of 'modelterm' (factors: their levels;
   ## covariates: their values) and the values of the other covariates
-  term_labels <- unlist(strsplit(modelterm, "\\:"))
+  term_labels <- strsplit(pm_modelterm_arg(model, modelterm), ":", fixed = TRUE)[[1]]
   term_vars <- pm_term_vars(term_labels)
   pm_check_term_vars(term_labels, term_vars, pv)
   average_cov <- identical(cov_reduce, "average")
@@ -158,22 +199,30 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
     stop("'cov_reduce' must be a function such as mean or median, or \"average\".")
   }
   cv <- pm_cov_values(covariate, at, pv$covariates, X)
-  baselevs <- pm_base_values(pv, cv, cov_reduce)
+  baselevs <- pm_base_values(pv, cv, cov_reduce, pm_pos_weight_rows(model, nrow(X)))
   facs <- c(term_vars, setdiff(cv$varied, term_vars))
 
   # Optionally average over the observed values of the covariates that are
   # not varied or given, instead of fixing them at one value.
+  # weights = "rows" (G-computation): the other factors too, jointly with the covariates of each row: every data
+  # row once, with the variables of the term (and covariates given in 'covariate'/'at') set to the grid's values
+  rows_avg <- identical(weights, "rows")
+  # frequency weights of the rows (cases, trials, survey weights): what each row counts, also for "rows"
+  fw <- pm_freq_weights(model, nrow(X), weights)
   profiles <- prof_w <- NULL
   avg_vars <- character(0)
-  if (average_cov) {
-    avg_vars <- setdiff(pv$covariates, c(facs, names(cv$fixed)))
+  if (average_cov || rows_avg) {
+    avg_vars <- setdiff(c(if (rows_avg) pv$factors, pv$covariates), c(facs, names(cv$fixed)))
     if (length(avg_vars)) {
       pdat <- X[avg_vars]
       pkey <- do.call(paste, c(lapply(pdat, function(z) format(z, digits = 15)), sep = "\r"))
       first <- !duplicated(pkey)
       profiles <- pdat[first, , drop = FALSE]
       rownames(profiles) <- NULL
-      prof_w <- as.vector(table(factor(pkey, levels = pkey[first]))) / length(pkey)
+      pf <- factor(pkey, levels = pkey[first])
+      # each row once, or by the cases / trials / survey weights it stands for (as the other schemes)
+      prof_w <- if (rows_avg && !is.null(fw)) as.vector(rowsum(fw, pf, reorder = TRUE)) / sum(fw) else
+        as.vector(table(pf)) / length(pkey)
     }
   }
   ## 3. The weights of the cells averaged over
@@ -187,8 +236,9 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   declared <- vapply(nested_data, function(p) any(vapply(pm_term_sets(Terms), function(s) all(c(p$a, p$b) %in% s),
                                                          logical(1))), logical(1))
   nested <- nested_data[declared]
-  fw <- pm_freq_weights(model, nrow(X), weights)
-  cw <- pm_cell_weights(weights, X, factor_names, setdiff(factor_names, facs), fw)
+  cw <- if (rows_avg) list(fun = NULL, sets = list()) else
+    if (weights == "user") pm_user_cell_weights(user_w, X, setdiff(factor_names, facs)) else
+    pm_cell_weights(weights, X, factor_names, setdiff(factor_names, facs), fw)
   Terms_rule <- Terms
 
   ## 4. The basis of the fixed effects for rows of predictor values,
@@ -210,15 +260,20 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
   # aliased or dropped coefficients), for the estimability check
   null_space <- NULL
   if (info$rank_deficient(colnames(basis(model_data[1, , drop = FALSE])))) {
+    # (rows with prior weight 0 are not in the fit's information: a level whose rows all have weight 0, e.g. a
+    # survey domain set by subset(), is not estimable)
+    md <- model_data
+    pos <- pm_pos_weight_rows(model, nrow(md))
+    if (!is.null(pos)) md <- md[pos, , drop = FALSE]
     null_space <- if (inherits(model, c("coxph", "coxme"))) pm_surv_null_space(model, basis(model_data)) else
-      if (info$builder == "gam") pm_null_space(basis(model_data)[, pm_gam_parametric(model), drop = FALSE]) else
-      pm_null_space(basis(model_data))
+      if (info$builder == "gam") pm_null_space(basis(md)[, pm_gam_parametric(model), drop = FALSE]) else
+      pm_null_space(basis(md))
   }
   # Covariates that are a function of a factor (a site-level value such as
   # the site mean): in a rank-deficient fit they are aliased with that factor,
   # and a grid row that pairs a level with any other value of the covariate
   # is not estimable. Each row then takes its level's value (pm_level_covariates()).
-  lc <- if (!is.null(null_space) && !average_cov) {
+  lc <- if (!is.null(null_space) && !average_cov && !rows_avg) {
     pm_level_covariates(X, setdiff(pv$covariates, c(facs, names(cv$fixed))), factor_names)
   }
   if (length(lc)) {
@@ -261,7 +316,8 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
       target <- rg$target
       empty <- rg$empty
     } else {
-      av <- pm_average_by_groups(facs, dims, pv$matdat, present, groups, pm_ref_positions(dims, X), basis_cov)
+      av <- pm_average_by_groups(facs, dims, pv$matdat, present, groups, pm_ref_positions(dims, X, pm_pos_weight_rows(model, nrow(X))),
+                                 basis_cov)
       Kc <- av$K
       target <- av$target
       empty <- av$empty
@@ -364,9 +420,30 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
     rg$basis <- basis    # the basis of the grid rows (for means averaged on the response scale)
     rg$null_space <- null_space          # (which grid cells are estimable: pm_grid_estimable())
   }
-  return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data,
-              empty_cells=empty_cells, level_covariates=lc,
-              weights_by=if (weights == "equal") NA_character_ else if (is.null(fw)) "rows" else "frequency weights"))
+  # the means as averages of the data rows, for the SEs of survey margins (R/survey-margins.R), without the grid of
+  # all combinations: the basis of the rows, the variables each mean sets (its row of fctnames) and those whose
+  # rows it averages over ('within'). "rows": the term and the covariates given; "proportional": the term and every
+  # covariate (at its reference value), over all rows; "cells": the same over the rows of the mean's own level;
+  # "outer": the same over every combination of the factors averaged over ('outer'), weighted by products of shares.
+  # (values: each mean's row of fctnames, covariates included, under the variables' own names: fctnames gives the
+  # term's as its labels, factor(trt) for trt)
+  target <- fctnames
+  names(target)[seq_along(term_vars)] <- term_vars
+  rows_basis <- if (rows_avg) list(basis = basis, values = target,
+                                   fixed = intersect(c(facs, names(cv$fixed), names(cv$values), cv$varied),
+                                                     names(target))) else
+    if (weights %in% c("proportional", "cells", "outer") && inherits(pm_fit(model), "svyglm") && !average_cov &&
+        !length(lc))
+      list(basis = basis, values = target, fixed = intersect(c(facs, pv$covariates), names(target)),
+           within = if (weights == "cells") intersect(facs, factor_names),
+           outer = if (weights == "outer") setdiff(factor_names, facs))
+  return(list(K=K, fctnames=fctnames, response=info$yname, preddf=X, refgrid=rg, data=model_data, rows_basis=rows_basis,
+              empty_cells=empty_cells, level_covariates=lc, user_weights=cw$table,
+              weights_by=if (weights == "equal") NA_character_ else if (weights == "user") "your weights" else
+                if (rows_avg) (if (is.null(fw)) "each data row once" else if (inherits(pm_fit(model), "svyglm"))
+                  "each data row by its survey weight" else "each data row by its cases or trials") else
+                if (is.null(fw)) "rows" else
+                if (inherits(pm_fit(model), "svyglm")) "survey weights" else "frequency weights"))
 }
 
 ## ---- The steps of Kmatrix() ----
@@ -409,6 +486,7 @@ pm_check_term_vars <- function(term_labels, term_vars, pv) {
     stop("'", paste(term_labels[bad], collapse = "', '"), "' ", if (sum(bad) > 1) "are" else "is",
          " not in the fixed effects of the model.",
          if (!anyNA(hit)) paste0(" Did you mean '", paste(hit, collapse = "', '"), "'?") else
+           if (any(grepl("[*+/|]", term_labels[bad]))) " Join the factors of a term with \":\", e.g. \"A:B\"." else
            paste0(" Their variables are: ", paste(known, collapse = ", "), "."), call. = FALSE)
   }
   invisible(TRUE)
@@ -507,12 +585,21 @@ pm_cov_values <- function(covariate, at, covs, X) {
   out
 }
 
+## The rows of the fit with positive prior weight (logical over its n rows), or NULL when every row counts. Rows
+## with weight 0 are not in the fit (a survey domain set by subset(), zero glm weights): they set neither the
+## estimability of a mean nor the reference values of the covariates.
+pm_pos_weight_rows <- function(model, n) {
+  pw <- tryCatch(as.numeric(stats::weights(pm_fit(model))), error = function(e) NULL)
+  if (length(pw) == n && any(pw == 0, na.rm = TRUE) && any(pw > 0, na.rm = TRUE)) !is.na(pw) & pw > 0
+}
+
 ## The values of each variable in the reference grid: the levels of factors,
 ## the values given for covariates ('cv': pm_cov_values()), and 'cov_reduce'
-## of the other covariates (their mean by default).
-pm_base_values <- function(pv, cv, cov_reduce) {
+## of the other covariates (their mean by default) over the rows 'pos' (pm_pos_weight_rows(); NULL: all).
+pm_base_values <- function(pv, cv, cov_reduce, pos = NULL) {
   X <- pv$X
   reduce <- function(x) {
+    if (!is.null(pos) && length(x) == length(pos)) x <- x[pos]
     if (identical(cov_reduce, "average")) return(mean(x, na.rm = TRUE))
     val <- cov_reduce(x)
     if (!is.numeric(val) || length(val) != 1) {
@@ -593,6 +680,90 @@ pm_note_nesting <- function(undeclared, facs, weights) {
   invisible(NULL)
 }
 
+## The 'weights' argument of every front end: one of the schemes (match.arg), or the user's own weights (a named
+## numeric vector or a data frame with a numeric 'weight' column), kept as class pm_user_weights for
+## pm_user_cell_weights(), which knows the factors averaged over. pm_weights_label(): the scheme's name, "user".
+pm_weight_schemes <- c("equal", "proportional", "outer", "cells", "flat", "rows")
+pm_weights_arg <- function(weights) {
+  if (inherits(weights, "pm_user_weights")) return(weights)
+  if (is.character(weights)) return(match.arg(weights[1], pm_weight_schemes))
+  if ((is.numeric(weights) && !is.null(names(weights))) || is.data.frame(weights)) {
+    return(structure(list(w = weights), class = "pm_user_weights"))
+  }
+  stop("'weights' must be one of ", paste0('"', pm_weight_schemes, '"', collapse = ", "), ", a named numeric vector ",
+       "(weights of the levels of a factor averaged over) or a data frame with a numeric column 'weight'.",
+       call. = FALSE)
+}
+pm_weights_label <- function(weights) if (inherits(weights, "pm_user_weights")) "user" else weights
+
+## The user's weights of the cells of the factors averaged over ('nuisance'), in the form of pm_cell_weights() plus
+## 'table': the combinations with data and their weights scaled to sum to 1. Factors the weights do not name are
+## averaged with equal weights (the grid holds each of their levels once per named combination).
+pm_user_cell_weights <- function(uw, preddf, nuisance) {
+  w <- uw$w
+  if (!length(nuisance)) {
+    stop("'weights' gives weights of factors averaged over, but these means average over no factor.", call. = FALSE)
+  }
+  levs_of <- function(v) { x <- preddf[[v]]; if (is.factor(x)) levels(x) else sort(unique(as.character(x))) }
+  if (is.data.frame(w)) {
+    wcol <- intersect(c("weight", "weights"), names(w))
+    if (length(wcol) != 1 || !is.numeric(w[[wcol]])) {
+      stop("A data frame of 'weights' needs one numeric column 'weight' beside the factor columns.", call. = FALSE)
+    }
+    vs <- setdiff(names(w), wcol)
+    bad <- setdiff(vs, nuisance)
+    if (!length(vs) || length(bad)) {
+      stop("The columns of 'weights' must name factors averaged over (", paste(sQuote(nuisance), collapse = ", "), ")",
+           if (length(bad)) paste0(", not ", paste(sQuote(bad), collapse = ", ")), ".", call. = FALSE)
+    }
+    tab <- lapply(w[vs], as.character)
+    wt <- as.numeric(w[[wcol]])
+  } else {
+    hit <- nuisance[vapply(nuisance, function(v) all(names(w) %in% levs_of(v)), logical(1))]
+    if (length(hit) != 1) {
+      stop("The names of 'weights' must be the levels of one factor averaged over (", paste(sQuote(nuisance),
+           collapse = ", "), ")", if (length(hit) > 1) "; they fit several: use a data frame with that factor's column",
+           ".", call. = FALSE)
+    }
+    vs <- hit
+    tab <- stats::setNames(list(names(w)), vs)
+    wt <- unname(as.numeric(w))
+  }
+  if (anyNA(wt) || any(wt < 0) || !any(wt > 0)) stop("'weights' must be numbers >= 0, not all 0.", call. = FALSE)
+  key_of <- function(df) do.call(paste, c(lapply(vs, function(v) as.character(df[[v]])), sep = "\r"))
+  key <- key_of(tab)
+  shown <- function(k) gsub("\r", ":", k, fixed = TRUE)
+  if (anyDuplicated(key)) stop("'weights' gives two weights for ", shown(key[duplicated(key)][1]), ".", call. = FALSE)
+  bad <- !Reduce(`&`, lapply(vs, function(v) tab[[v]] %in% levs_of(v)))
+  if (any(bad)) stop("'weights' names levels not in the data: ", paste(shown(key[bad]), collapse = ", "), ".",
+                     call. = FALSE)
+  seen <- unique(key_of(preddf))
+  miss <- setdiff(seen, key)
+  if (length(miss)) {
+    stop("'weights' has no weight for ", paste(shown(utils::head(miss, 5)), collapse = ", "),
+         if (length(miss) > 5) paste0(" and ", length(miss) - 5, " more"), ": give each combination with data a ",
+         "weight (0 leaves it out).", call. = FALSE)
+  }
+  map <- stats::setNames(wt, key)
+  used <- key %in% seen
+  table <- data.frame(tab, check.names = FALSE, stringsAsFactors = FALSE)[used, , drop = FALSE]
+  table$weight <- wt[used] / sum(wt[used])
+  rownames(table) <- NULL
+  if (!any(table$weight > 0)) stop("'weights' gives weight 0 to every combination with data.", call. = FALSE)
+  list(fun = function(grid) { v <- unname(map[key_of(grid)]); v[is.na(v)] <- 0; v }, sets = list(vs), table = table)
+}
+
+## The user's weights in one line for print() and pm_publish() (NULL without): the factors and each combination's
+## scaled weight (the first 12).
+pm_user_weights_text <- function(uw) {
+  if (is.null(uw) || !nrow(uw)) return(NULL)
+  vs <- setdiff(names(uw), "weight")
+  lab <- paste(do.call(paste, c(uw[vs], sep = ":")), vapply(uw$weight, function(v) format(signif(v, 3)), ""))
+  paste0("Averaged over ", paste(vs, collapse = ":"), " with your weights (scaled to sum 1): ",
+         paste(utils::head(lab, 12), collapse = ", "), if (length(lab) > 12) paste0(" and ", length(lab) - 12, " more"),
+         ".")
+}
+
 ## Weights of the cells for the 'weights' schemes other than "equal":
 ## list(fun = function(grid) -> weight of each row's cell (NULL: equal), sets:
 ## the factors that are weighted jointly, so their combinations are needed).
@@ -634,7 +805,7 @@ pm_cell_weights <- function(weights, preddf, factor_names, nuisance, freq = NULL
 ## combinations (as emmeans). NULL (count rows) when the rows are cases: other
 ## responses (prior weights of lm, lme, gls are precisions) and all weights 1.
 pm_freq_weights <- function(model, n, weights = "proportional") {
-  if (identical(weights, "equal")) return(NULL)
+  if (weights %in% c("equal", "user")) return(NULL)
   w <- tryCatch(pm_freq_w(pm_cat_fit(pm_fit(model))), error = function(e) NULL)
   if (is.null(w)) return(NULL)
   w <- as.numeric(w)
@@ -671,6 +842,11 @@ pm_freq_w.glmmTMB <- function(model) {
   if (is.null(w)) w <- rep(1, NROW(y))
   if (is.matrix(y)) w * rowSums(y) else w                  # cbind(successes, failures): trials
 }
+## survey::svyglm: each row stands for as many population units as its sampling weight, so the cells are counted
+## by the survey weights (the fit's prior weights, rescaled to sum to n: the same shares) and the means are
+## population means (as emmeans).
+#' @exportS3Method NULL
+pm_freq_w.svyglm <- function(model) model$prior.weights
 #' @exportS3Method NULL
 pm_freq_w.multinom <- function(model) model$weights
 #' @exportS3Method NULL
@@ -698,9 +874,22 @@ pm_freq_w.clmm <- pm_freq_w.polr
 pm_grid_basis <- function(info, model_data, xlev) {
   model <- info$model
   Terms <- info$Terms
+  # The grid holds characters and logicals as factors. Inside a call, as.numeric(x) or I(1 * x), a factor would give
+  # its codes 1, 2, ... (or NA): there the values go back to the type they had in the fit.
+  typed <- intersect(pm_vars_in_calls(Terms), names(model_data))
+  typed <- typed[vapply(typed, function(v) is.character(model_data[[v]]) || is.logical(model_data[[v]]), logical(1))]
+  as_fitted <- function(nd) {
+    for (v in intersect(typed, names(nd))) {
+      if (is.factor(nd[[v]])) {
+        x <- as.character(nd[[v]])
+        nd[[v]] <- if (is.logical(model_data[[v]])) as.logical(x) else x
+      }
+    }
+    nd
+  }
   if (info$builder == "gam") {
     gam_excl <- if (length(info$gam_exclude)) info$gam_exclude else NULL
-    return(list(fun = function(nd) pm_basis(model, nd, exclude = gam_excl), Terms = Terms))
+    return(list(fun = function(nd) pm_basis(model, as_fitted(nd), exclude = gam_excl), Terms = Terms))
   }
   contrasts <- info$contrasts
   mf_fit <- model.frame(Terms, model_data, na.action = na.omit, drop.unused.levels = TRUE)
@@ -708,8 +897,17 @@ pm_grid_basis <- function(info, model_data, xlev) {
   is_lev <- vapply(mf_fit, function(z) is.factor(z) || is.character(z), logical(1))
   mxlev <- lapply(mf_fit[is_lev], function(z) if (is.factor(z)) levels(z) else sort(unique(z)))
   mxlev <- mxlev[!names(mxlev) %in% names(xlev)]
-  xlev_all <- c(xlev, mxlev)
-  fun <- function(nd) pm_basis(model, nd, terms = Terms, contrasts = contrasts, xlev = xlev_all)
+  # a term such as reorder(blk, y) can put its levels in another order here (rows left out, y at its mean): the fit's
+  # order, which its coefficients belong to
+  fr <- pm_model_frame(model)
+  for (v in intersect(names(mxlev), names(fr))) {
+    lv <- if (is.factor(fr[[v]])) levels(droplevels(fr[[v]]))
+    if (!is.null(lv) && setequal(lv, mxlev[[v]])) mxlev[[v]] <- lv
+  }
+  # (only the levels of columns of the model frame that have them: not of a logical, nor of the xc in as.numeric(xc))
+  xlev_all <- c(xlev[intersect(names(xlev), names(mf_fit)[is_lev])], mxlev)
+  typed <- union(typed, names(mf_fit)[vapply(mf_fit, is.logical, logical(1))])
+  fun <- function(nd) pm_basis(model, as_fitted(nd), terms = Terms, contrasts = contrasts, xlev = xlev_all)
   vars <- intersect(all.vars(Terms), names(model_data))
   pm_basis_stable_check(fun, model_data[stats::complete.cases(model_data[vars]), , drop = FALSE],
                         intersect(pm_vars_in_calls(Terms), vars))
@@ -769,10 +967,11 @@ pm_basis_sets <- function(info, Terms) {
 ## The position, in each dimension of the grid, of the values of the first
 ## row of the data: an observed combination, which every restriction on the
 ## cells (observed cells, nested factors, frequencies) accepts.
-pm_ref_positions <- function(dims, X) {
+pm_ref_positions <- function(dims, X, pos = NULL) {
+  r <- if (is.null(pos)) 1L else which(pos)[1]           # (a row in the fit: weight 0 gives a share of 0 to its cell)
   lapply(dims, function(d) {
     if (length(d$vars) != 1 || nrow(d$values) == 1 || !d$vars %in% names(X)) return(1L)
-    k <- match(as.character(X[[d$vars]][1]), as.character(d$values[[1]]))
+    k <- match(as.character(X[[d$vars]][r]), as.character(d$values[[1]]))
     if (is.na(k)) 1L else k
   })
 }

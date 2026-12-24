@@ -32,6 +32,37 @@ pm_nlme_re_design <- function(pd, dat) {
   stats::model.matrix(stats::formula(pd), dat)
 }
 
+## The data for the random-effect designs of an lme fit. nlme keeps the contrasts of its factors (pm_nlme_codings()),
+## but not those of a logical, nor of a character variable in the random part only: options(contrasts = ) may have
+## changed since the fit. The coding is the one that gives the fitted values of each level from its random effects.
+pm_nlme_re_data <- function(model, dat) {
+  pds <- model$modelStruct$reStruct
+  v <- intersect(unlist(lapply(stats::formula(pds), all.vars)), names(dat))
+  v <- v[vapply(dat[v], function(x) pm_is_factor(x) && is.null(attr(x, "contrasts")), NA)]
+  if (!length(v)) return(dat)
+  fit <- model$fitted
+  same <- function(d) all(vapply(names(pds), function(lv) {
+    b <- as.matrix(model$coefficients$random[[lv]])
+    Z <- pm_nlme_re_design(pds[[lv]], d)
+    k <- match(lv, colnames(fit))
+    if (ncol(Z) != ncol(b) || is.na(k)) return(FALSE)
+    part <- rowSums(Z * b[match(as.character(model$groups[[lv]]), rownames(b)), , drop = FALSE])
+    # (relative to the random part, with the rounding of the fitted values: a mean of 1e6 hides wrong contrasts)
+    isTRUE(max(abs(part - (fit[, k] - fit[, k - 1]))) <= 1e-6 * max(abs(part)) + 1e-13 * max(abs(fit)))
+  }, NA))
+  if (same(dat)) return(dat)
+  for (ctr in c("contr.treatment", "contr.sum", "contr.helmert", "contr.SAS")) {
+    d <- dat
+    for (k in v) {
+      if (!is.factor(d[[k]])) d[[k]] <- factor(d[[k]])
+      attr(d[[k]], "contrasts") <- if (is.ordered(d[[k]])) "contr.poly" else ctr
+    }
+    if (same(d)) return(d)
+  }
+  stop("The contrasts of ", paste(v, collapse = ", "), " in the random effects of this lme fit are not known any ",
+       "more: options(contrasts = ) has changed since. Set it as it was, or refit the model.", call. = FALSE)
+}
+
 ## Covariance of the data relative to sigma^2, as a function of the
 ## unconstrained modelStruct parameters, rows in the order of the data used:
 ## a sparse symmetric matrix (random effects Z (I x D) Z' by level, plus the
@@ -43,6 +74,7 @@ pm_nlme_sigma <- function(model) {
   gf <- tryCatch(nlme::getGroupsFormula(model), error = function(e) NULL)
   Zs <- NULL
   if (inherits(model, "lme")) {
+    dat <- pm_nlme_re_data(model, dat)
     re_f <- stats::formula(ms$reStruct)
     grps <- nlme::getGroups(dat, gf)
     if (!is.data.frame(grps)) {
@@ -152,13 +184,20 @@ pm_nlme_reml <- function(model, reml = FALSE) {
     as.numeric(Matrix::determinant(C, sqrt = FALSE)$modulus) + (if (ml) 0 else as.numeric(determinant(XSX)$modulus)) +
       sum(r * (Siy - SiX %*% bh))
   }
+  # nearly collinear columns: their orthonormal basis (pm_x_basis(), R/kr.R); Vm is then the covariance of its
+  # coefficients
+  basis <- pm_x_basis(X)
+  back <- if (is.null(basis)) identity else basis$back
+  X0 <- X
+  if (!is.null(basis)) X <- basis$Q
   Vm <- as.matrix(stats::vcov(model))
-  if (max(abs(vb(th0) - Vm)) > 1e-6 * max(abs(Vm))) {
+  Vb <- vb(th0)
+  if (max(abs(back(Vb) - Vm)) > 1e-6 * max(abs(Vm))) {
     stop("Satterthwaite and Kenward-Roger df are not available for this ", class(model)[1], " model (its ",
          "covariance structure could not be rebuilt).", call. = FALSE)
   }
-  list(X = X, y = y, th0 = th0, k = k, Sig = Sig, Srel = Srel, vb = vb, reml2 = reml2, Vm = Vm, ml = ml,
-       vscale = vscale)
+  list(X = X0, Xb = X, y = y, th0 = th0, k = k, Sig = Sig, Srel = Srel, vb = vb, reml2 = reml2,
+       Vm = if (is.null(basis)) Vm else Vb, ml = ml, vscale = vscale, basis = basis, back = back)
 }
 
 ## The derivative pieces of a gls or lme fit at its estimates (R from
@@ -168,7 +207,7 @@ pm_nlme_reml <- function(model, reml = FALSE) {
 ## Q_ij = X' S^-1 G_i S^-1 G_j S^-1 X, P y and G_i P y with P G_i P y. All n x n
 ## products stay sparse (block diagonal); the rest is p x p.
 pm_nlme_parts <- function(R) {
-  X <- R$X
+  X <- R$Xb                                    # (X, or its orthonormal basis: pm_x_basis())
   th <- R$th0
   k <- R$k
   S0 <- R$Sig(th)
@@ -334,8 +373,8 @@ pm_nlme_keep <- function(pt) {
 pm_satt_parts_nlme <- function(model) {
   R <- pm_nlme_reml(model)
   pt <- pm_nlme_parts(R)
-  structure(list(vcov_beta = R$Vm, vcov_varpar = pm_nlme_W_observed(R, pt),
-                 Jac_list = lapply(pt$A, function(a) R$vscale * pt$Phi %*% a %*% pt$Phi)),
+  structure(list(vcov_beta = R$back(R$Vm), vcov_varpar = pm_nlme_W_observed(R, pt),
+                 Jac_list = lapply(pt$A, function(a) R$back(R$vscale * pt$Phi %*% a %*% pt$Phi))),
             class = "pm_satt")
 }
 
@@ -354,7 +393,7 @@ pm_satt_parts_nlme <- function(model) {
 pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "average")) {
   information <- match.arg(information)
   R <- pm_nlme_reml(model, reml = TRUE)
-  X <- R$X
+  X <- R$Xb
   k <- R$k
   pt <- pm_nlme_parts(R)
   Phi <- pt$Phi
@@ -383,8 +422,14 @@ pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "aver
   }
   PhiA <- Phi + 2 * Phi %*% U %*% Phi
   PhiA <- (PhiA + t(PhiA)) / 2
-  dimnames(PhiA) <- dimnames(Phi)
+  if (!is.null(R$basis)) {
+    D <- lapply(PP, function(P) R$back(Phi %*% P %*% Phi))
+    PP <- lapply(PP, function(P) crossprod(R$basis$R, P %*% R$basis$R))
+    PhiA <- R$back(PhiA)
+  }
+  dimnames(PhiA) <- dimnames(stats::vcov(model))
   attr(PhiA, "P") <- PP
+  if (!is.null(R$basis)) attr(PhiA, "D") <- D
   attr(PhiA, "W") <- W
   attr(PhiA, "information") <- information_used
   PhiA

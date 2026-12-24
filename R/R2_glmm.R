@@ -45,7 +45,7 @@ pm_r2_mixed_parts.glmmTMB <- function(model) {
   # conditional-model fixed effects (getME(, "beta") also holds the dispersion
   # and zero-inflation parameters); columns glmmTMB dropped as aliased are not in X
   beta <- fixef(model)$cond[colnames(X)]
-  covB <- vcov(model)$cond[colnames(X), colnames(X), drop = FALSE]
+  covB <- pm_vcov(model)[colnames(X), colnames(X), drop = FALSE]
   family_n <- model$modelInfo$family$family
   link_n <- model$modelInfo$family$link
   yobs <- if (family_n == "binomial") unique(tmbf$data.tmb$yobs)
@@ -147,7 +147,8 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' R-squared of a Model as Numbers
 #'
 #' @description
-#' The R-squared of a model as a numeric result, for every model class of \code{\link{predictmeans}}. \code{method = "piepho"} (the default) gives the same values as
+#' The R-squared of a model as a numeric result, for every model class of \code{\link{predictmeans}}.
+#' \code{method = "piepho"} (the default) gives the same values as
 #' \code{R2_glmm()} of predictmeans 1.x (removed in 2.0; Piepho, 2023), as proportions: total, fixed, random and
 #' each random-effect component.
 #' \code{method = "nakagawa"} gives the marginal (fixed effects) and conditional (fixed and random effects) R-squared of
@@ -189,7 +190,8 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' A named numeric vector of proportions (class \code{"pm_r2"}, printed as percentages). For \code{"nakagawa"},
 #' \code{Marginal} and \code{Conditional}, with attribute \code{"variances"}: the fixed-effect, random-effect and
 #' observation-level variances. The Nakagawa values agree with \code{performance::r2_nakagawa()}
-#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-r2-model.R}{\code{tests/testthat/test-r2-model.R}}). Notes on the choice of method are kept in \code{attr(, "advice")}
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-r2-model.R}{\code{tests/testthat/test-r2-model.R}}).
+#' Notes on the choice of method are kept in \code{attr(, "advice")}
 #' (\code{\link{advice}}).
 #' @references
 #' Piepho, H.-P. (2023), An adjusted coefficient of determination (R2) for generalized linear mixed models in one go,
@@ -215,8 +217,8 @@ NULL
 
 #' @export
 R2_model <- function(model, method = c("piepho", "nakagawa"), over_disp = FALSE) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
-  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: Nakagawa per draw, R/bayes.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
+  if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: Nakagawa per draw, R/bayes-checks.R)
     if (!missing(method) && !identical(match.arg(method), "nakagawa")) {
       stop("A Bayesian fit has R2_model(method = \"nakagawa\"), computed for each posterior draw.", call. = FALSE)
     }

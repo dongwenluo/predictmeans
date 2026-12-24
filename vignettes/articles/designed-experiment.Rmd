@@ -1,0 +1,194 @@
+---
+title: "A designed experiment, from the plan to the report"
+author: "Dongwen Luo"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 7,
+                      fig.height = 4)
+```
+
+One trial, in the order the work is done: the questions and the design come first, the model follows from the design,
+and the table, figure and sentences of the report come from the saved results, so no number is typed.
+
+## 1. The trial and its questions
+
+The data are `lme4::cake` (Cook 1938; Cochran and Cox 1957, p. 300): the angle at which chocolate cakes broke, for three
+recipes and six baking temperatures (175 to 225 °F). In each of 15 replicates, one batch of batter was mixed for each
+recipe and divided into six cakes, one per temperature.
+
+Write down the questions, and the quantity that answers each, before looking at the data:
+
+| Question | Quantity | Call |
+|---|---|---|
+| Does the angle change with temperature, and is the change a straight line? | the polynomial contrasts of temperature, and the slope | `contrast_family(K, "poly")`, `pm_slopes()` |
+| Is the trend the same for the three recipes? | the recipe x temperature interaction | `anova()` |
+| Are the recipes the same for practical purposes? | the differences between recipes, against a margin of 5 degrees | `equivalence = 5` |
+
+The margin of 5 degrees is an assumption of this example. In a real trial it is set by what matters in use, before the
+data are seen.
+
+## 2. From the design to the model
+
+Recipes were allocated to batches and temperatures to the cakes of a batch, so a batch is the experimental unit of the
+recipes and a cake that of the temperatures: a split plot. Each kind of unit that got its own treatment is a random
+term:
+
+| Unit | Number | Treatment on it | In the model |
+|---|---|---|---|
+| replicate (one after another in time) | 15 | none: a block | `(1 \| replicate)` |
+| batch, within replicate | 45 | recipe | `(1 \| replicate:recipe)` |
+| cake, within batch | 270 | temperature | the residual |
+
+```{r}
+library(predictmeans)
+library(ggplot2)
+cake <- transform(lme4::cake, temperature = factor(as.character(temperature)))
+fm <- lmer(angle ~ recipe * temperature + (1 | replicate/recipe), data = cake)
+```
+
+These terms come from how the trial was run, not from a test: a term of the design stays in the model whatever its
+variance.
+
+## 3. Check the model
+
+```{r}
+pm_check(fm)
+```
+
+```{r, fig.height = 6}
+residplot(fm, group = "temperature")
+```
+
+One row needs a decision: the cakes baked at 225 °F vary more than those at 175 °F. (The other marked row is about the
+15 replicate effects. They cancel from every comparison, because each replicate has all the treatments.) Give each
+temperature its own variance and see whether the answers change:
+
+```{r}
+f0 <- nlme::lme(angle ~ recipe * temperature, random = ~ 1 | replicate/recipe, data = cake)
+fv <- update(f0, weights = nlme::varIdent(form = ~ 1 | temperature))
+AIC(f0, fv)
+trend <- function(fit) contrastmeans(fit, "temperature", contrast_family(Kmatrix(fit, "temperature"), "poly"))
+rbind(equal = trend(f0)$contrasts[1, 1:6], by_temperature = trend(fv)$contrasts[1, 1:6])
+```
+
+The AIC prefers the separate variances, but the answer is the same: the trend is estimated as before, with a standard
+error 6% larger. The analysis goes on with the simpler model, and the report says that this was checked. If the aim were
+to compare pairs of temperatures, `fv` would be the model to use: every call below takes it as it is.
+
+## 4. The tests of the design
+
+```{r}
+anova(fm)
+```
+
+The denominator degrees of freedom show that the model knows the design: recipes are tested with 28 df (the batches),
+temperature and the interaction with 210 (the cakes). There is no evidence that the effect of temperature depends on
+the recipe (p = `r format(round(anova(fm)["recipe:temperature", "Pr(>F)"], 2), nsmall = 2)`), so the two factors are
+reported one at a time, each averaged over the other.
+
+## 5. The answers
+
+**Temperature.** Six ordered levels ask for a trend, not for 15 pairwise tests:
+
+```{r}
+tr <- trend(fm)
+tr
+```
+
+The angle rises with temperature, and there is no evidence of curvature (the four curved terms together: p = 0.17 in
+`pm_check()` above). The slope, with temperature as a number:
+
+```{r}
+fs <- lmer(angle ~ recipe * temp + (1 | replicate/recipe), data = cake)
+sl <- pm_slopes(fs, "temp")
+sl
+```
+
+**Recipes.** A large p-value does not show that the recipes are the same. The interval of each difference says how large
+it can be, and the equivalence test asks whether it lies within the margin:
+
+```{r}
+pr <- predictmeans(fm, "recipe", adj = "tukey", equivalence = 5)
+pr
+ggplot2::autoplot(pr, type = "pairs")
+```
+
+No difference is found, and all three differences are shown to be smaller than 5 degrees.
+
+## 6. The table, the figure and the equation
+
+```{r}
+pt <- predictmeans(fm, "temperature")
+pm_publish(pt, caption = "Mean breakage angle (degrees) of chocolate cakes by baking temperature.")
+```
+
+No letters are shown: the question was the trend, so no comparisons were asked for. The figure shows that trend with its
+confidence band and the six means:
+
+```{r, fig.width = 3.6, fig.height = 3}
+cv <- covariatemeans(fs, covariate = "temp")
+means <- transform(as.data.frame(pt), temp = as.numeric(as.character(temperature)))
+fig <- autoplot(cv, data = FALSE) + geom_point(aes(temp, estimate), data = means, inherit.aes = FALSE) +
+  labs(x = "Baking temperature (°F)", y = "Breakage angle (degrees)")
+pm_figure(fig, width = "single")
+```
+
+The band is that of the mean angle, so most of its width is the variation between replicates. It does not say how well
+the trend is known: that is the interval of the slope above.
+
+For the methods section:
+
+```{r}
+pm_equation(fm)
+```
+
+## 7. The sentences
+
+`pm_inline()` quotes a number from a saved result as the tables write it. In the text of an R Markdown or Quarto
+file, `` `r "\u0060r pm_inline(sl, \"temp\")\u0060"` `` becomes the numbers, so the text
+follows the data when they change:
+
+> The breakage angle rose by
+> `r pm_inline(pm_publish(sl, digits = 3), "temp", "{estimate} degrees per °F (95% CI {conf.low} to {conf.high})")`,
+> with no evidence of curvature or of a different trend between recipes. The recipes did not differ
+> (Tukey-adjusted p > `r floor(min(pr$pairs$p.adj)*100)/100`), and their differences were equivalent within 5 degrees
+> (two one-sided tests, largest p `r format.pval(max(pr$pairs$p.equiv), digits = 1, eps = 0.001)`).
+
+The rest of the methods paragraph is in the results too: `pr$settings` keeps the degrees of freedom method, the
+adjustment, the level and the package version.
+
+## 8. The next trial
+
+The variance components say what limits the precision, and so where more work pays:
+
+```{r}
+vc <- varcomp(fm)
+vc
+s2 <- setNames(vc$vcov, rownames(vc))
+sed <- function(r, t = 6) sqrt(2*(s2[["recipe:replicate.(Intercept)"]]/r + s2[["residual"]]/(r*t)))
+data.frame(replicates = c(6, 10, 15, 20), SED_recipe = round(sapply(c(6, 10, 15, 20), sed), 2))
+```
+
+With 15 replicates this is the SED of the analysis above (`r round(sed(15), 2)`). The replicates themselves vary most,
+and blocking has removed that variation from every comparison: that is what the design was for.
+
+## The report as a file
+
+Put the calls above in an R Markdown file, and the tables, equations and figures are written in the form of the output
+(HTML, Word or PDF):
+
+````
+---
+title: "Baking temperature and recipe of chocolate cakes"
+output: word_document
+---
+
+```{r, echo = FALSE}`r ""`
+library(predictmeans)
+pm_publish(pt)
+```
+````
+
+`vignette("predictmeans")` shows the labels, notes and widths that can be changed, and [Which call answers my
+question](overview.html#which-call-answers-my-question) lists the calls for other questions.

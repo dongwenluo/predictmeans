@@ -17,7 +17,8 @@
 #'   df (Genstat's F statistic is Kenward-Roger's scaling factor times the Wald F of the unadjusted covariance).}
 #' \item{between-within}{(\code{lmer}, \code{lme}, \code{gls}) the Wald F with the between-within df of
 #'   \code{modelterm} (SAS \code{DDFM=BETWITHIN}; see \code{\link{predictmeans}}).}
-#' \item{\code{lme}, \code{gls} with \code{df_method = "Satterthwaite"}, \code{"Kenward-Roger"}, \code{"KR-expected"} or \code{"KR-average"}}{as for \code{lmer} (Satterthwaite df of the
+#' \item{\code{lme}, \code{gls} with \code{df_method = "Satterthwaite"}, \code{"Kenward-Roger"}, \code{"KR-expected"} or
+#'   \code{"KR-average"}}{as for \code{lmer} (Satterthwaite df of the
 #'   F test, lmerTest's rule).}
 #' \item{\code{lme}, \code{gls}}{Kenward-Roger for REML fits and Satterthwaite for ML fits (the defaults), as for
 #'   \code{lmer}; with \code{df_method = "containment"} the Wald F with \pkg{nlme}'s df of \code{modelterm} (as
@@ -35,18 +36,21 @@
 #' pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 #'          df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment",
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-#'          weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL,
-#'          advice = TRUE, mean_type = NULL)
+#'          weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
+#'          vcov = NULL, advice = TRUE, mean_type = NULL)
 #' @param model A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
-#'   \code{anova()} of the fit).
+#'   \code{anova()} of the fit). Or a \code{predictmeans()} result: tested without the model, with the result's
+#'   settings and the same numbers (as for \code{\link{contrastmeans}}).
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of
 #'   their levels. Without \code{by} and \code{ctrmatrix}, all differences among the means of \code{modelterm} are
 #'   tested.
-#' @param ctrmatrix Optional contrast matrix over the means of \code{modelterm} (as for \code{\link{contrastmeans}},
-#'   e.g. from \code{\link{contrast_family}} or \code{\link{specify_contrast}}); its rows are tested together.
+#' @param ctrmatrix Optional contrasts over the means of \code{modelterm}, tested together: a matrix, a list of vectors
+#'   or
+#'   the name of a family, e.g. \code{"poly"} (as for \code{\link{contrastmeans}}).
 #' @param df_method For \code{lmer} models (\code{"between-within"} also for \code{lme} and \code{gls}): the
-#'   denominator df (see Details).
+#'   denominator df (see Details). A number: that denominator df, with the Wald F of the model's covariance (as
+#'   \code{df_method = 12} in \code{\link{predictmeans}}).
 #' @param weights How the means average over other factors, as in \code{\link{predictmeans}}.
 #' @param vcov Optional covariance of the coefficients, as in \code{\link{predictmeans}}: the F statistic is then
 #'   the Wald F with this covariance, and the denominator df those of the model's own test.
@@ -55,7 +59,8 @@
 #' @param advice Attach the advice on the fit and the tests (\code{\link{advice}()}); \code{FALSE} skips it (used
 #'   by \code{contrastmeans(joint = TRUE)}, whose own advice covers the fit).
 #' @section Bayesian fits:
-#' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) there is no F test: each set of contrasts
+#' For \code{brmsfit}, \code{stanreg} and \code{MCMCglmm} fits (see \code{\link{pm_draws}}) there is no F test: each set
+#' of contrasts
 #' gets the posterior region through 0. \code{d2} is the Mahalanobis distance of 0 from the posterior mean of the
 #' contrasts (in their posterior covariance) and \code{p.contour} = (b + 1) / (S + 1), b of the S draws at least as
 #' far from the posterior mean as 0 (Box and Tiao's contour probability; at least 1 / (S + 1)): small when 0 lies
@@ -90,18 +95,31 @@ NULL
 #' @export
 pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                      df_method = c("auto", "Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
-                     weights = c("equal", "proportional", "outer", "cells", "flat"), vcov = NULL, advice = TRUE,
+                     weights = c("equal", "proportional", "outer", "cells", "flat", "rows"), vcov = NULL, advice = TRUE,
                      mean_type = NULL) {
+  pm_refuse_other_result(model, "pm_joint")
+  if (inherits(model, "predictmeans")) {          # tests of a result's means (C1, R/df-basis.R)
+    env <- environment()
+    given <- c("df_method", "weights", "vcov", "mean_type")
+    given <- given[!vapply(given, function(a) eval(call("missing", as.name(a)), env), logical(1))]
+    return(pm_joint_result(model, if (!missing(modelterm)) modelterm, by, ctrmatrix, given, advice))
+  }
   if (inherits(model, "semireg")) {
     # (it took the fit as a plain model: the linear part of each smooth only, df Inf; review of 2026-12-08)
     stop("pm_joint() does not handle semireg() fits: use anova(fit) for the fixed terms and the smooths, or ",
          "predictmeans(fit, modelterm) for the pairs (smooths included).", call. = FALSE)
   }
   model <- pm_lp_arg(model, mean_type, "pm_joint")       # "lp2", ...: a predictor of a gam (R/adapter.R)
-  df_method <- match.arg(df_method)
-  weights <- match.arg(weights)
+  dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))   # (a number: the user's df)
+  df_method <- dfa$method
+  weights <- pm_weights_arg(weights)
+  if (pm_svy_margins_wanted(model, weights, NULL, vcov)) {   # survey margins (R/survey-margins.R): as contrastmeans()
+    r <- predictmeans(model, modelterm, weights = weights, adj = "none",
+                      df_method = if (!is.null(dfa$Df)) dfa$Df else df_method)
+    return(pm_joint(r, by = by, ctrmatrix = ctrmatrix, advice = advice))
+  }
   model <- pm_means_model(model)
-  pm_check_modelterm(model, modelterm)
+  modelterm <- pm_modelterm_arg(model, modelterm)
   km <- Kmatrix(model, modelterm, weights = weights)
   KK <- km$K
   levs <- rownames(KK)
@@ -112,15 +130,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   ## The sets of contrasts (over the means), one per test
   if (!is.null(ctrmatrix)) {
     if (!is.null(by)) stop("Give either 'by' or 'ctrmatrix', not both.")
-    if (is.null(dim(ctrmatrix))) ctrmatrix <- matrix(ctrmatrix, nrow = 1, dimnames = list(NULL, names(ctrmatrix)))
-    if (!is.null(colnames(ctrmatrix)) && all(colnames(ctrmatrix) %in% levs)) {
-      full <- matrix(0, nrow(ctrmatrix), length(levs), dimnames = list(rownames(ctrmatrix), levs))
-      full[, colnames(ctrmatrix)] <- ctrmatrix
-      ctrmatrix <- full
-    } else if (ncol(ctrmatrix) != length(levs)) {
-      stop("'ctrmatrix' must have one column for each of the ", length(levs), " levels of ", sQuote(modelterm), ": ",
-           paste(levs, collapse = ", "))
-    }
+    ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, levs, km)
     if (any(colSums(abs(ctrmatrix[, !est_flag, drop = FALSE])) > 0)) {
       stop("The contrast(s) use mean(s) that cannot be estimated: ", paste(levs[!est_flag], collapse = ", "))
     }
@@ -149,7 +159,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
 
   ## Model parameters, covariance and df (R/inference.R)
   inf <- pm_inference(model, df_method, vcov_adjust = FALSE, vcov = vcov)
-  bayes <- pm_is_bayes(model)                     # (the posterior region through 0, R/bayes.R)
+  bayes <- pm_is_bayes(model)                     # (the posterior region through 0, R/bayes-means.R)
   if (bayes) pm_bayes_cat_refuse(model, "pm_joint()")
   K <- pm_K_cols(KK, inf$mp)
   K[!est_flag, ] <- 0
@@ -161,6 +171,14 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
     if (any(cr$sub)) over[s] <<- if (any(cr$na)) "none" else cr$over[which(cr$sub)[1]]
     if (any(cr$na)) return(c(qr(t(C))$rank, NA, NA, NA))
     if (bayes) return(c(pm_bayes_joint(pm_draws(model), structure(cr$L, dimnames = list(NULL, colnames(K)))), NA))
+    if (!is.null(dfa$Df)) {
+      # the user's df: the Wald F of the covariance of the means' t tests on that df
+      qrL <- qr(t(cr$L))
+      if (!qrL$rank) return(c(0, NA, NA, NA))
+      L <- cr$L[qrL$pivot[seq_len(qrL$rank)], , drop = FALSE]
+      Fv <- pm_wald_quad(L, inf$mp$coef, inf$mp$vcov)/nrow(L)
+      return(c(nrow(L), dfa$Df, Fv, stats::pf(Fv, nrow(L), dfa$Df, lower.tail = FALSE)))
+    }
     inf$ftest(cr$L, modelterm)
   }, numeric(4)))
   out <- if (bayes) data.frame(df1 = res[, 1], d2 = res[, 2], p.contour = res[, 3]) else
@@ -169,14 +187,72 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
   attr(out, "modelterm") <- modelterm                # (what was tested: for pm_publish())
   attr(out, "hypothesis") <- if (is.null(ctrmatrix)) "equal means" else "contrasts"
-  attr(out, "df_method") <- inf$label
+  attr(out, "df_method") <- if (!is.null(dfa$Df)) "user" else inf$label
   if (bayes) attr(out, "method") <- paste0("posterior region through 0 (", nrow(pm_draws(model)), " draws): ",
                                            "p.contour = (b + 1) / (S + 1), b draws at least as far from the posterior mean as 0; ",
                                            "smallest possible ", signif(1 / (nrow(pm_draws(model)) + 1), 2))
   if (!is.null(inf$vcov_label)) attr(out, "vcov") <- inf$vcov_label
   if (!is.null(mean_type)) attr(out, "mean_type") <- mean_type
   class(out) <- c("pm_joint", "data.frame")
-  if (isTRUE(advice)) out <- pm_add_advice(out, pm_joint_advice(model, out, bayes))
+  if (isTRUE(advice)) {
+    out <- pm_add_advice(out, pm_joint_advice(model, out, bayes),
+                         pm_advice_survey(model, list(weights = pm_weights_label(weights)), NULL))  # ("outer")
+  }
+  out
+}
+
+## pm_joint() of a predictmeans() result (C1): the same sets as from the model (each level against the last, within
+## each level of 'by'; or the rows of 'ctrmatrix'), tested with the result's df basis (R/df-basis.R)
+pm_joint_result <- function(x, modelterm, by, ctrmatrix, given, advice) {
+  s <- x$settings
+  if (length(given)) {
+    stop("pm_joint() of a predictmeans() result uses the result's settings; ", paste(sQuote(given), collapse = ", "),
+         " can't be given here (pass the model to change them).", call. = FALSE)
+  }
+  if (!is.null(modelterm) && !identical(modelterm, s$modelterm)) {
+    stop("This result holds the means of ", sQuote(s$modelterm), ", not ", sQuote(modelterm), ".", call. = FALSE)
+  }
+  bs <- pm_result_basis(x, "pm_joint")
+  b <- stats::coef(x)
+  levs <- names(b)
+  ok <- x$means$estimable %in% TRUE
+  by_tab <- NULL
+  if (!is.null(ctrmatrix)) {
+    if (!is.null(by)) stop("Give either 'by' or 'ctrmatrix', not both.", call. = FALSE)
+    ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, levs, x)
+    if (any(colSums(abs(ctrmatrix[, !ok, drop = FALSE])) > 0)) {
+      stop("The contrast(s) use mean(s) that cannot be estimated: ", paste(levs[!ok], collapse = ", "), call. = FALSE)
+    }
+    sets <- list(ctrmatrix)
+  } else {
+    fam <- suppressMessages(contrast_family(x, "consec", by = by))
+    fam <- fam[, levs, drop = FALSE]
+    if (is.null(by)) sets <- list(fam) else {
+      vars <- unlist(strsplit(s$modelterm, ":"))
+      fac <- x$means[vars]
+      gkey <- do.call(paste, c(lapply(fac[by], as.character), sep = ":"))
+      grp_of_row <- sub(": .*$", "", rownames(fam))
+      gname <- unique(gkey)
+      gname <- gname[gname %in% grp_of_row]
+      sets <- lapply(gname, function(g) fam[grp_of_row == g, , drop = FALSE])
+      by_tab <- unique(fac[match(gname, gkey), by, drop = FALSE])
+      rownames(by_tab) <- NULL
+    }
+    sets <- lapply(sets, pm_vs_last)
+  }
+  V <- stats::vcov(x)
+  res <- t(vapply(sets, function(C) pm_basis_ftest(bs, C, V), numeric(4)))
+  out <- data.frame(df1 = res[, 1], df2 = res[, 2], statistic = res[, 3], p.value = res[, 4])
+  if (!is.null(by_tab)) out <- cbind(by_tab, out)
+  attr(out, "modelterm") <- s$modelterm
+  attr(out, "hypothesis") <- if (is.null(ctrmatrix)) "equal means" else "contrasts"
+  attr(out, "df_method") <- s$df_method
+  if (isTRUE(bs$user_vcov)) attr(out, "vcov") <- s$vcov
+  attr(out, "survey_margins") <- s$survey_margins
+  attr(out, "survey_weights") <- s$weights
+  class(out) <- c("pm_joint", "data.frame")
+  if (isTRUE(advice)) out <- pm_add_advice(out, tryCatch(pm_advice_common(NULL, out$df2, 0, "none", "tests", health = FALSE),
+                                                         error = function(e) NULL), pm_survey_advice(x))
   out
 }
 
@@ -206,6 +282,8 @@ pm_joint_advice <- function(model, out, bayes) {
 #' @exportS3Method print pm_joint
 print.pm_joint <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   print(structure(x, class = "data.frame"), digits = digits, ...)
+  svt <- pm_survey_text(attr(x, "survey_margins"), attr(x, "survey_weights"))
+  if (!is.null(svt)) cat(svt, "\n", sep = "")
   pm_print_advice(x)
   invisible(x)
 }

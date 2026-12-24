@@ -1,11 +1,5 @@
 ## print(), summary() and knit_print() of predictmeans results (R/autoplot.R, R/publish-markdown.R)
 
-oats_fac <- function() {
-  d <- as.data.frame(nlme::Oats)
-  d$nitro <- factor(d$nitro)
-  d
-}
-
 test_that("print() shows the means and a pairs count; summary() adds the pairs table; legacy keeps 1.x", {
   fm <- lm(yield ~ nitro*Variety, data = oats_fac())
   pm <- predictmeans(fm, "nitro:Variety", atvar = "Variety", adj = "tukey")

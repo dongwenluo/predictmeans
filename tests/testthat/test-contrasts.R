@@ -1,9 +1,3 @@
-oats_fac <- function() {
-  d <- as.data.frame(nlme::Oats)
-  d$nitro <- factor(d$nitro)
-  d
-}
-
 test_that("specify_contrast() builds the matrix from level names", {
   K <- Kmatrix(lm(yield ~ nitro*Variety, data = oats_fac()), "nitro:Variety")
   cm <- specify_contrast(K, a = `0.6:Victory` - `0:Victory`,

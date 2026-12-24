@@ -9,7 +9,7 @@
 \alias{pm_inline}
 \alias{pm_publish_merge}
 \alias{pm_publish_stack}
-\title{Change, quote and combine publication tables}
+\title{Change, Quote and Combine Publication Tables}
 \usage{
 pm_publish_header(x, ...)
 

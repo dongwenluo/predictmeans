@@ -27,31 +27,46 @@
 #' \code{"pm_permlmer"}: \code{autoplot()} draws the permuted statistics (\code{\link{autoplot_perm}}). For GLMMs,
 #' attribute \code{"method"} says which method was used, and attribute \code{"failures"} gives the number of refits
 #' that failed and were left out (if any).
-#' @details
+#' @section Linear mixed models:
 #' The residuals of \code{model0} are decorrelated with the symmetric square root of their covariance under
-#' \code{model0}, permuted, correlated again and added to the fitted values of \code{model0} (Lee and Braun, 2012); both models
-#' are refitted to each permuted data set. The likelihood-ratio statistics are compared after rounding to 4 decimals, so an
-#' observed statistic of 0 (the tested variance estimated at 0) gives a p-value of 1. Since predictmeans 2.0 the square root
-#' is symmetric, so the results do not depend on the order of the data (1.x used the Cholesky factor).
-#' Models with the same fixed effects (tests of random effects) are compared by the REML likelihood ratio; models
-#' with different fixed effects are first refitted by ML, so the permuted statistic is the ML likelihood ratio
-#' that \code{anova()} prints in column \code{Chisq} (before 2.0 it was the ML likelihood at the REML estimates).
-#' Check: the identity permutation gives \code{Perm-p} = 1 (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R}{\code{tests/testthat/test-permlmer.R}}).
+#' \code{model0},
+#' permuted, correlated again and added to the fitted values of \code{model0} (Lee and Braun, 2012); both models are
+#' refitted
+#' to each permuted data set. The likelihood-ratio statistics are compared after rounding to 4 decimals, so an observed
+#' statistic of 0 (the tested variance estimated at 0) gives a p-value of 1. Since predictmeans 2.0 the square root is
+#' symmetric, so the results do not depend on the order of the data (1.x used the Cholesky factor).
 #'
-#' For GLMMs (\code{glmer} or \code{glmmTMB}; since predictmeans 2.0), \code{method = "working"} does the same on the
-#' working (link) scale: \code{model0} is linearised at its fit (working response \eqn{z = \eta + (y - \mu) d\eta/d\mu},
-#' working variance \eqn{\phi V(\mu)/(a (d\mu/d\eta)^2)}; the covariance of z also has the random effects, as in
-#' \code{\link{R2_model}}), the decorrelated working residuals are permuted, and the statistic is the likelihood-ratio
-#' statistic of weighted linear mixed models fitted to the working responses (REML when the two models have the same
-#' fixed effects, ML otherwise). In simulations it kept the 5\% level for counts and for binomial data with several
-#' trials, and was much more robust than the usual likelihood-ratio test when counts were overdispersed. For 0/1
-#' responses the working scale fails when events are rare or clusters tiny (36\% rejections at the 5\% level), so
-#' \code{method = "quantile"} is used: randomised quantile residuals (Dunn and Smyth, 1996) of the response given the
-#' conditional means of \code{model0} are permuted and mapped back to 0/1 responses, and both models are refitted
-#' (\code{glmer} fits with \code{nAGQ = 0}, for the observed data too, so the statistic can differ from the
-#' \code{Chisq} column); it kept the level (5.6-6.2\%). A random effect with one level per observation (often used
-#' for overdispersion) cannot be used on the working scale; \code{\link{bootmodels}} can test it. \code{glmmTMB} models must have no zero inflation and the
-#' default dispersion model; families poisson, binomial, nbinom1, nbinom2, Gamma, gaussian and beta are handled.
+#' Models with the same fixed effects (tests of random effects) are compared by the REML likelihood ratio; models with
+#' different fixed effects are first refitted by ML, so the permuted statistic is the ML likelihood ratio that
+#' \code{anova()} prints in column \code{Chisq} (before 2.0 it was the ML likelihood at the REML estimates). Check: the
+#' identity permutation gives \code{Perm-p} = 1
+#' (\href{https://github.com/dongwenluo/predictmeans/blob/main/tests/testthat/test-permlmer.R}{\code{tests/testthat/test-permlmer.R}}).
+#' @section Generalized linear mixed models:
+#' For \code{glmer} and \code{glmmTMB} fits (since predictmeans 2.0) \code{method} is one of
+#' \describe{
+#'   \item{\code{"working"}}{The same on the working (link) scale: \code{model0} is linearised at its fit (working
+#'     response
+#'     \eqn{z = \eta + (y - \mu) d\eta/d\mu}, working variance \eqn{\phi V(\mu)/(a (d\mu/d\eta)^2)}; the covariance of z
+#'     also
+#'     has the random effects, as in \code{\link{R2_model}}), the decorrelated working residuals are permuted, and the
+#'     statistic is the likelihood-ratio statistic of weighted linear mixed models fitted to the working responses (REML
+#'     when
+#'     the two models have the same fixed effects, ML otherwise). In simulations it kept the 5\% level for counts and
+#'     for
+#'     binomial data with several trials, and was much more robust than the usual likelihood-ratio test when counts were
+#'     overdispersed.}
+#'   \item{\code{"quantile"}}{For 0/1 responses, where the working scale fails when events are rare or clusters tiny
+#'     (36\%
+#'     rejections at the 5\% level): randomised quantile residuals (Dunn and Smyth, 1996) of the response given the
+#'     conditional means of \code{model0} are permuted and mapped back to 0/1 responses, and both models are refitted
+#'     (\code{glmer} fits with \code{nAGQ = 0}, for the observed data too, so the statistic can differ from the
+#'     \code{Chisq}
+#'     column); it kept the level (5.6-6.2\%).}
+#' }
+#' A random effect with one level per observation (often used for overdispersion) cannot be used on the working scale;
+#' \code{\link{bootmodels}} can test it. \code{glmmTMB} models must have no zero inflation and the default dispersion
+#' model;
+#' families poisson, binomial, nbinom1, nbinom2, Gamma, gaussian and beta are handled.
 #' @references
 #' Oliver E. Lee and Thomas M. Braun (2012),
 #'     \emph{Permutation Tests for Random Effects in Linear Mixed Models. Biometrics}, Journal 68(2).
@@ -90,16 +105,30 @@
 #' @name permlmer
 NULL
 
+## Two models to compare must have the same response in the same rows.
+pm_same_response <- function(y0, y1) {
+  if (length(y0) != length(y1)) {
+    stop("The two models use ", length(y0), " and ", length(y1), " rows (missing values in a term of one of them, or ",
+         "another subset): fit both to the same rows.", call. = FALSE)
+  }
+  # (rounding only: relative to their spread, not to their mean)
+  if (!isTRUE(max(abs(y0 - y1)) <= 1e-8*max(stats::sd(y0), 0, na.rm = TRUE))) {
+    stop("The two models have different responses, or their rows in another order: fit both to the same data.",
+         call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 #' @export
 permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, perms=NULL,
                      method=c("auto", "working", "quantile"), ...){
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permlmer", match.call(), strict = TRUE, formals_of = formals(sys.function()))
-  pm_bayes_refuse(model0, "permlmer()")                  # (Bayesian fits: R/bayes.R)
+  pm_bayes_refuse(model0, "permlmer()")                  # (Bayesian fits: R/bayes-core.R)
   pm_bayes_refuse(model1, "permlmer()")
-  if (is.null(perms)) pm_check_count(nperm, "nperm")       # (R/misc.R)
-  lmer0 <- model0
-  lmer1 <- model1
+  if (is.null(perms)) pm_check_count(nperm, "nperm")       # (R/checks.R)
+  lmer0 <- pm_unpad(model0)
+  lmer1 <- pm_unpad(model1)
 
   c_deparse <- function (...)
     paste(deparse(..., width.cutoff = 500), collapse = "")
@@ -111,9 +140,7 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   if (any(!inherits(lmer0, "lmerMod"), !inherits(lmer1, "lmerMod"))) {
     stop("The models must be lmer, glmer or glmmTMB fits!")
   }
-  if (!setequal(getME(lmer0, "y"), getME(lmer1, "y"))) {
-    stop("Please check the response in your model!")
-  }
+  pm_same_response(getME(lmer0, "y"), getME(lmer1, "y"))
 
   theta0 <- getME(lmer0, "theta")
   theta1 <- getME(lmer1, "theta")
@@ -157,8 +184,8 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   # kept and logLik(REML = FALSE) taken at their REML estimates: a different
   # statistic from the printed one.)
   if (!ref) {
-    if (lme4::isREML(lmer0)) lmer0 <- suppressMessages(pm_refit(lmer0, REML = FALSE))
-    if (lme4::isREML(lmer1)) lmer1 <- suppressMessages(pm_refit(lmer1, REML = FALSE))
+    if (lme4::isREML(lmer0)) lmer0 <- suppressMessages(pm_lmer_reml(lmer0, REML = FALSE))
+    if (lme4::isREML(lmer1)) lmer1 <- suppressMessages(pm_lmer_reml(lmer1, REML = FALSE))
     theta0 <- getME(lmer0, "theta")
     theta1 <- getME(lmer1, "theta")
     fixef0 <- fixef(lmer0)
@@ -199,7 +226,8 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   lrtest2 <- pm_perm_map(seq_len(nperm), function(k) {
     y <- permy(k)
     nconv <- 0L
-    quiet_refit <- function(m) withCallingHandlers(suppressMessages(pm_mer_refit(m, y)), warning = function(w) {
+    refit <- function(m) suppressMessages(pm_mer_refit(m, y, check = TRUE))
+    quiet_refit <- function(m) withCallingHandlers(refit(m), warning = function(w) {
       if (grepl("converge", conditionMessage(w))) { nconv <<- nconv + 1L; invokeRestart("muffleWarning") }
     })
     lr <- as.numeric(2*(logLik(quiet_refit(lmer1), REML=ref) - logLik(quiet_refit(lmer0), REML=ref)))

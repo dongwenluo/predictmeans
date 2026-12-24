@@ -235,3 +235,19 @@ test_that("inner-outer cases: clmm with case weights = one row per case", {
   expect_equal(pm_inner_outer_df(m2), pm_inner_outer_df(m1), ignore_attr = c("count", "trials_df"))
   expect_identical(attr(pm_inner_outer_df(m2), "count"), "case weights")
 })
+
+test_that("lmer fits take df_method = \"inner-outer\" in every front end: nlme's df", {
+  skip_on_cran()
+  d <- oats_fac()
+  m <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = d)
+  a <- stats::anova(nlme::lme(yield ~ nitro * Variety, random = ~ 1 | Block/Variety, data = d))
+  for (v in c("Variety", "nitro")) {
+    p <- predictmeans(m, v, df_method = "inner-outer", adj = "none")
+    expect_identical(p$settings$df_method, "inner-outer")
+    expect_equal(unique(p$pairs$df), a[v, "denDF"], label = v)
+    expect_equal(unique(p$means$df), a[v, "denDF"], label = v)
+    expect_equal(unique(contrastmeans(m, v, ctrmatrix = "trt.vs.ctrl", df_method = "inner-outer")$contrasts$df),
+                 a[v, "denDF"], label = v)
+    expect_equal(tidy(pm_joint(m, v, df_method = "inner-outer"))$df2, a[v, "denDF"], label = v)
+  }
+})

@@ -1,20 +1,8 @@
 ## df_method = "between-within" (SAS DDFM=BETWITHIN); reference values from
 ## the SAS PROC MIXED run of dev/sas/pm-reference.sas (dev/sas/sas-results.csv)
 
-oats_f <- function() {
-  d <- as.data.frame(nlme::Oats)
-  d$nitro <- factor(d$nitro)
-  d
-}
-rep_data <- function() {
-  y <- c(20.1, 24.5, 28.2, 18.4, 22.0, 25.9, 22.3, 26.1, 30.4, 19.0, 23.4, 27.1, 21.5, 25.0, 29.0, 17.8, 21.2, 24.8,
-         19.5, 21.0, 22.4, 21.0, 22.8, 23.9, 18.2, 19.5, 20.8, 20.4, 21.9, 23.1, 22.1, 23.5, 24.6, 19.0, 20.1, 21.5)
-  data.frame(Subj = factor(rep(1:12, each = 3)), Group = factor(rep(c("TrtA", "TrtB"), each = 18)),
-             Time = factor(rep(1:3, 12)), Y = y)
-}
-
 test_that("pm_betwithin_df() equals SAS DDFM=BETWITHIN (split plot, one plot missing, unstructured)", {
-  d <- oats_f()
+  d <- oats_fac()
   m <- lme4::lmer(yield ~ Variety * nitro + (1 | Block/Variety), data = d)
   expect_equal(c(pm_betwithin_df(m)), c("(Intercept)" = 5, Variety = 10, nitro = 15, "Variety:nitro" = 30))
   d71 <- droplevels(subset(d, !(Block == "II" & Variety == "Victory" & nitro == "0.6")))
@@ -33,7 +21,7 @@ test_that("pm_betwithin_df() equals SAS DDFM=BETWITHIN (split plot, one plot mis
 })
 
 test_that("predictmeans(), contrastmeans() and pm_joint() use the between-within df and the model's covariance", {
-  d <- oats_f()
+  d <- oats_fac()
   m <- lme4::lmer(yield ~ Variety * nitro + (1 | Block/Variety), data = d)
   pm <- predictmeans(m, "nitro", df_method = "between-within", plot = FALSE)
   expect_equal(unique(pm$means$df), 15)

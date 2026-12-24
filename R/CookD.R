@@ -8,7 +8,8 @@
 #' \eqn{D = (\hat\beta - \hat\beta_{(-i)})' V^{-1} (\hat\beta - \hat\beta_{(-i)}) / p}, where
 #' \eqn{\hat\beta_{(-i)}} are the fixed effects of the model refitted without it, \eqn{V} the covariance of
 #' \eqn{\hat\beta} and \eqn{p} their number (for a \code{gam}, the effective degrees of freedom, as
-#' \code{mgcv}'s \code{cooks.distance()}; the smoothing parameters are re-estimated for each deletion). For \code{lm} and \code{aov} models and single observations this is
+#' \code{mgcv}'s \code{cooks.distance()}; the smoothing parameters are re-estimated for each deletion). For \code{lm}
+#' and \code{aov} models and single observations this is
 #' the exact closed form of \code{stats::cooks.distance()}. Other models are refitted for each deletion: exact also
 #' for \code{glm} (\code{stats::cooks.distance()} for a \code{glm} is a one-step approximation), and for
 #' mixed models and \code{gls} fitted by maximum likelihood (the REML criterion changes with the fixed effects).
@@ -41,28 +42,39 @@ NULL
 
 #' @export
 CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
-  pm_bayes_refuse(model, "CookD()")                  # (Bayesian fits: R/bayes.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
+  pm_bayes_refuse(model, "CookD()")                  # (Bayesian fits: R/bayes-core.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("CookD", match.call(), strict = TRUE, formals_of = formals(sys.function()))
 
   quiet <- pm_quiet
   # mixed models and gls by maximum likelihood (the REML criterion changes
   # with the fixed effects), each deletion refitted; the data rows (one method per class)
+  model0 <- model
   st <- pm_cookd_setup(model, quiet)
   model <- st$model
   mdf <- st$mdf
   mp <- pm_model_parm(model, df = 0)
   beta0  <- mp$coef
+  names(beta0) <- pm_refit_names(names(beta0), mdf)
   vcovb <- mp$vcov
-  vb.inv <- solve(vcovb)
+  vb.inv <- pm_cookd_inverse(as.matrix(vcovb), model)
 
+  failed <- NULL                               # the message of the first refit that stopped
   refit_coef <- function(keep) {
-    fit <- tryCatch(quiet(pm_refit(model, data = mdf[keep, , drop = FALSE])), error = function(e) NULL)
+    fit <- tryCatch(quiet(pm_refit(model, data = mdf[keep, , drop = FALSE])), error = function(e) {
+      if (is.null(failed)) failed <<- conditionMessage(e)
+      NULL
+    })
+    # (a gam shares an effect without data out among its coefficients, where an lm has NA)
+    if (inherits(fit, "gam") && isTRUE(fit$rank < model$rank)) fit <- NULL
     b <- if (is.null(fit)) NULL else tryCatch(pm_model_parm(fit, df = 0)$coef, error = function(e) NULL)
     # a coefficient that the deletion leaves without data: no distance
     out <- rep(NA_real_, length(beta0))
-    if (!is.null(b)) out <- unname(b[names(beta0)])
+    if (!is.null(b)) {
+      names(b) <- pm_refit_names(names(b), mdf)
+      out <- unname(b[names(beta0)])
+    }
     out
   }
   if (is.null(group) || group%in%c("NULL", "")) {
@@ -77,11 +89,17 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
       LOObeta <- vapply(seq_along(rn), function(i) refit_coef(seq_along(rn) != i), numeric(length(beta0)))
     }
   } else {
-    rn <- unique(as.character(mdf[, group]))
-    LOObeta <- vapply(rn, function(x) refit_coef(as.character(mdf[, group]) != x), numeric(length(beta0)))
+    g <- pm_cookd_group(model0, mdf, group)
+    rn <- unique(g[!is.na(g)])
+    if (anyNA(g)) message(sum(is.na(g)), " row(s) without a value of ", sQuote(group), " stay in every refit.")
+    LOObeta <- vapply(rn, function(x) refit_coef(!g %in% x), numeric(length(beta0)))
   }
 
   if (!is.null(LOObeta)) {
+    if (all(is.na(LOObeta)) && !is.null(failed)) {
+      stop("CookD(): every refit without one of the ", if (is.null(group)) "rows" else "groups", " failed (", failed,
+           ").", call. = FALSE)
+    }
     rK <- t(matrix(LOObeta, length(beta0)) - beta0)
     # p: the number of coefficients; for a gam the effective df (as mgcv's cooks.distance())
     p <- if (inherits(model, "gam")) sum(model$edf) else length(beta0)
@@ -90,6 +108,71 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   names(CookD) <- rn
   if (plot) print(pm_cookd_plot(CookD, id, group))
   return(invisible(CookD))
+}
+
+## The inverse of the covariance V of the coefficients (scaled first: year and year^2 are nearly collinear). A gam with
+## aliased terms (an empty cell) has no unique coefficients, and a refit may drop another of them: then the distance is
+## that of the functions of the coefficients that the data determine, C'(b - b(-i)) with covariance C'VC, as in the lm
+## or glm without the aliased columns.
+pm_cookd_inverse <- function(V, model = NULL) {
+  p <- ncol(V)
+  if (inherits(model, "gam") && isTRUE(model$rank < p)) {
+    X <- stats::predict(model, type = "lpmatrix")
+    lpi <- attr(X, "lpi")
+    # (several linear predictors: each its own rows; and the penalties, which determine coefficients too)
+    X <- if (length(lpi) < 2) matrix(X, ncol = p) else do.call(rbind, lapply(lpi, function(k) {
+      X[, -k] <- 0
+      matrix(X, ncol = p)
+    }))
+    for (s in model$smooth) for (S in s$S) {
+      k <- s$first.para:s$last.para
+      rows <- matrix(0, nrow(S), p)
+      rows[, k] <- S * sqrt(sum(X[, k]^2) / max(sum(S^2), 1e-300))
+      X <- rbind(X, rows)
+    }
+    alias <- pm_alias_null(X)                              # (in the scale of the columns; R/anova.R)
+    k <- ncol(alias$Null)
+    if (k != p - model$rank) {
+      stop("CookD(): the coefficients of this gam that the data do not determine could not be found (", k, " in its ",
+           "design, ", p - model$rank, " in the fit). Leave out the aliased terms, or centre the ",
+           "covariates.", call. = FALSE)
+    }
+    C <- qr.Q(qr(alias$Null), complete = TRUE)[, -seq_len(k), drop = FALSE] * alias$scale
+    return(C %*% pm_scaled_inverse(crossprod(C, V %*% C)) %*% t(C))
+  }
+  pm_scaled_inverse(V)
+}
+
+pm_scaled_inverse <- function(V) {
+  s <- sqrt(diag(V))
+  if (any(!is.finite(s) | s == 0)) {
+    stop("CookD(): the fit has no finite SE for ", paste(utils::head(colnames(V)[!is.finite(s) | s == 0], 4),
+         collapse = ", "), " (its Hessian is not positive definite). Simplify the model, or centre covariates with ",
+         "large values, e.g. I(year - 2000).", call. = FALSE)
+  }
+  tryCatch(solve(V / outer(s, s), tol = 1e-17) / outer(s, s), error = function(e) {
+    stop("CookD(): the coefficients are too close to collinear for a distance (", conditionMessage(e), "). Centre or ",
+         "rescale the covariates, e.g. I(year - 2000).", call. = FALSE)
+  })
+}
+
+## The levels of the variable 'group' for the rows 'mdf' of the refits: a variable of the model, else of its data
+## (their rows must be those of the fit: pm_model_rows()).
+pm_cookd_group <- function(model, mdf, group) {
+  g <- mdf[[group]]
+  if (is.null(g)) {
+    d <- tryCatch(pm_model_rows(model), error = function(e) {
+      why <- conditionMessage(e)
+      if (grepl("^Can't find the data", why)) {
+        why <- paste("The data of the fit can't be found from here (a gam does not keep the place it was fitted in):",
+                     "run CookD() where the data are, under the name they have in the call of the fit.")
+      }
+      stop("CookD(): ", sQuote(group), " is not in the model, and can't be taken from its data. ", why, call. = FALSE)
+    })
+    g <- d[[group]]
+    if (is.null(g)) stop("CookD(): there is no variable ", sQuote(group), " in the data of the model.", call. = FALSE)
+  }
+  as.character(g)
 }
 
 ## The plot of CookD(): a spike per observation or group, the 'id' largest
@@ -128,7 +211,7 @@ pm_cookd_setup.aovlist <- function(model, quiet) {
        call. = FALSE)
 }
 #' @exportS3Method NULL
-pm_cookd_setup.lm <- function(model, quiet) list(model = model, mdf = as.data.frame(pm_get_data(model)))
+pm_cookd_setup.lm <- function(model, quiet) list(model = model, mdf = pm_refit_data_checked(model))
 #' @exportS3Method NULL
 pm_cookd_setup.lme <- function(model, quiet) {
   mdf <- as.data.frame(pm_get_data(model))
@@ -138,13 +221,14 @@ pm_cookd_setup.lme <- function(model, quiet) {
 pm_cookd_setup.gls <- pm_cookd_setup.lme
 #' @exportS3Method NULL
 pm_cookd_setup.lmerMod <- function(model, quiet) {
-  model <- pm_refit(model, REML = FALSE, check = TRUE)
-  list(model = model, mdf = stats::model.frame(model))
+  mdf <- pm_refit_data(model)
+  list(model = pm_check_refit(model, pm_refit(model, data = mdf, REML = FALSE, check = TRUE)), mdf = mdf)
 }
 #' @exportS3Method NULL
-pm_cookd_setup.glmerMod <- function(model, quiet) list(model = model, mdf = pm_model_rows(model))
+pm_cookd_setup.glmerMod <- pm_cookd_setup.lm
 #' @exportS3Method NULL
 pm_cookd_setup.glmmTMB <- function(model, quiet) {
-  if (isTRUE(model$modelInfo$REML)) model <- quiet(pm_refit(model, REML = FALSE, check = TRUE))
-  list(model = model, mdf = pm_model_rows(model))
+  mdf <- pm_refit_data_checked(model)
+  if (isTRUE(model$modelInfo$REML)) model <- quiet(pm_refit(model, data = mdf, REML = FALSE, check = TRUE))
+  list(model = model, mdf = mdf)
 }

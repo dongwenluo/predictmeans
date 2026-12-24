@@ -14,7 +14,8 @@
 #' @param scale For contrasts: \code{"auto"} (the default) draws ratios (of means, odds, ...) on a log axis when the
 #'   result has them (log or logit link), else the differences; \code{"model"} the contrasts on the model scale.
 #' @param x A result, for \code{plot()}.
-#' @param \dots For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
+#' @param \dots For \code{plot()}: arguments of \code{autoplot()}. In \code{autoplot()} an argument the method does not
+#'   take stops (a misspelled one names the closest, e.g. \code{typr} for \code{type}).
 #' @return A \code{ggplot} object (\code{plot()} returns it invisibly).
 #' @details
 #' Contrasts: a filled point marks an adjusted p-value (\code{p.adj}) below the level of the result; the limits are
@@ -108,7 +109,7 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
     stop(if (what == "pairs") "There are no pairs of slopes: the slopes are equal by the model (no interaction)." else
       "There are no slopes to plot.", call. = FALSE)
   }
-  bayes <- inherits(object, "pm_bayesslopes")                        # (posterior summaries, R/bayes.R)
+  bayes <- inherits(object, "pm_bayesslopes")                        # (posterior summaries, R/bayes-curves.R)
   adj <- what == "pairs" && !is.null(s$adjust) && !identical(s$adjust, "none") && !bayes
   sim <- what == "pairs" && !is.null(tab$adj.conf.low)                 # simultaneous limits: those of p.adj
   row <- if (what == "pairs") paste(tab$level1, "-", tab$level2) else {

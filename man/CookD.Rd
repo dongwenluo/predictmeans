@@ -33,7 +33,8 @@ Cook's distance of an observation (or of a group of observations, \code{group}) 
 \eqn{D = (\hat\beta - \hat\beta_{(-i)})' V^{-1} (\hat\beta - \hat\beta_{(-i)}) / p}, where
 \eqn{\hat\beta_{(-i)}} are the fixed effects of the model refitted without it, \eqn{V} the covariance of
 \eqn{\hat\beta} and \eqn{p} their number (for a \code{gam}, the effective degrees of freedom, as
-\code{mgcv}'s \code{cooks.distance()}; the smoothing parameters are re-estimated for each deletion). For \code{lm} and \code{aov} models and single observations this is
+\code{mgcv}'s \code{cooks.distance()}; the smoothing parameters are re-estimated for each deletion). For \code{lm}
+and \code{aov} models and single observations this is
 the exact closed form of \code{stats::cooks.distance()}. Other models are refitted for each deletion: exact also
 for \code{glm} (\code{stats::cooks.distance()} for a \code{glm} is a one-step approximation), and for
 mixed models and \code{gls} fitted by maximum likelihood (the REML criterion changes with the fixed effects).

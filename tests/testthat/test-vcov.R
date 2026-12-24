@@ -103,3 +103,36 @@ test_that("a given matrix or function; lmer keeps its df; errors and permlist", 
                  "not used with 'permlist'")
   expect_identical(pp$settings$vcov, "model")
 })
+
+test_that("vcov = ~cluster: t tests with clusters - 1 df (dev/sim-cluster-df.R); df_method = 'residual' keeps n - p", {
+  Oats <- as.data.frame(nlme::Oats)
+  Oats$nitro <- factor(Oats$nitro)
+  fm <- lm(yield ~ nitro * Variety, data = Oats)
+  p <- predictmeans(fm, "nitro", vcov = ~ Block)
+  expect_equal(unique(p$means$df), nlevels(Oats$Block) - 1)
+  expect_equal(unique(p$pairs$df), nlevels(Oats$Block) - 1)
+  expect_match(p$settings$df_method, "clusters - 1")
+  expect_equal(unique(predictmeans(fm, "nitro", vcov = ~ Block, df_method = "residual")$means$df), df.residual(fm))
+  cm <- contrastmeans(fm, "nitro", ctrmatrix = rbind(c(1, -1, 0, 0)), vcov = ~ Block)$contrasts
+  expect_equal(cm$df, 5)
+  expect_equal(cm$p.value, 2 * pt(-abs(cm$estimate / cm$std.error), 5), tolerance = 1e-12)
+})
+
+test_that("sandwich covariances only for lm/glm; clusters counted from the rows used; joint tests within the rank", {
+  skip_on_cran()
+  set.seed(9)
+  d <- data.frame(cl = rep(1:8, each = 6), A = factor(rep(c("a", "b", "c"), 16)))
+  d$y <- rnorm(48) + rnorm(8)[d$cl]
+  skip_if_not_installed("geepack")
+  g <- geepack::geeglm(y ~ A, id = cl, data = d, corstr = "exchangeable")
+  expect_error(predictmeans(g, "A", vcov = ~ cl), "not for class 'geeglm'")
+  expect_error(predictmeans(mgcv::gam(y ~ A, data = d), "A", vcov = "HC3"), "not for class 'gam'")
+  w <- ifelse(d$cl == 8, 0, 1)
+  f <- lm(y ~ A, data = d, weights = w)
+  p <- predictmeans(f, "A", vcov = ~ cl)
+  expect_equal(unique(p$means$df), 6)                    # 7 clusters with rows of weight > 0
+  expect_match(p$settings$df_method, "7 clusters")
+  d4 <- data.frame(cl = factor(rep(1:4, each = 10)), A = factor(rep(letters[1:5], 8)))
+  d4$y <- rnorm(40) + rnorm(4)[d4$cl]
+  expect_error(pm_joint(lm(y ~ A, data = d4), "A", vcov = ~ cl), "has rank 3")
+})

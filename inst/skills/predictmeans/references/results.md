@@ -44,7 +44,9 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
   mean, not the median, of a transformed response or GLMM; `average = "response"`: back-transform each cell, then
   average.
 - `mean_type`: e.g. `"overall"` for zero-inflated fits ((1 - pi) mu), `"prob"`/`"mean_class"` for ordinal fits.
-- `equivalence = d` or `c(lower, upper)`: TOST p-values in `p.equiv`.
+- `equivalence = d` or `c(lower, upper)`: TOST p-values in `p.equiv`, on the comparisons' scale; `equivalence_scale =
+  "ratio"` takes ratios (`c(0.8, 1.25)`, log/logit/Cox models), `"response"` response differences (risk difference).
+  `settings$equivalence` then carries attributes `scale` and `noun`.
 - `letter_ci = TRUE`: letters from the overlap of the comparison intervals.
 - `data`: without it the data are re-read from the call and checked against the fit; changed data stop.
 - Use only the argument names on this page. An older name stops with a message giving the name to use.
@@ -81,6 +83,7 @@ NULL with one mean, or with more than 100 means and no comparison asked for.
 | `lsd` | least significant difference (half-width of those limits) |
 | `adj.conf.low`, `adj.conf.high` | simultaneous limits with tukey, bonferroni, sidak, scheffe, mvt (with `permlist` also westfall); exclude 0 exactly when `p.adj` < `settings$level` |
 | `p.method` | `"t"`, `"tukey"`, `"permutation"` or `"bootstrap"` |
+| `response`, `response.std.error`, `response.df`, `response.conf.low`, `response.conf.high`, `response.adj.conf.low`, `response.adj.conf.high` | back-transformed means: the difference of the two response-scale means (delta-method SE; profile limits, not estimate ± t SE); `response.df` only when its df differ from `df` (mixed models: the response difference carries the means' variance); simultaneous limits only with bonferroni or sidak |
 | `ratio`, `ratio.std.error`, `ratio.conf.low`, `ratio.conf.high`, `ratio.adj.conf.low`, `ratio.adj.conf.high` | log link or `trans = exp`: ratio of the means, exp() of `estimate` and of each set of limits (`adj.` = simultaneous, with `adj.conf.*`); SE by the delta method; the prefix stays because `conf.low` holds the log-scale limits |
 | `odds.ratio`, `odds.ratio.std.error`, `odds.ratio.conf.low`, `odds.ratio.conf.high`, `odds.ratio.adj.conf.low`, `odds.ratio.adj.conf.high` | logit link: odds ratio, as `ratio` |
 | `hazard.ratio`, `time.ratio` (with the same suffixes) | Cox: hazard ratio; survreg on log time: time ratio |
@@ -95,7 +98,8 @@ without, print and summary report no tests), `letter_ci`, `atvar`, `df_method`, 
 gave), `source` (`"model"`, or `"emmeans"`/`"marginaleffects"` for a class without an adapter, `?pm_coef`),
 `equivalence`, `comparison` (`mult`, `conf_level`, `pairs`, `disagree`, `exact`), `back_transform` (how and what:
 mean, typical cluster, median or bias-adjusted mean; `note`: how cells are averaged), `bias_adjust` (SD used, else NA), `average`, `df_cases`,
-`weights`, `cov_reduce`, `weights_by`, `singular` (lmer/glmer), `nperm`, `covariates`, `component` (glmmTMB zero
+`weights`, `cov_reduce`, `weights_by`, `estimand` (one line: what each mean is, averaged over what and how), `survey_margins` (svyglm with `weights =
+"rows"`: "linearization" or "replicate weights" when the SEs include the covariate mix), `singular` (lmer/glmer), `nperm`, `covariates`, `component` (glmmTMB zero
 inflation: `"conditional"` or `"overall"`), `model_class`, `version`.
 
 ## Methods

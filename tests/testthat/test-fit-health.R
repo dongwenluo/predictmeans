@@ -1,10 +1,8 @@
 ## Fit health (R/fit-health.R, dev/review-advice-health.md): the same findings for every class, reported by every
 ## front end. Simulated data of the maintainer's Nematodirus design (dev/sim-advice-health.R); the references are
 ## the engines' own estimates and SEs.
-q <- function(e) suppressWarnings(suppressMessages(e))
 health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
-                "aliased_fixed")
-ids_of <- function(x) advice(x)$id
+                "aliased_fixed", "collinear_covariate", "gam_reml_aliased")
 text_of <- function(x, id) advice(x)$text[advice(x)$id == id]
 
 nem_data <- function(seed = 1, nanimal = 40, mu0 = -1.2) {
@@ -24,10 +22,10 @@ test_that("quasi-separation in a log-link count GLMM: param_at_boundary names th
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
   db <- nem_data(2, 24, -2)
-  g <- q(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
+  g <- quiet(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
   b <- glmmTMB::fixef(g)$cond
   expect_gt(abs(b[["(Intercept)"]]), 10)                              # (the engine's own estimate diverges)
-  r <- q(predictmeans(g, "Group", adj = "none"))
+  r <- quiet(predictmeans(g, "Group", adj = "none"))
   expect_true("param_at_boundary" %in% ids_of(r))
   expect_false("large_se" %in% ids_of(r))
   expect_match(text_of(r, "param_at_boundary"), "Group Ewe_R 1 non-zero of 12")
@@ -43,7 +41,7 @@ test_that("semireg_tmb on sparse data: param_at_boundary and vcov_engine_nan on 
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
   db <- nem_data(2, 24, -2)
-  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
+  f <- quiet(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
   expect_true(all(is.finite(as.matrix(f$CovMat))))
   # quasi-separation (Ewe_R: 1 non-zero count of 12): its MLE is finite, so whether a cell's SE passes the limit
   # depends on where the optimizer stops; checked against the engine's own SEs (CI lesson of 2026-12-07)
@@ -51,9 +49,9 @@ test_that("semireg_tmb on sparse data: param_at_boundary and vcov_engine_nan on 
   expect_identical("param_at_boundary" %in% ids_of(f), !is.null(pm_fit_health(f)$boundary))
   expect_false("not_converged" %in% ids_of(f))                         # (explained by the boundary)
   expect_false(any(grepl("still valid", advice(f)$text)))
-  s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
+  s <- quiet(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
   expect_identical("param_at_boundary" %in% ids_of(s), "param_at_boundary" %in% ids_of(f))
-  expect_identical("param_at_boundary" %in% ids_of(q(predictmeans(f, "Group"))), "param_at_boundary" %in% ids_of(f))
+  expect_identical("param_at_boundary" %in% ids_of(quiet(predictmeans(f, "Group"))), "param_at_boundary" %in% ids_of(f))
   # vcov_engine_nan follows glmmTMB's own SEs, whichever point the optimizer stops at (NaN here with R 4.6.2,
   # finite on R-devel's CI run of 2026-12-07)
   engine_nan <- !all(is.finite(sqrt(diag(stats::vcov(f$semer)$cond))))
@@ -70,7 +68,7 @@ test_that("separation in a logistic glm and a zero-inflation intercept at its bo
   m <- stats::glm(ev ~ A + x, binomial, ds)
   cf <- summary(m)$coefficients
   expect_gt(cf["Ac", "Std. Error"], 100)                               # (glm's own SE)
-  r <- q(predictmeans(m, "A", adj = "none"))
+  r <- quiet(predictmeans(m, "A", adj = "none"))
   expect_true("param_at_boundary" %in% ids_of(r))
   expect_match(text_of(r, "param_at_boundary"), "Ac -18.8 \\(SE 1960\\)")
   expect_match(text_of(r, "param_at_boundary"), "No finite estimate exists for A c \\(the fit runs to infinity\\)")
@@ -78,9 +76,9 @@ test_that("separation in a logistic glm and a zero-inflation intercept at its bo
   set.seed(4)
   dz <- data.frame(A = factor(rep(c("a", "b", "c"), 60)), g = factor(rep(1:12, each = 15)))
   dz$y <- stats::rpois(180, exp(1 + 0.3 * as.numeric(dz$A)))
-  z <- q(glmmTMB::glmmTMB(y ~ A + (1 | g), data = dz, family = poisson, ziformula = ~1))
+  z <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), data = dz, family = poisson, ziformula = ~1))
   expect_lt(glmmTMB::fixef(z)$zi[[1]], -10)
-  rz <- q(predictmeans(z, "A"))
+  rz <- quiet(predictmeans(z, "A"))
   expect_false("param_at_boundary" %in% ids_of(rz))                    # (the conditional model is sound)
   expect_match(text_of(rz, "component_at_boundary"), "ziformula = ~0")
   expect_identical(advice(rz)$level[advice(rz)$id == "component_at_boundary"], "note")
@@ -92,11 +90,11 @@ test_that("aliased fixed effects: aliased_fixed names the dropped column and the
   d <- nem_data()
   d$ly <- log1p(d$y)
   fits <- list(lm = lm(ly ~ Group + Collection + x, data = d),
-               lmer = q(lme4::lmer(ly ~ Group + Collection + x + (1 | VID), data = d)),
-               glmmTMB = q(glmmTMB::glmmTMB(y ~ Group + Collection + x + (1 | VID), data = d,
+               lmer = quiet(lme4::lmer(ly ~ Group + Collection + x + (1 | VID), data = d)),
+               glmmTMB = quiet(glmmTMB::glmmTMB(y ~ Group + Collection + x + (1 | VID), data = d,
                                             family = glmmTMB::nbinom2)))
   for (k in names(fits)) {
-    r <- q(predictmeans(fits[[k]], "Group", adj = "none"))
+    r <- quiet(predictmeans(fits[[k]], "Group", adj = "none"))
     expect_true("aliased_fixed" %in% ids_of(r), label = k)
     expect_match(text_of(r, "aliased_fixed"), "Collection4", label = k)
     # (the empty-cell warning names the pair; aliased_fixed points to it rather than repeating it)
@@ -113,12 +111,12 @@ test_that("clean fits of several classes give no fit-health advice (also a covar
   skip_on_cran()
   dc <- nem_data(seed = 5, nanimal = 120, mu0 = 1)
   dc$x_small <- dc$x / 1000                                            # (coefficient x 1000: not a boundary)
-  fits <- list(glmmTMB = q(glmmTMB::glmmTMB(y ~ Group + x + (1 | VID), data = dc, family = glmmTMB::nbinom2)),
+  fits <- list(glmmTMB = quiet(glmmTMB::glmmTMB(y ~ Group + x + (1 | VID), data = dc, family = glmmTMB::nbinom2)),
                lm = lm(log1p(y) ~ Group + x, data = dc),
                glm = stats::glm(y ~ Group + x_small, poisson, dc),
-               lmer = q(lme4::lmer(log1p(y) ~ Group + x + (1 | VID), data = dc)))
+               lmer = quiet(lme4::lmer(log1p(y) ~ Group + x + (1 | VID), data = dc)))
   for (k in names(fits)) {
-    expect_false(any(health_ids %in% ids_of(q(predictmeans(fits[[k]], "Group")))), label = k)
+    expect_false(any(health_ids %in% ids_of(quiet(predictmeans(fits[[k]], "Group")))), label = k)
   }
   expect_null(pm_fit_health(fits$glm)$boundary)
 })
@@ -137,7 +135,7 @@ test_that("conformance classes (helper-conformance.R): no false fit-health alarm
     expect_identical(isTRUE(h$loglik_na), k == "tmb_nb" && !isTRUE(fits[[k]]$sdr$pdHess), label = k)
   }
   skip_if_not_installed("glmmTMB")
-  r <- q(predictmeans(fits$tmb_nb, "A"))
+  r <- quiet(predictmeans(fits$tmb_nb, "A"))
   expect_false("param_at_boundary" %in% ids_of(r))
   expect_identical(advice(r)$level[advice(r)$id == "component_at_boundary"],
                    if (isTRUE(pm_fit_health(fits$tmb_nb)$loglik_na)) "caution" else "note")
@@ -149,19 +147,19 @@ test_that("a covariance without finite SEs: NaN SEs with vcov_not_usable; plots 
   m <- lm(breaks ~ wool + tension, warpbreaks)
   # a saturated model: no residual df, valid means, SEs not computable
   sat <- lm(breaks ~ wool * tension, warpbreaks[!duplicated(warpbreaks[c("wool", "tension")]), ])
-  rs <- q(predictmeans(sat, "wool:tension"))
+  rs <- quiet(predictmeans(sat, "wool:tension"))
   expect_equal(sort(rs$means$estimate), sort(unname(stats::fitted(sat))), tolerance = 1e-10)
   expect_true(all(is.nan(rs$means$std.error)))
   expect_match(text_of(rs, "vcov_not_usable"), "no residual df")
   db <- nem_data(2, 24, -2)
-  g <- q(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
-  r <- q(predictmeans(g, "Group", adj = "none"))
+  g <- quiet(glmmTMB::glmmTMB(y ~ Group * x + (1 | VID), data = db, family = glmmTMB::nbinom2))
+  r <- quiet(predictmeans(g, "Group", adj = "none"))
   expect_match(ggplot2::autoplot(r)$labels$caption, "Caution: (fitted values at the boundary in this fit|complete separation)")
-  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
-  s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
+  f <- quiet(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = db, family = glmmTMB::nbinom2))
+  s <- quiet(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
   expect_match(ggplot2::autoplot(s)$labels$caption, "Caution: (fitted values at the boundary in this fit|complete separation)")
   # a clean fit: no caption from the advice
-  expect_null(pm_advice_plot_caption(q(predictmeans(m, "tension"))))
+  expect_null(pm_advice_plot_caption(quiet(predictmeans(m, "tension"))))
 })
 
 test_that("ordinal separation (polr: a level with all its responses in the top class; degenerate SE)", {
@@ -169,14 +167,14 @@ test_that("ordinal separation (polr: a level with all its responses in the top c
   set.seed(3)
   do <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)))
   do$r <- factor(c(sample(1:3, 40, TRUE), sample(1:3, 40, TRUE), rep(3, 40)), levels = 1:3, ordered = TRUE)
-  p <- q(MASS::polr(r ~ A, do, Hess = TRUE))
+  p <- quiet(MASS::polr(r ~ A, do, Hess = TRUE))
   cf <- summary(p)$coefficients
   expect_gt(abs(cf["Ac", "Value"] / cf["Ac", "Std. Error"]), 1000)    # (MASS's own degenerate SE)
-  r <- q(predictmeans(p, "A"))
+  r <- quiet(predictmeans(p, "A"))
   expect_match(text_of(r, "param_at_boundary"), "Ac 18.9")
   expect_match(text_of(r, "param_at_boundary"), "lowest or highest classes")
   skip_if_not_installed("ordinal")
-  expect_error(q(predictmeans(q(ordinal::clm(r ~ A, data = do)), "A")), "no usable covariance")   # (clm: no SEs)
+  expect_error(quiet(predictmeans(quiet(ordinal::clm(r ~ A, data = do)), "A")), "no usable covariance")   # (clm: no SEs)
 })
 
 test_that("few_re_levels on front-end results: a random factor with 4 levels; not a semireg fit's smooth blocks", {
@@ -185,13 +183,13 @@ test_that("few_re_levels on front-end results: a random factor with 4 levels; no
   set.seed(6)
   d <- data.frame(T = factor(rep(c("a", "b", "c"), 8)), Blk = factor(rep(1:4, each = 6)))
   d$y <- as.numeric(d$T) + stats::rnorm(4, 0, 1)[d$Blk] + stats::rnorm(24)
-  r <- q(predictmeans(lme4::lmer(y ~ T + (1 | Blk), d), "T"))
+  r <- quiet(predictmeans(lme4::lmer(y ~ T + (1 | Blk), d), "T"))
   expect_match(text_of(r, "few_re_levels"), "Few levels for Blk \\(4\\)")
   dn <- nem_data()
-  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = dn, family = glmmTMB::nbinom2))
+  f <- quiet(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = dn, family = glmmTMB::nbinom2))
   expect_false("few_re_levels" %in% ids_of(f))                        # (smooth blocks of 8 are not random factors)
   data("wine", package = "ordinal", envir = environment())
-  expect_false("few_re_levels" %in% ids_of(q(predictmeans(q(ordinal::clmm(rating ~ temp + (1 | judge), data = wine)),
+  expect_false("few_re_levels" %in% ids_of(quiet(predictmeans(quiet(ordinal::clmm(rating ~ temp + (1 | judge), data = wine)),
                                                           "temp"))))   # (9 judges)
 })
 
@@ -210,7 +208,7 @@ test_that("advice of anova tables is printed at print time; pm_joint() and survm
   set.seed(6)
   d <- data.frame(T = factor(rep(c("a", "b", "c"), 8)), Blk = factor(rep(1:4, each = 6)))
   d$y <- as.numeric(d$T) + stats::rnorm(4, 0, 1)[d$Blk] + stats::rnorm(24)
-  j <- q(pm_joint(lme4::lmer(y ~ T + (1 | Blk), d), "T"))
+  j <- quiet(pm_joint(lme4::lmer(y ~ T + (1 | Blk), d), "T"))
   expect_s3_class(j, "data.frame")
   expect_true("few_re_levels" %in% ids_of(j))
   expect_output(print(j), "Few levels for Blk")
@@ -218,9 +216,9 @@ test_that("advice of anova tables is printed at print time; pm_joint() and survm
   set.seed(7)
   ds <- data.frame(A = factor(rep(c("a", "b"), each = 30)), time = stats::rexp(60))
   ds$status <- ifelse(ds$A == "b", 0, 1)
-  cx <- q(survival::coxph(survival::Surv(time, status) ~ A, data = ds))
+  cx <- quiet(survival::coxph(survival::Surv(time, status) ~ A, data = ds))
   expect_gt(abs(stats::coef(cx)[["Ab"]]), 10)                    # (coxph's own estimate diverges)
-  sm <- q(survmeans(cx, "A"))
+  sm <- quiet(survmeans(cx, "A"))
   expect_true("param_at_boundary" %in% ids_of(sm))
 })
 
@@ -243,7 +241,7 @@ test_that("the boundary rule judges fitted cells: large log-scale intercepts and
                 survreg_seconds = survival::survreg(survival::Surv(t, s) ~ A, d),
                 gaussian_log = stats::glm(yy ~ A, stats::gaussian("log"), d, start = c(log(3e5), 0, 0)),
                 logistic_year = stats::glm(ev ~ A * year, binomial, dy),
-                glmmTMB_gaussian_1e6 = q(glmmTMB::glmmTMB(y ~ A + (1 | g), dg)))
+                glmmTMB_gaussian_1e6 = quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), dg)))
   for (k in names(clean)) expect_null(pm_fit_health(clean[[k]])$boundary, label = k)
 })
 
@@ -254,22 +252,22 @@ test_that("review cases: aliased zero inflation, all-events separation, multinom
   dz <- data.frame(A = factor(rep(c("a", "b", "c"), 60)), g = factor(rep(1:12, each = 15)))
   dz$B <- dz$A
   dz$y <- stats::rpois(180, 3)
-  z <- q(glmmTMB::glmmTMB(y ~ A + (1 | g), dz, family = poisson, ziformula = ~ A + B))
+  z <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), dz, family = poisson, ziformula = ~ A + B))
   expect_true(all(c("zi: Bb", "zi: Bc") %in% pm_fit_health(z)$aliased$terms))   # (was lost: NA in the zi block)
   set.seed(2)
   ds <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
   ds$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 1)[ds$A])
-  r <- q(predictmeans(stats::glm(ev ~ A + x, binomial, ds), "A", adj = "none"))
+  r <- quiet(predictmeans(stats::glm(ev ~ A + x, binomial, ds), "A", adj = "none"))
   expect_match(text_of(r, "param_at_boundary"), "No finite estimate exists for A c")
   expect_match(ggplot2::autoplot(r, type = "pvalue")$labels$caption, "Caution")
   expect_match(ggplot2::autoplot(r, type = "pairs")$labels$caption, "Caution")
   set.seed(4)
   dm <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)))
   dm$k <- factor(ifelse(dm$A == "c", sample(c("u", "v"), 120, TRUE), sample(c("u", "v", "w"), 120, TRUE)))
-  expect_true(any(grepl("^w: Ac", pm_fit_health(q(nnet::multinom(k ~ A, dm, trace = FALSE)))$boundary$term)))
+  expect_true(any(grepl("^w: Ac", pm_fit_health(quiet(nnet::multinom(k ~ A, dm, trace = FALSE)))$boundary$term)))
   data("Dialyzer", package = "nlme", envir = environment())
-  fm <- q(semireg(rate ~ s(pressure, by = QB, k = 6) + (1 | Subject), data = Dialyzer))
-  expect_false("few_re_levels" %in% ids_of(q(anova(fm))))             # (smooth blocks are not random factors)
+  fm <- quiet(semireg(rate ~ s(pressure, by = QB, k = 6) + (1 | Subject), data = Dialyzer))
+  expect_false("few_re_levels" %in% ids_of(quiet(anova(fm))))             # (smooth blocks are not random factors)
 })
 
 
@@ -339,7 +337,7 @@ test_that("complete separation in a semireg_tmb fit with a zero-inflation part: 
   skip_on_cran()
   d <- nem_data(3, 72, -1.5)
   d$y[d$Group == "Ewe_R"] <- 0                                         # (no non-zero count: complete separation)
-  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = d, family = glmmTMB::nbinom2,
+  f <- quiet(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = d, family = glmmTMB::nbinom2,
                      ziformula = ~1))
   a <- advice(f)
   expect_identical(a$id[1], "param_at_boundary")
@@ -350,11 +348,11 @@ test_that("complete separation in a semireg_tmb fit with a zero-inflation part: 
   ll_na <- is.na(as.numeric(stats::logLik(f$semer)))
   expect_identical("loglik_na" %in% a$id, ll_na)
   # (a difference with the separated level: estimates, no limits and no test; others as usual)
-  se <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
+  se <- quiet(semipred(f, "Group", "x", contr = c("Lamb_R", "Ewe_R")))
   expect_true(all(is.na(se$pairs$std.error)) && !all(is.na(se$pairs$estimate)))
   expect_true(all(se$pairs$estimate[!is.na(se$pairs$estimate)] == Inf))     # (Lamb_R - Ewe_R, Ewe_R at -Inf)
   expect_null(se$settings$test)
-  s <- q(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
+  s <- quiet(semipred(f, "Group", "x", contr = c("Lamb_R", "Lamb_S")))
   # (this fit's covariance has a condition number near 1e20 (the separated level), so which SEs round to NaN
   # depends on the runner's floating point (ubuntu CI, 2026-12-08). What holds on every platform: the covariance is
   # flagged, and an SE is finite and positive or NaN, never a finite wrong sign)
@@ -398,7 +396,7 @@ test_that("pm_separated_rows(): the separated level's means, slopes and pairs; n
 test_that("predictmeans and contrastmeans: NA SEs and tests for a separated level, the rest unchanged", {
   ds <- sep_glm()
   m <- stats::glm(ev ~ A + x, binomial, ds)
-  r <- q(predictmeans(m, "A", adj = "none"))
+  r <- quiet(predictmeans(m, "A", adj = "none"))
   mc <- r$means[r$means$A == "c", ]
   expect_identical(mc$estimate, -Inf)                    # (its limit: no events)
   expect_identical(mc$response, 0)
@@ -414,7 +412,7 @@ test_that("predictmeans and contrastmeans: NA SEs and tests for a separated leve
   expect_equal(ab$p.value, cf["Ab", "Pr(>|z|)"], tolerance = 1e-6)
   expect_match(text_of(r, "param_at_boundary"), "No finite estimate exists for A c")
   expect_match(text_of(r, "param_at_boundary"), "have no SE, limits or p-value")
-  ct <- q(contrastmeans(m, "A", ctrmatrix = rbind(c(1, -1, 0), c(1, 0, -1))))
+  ct <- quiet(contrastmeans(m, "A", ctrmatrix = rbind(c(1, -1, 0), c(1, 0, -1))))
   expect_equal(ct$contrasts$p.value[1], cf["Ab", "Pr(>|z|)"], tolerance = 1e-6)
   expect_true(is.na(ct$contrasts$std.error[2]) && is.na(ct$contrasts$p.value[2]))
   expect_identical(advice(ct)$id[1], "param_at_boundary")
@@ -424,16 +422,16 @@ test_that("covariatemeans: curve points and differences at the boundary have NA 
   skip_on_cran()
   ds <- sep_glm()
   m <- stats::glm(ev ~ A * x, binomial, ds)
-  cm <- q(covariatemeans(m, "A", "x"))
+  cm <- quiet(covariatemeans(m, "A", "x"))
   expect_true(all(is.na(cm$means$std.error[cm$means$A == "c"])))
   expect_true(all(is.finite(cm$means$std.error[cm$means$A != "c"])))
-  d1 <- q(covariatemeans(m, "A", "x", contr = c(1, 3)))
+  d1 <- quiet(covariatemeans(m, "A", "x", contr = c(1, 3)))
   # (a - c: +Inf over the range of c's data; beyond it the sign is not determined (the slope of c has none): NA)
   xc <- range(ds$x[ds$A == "c"])
   inr <- d1$pairs$x >= xc[1] & d1$pairs$x <= xc[2]
   expect_true(all(is.na(d1$pairs$std.error)) && all(d1$pairs$estimate[inr] == Inf) && all(is.na(d1$pairs$estimate[!inr])))
   expect_null(d1$settings$test)
-  d2 <- q(covariatemeans(m, "A", "x", contr = c(1, 2)))
+  d2 <- quiet(covariatemeans(m, "A", "x", contr = c(1, 2)))
   expect_true(all(is.finite(d2$pairs$std.error)))
   expect_false(is.null(d2$settings$test))
 })
@@ -443,17 +441,17 @@ test_that("semireg means and gam: the boundary rule and the separated smooths, f
   skip_on_cran()
   d <- nem_data(3, 72, -1.5)
   d$y[d$Group == "Ewe_R"] <- 0
-  f <- q(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = d, family = glmmTMB::nbinom2))
-  r <- q(predictmeans(f, "Group", adj = "none"))
+  f <- quiet(semireg_tmb(y ~ Group + s(x, by = Group, bs = "os") + (1 | VID), data = d, family = glmmTMB::nbinom2))
+  r <- quiet(predictmeans(f, "Group", adj = "none"))
   expect_true(is.na(r$means$std.error[r$means$Group == "Ewe_R"]))
   expect_true(all(is.finite(r$means$std.error[r$means$Group != "Ewe_R"])))
   expect_true(all(is.na(r$pairs$p.value[r$pairs$level1 == "Ewe_R" | r$pairs$level2 == "Ewe_R"])))
-  sp <- q(semipred(f, "Group", "x"))
+  sp <- quiet(semipred(f, "Group", "x"))
   expect_true(all(is.na(sp$means$std.error[sp$means$Group == "Ewe_R"])))
-  g <- q(mgcv::gam(y ~ Group + s(x, by = Group), data = d, family = mgcv::nb()))
+  g <- quiet(mgcv::gam(y ~ Group + s(x, by = Group), data = d, family = mgcv::nb()))
   h <- pm_fit_health(g)
   expect_identical(h$separated_smooths, "s(x):GroupEwe_R")
-  rg <- q(predictmeans(g, "Group"))
+  rg <- quiet(predictmeans(g, "Group"))
   expect_match(text_of(rg, "param_at_boundary"), "s(x):GroupEwe_R", fixed = TRUE)
   expect_true(all(is.na(rg$means$std.error[rg$means$Group == "Ewe_R"])))
 })
@@ -465,7 +463,7 @@ test_that("quasi-separation and large SEs keep their Wald numbers and their band
   ds$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 0)[ds$A])
   ds$ev[which(ds$A == "c")[1]] <- 1                                    # (1 event of 30: a finite MLE)
   m <- stats::glm(ev ~ A + x, binomial, ds)
-  r <- q(predictmeans(m, "A", adj = "none"))
+  r <- quiet(predictmeans(m, "A", adj = "none"))
   expect_null(pm_fit_health(m)$sep_dir)
   expect_true(all(is.finite(r$means$std.error)) && all(is.finite(r$pairs$p.value)))
   cf <- summary(m)$coefficients
@@ -473,7 +471,7 @@ test_that("quasi-separation and large SEs keep their Wald numbers and their band
   expect_equal(ac$std.error, cf["Ac", "Std. Error"], tolerance = 1e-6)
   # a logistic curve far outside the data: a wide band, kept
   mx <- stats::glm(ev ~ x, binomial, ds)
-  cm <- q(covariatemeans(mx, covariate = "x", at = list(x = c(-10, 0, 10))))
+  cm <- quiet(covariatemeans(mx, covariate = "x", at = list(x = c(-10, 0, 10))))
   expect_true(all(is.finite(cm$means$std.error)))
 })
 
@@ -481,12 +479,12 @@ test_that("plots: a separated curve has no band and no warning; a wide band is c
   skip_on_cran()
   skip_if_not_installed("ggplot2")
   ds <- sep_glm()
-  cm <- q(covariatemeans(stats::glm(ev ~ A * x, binomial, ds), "A", "x"))
+  cm <- quiet(covariatemeans(stats::glm(ev ~ A * x, binomial, ds), "A", "x"))
   p0 <- ggplot2::autoplot(cm)
   expect_no_warning(ggplot2::ggplot_build(p0))
   expect_match(p0$labels$caption, "complete separation: no limits", fixed = TRUE)
   ds$ev[which(ds$A == "c")[1]] <- 1                                    # (quasi-separation: a wide band, clipped)
-  cq <- q(covariatemeans(stats::glm(ev ~ A * x, binomial, ds), "A", "x"))
+  cq <- quiet(covariatemeans(stats::glm(ev ~ A * x, binomial, ds), "A", "x"))
   expect_true(all(is.finite(cq$means$std.error)))
   p <- ggplot2::autoplot(cq, scale = "model")
   expect_match(p$labels$caption, "Bands clipped at the edge of the view", fixed = TRUE)
@@ -508,7 +506,7 @@ test_that("no boundary on links whose scale depends on the units (Gamma inverse,
   m <- stats::glm(y ~ A, family = stats::Gamma, data = d)
   expect_gt(max(summary(m)$coefficients[, 2]), 10)                     # (glm's SEs over 10: units, not a boundary)
   expect_null(pm_fit_health(m)$boundary)
-  r <- q(predictmeans(m, "A", adj = "none"))
+  r <- quiet(predictmeans(m, "A", adj = "none"))
   expect_true(all(is.finite(r$means$std.error)) && all(is.finite(r$pairs$p.value)))
   skip_if_not_installed("survival")
   d$time <- stats::rnorm(30, c(300, 350, 400)[d$A], 80)
@@ -525,11 +523,11 @@ test_that("the rows set to NA do not depend on the covariance used, nor on the s
   m <- stats::glm(ev ~ A + x, binomial, ds)
   V0 <- stats::vcov(m)
   Vu <- V0 / 1e6                                       # (a user's covariance with small SEs everywhere)
-  r <- q(predictmeans(m, "A", adj = "none", vcov = Vu))
+  r <- quiet(predictmeans(m, "A", adj = "none", vcov = Vu))
   expect_true(is.na(r$means$std.error[r$means$A == "c"]))
   expect_true(all(is.na(r$pairs$p.value[r$pairs$level2 == "c" | r$pairs$level1 == "c"])))
   expect_true(all(is.finite(r$means$std.error[r$means$A != "c"])))
-  ct <- q(contrastmeans(m, "A", ctrmatrix = rbind(c(1, -1, 0), 25 * c(1, -1, 0), c(1, 0, -1))))
+  ct <- quiet(contrastmeans(m, "A", ctrmatrix = rbind(c(1, -1, 0), 25 * c(1, -1, 0), c(1, 0, -1))))
   expect_equal(ct$contrasts$statistic[2], ct$contrasts$statistic[1], tolerance = 1e-8)
   expect_true(is.na(ct$contrasts$std.error[3]))
 })
@@ -539,16 +537,16 @@ test_that("Scheffe over the contrasts that are tested; atvar LSDs and the SED su
   ds$B <- factor(rep(c("u", "v"), 45))
   m <- stats::glm(ev ~ A + B + x, binomial, ds)
   K <- rbind(c(1, -1, 0), c(1, 0, -1), c(0.5, 0.5, -1))
-  ct <- q(contrastmeans(m, "A", ctrmatrix = K, adj = "scheffe"))
+  ct <- quiet(contrastmeans(m, "A", ctrmatrix = K, adj = "scheffe"))
   ok <- !is.na(ct$contrasts$std.error)
   expect_identical(ok, c(TRUE, FALSE, FALSE))
   # (one contrast tested, rank 1: Scheffe's p is the raw p)
   expect_equal(ct$contrasts$p.adj[1], ct$contrasts$p.value[1], tolerance = 1e-8)
-  r <- q(predictmeans(m, "A:B", atvar = "B", adj = "none"))
+  r <- quiet(predictmeans(m, "A:B", atvar = "B", adj = "none"))
   expect_true(all(is.finite(r$LSD[c("Max.LSD", "Min.LSD", "Aveg.LSD")])))
-  r1 <- q(predictmeans(m, "A", adj = "none"))
+  r1 <- quiet(predictmeans(m, "A", adj = "none"))
   op <- options(predictmeans.max_means = 2)
-  r2 <- tryCatch(q(predictmeans(m, "A")), finally = options(op))
+  r2 <- tryCatch(quiet(predictmeans(m, "A")), finally = options(op))
   expect_equal(unname(r2[["Standard Error of Differences"]][1:3]), unname(r1[["Standard Error of Differences"]][1:3]),
                tolerance = 1e-10)
   out <- capture.output(summary(r1))
@@ -559,7 +557,7 @@ test_that("Scheffe over the contrasts that are tested; atvar LSDs and the SED su
 test_that("covariatemeans print: no 'limits include 0' claim for a difference without limits", {
   skip_on_cran()
   m <- stats::glm(ev ~ A * x, binomial, sep_glm())
-  out <- capture.output(print(q(covariatemeans(m, "A", "x", contr = c(1, 3)))))
+  out <- capture.output(print(quiet(covariatemeans(m, "A", "x", contr = c(1, 3)))))
   expect_true(any(grepl("No limits at", out)))
   expect_false(any(grepl("include 0", out)))
 })
@@ -586,7 +584,7 @@ test_that("wording: polr keeps its SEs (no NA claim), the reference sentence onl
   set.seed(3)
   dq <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), g = factor(rep(1:10, 12)))
   dq$y <- stats::rpois(120, 3)
-  pq <- q(MASS::glmmPQL(y ~ A, random = ~ 1 | g, family = stats::poisson, data = dq, verbose = FALSE))
+  pq <- quiet(MASS::glmmPQL(y ~ A, random = ~ 1 | g, family = stats::poisson, data = dq, verbose = FALSE))
   expect_false(isTRUE(pm_fit_health(pq)$loglik_na))
 })
 
@@ -598,11 +596,11 @@ test_that("semipred(contr = ): a cell of the separated level has no limits; anot
   d$g <- factor(rep(1:10, length.out = nrow(d)))
   d$y <- stats::rpois(nrow(d), exp(1 + d$x))
   d$y[d$B == "1"] <- 0
-  f <- q(semireg(y ~ A + B + s(x, by = A, bs = "os") + (1 | g), data = d, family = stats::poisson))
+  f <- quiet(semireg(y ~ A + B + s(x, by = A, bs = "os") + (1 | g), data = d, family = stats::poisson))
   expect_identical(pm_fit_health(f)$sep_label, "B 1")
-  ok <- q(semipred(f, "A:B", "x", contr = c("1:2", "2:2")))
+  ok <- quiet(semipred(f, "A:B", "x", contr = c("1:2", "2:2")))
   expect_true(all(is.finite(ok$pairs$std.error)))
-  no <- q(semipred(f, "A:B", "x", contr = c("1:1", "2:2")))
+  no <- quiet(semipred(f, "A:B", "x", contr = c("1:1", "2:2")))
   expect_true(all(is.na(no$pairs$std.error)))
 })
 
@@ -648,17 +646,17 @@ test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slop
   d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), B = factor(rep(c("u", "v"), 60)),
                   g = factor(rep(1:10, 12)))
   d$y <- stats::rpois(120, c(2, 3, 0)[d$A])
-  m <- q(glmmTMB::glmmTMB(y ~ A + B + (1 | g), ziformula = ~1, family = poisson, data = d))
-  rb <- q(predictmeans(m, "B", mean_type = "overall"))
-  ra <- q(predictmeans(m, "A", mean_type = "overall", adj = "none"))
-  m2 <- q(glmmTMB::glmmTMB(y ~ A + B + (1 | g), ziformula = ~1, family = poisson, data = droplevels(d[d$A != "c", ])))
-  r2 <- q(predictmeans(m2, "B", mean_type = "overall"))
+  m <- quiet(glmmTMB::glmmTMB(y ~ A + B + (1 | g), ziformula = ~1, family = poisson, data = d))
+  rb <- quiet(predictmeans(m, "B", mean_type = "overall"))
+  ra <- quiet(predictmeans(m, "A", mean_type = "overall", adj = "none"))
+  m2 <- quiet(glmmTMB::glmmTMB(y ~ A + B + (1 | g), ziformula = ~1, family = poisson, data = droplevels(d[d$A != "c", ])))
+  r2 <- quiet(predictmeans(m2, "B", mean_type = "overall"))
   expect_equal(rb$means$response, r2$means$response * 2/3, tolerance = 1e-5)
   expect_equal(rb$means$std.error, r2$means$std.error, tolerance = 1e-5)
   expect_true(is.na(ra$means$std.error[ra$means$A == "c"]))
   expect_true(all(is.finite(ra$means$std.error[ra$means$A != "c"])))
   # pm_slopes(): the slope of the separated level and its pairs have no SE
-  s <- q(pm_slopes(stats::glm(ev ~ A * x, binomial, sep_glm()), "x", "A"))
+  s <- quiet(pm_slopes(stats::glm(ev ~ A * x, binomial, sep_glm()), "x", "A"))
   expect_true(is.na(s$slopes$std.error[s$slopes$A == "c"]))
   expect_true(all(is.finite(s$slopes$std.error[s$slopes$A != "c"])))
   expect_identical(is.na(s$pairs$std.error), s$pairs$level1 == "c" | s$pairs$level2 == "c")
@@ -667,7 +665,7 @@ test_that("review 2 of 2026-12-07: weights, zero-inflated overall means, pm_slop
 test_that("review 3 of 2026-12-07: separation found from the fixed-effect fit for mixed, offset, factor, gam id, Cox", {
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
-  lab <- function(m) q(pm_fit_health(m))$sep_label
+  lab <- function(m) quiet(pm_fit_health(m))$sep_label
   set.seed(1)
   d <- expand.grid(rep = 1:5, id = factor(1:20), A = factor(c("a", "b", "c")))
   u <- stats::rnorm(20, 0, 2)
@@ -676,29 +674,29 @@ test_that("review 3 of 2026-12-07: separation found from the fixed-effect fit fo
   d$yb <- stats::rbinom(nrow(d), 1, stats::plogis(1 + 1.5 * u[d$id]))
   d$yb[d$A == "c"] <- 0
   # GLMMs with large random effects: the fixed-only fit converges first, so only level c separates
-  m1 <- q(lme4::glmer(y ~ A + (1 | id), family = poisson, data = d))
+  m1 <- quiet(lme4::glmer(y ~ A + (1 | id), family = poisson, data = d))
   expect_identical(lab(m1), "A c")
-  r1 <- q(predictmeans(m1, "A", adj = "none"))
+  r1 <- quiet(predictmeans(m1, "A", adj = "none"))
   expect_true(is.finite(r1$pairs$std.error[r1$pairs$level1 == "a" & r1$pairs$level2 == "b"]))
-  expect_identical(lab(q(lme4::glmer(yb ~ A + (1 | id), family = binomial, data = d))), "A c")
-  expect_identical(lab(q(glmmTMB::glmmTMB(y ~ A + (1 | id), family = poisson, data = d))), "A c")
+  expect_identical(lab(quiet(lme4::glmer(yb ~ A + (1 | id), family = binomial, data = d))), "A c")
+  expect_identical(lab(quiet(glmmTMB::glmmTMB(y ~ A + (1 | id), family = poisson, data = d))), "A c")
   # zero inflation: a level with a few non-zero counts among many zeros is not separated
   set.seed(5)
   dz <- data.frame(A = factor(rep(c("a", "b", "c"), each = 200)))
   dz$y <- stats::rpois(600, 4) * stats::rbinom(600, 1, 0.05)
   dz$y[dz$A == "c"] <- 0
-  expect_identical(lab(q(glmmTMB::glmmTMB(y ~ A, ziformula = ~1, family = poisson, data = dz))), "A c")
+  expect_identical(lab(quiet(glmmTMB::glmmTMB(y ~ A, ziformula = ~1, family = poisson, data = dz))), "A c")
   # the model's offset (a term or the argument), with large exposures
   set.seed(3)
   do <- data.frame(A = factor(rep(c("a", "b", "c"), each = 20)), t = stats::runif(60, 1, 100))
   do$y <- stats::rpois(60, do$t / 5)
   do$y[do$A == "c"] <- 0
-  expect_identical(lab(q(stats::glm(y ~ A + offset(log(t)), poisson, do))), "A c")
-  expect_identical(lab(q(stats::glm(y ~ A, poisson, do, offset = log(t)))), "A c")
+  expect_identical(lab(quiet(stats::glm(y ~ A + offset(log(t)), poisson, do))), "A c")
+  expect_identical(lab(quiet(stats::glm(y ~ A, poisson, do, offset = log(t)))), "A c")
   # a factor response: its first level is the failure, as in glm()
   ds <- sep_glm()
   ds$evf <- factor(ifelse(ds$ev == 1, "yes", "no"))
-  hf <- pm_fit_health(q(stats::glm(evf ~ A + x, binomial, ds)))
+  hf <- pm_fit_health(quiet(stats::glm(evf ~ A + x, binomial, ds)))
   expect_identical(hf$sep_label, "A c")
   expect_identical(hf$separated$level, "c")
   # gam with smoothing parameters linked by 'id'
@@ -712,14 +710,14 @@ test_that("review 3 of 2026-12-07: separation found from the fixed-effect fit fo
   dc <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), time = stats::rexp(90))
   dc$status <- stats::rbinom(90, 1, 0.7)
   dc$status[dc$A == "a"] <- 0
-  mc <- q(survival::coxph(survival::Surv(time, status) ~ A, data = dc))
+  mc <- quiet(survival::coxph(survival::Surv(time, status) ~ A, data = dc))
   expect_false(is.null(pm_fit_health(mc)$sep_dir))
-  rc <- q(predictmeans(mc, "A", adj = "none"))
+  rc <- quiet(predictmeans(mc, "A", adj = "none"))
   expect_identical(is.na(rc$pairs$std.error), rc$pairs$level1 == "a" | rc$pairs$level2 == "a")
   # no random draws: the user's random-number state is unchanged
   set.seed(9)
   s1 <- .Random.seed
-  invisible(q(pm_fit_health(m1)))
+  invisible(quiet(pm_fit_health(m1)))
   expect_identical(s1, .Random.seed)
 })
 
@@ -730,8 +728,8 @@ test_that("complete separation: estimates are their limits (-Inf, +Inf, 0 or 1),
   d <- data.frame(A = factor(rep(c("a", "b", "c", "d"), each = 30)), B = factor(rep(c("u", "v"), 60)),
                   x = stats::rnorm(120))
   d$ev <- stats::rbinom(120, 1, c(0.3, 0.5, 0, 1)[d$A])
-  m <- q(stats::glm(ev ~ A + B + x, binomial, d))
-  r <- q(predictmeans(m, "A", adj = "none"))
+  m <- quiet(stats::glm(ev ~ A + B + x, binomial, d))
+  r <- quiet(predictmeans(m, "A", adj = "none"))
   expect_identical(r$means$estimate[3:4], c(-Inf, Inf))
   expect_identical(r$means$response[3:4], c(0, 1))                          # (exact, not glm's eps)
   pr <- function(res, l1, l2) res$pairs$estimate[res$pairs$level1 == l1 & res$pairs$level2 == l2]
@@ -739,27 +737,27 @@ test_that("complete separation: estimates are their limits (-Inf, +Inf, 0 or 1),
   ab <- pr(r, "a", "b")
   expect_equal(abs(ab), abs(stats::coef(m)[["Ab"]]), tolerance = 1e-6)
   # B within A (A + B): finite and tested; B averaged over A on the link scale runs with c and d: no sign
-  rb <- q(predictmeans(m, "A:B", adj = "none"))
+  rb <- quiet(predictmeans(m, "A:B", adj = "none"))
   expect_true(all(is.finite(rb$pairs$std.error[rb$pairs$level1 == "c:u" & rb$pairs$level2 == "c:v"])))
-  expect_true(all(is.na(q(predictmeans(m, "B"))$means$estimate)))
+  expect_true(all(is.na(quiet(predictmeans(m, "B"))$means$estimate)))
   # two levels with no events: each -Inf, their difference has no limit of one sign
   d$ev[d$A == "d"] <- 0
-  r2 <- q(predictmeans(q(stats::glm(ev ~ A + x, binomial, d)), "A", adj = "none"))
+  r2 <- quiet(predictmeans(quiet(stats::glm(ev ~ A + x, binomial, d)), "A", adj = "none"))
   expect_identical(r2$means$estimate[3:4], c(-Inf, -Inf))
   expect_true(is.na(pr(r2, "c", "d")))
   # B averaged over A when only c is separated: -Inf on the link scale, 0 on the response scale
   d$ev[d$A == "d"] <- stats::rbinom(30, 1, 0.5)
-  rb2 <- q(predictmeans(q(stats::glm(ev ~ A + B, binomial, d[d$A != "d", ])), "B"))
+  rb2 <- quiet(predictmeans(quiet(stats::glm(ev ~ A + B, binomial, d[d$A != "d", ])), "B"))
   expect_identical(rb2$means$estimate, c(-Inf, -Inf))
   # the slope of a level with no events: no limit of one sign (NA)
-  s <- q(pm_slopes(q(stats::glm(ev ~ A * x, binomial, d)), "x", "A"))
+  s <- quiet(pm_slopes(quiet(stats::glm(ev ~ A * x, binomial, d)), "x", "A"))
   expect_true(is.na(s$slopes$estimate[s$slopes$A == "c"]))
   # Poisson: a level of zeros has mean 0 and ratios 0 or Inf
   set.seed(3)
   dp <- data.frame(A = factor(rep(c("a", "b", "c"), each = 20)))
   dp$y <- stats::rpois(60, 3)
   dp$y[dp$A == "c"] <- 0
-  rp <- q(predictmeans(q(stats::glm(y ~ A, poisson, dp)), "A", adj = "none"))
+  rp <- quiet(predictmeans(quiet(stats::glm(y ~ A, poisson, dp)), "A", adj = "none"))
   expect_identical(rp$means$response[3], 0)
   expect_identical(rp$pairs$ratio[rp$pairs$level2 == "c"], c(Inf, Inf))
   # Cox: the reference level with no events runs to -Inf, the pairs with it too
@@ -767,14 +765,14 @@ test_that("complete separation: estimates are their limits (-Inf, +Inf, 0 or 1),
   dc <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), time = stats::rexp(90))
   dc$status <- stats::rbinom(90, 1, 0.7)
   dc$status[dc$A == "a"] <- 0
-  rc <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
+  rc <- quiet(predictmeans(quiet(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
   expect_identical(rc$pairs$estimate[rc$pairs$level1 == "a"], c(-Inf, -Inf))
   expect_true(is.finite(rc$pairs$std.error[rc$pairs$level1 == "b"]))
   # zero-inflated overall mean of a level of zeros: 0
   set.seed(5)
   dz <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), g = factor(rep(1:10, 12)))
   dz$y <- stats::rpois(120, c(2, 3, 0)[dz$A])
-  rz <- q(predictmeans(q(glmmTMB::glmmTMB(y ~ A + (1 | g), ziformula = ~1, family = poisson, data = dz)), "A",
+  rz <- quiet(predictmeans(quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), ziformula = ~1, family = poisson, data = dz)), "A",
                        mean_type = "overall"))
   expect_identical(rz$means$response[3], 0)
   # plots: the limits as open triangles at the edge, no warnings; the caption says so
@@ -788,7 +786,6 @@ test_that("complete separation: estimates are their limits (-Inf, +Inf, 0 or 1),
 
 test_that("review 4 of 2026-12-08: limits do not depend on units; the fallback test agrees with the faces; Cox", {
   skip_on_cran()
-  q <- function(x) suppressWarnings(suppressMessages(x))
   # the sign of a limit does not depend on the units of the covariate (whitened cone, pm_cone_make())
   set.seed(2)
   d <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)), x = stats::rnorm(120) + 10)
@@ -798,7 +795,7 @@ test_that("review 4 of 2026-12-08: limits do not depend on units; the fallback t
   at <- c(rc[1] - 0.05 * diff(rc), mean(rc), rc[2] + 0.05 * diff(rc))
   est <- lapply(c(1, 1e6, 1e9), function(sc) {
     d$xs <- d$x * sc
-    cm <- q(covariatemeans(q(stats::glm(ev ~ A * xs, binomial, d)), "A", "xs", at = list(xs = at * sc)))
+    cm <- quiet(covariatemeans(quiet(stats::glm(ev ~ A * xs, binomial, d)), "A", "xs", at = list(xs = at * sc)))
     cm$means[order(cm$means$A), c("estimate", "std.error")]
   })
   expect_identical(est[[1]]$estimate[7:9], c(NA, -Inf, NA))
@@ -806,7 +803,7 @@ test_that("review 4 of 2026-12-08: limits do not depend on units; the fallback t
   expect_equal(est[[2]], est[[1]], tolerance = 1e-6, ignore_attr = TRUE)
   expect_equal(est[[3]], est[[1]], tolerance = 1e-6, ignore_attr = TRUE)
   # the non-negative least-squares fallback (generators) gives the answers of the exact faces
-  cone <- pm_fit_health(q(stats::glm(ev ~ A * x, binomial, d)))$sep_cone
+  cone <- pm_fit_health(quiet(stats::glm(ev ~ A * x, binomial, d)))$sep_cone
   expect_false(is.null(cone$H))
   set.seed(1)
   F <- matrix(stats::rnorm(400), 200)
@@ -824,41 +821,40 @@ test_that("review 4 of 2026-12-08: limits do not depend on units; the fallback t
                    time = stats::rexp(90), S2 = factor(rep(1:2, 45)))
   dc$status <- stats::rbinom(90, 1, 0.7)
   dc$status[dc$A == "a"] <- 0
-  r1 <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A + strata(S2), data = dc)), "A", adj = "none"))
+  r1 <- quiet(predictmeans(quiet(survival::coxph(survival::Surv(time, status) ~ A + strata(S2), data = dc)), "A", adj = "none"))
   expect_identical(r1$pairs$estimate[r1$pairs$level1 == "a"], c(-Inf, -Inf))
-  r2 <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A + strata(S), data = dc)), "A", adj = "none"))
+  r2 <- quiet(predictmeans(quiet(survival::coxph(survival::Surv(time, status) ~ A + strata(S), data = dc)), "A", adj = "none"))
   expect_true(all(is.na(r2$pairs$estimate)))
   dc$time[dc$A == "a"] <- min(dc$time[dc$status == 1]) / 10
-  r3 <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
+  r3 <- quiet(predictmeans(quiet(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
   expect_identical(is.na(r3$pairs$estimate), c(TRUE, TRUE, FALSE))
   expect_true(is.finite(r3$pairs$std.error[3]) && r3$pairs$std.error[3] > 0)
 })
 
 test_that("review 4 of 2026-12-08: response-scale averages, differences and semireg means at the limits", {
   skip_on_cran()
-  q <- function(x) suppressWarnings(suppressMessages(x))
   # average = "response": the separated cells add their limit 0, and their means have no SE
   set.seed(2)
   d <- data.frame(A = factor(rep(c("a", "b", "c", "d"), each = 30)), B = factor(rep(c("u", "v"), 60)),
                   x = stats::rnorm(120))
   d$ev <- stats::rbinom(120, 1, c(0.3, 0.5, 0.2, 0.6)[d$A])
   d$ev[d$A == "c"] <- 0
-  r <- q(predictmeans(q(stats::glm(ev ~ A + B + x, binomial, d)), "A:B", average = "response"))
+  r <- quiet(predictmeans(quiet(stats::glm(ev ~ A + B + x, binomial, d)), "A:B", average = "response"))
   cc <- r$means$A == "c"
   expect_identical(r$means$response[cc], c(0, 0))
   expect_true(all(is.na(r$means$response.std.error[cc]) & is.na(r$means$response.conf.low[cc])))
   expect_true(all(r$means$response.std.error[!cc] > 0))
   # differences of curves: the response difference is that of the two curves' limits, no SE; NA without a sign
   d$ev[d$A == "d"] <- 0
-  m <- q(stats::glm(ev ~ A * x, binomial, d))
+  m <- quiet(stats::glm(ev ~ A * x, binomial, d))
   rc <- range(d$x[d$A %in% c("c", "d")])
   at <- list(x = c(rc[1] - 0.1, 0, rc[2] + 0.1))
-  t13 <- as.data.frame(q(covariatemeans(m, "A", "x", contr = c(1, 3), at = at)))
-  pa <- as.data.frame(q(covariatemeans(m, "A", "x", at = at)))
+  t13 <- as.data.frame(quiet(covariatemeans(m, "A", "x", contr = c(1, 3), at = at)))
+  pa <- as.data.frame(quiet(covariatemeans(m, "A", "x", at = at)))
   expect_identical(t13$estimate, c(NA, Inf, NA))
   expect_equal(t13$response[2], pa$response[pa$A == "a" & pa$x == 0])
   expect_true(all(is.na(t13$response[c(1, 3)])) && all(is.na(t13$response.std.error)))
-  t34 <- as.data.frame(q(covariatemeans(m, "A", "x", contr = c(3, 4), at = at)))
+  t34 <- as.data.frame(quiet(covariatemeans(m, "A", "x", contr = c(3, 4), at = at)))
   expect_identical(t34$estimate, rep(NA_real_, 3))
   expect_identical(t34$response, c(NA, 0, NA))
   # semireg means: a level of zero counts has response 0, as glm and semipred()
@@ -868,13 +864,13 @@ test_that("review 4 of 2026-12-08: response-scale averages, differences and semi
   ds$g <- factor(rep(1:10, length.out = nrow(ds)))
   ds$y <- stats::rpois(nrow(ds), exp(1 + ds$x))
   ds$y[ds$A == "3"] <- 0
-  f <- q(semireg(y ~ A + s(x, by = A, bs = "os") + (1 | g), data = ds, family = poisson))
-  rs <- q(predictmeans(f, "A", adj = "none"))
+  f <- quiet(semireg(y ~ A + s(x, by = A, bs = "os") + (1 | g), data = ds, family = poisson))
+  rs <- quiet(predictmeans(f, "A", adj = "none"))
   expect_identical(rs$means$estimate[3], -Inf)
   expect_identical(rs$means$response[3], 0)
   expect_true(is.na(rs$means$response.std.error[3]))
   skip_if_not_installed("mvtnorm")
-  rm <- q(predictmeans(f, "A", adj = "mvt"))                # (the multivariate t leaves the separated pairs out)
+  rm <- quiet(predictmeans(f, "A", adj = "mvt"))                # (the multivariate t leaves the separated pairs out)
   expect_identical(is.na(rm$pairs$p.adj), rm$pairs$level2 == "3")
   expect_equal(rm$pairs$p.adj[1], rm$pairs$p.value[1])     # (one pair left: no adjustment)
 })
@@ -882,18 +878,17 @@ test_that("review 4 of 2026-12-08: response-scale averages, differences and semi
 test_that("review 4 of 2026-12-08: curve advice and plots under separation; zero inflation of the separated level", {
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
-  q <- function(x) suppressWarnings(suppressMessages(x))
   set.seed(2)
   ds <- data.frame(A = factor(rep(c("a", "b", "c"), each = 30)), x = stats::rnorm(90))
   ds$ev <- stats::rbinom(90, 1, c(0.3, 0.5, 0)[ds$A])
   m <- stats::glm(ev ~ A * x, binomial, ds)
-  cm <- q(covariatemeans(m, "A", "x"))
+  cm <- quiet(covariatemeans(m, "A", "x"))
   expect_true(anyNA(cm$means$estimate))
   expect_false("nonestimable_means" %in% advice(cm)$id)      # (NA without a sign: explained by param_at_boundary)
   a <- advice(cm)$text[advice(cm)$id == "param_at_boundary"]
   expect_lt(nchar(a), 600)
   expect_no_match(a, "Few responses of one kind")
-  d1 <- q(covariatemeans(m, "A", "x", contr = c(1, 3)))
+  d1 <- quiet(covariatemeans(m, "A", "x", contr = c(1, 3)))
   for (p in list(ggplot2::autoplot(cm, scale = "model"), ggplot2::autoplot(d1, scale = "model"))) {
     expect_no_warning(b <- ggplot2::ggplot_build(p))
     expect_match(p$labels$caption, "not drawn")
@@ -903,17 +898,16 @@ test_that("review 4 of 2026-12-08: curve advice and plots under separation; zero
   set.seed(5)
   dz <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)))
   dz$y <- stats::rpois(120, c(2, 3, 0)[dz$A])
-  f1 <- q(glmmTMB::glmmTMB(y ~ A, ziformula = ~A, family = poisson, data = dz))
+  f1 <- quiet(glmmTMB::glmmTMB(y ~ A, ziformula = ~A, family = poisson, data = dz))
   expect_true(pm_health_zi_free(pm_fit(f1), structure(dz$A == "c", keep = rep(TRUE, 120))))
-  expect_false(isTRUE(q(predictmeans(f1, "A"))$means$estimate[3] == -Inf))
-  f0 <- q(glmmTMB::glmmTMB(y ~ A, ziformula = ~1, family = poisson, data = dz))
-  expect_identical(q(predictmeans(f0, "A"))$means$estimate[3], -Inf)
+  expect_false(isTRUE(quiet(predictmeans(f1, "A"))$means$estimate[3] == -Inf))
+  f0 <- quiet(glmmTMB::glmmTMB(y ~ A, ziformula = ~1, family = poisson, data = dz))
+  expect_identical(quiet(predictmeans(f0, "A"))$means$estimate[3], -Inf)
 })
 
 test_that("review 5 of 2026-12-08: free directions, the fallback against the moment curve, Cox non-estimable, zi ~x", {
   skip_if_not_installed("glmmTMB")
   skip_on_cran()
-  q <- function(x) suppressWarnings(suppressMessages(x))
   # fewer constraint rows than directions: the third direction is free, so no sign (pm_cone_make(), Vp)
   N <- diag(3)
   dimnames(N) <- list(c("u", "v", "w"), rep("separation", 3))
@@ -941,7 +935,7 @@ test_that("review 5 of 2026-12-08: free directions, the fallback against the mom
   dc$status <- stats::rbinom(120, 1, 0.7)
   dc$status[dc$A %in% c("a", "d")] <- 0
   dc$time[dc$A == "a"] <- min(dc$time[dc$status == 1]) / 10
-  rc <- q(predictmeans(q(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
+  rc <- quiet(predictmeans(quiet(survival::coxph(survival::Surv(time, status) ~ A, data = dc)), "A", adj = "none"))
   pa <- rc$pairs$level1 == "a"
   expect_true(all(is.na(rc$pairs$estimate[pa])))
   expect_identical(rc$pairs$estimate[rc$pairs$level2 == "d" & !pa], c(Inf, Inf))
@@ -950,7 +944,32 @@ test_that("review 5 of 2026-12-08: free directions, the fallback against the mom
   dz <- data.frame(A = factor(rep(c("a", "b", "c"), each = 40)))
   dz$x <- c(stats::runif(80), stats::runif(40) + 2)
   dz$y <- stats::rpois(120, c(2, 3, 0)[dz$A])
-  r <- q(predictmeans(q(glmmTMB::glmmTMB(y ~ A, ziformula = ~x, family = poisson, data = dz)), "A"))
+  r <- quiet(predictmeans(quiet(glmmTMB::glmmTMB(y ~ A, ziformula = ~x, family = poisson, data = dz)), "A"))
   expect_true(is.na(r$means$estimate[3]))
   expect_match(advice(r)$text[advice(r)$id == "component_at_boundary"], "explains their zeros")
+})
+
+test_that("gam by REML with an empty cell: mgcv's smoothing parameter is not lmer's, and the advice says so", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(A = letters[1:3], B = c("u", "v"), r = 1:5, k = 1:2, stringsAsFactors = TRUE)
+  d <- d[!(d$A == "b" & d$B == "u"), ]
+  d$g <- factor(d$r)
+  d$y <- rnorm(nrow(d)) + rnorm(5)[d$g]
+  d$n <- rpois(nrow(d), 5)
+  d$AB <- droplevels(interaction(d$A, d$B))
+  g <- function(f, ...) mgcv::gam(update(f, . ~ . + s(g, bs = "re")), data = d, ...)
+  has <- function(m) {
+    "gam_reml_aliased" %in% ids_of(quiet(predictmeans(m, intersect(c("A", "AB"), all.vars(formula(m))))))
+  }
+  lm4 <- lme4::lmer(y ~ AB + (1 | g), d)
+  ratio <- stats::sigma(lm4)^2 / lme4::VarCorr(lm4)$g[1]
+  expect_equal(unname(g(y ~ AB, method = "REML")$sp), ratio, tolerance = 1e-3)
+  expect_gt(abs(g(y ~ A * B, method = "REML")$sp - ratio), 0.01 * ratio)      # (if mgcv changes this: drop the advice)
+  expect_true(has(g(y ~ A * B, method = "REML")))
+  expect_false(has(g(y ~ AB, method = "REML")))
+  expect_false(has(g(y ~ A * B, method = "ML")))
+  expect_equal(unname(g(y ~ A * B, method = "ML")$sp), unname(g(y ~ AB, method = "ML")$sp), tolerance = 1e-4)
+  expect_false(has(g(n ~ A * B, method = "REML", family = poisson)))          # (known scale)
+  expect_false(has(mgcv::bam(y ~ A * B + s(g, bs = "re"), data = d)))         # (fREML)
 })

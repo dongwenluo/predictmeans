@@ -73,6 +73,8 @@ Each task has one worked home; this page links to it rather than repeating it.
 
 | Task | Where |
 |---|---|
+| One trial from the questions and the design to the table, figure and sentences of the report | [A designed experiment](designed-experiment.html) |
+| Every plot, by the question it answers | [Plots by question](plot-gallery.html) |
 | A split-plot mixed model: means, LSDs, letters, plots (Oats) | [Getting started](predictmeans.html) |
 | Residual plots and `pm_check()` | [Checking the model](checking.html) |
 | Contrasts, joint tests, slopes | [Contrasts](contrasts.html) |
@@ -89,6 +91,43 @@ Each task has one worked home; this page links to it rather than repeating it.
 | Bayesian fits (brms, rstanarm, MCMCglmm) | [Bayesian fits](bayesian.html) |
 | mmrm, betareg and other classes | [Other model classes](other-classes.html) |
 | Tables, model equations and figures for a paper (`pm_publish()`, `pm_equation()`, `pm_figure()`) | [Getting started](predictmeans.html) |
+
+## Which call answers my question
+
+| Question | Call | Shown in |
+|---|---|---|
+| What is the mean of each treatment, with its SE and interval? | `predictmeans(fit, "trt")$means` | [Getting started](predictmeans.html#predicted-means-and-pairwise-comparisons) |
+| Which treatments differ from each other? | `predictmeans(fit, "trt", adj = "tukey")$pairs` | [Getting started](predictmeans.html#predicted-means-and-pairwise-comparisons) |
+| Which treatment differs from the control? | `contrastmeans(fit, "trt", ctrmatrix = contrast_family(K, "trt.vs.ctrl"), adj = "mvt")` | [Contrasts](contrasts.html#families-of-contrasts) |
+| Does the response rise with the dose (a trend)? | `contrast_family(K, "poly")` | [Contrasts](contrasts.html#families-of-contrasts) |
+| Do the treatments differ within each site (a slice)? | `pm_joint(fit, "trt:site", by = "site")` | [Contrasts](contrasts.html#joint-tests-and-slices) |
+| Does the trend differ between varieties (a comparison of comparisons)? | `contrast_family(K, interaction = c("poly", "pairwise"))` | [For emmeans users](emmeans.html#comparisons-with-a-control-and-trends) |
+| Is the new treatment no worse than the standard by more than d? | `equivalence = c(-d, Inf)` | [Contrasts](contrasts.html#equivalence-tests) |
+| How much does the response change per unit of a covariate, overall or in each group? | `pm_slopes(fit, "x")`, `pm_slopes(fit, "x", "trt")` | [Contrasts](contrasts.html#slopes-of-a-covariate) |
+| What are the means as probabilities, counts or ratios? | the `response` columns of `$means`, `ratio` of `$pairs` | [Link and response scale](response-scale.html) |
+| What would the mean be if every unit got each treatment (G-computation)? | `weights = "rows"`, `average = "response"` | [Getting started](predictmeans.html#averaging-over-other-factors) |
+| How do two groups' curves differ along a covariate? | `covariatemeans()`, `semipred(contr = )` | [Link and response scale](response-scale.html#comparing-two-lines-along-a-covariate), [Smooth curves](smooth.html) |
+| Is the result valid without normality? | `permlist = permindex(...)`, `permmodels()` | [Permutation and bootstrap tests](resampling.html) |
+| Is a variance component zero? | `varcomp(fit, test = TRUE)`, `permlmer()` | [Permutation and bootstrap tests](resampling.html#testing-random-effects) |
+| Does the model fit the data? | `residplot()`, `pm_check()` | [Checking the model](checking.html) |
+| Some treatment combinations were not observed: what can be estimated? | `predictmeans()` warns and says how | [Missing cells](missing-cells.html) |
+| Which plot shows it? | `autoplot()` of any result | [Plots by question](plot-gallery.html) |
+| A table, equation or figure for the paper? | `pm_publish()`, `pm_equation()`, `pm_figure()` | [Getting started](predictmeans.html#tables-and-figures-for-a-paper) |
+
+`K` is `Kmatrix(fit, "trt")`; a saved `predictmeans()` result can stand for the model in `contrastmeans()` and
+`pm_joint()`.
+
+## Designed experiments, from the model check to the table
+
+| Design | Model | Shown in |
+|---|---|---|
+| Randomised complete blocks | `lm(y ~ rep + variety)`, then a spatial model | [Spatial analysis](spatial.html#the-block-analysis-and-its-residual-variogram) |
+| Split plot | `lmer(y ~ nitro * Variety + (1 \| Block/Variety))` | [Getting started](predictmeans.html#a-split-plot-experiment), [Checking](checking.html#a-split-plot-the-basic-checks) |
+| Split plot with a quantitative factor (a trend), from plan to report | `lmer(angle ~ recipe * temperature + (1 \| replicate/recipe))` | [A designed experiment](designed-experiment.html) |
+| Alpha lattice (incomplete blocks) | `lmer(y ~ rep + gen + (1 \| rep:block))` | [Checking](checking.html#incomplete-blocks-an-alpha-lattice) |
+| Repeated measurements | `lmer(y ~ A * B * time + (1 \| heart))` | Example 1 below |
+| Several sites, unequal entries per site | `lm(ht ~ site * seedlot)` on plot means | [Tree improvement, Example 5.1](tree-improvement.html#example-5.1-p.-68) |
+| Field trial with a spatial trend | `corAR1xAR1()`, `semireg()` surfaces | [Spatial analysis](spatial.html) |
 
 The two examples below are not covered elsewhere: repeated measurements over time, and a GLM with a covariate.
 

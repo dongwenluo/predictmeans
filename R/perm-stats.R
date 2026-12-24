@@ -82,7 +82,8 @@ pm_perm_get_stats <- function(x, what = "x") {
 #'   deviation (Gotelli and McCabe 2002): how far the observed statistic lies from what the permutations give
 #'   when the effect is absent, in standard deviations.}
 #' \item{param.size}{the proportion of permuted data sets in which the parametric test rejects at
-#'   \code{1 - conf_level}. The permuted data sets have no effect for the tested term, so this is the type I error rate of
+#'   \code{1 - conf_level}. The permuted data sets have no effect for the tested term, so this is the type I error rate
+#'   of
 #'   the parametric test for data like these: close to \code{1 - conf_level} when the parametric reference
 #'   distribution suits the data, clearly above it when the parametric test is too liberal here (for example
 #'   with unequal variances, overdispersion or few groups), below it when it is conservative. With few

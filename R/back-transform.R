@@ -85,6 +85,16 @@ pm_check_lambda <- function(lambda) {
   invisible(lambda)
 }
 
+## The back-transformation of a model's means when the user gives no 'trans': the inverse link, else the inverse of
+## a transformed response in the formula (log(y), sqrt(y), ...): list(fun, link); NULL when the means are already on
+## the response scale.
+pm_default_trans <- function(model) {
+  f <- pm_link_trans(model)
+  if (!is.null(f)) return(list(fun = f, link = TRUE))
+  r <- pm_response_trans(model)
+  if (!is.null(r)) list(fun = r$fun, link = FALSE)
+}
+
 ## The transformation of the response in the model formula and its inverse:
 ## NULL when the response is not transformed, or not in one of the forms
 ## known here. Returns list(fun (the inverse; exp itself for log(y), so that
@@ -272,7 +282,7 @@ pm_bias_funs <- function(bf, s2, method = c("exact", "taylor")) {
     for (u in unique(v)) {
       i <- which(v == u | (is.na(v) & is.na(u)))
       out[i] <- if (method == "exact" && isTRUE(u > 0)) pm_normal_mean(f, sqrt(u), what)(x[i]) else
-        f(x[i]) + u/2 * f2(x[i])                   # second order (and u = 0: f itself)
+        if (isTRUE(u == 0)) f(x[i]) else f(x[i]) + u/2 * f2(x[i])   # second order; u = 0: f itself (no f2)
     }
     out
   }
@@ -380,12 +390,14 @@ pm_back_label <- function(means, by, link_scale, model, bias_adjusted, average =
   }
   # means over other factors: what the estimate says holds for each cell; the means average the cells on the
   # model scale and back-transform that average, or (average = "response") average the back-transformed cells
+  cells <- if (identical(over, "the data rows")) "rows" else "cells"     # (weights = "rows": G-computation)
   note <- if (length(over) && !inherits(model, "pm_catfit")) {
-    if (identical(average, "response")) paste0("Over ", paste(over, collapse = ", "), ": the back-transformed cells are averaged.") else {
+    if (identical(average, "response")) paste0("Over ", paste(over, collapse = ", "), ": the back-transformed ", cells,
+                                               " are averaged.") else {
       rt <- if (link_scale) NULL else tryCatch(pm_response_trans(model), error = function(e) NULL)
-      paste0("Over ", paste(over, collapse = ", "), ": the cells are averaged on the ",
+      paste0("Over ", paste(over, collapse = ", "), ": the ", cells, " are averaged on the ",
              if (link_scale) "link" else if (is.null(rt)) "model" else rt$label,
-             " scale, then back-transformed (average = \"response\" averages the back-transformed cells).")
+             " scale, then back-transformed (average = \"response\" averages the back-transformed ", cells, ").")
     }
   }
   # bias_hint: the label itself says what bias_adjust = TRUE gives (pm_publish() then leaves out that advice)

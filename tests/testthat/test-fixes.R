@@ -1,17 +1,11 @@
-oats <- function() {
-  d <- as.data.frame(nlme::Oats)
-  d$nitro <- factor(d$nitro)
-  d
-}
-
 test_that("legacy plot arguments stop with their 2.0 spelling (B1; removed in 2.0)", {
-  fm <- lm(yield ~ nitro*Variety, data = oats())
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
   expect_error(predictmeans(fm, "nitro", mplot = TRUE, barplot = FALSE, plot = FALSE),
                "'mplot' was removed in predictmeans 2.0: use autoplot(x)", fixed = TRUE)
 })
 
 test_that("trans = NULL means no back-transformation (B2)", {
-  fm <- lm(yield ~ nitro*Variety, data = oats())
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
   a <- predictmeans(fm, "nitro", trans = NULL, adj = "none", plot = FALSE)
   b <- predictmeans(fm, "nitro", adj = "none", plot = FALSE)
   expect_equal(a$mean_table, b$mean_table)
@@ -19,7 +13,7 @@ test_that("trans = NULL means no back-transformation (B2)", {
 
 test_that("contrastmeans() and predictmeans() give the same permutation p-value (B3)", {
   skip_on_cran()
-  fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = oats())
+  fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = oats_fac())
   perm <- suppressWarnings(permmodels(fm, method = "raw", nperm = 49, ncore = 1, seed = 11))
   pm <- predictmeans(fm, "nitro", permlist = perm, adj = "none", plot = FALSE, ncore = 1)
   cm <- contrastmeans(fm, "nitro", ctrmatrix = rbind(c(1, -1, 0, 0)), permlist = perm)
@@ -28,7 +22,7 @@ test_that("contrastmeans() and predictmeans() give the same permutation p-value 
 })
 
 test_that("functions don't change options() for the rest of the session", {
-  fm <- lm(yield ~ nitro*Variety, data = oats())
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
   op <- options(scipen = 0)
   on.exit(options(op))
   invisible(predictmeans(fm, "nitro", plot = FALSE))
@@ -39,7 +33,7 @@ test_that("functions don't change options() for the rest of the session", {
 
 test_that("contrastmeans() without ctrmatrix needs an interactive session", {
   skip_if(interactive())
-  fm <- lm(yield ~ nitro*Variety, data = oats())
+  fm <- lm(yield ~ nitro*Variety, data = oats_fac())
   expect_error(contrastmeans(fm, "nitro"), "interactive session")
 })
 
@@ -61,7 +55,7 @@ test_that("r2_pct(R2_model()): glmmTMB data found outside the global environment
                                      family = binomial, data = dat)
   r <- suppressMessages(capture.output(val <- r2_pct(R2_model(local_fit(Clinical)))))
   expect_identical(unname(val), c("75.71%", "4.77%", "70.94%", "70.94%"))
-  fm <- lmer(yield ~ nitro + (1|Block), data = oats())
+  fm <- lmer(yield ~ nitro + (1|Block), data = oats_fac())
   expect_error(r2_pct(R2_model(fm, over_disp = TRUE)), "observation-level random effect")
 })
 
@@ -81,7 +75,7 @@ test_that("r2_pct(R2_model()) over_disp leaves out an observation-level random e
 test_that("permmodels() and CookD() refit the model on its own data (B12)", {
   skip_on_cran()
   # A local data set whose name also exists on the search path (nlme::Oats)
-  Oats <- oats()
+  Oats <- oats_fac()
   fm <- lme(yield ~ nitro*Variety, random = ~1|Block/Variety, data = Oats)
   p <- permmodels(fm, method = "raw", nperm = 9, ncore = 1, seed = 3)
   expect_equal(p$ANOVA$numDF, anova(fm)$numDF)
@@ -95,7 +89,7 @@ test_that("permmodels() and CookD() refit the model on its own data (B12)", {
 })
 
 test_that("predictmeans() works for lmer models with a missing cell (B15)", {
-  Om <- oats()
+  Om <- oats_fac()
   Om <- Om[!(Om$nitro == "0.6" & Om$Variety == "Victory"), ]
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Om)
   pm <- suppressWarnings(predictmeans(fm, "nitro:Variety", plot = FALSE))
@@ -106,7 +100,7 @@ test_that("predictmeans() works for lmer models with a missing cell (B15)", {
 })
 
 test_that("predictmeans() works for lmer models fitted by ML, with Satterthwaite df (B16)", {
-  fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = oats(), REML = FALSE)
+  fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = oats_fac(), REML = FALSE)
   expect_message(pm <- predictmeans(fm, "nitro", plot = FALSE), "Satterthwaite")
   K <- Kmatrix(fm, "nitro")$K
   expect_equal(pm$mean_table$Df, round(unname(df_term(fm, ctrmatrix = K, df_method = "Satterthwaite")), 2))
@@ -115,7 +109,7 @@ test_that("predictmeans() works for lmer models fitted by ML, with Satterthwaite
 test_that("vcov_adjust = TRUE gives Kenward-Roger adjusted SEs, as emmeans", {
   skip_if_not_installed("emmeans")
   set.seed(7)
-  Ou <- oats()
+  Ou <- oats_fac()
   Ou <- Ou[-sample(nrow(Ou), 9), ]
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Ou)
   em <- summary(emmeans::emmeans(fm, ~Variety, lmer.df = "kenward-roger"))
@@ -144,19 +138,19 @@ test_that("predictmeans() passes cov_reduce and exclude to Kmatrix()", {
 })
 
 test_that("Kenward-Roger adjusted SEs are the default for REML lmer fits", {
-  fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = oats())
+  fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = oats_fac())
   a <- predictmeans(fm, "Variety", plot = FALSE)
   b <- predictmeans(fm, "Variety", vcov_adjust = TRUE, plot = FALSE)
   expect_equal(a$means, b$means)
   expect_true(a$settings$vcov_adjust)
-  ml <- lmer(yield ~ nitro + (1|Block), data = oats(), REML = FALSE)
+  ml <- lmer(yield ~ nitro + (1|Block), data = oats_fac(), REML = FALSE)
   expect_no_warning(suppressMessages(predictmeans(ml, "nitro", plot = FALSE)))
 })
 
 test_that("permmodels() gives the same tables for lme4 and lmerTest fits", {
   skip_on_cran()
   skip_if_not_installed("lmerTest")
-  d <- oats()
+  d <- oats_fac()
   f1 <- lme4::lmer(yield ~ nitro*Variety + (1|Block/Variety), data = d)
   f2 <- lmerTest::lmer(yield ~ nitro*Variety + (1|Block/Variety), data = d)
   p1 <- suppressWarnings(permmodels(f1, method = "raw", nperm = 9, ncore = 1, seed = 1))
