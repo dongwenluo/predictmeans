@@ -91,6 +91,76 @@ pm_theta_sd <- function(model) {
   out
 }
 
+## Which variances of an lmer or semireg fit are zero? The one rule for Kenward-Roger, varcomp(), the BLUPs, the
+## straight smooths and the advice: pm_var_zero(), and above its limit the fit's own criterion (REML or ML). lme4's
+## default optimiser can stop short of 0 (14 of 2,378 random fits, at up to 1e-4 of the residual variance): such a
+## variance counted as estimated, and Kenward-Roger gave 9 df where 51 are right. So a variance of at most 1e-3 of the
+## residual one is zero too when the criterion with it at 0 is at least as good. lme4 makes this comparison itself, but
+## only for SDs below 1e-5 (boundary.tol of lmerControl()). (lme() stops within 1e-6: none of 348 zero variances was
+## missed.)
+## 'share': the variances relative to the residual one (as pm_var_zero()); 'sets': the elements of theta that make
+## each.
+pm_lmm_zero <- function(model, share, sets) {
+  zero <- pm_var_zero(share, 1)
+  try <- which(!zero & share <= 1e-3)
+  if (!length(try) || !methods::is(model, "lmerMod") || pm_mer_structured(model)) return(zero)
+  th <- lme4::getME(model, "theta")
+  better <- tryCatch({
+    f <- if (methods::is(model, "semerMod")) pm_sr_devfun(model) else pm_lmm_devfun(model)
+    d <- vapply(sets[try], function(i) f(replace(th, i, 0)), numeric(1))
+    d <= f(th)                                          # (last: a stored function is left at the fit)
+  }, error = function(e) FALSE)
+  replace(zero, try, better %in% TRUE)
+}
+
+## Per element of theta (FALSE off the diagonal of T): an SD at 0 given the components before, so also a correlation
+## of +-1 (a singular fit).
+pm_theta_zero <- function(model) {
+  share <- pm_theta_sd(model)^2
+  pm_lmm_zero(model, share, as.list(seq_along(share)))
+}
+
+## Per component of an lmer or semireg fit, named "group.component" as pm_re_ms() and varcomp(): its variance is 0.
+pm_re_zero <- function(model) {
+  cnms <- lme4::getME(model, "cnms")
+  nm <- paste(rep(names(cnms), lengths(cnms)), unlist(cnms), sep = ".")
+  v <- unlist(lapply(lme4::VarCorr(model), function(v) diag(as.matrix(v))), use.names = FALSE)
+  share <- v * pm_re_ms_of(pm_re_ms(model), nm) / stats::sigma(model)^2
+  stats::setNames(pm_lmm_zero(model, share, pm_theta_rows(model)), nm)
+}
+
+## The elements of theta in each component's row of T (its variance is the sum of their squares).
+pm_theta_rows <- function(model) {
+  Lt <- lme4::getME(model, "Lambdat")
+  Lt@x <- as.numeric(lme4::getME(model, "Lind"))
+  Gp <- lme4::getME(model, "Gp")
+  nc <- lengths(lme4::getME(model, "cnms"))
+  unlist(lapply(seq_along(nc), function(k) {
+    j <- Gp[k] + seq_len(nc[k])
+    apply(as.matrix(Lt[j, j, drop = FALSE]), 2, function(i) i[i > 0], simplify = FALSE)
+  }), recursive = FALSE)
+}
+
+## A term with a structured covariance (cs(), ar1(); lme4 >= 2.0): its elements of theta are not free.
+pm_mer_structured <- function(model) {
+  rc <- attr(model, "reCovs")
+  !all(vapply(rc, function(r) inherits(r, c("Covariance.us", "Covariance.diag")), NA))
+}
+
+## The deviance function (REML or ML) of a gaussian merMod fit from what the fit holds, no refit from its call: at
+## its theta. 'X': another basis of the fixed effects (pm_x_basis()). Copies: lme4 writes into theta and Lambdat.
+pm_lmm_devfun <- function(model, X = lme4::getME(model, "X")) {
+  g <- function(nm) lme4::getME(model, nm)
+  th <- g("theta") + 0
+  Lt <- g("Lambdat")
+  Lt@x <- Lt@x + 0
+  rt <- list(Zt = g("Zt"), theta = th, Lind = g("Lind"), Lambdat = Lt, lower = g("lower"), flist = g("flist"),
+             cnms = model@cnms, Gp = g("Gp"))
+  f <- lme4::mkLmerDevfun(model@frame, X, rt, REML = lme4::isREML(model), start = th)
+  f(th)
+  f
+}
+
 ## The size of each of lme4's theta (the lower triangle of the relative factor T of each term, by column): the
 ## relative SD of its component, sqrt((T T')_ii), or for an SD at 0 one that would add the residual SD to an
 ## observation. For steps and for comparisons that do not depend on the units of the response or of a covariate.

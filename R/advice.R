@@ -1346,11 +1346,16 @@ pm_sr_block_vars <- function(fit) {
   }, error = function(e) NULL)
 }
 
-## Smooth variances 'var' of 'blocks' estimated at 0 (a straight line): pm_var_zero(), the same in any units.
+## Smooth variances 'var' of 'blocks' estimated at 0 (a straight line): pm_re_zero() or pm_var_zero(), the same in any
+## units.
 pm_sr_flat <- function(fit, var, blocks = names(var)) {
+  at <- function(x) match(blocks, sub("[.][^.]*$", "", names(x)))
+  if (methods::is(fit$semer, "lmerMod")) {
+    zero <- pm_re_zero(fit$semer)
+    return(unname(zero[at(zero)]) %in% TRUE)
+  }
   ms <- pm_re_ms(fit$semer)
-  names(var) <- blocks
-  k <- match(blocks, sub("[.][^.]*$", "", names(ms)))
+  k <- at(ms)
   share <- unname(var) * ifelse(is.na(k), 1, ms[k])
   !is.na(var) & pm_var_zero(share, attr(ms, "ref"))
 }

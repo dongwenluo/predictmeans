@@ -98,17 +98,13 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   # covariances that involve it, are left out of the adjustment (treated as
   # known, as SAS PROC MIXED); their near-singular information otherwise gave
   # nonsense df (e.g. 0.04 or 485371)
-  vc <- lme4::VarCorr(model)
-  # (each variance by its share of the variance of an observation, relative to
-  # sigma^2, pm_re_ms(): the same in any unit of the response or a covariate)
-  ms <- pm_re_ms(model)
-  cnms <- lme4::getME(model, "cnms")
+  # (pm_re_zero(): the one rule, the same in any unit of the response or a covariate)
+  zero <- pm_re_zero(model)
   boundary <- logical(0)
   for (ss in seq_along(n_comp)) {
-    share <- diag(as.matrix(vc[[ss]])) * pm_re_ms_of(ms, paste(names(cnms)[ss], cnms[[ss]], sep = "."))/s2
+    zs <- zero[sum(n_comp[seq_len(ss - 1)]) + seq_len(n_comp[ss])]
     for (rr in seq_len((n_comp[ss] + 1) * n_comp[ss]/2)) {
-      ij <- unique(upper_entry(rr, n_comp[ss]))
-      boundary <- c(boundary, any(pm_var_zero(share[ij], 1)))
+      boundary <- c(boundary, any(zs[upper_entry(rr, n_comp[ss])]))
     }
   }
   for (ss in seq_along(n_comp)) {

@@ -396,16 +396,19 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
 ## The delta method: components fun(x) (named, with attributes "type" and
 ## "pair") of parameters x with covariance Vx; returns the table.
 ## 'size': of the parameters (pm_num_jacobian()); 'ms': pm_re_ms(). 'out': the parameters left out as at their bound
-## (pm_nlme_keep()): a variance made only of them (and of the residual SD, the last parameter) is zero.
-pm_vc_delta <- function(fun, x0, Vx, ci, level, lower = NULL, upper = NULL, size = 1, ms = NULL, out = NULL) {
+## (pm_nlme_keep()): a variance made only of them (and of the residual SD, the last parameter) is zero; 'zero': the
+## names of the components known to be zero (pm_re_zero()).
+pm_vc_delta <- function(fun, x0, Vx, ci, level, lower = NULL, upper = NULL, size = 1, ms = NULL, out = NULL,
+                        zero = NULL) {
   val <- fun(x0)
   J <- pm_num_jacobian(function(x) as.numeric(fun(x)), x0, size)
   V <- J %*% as.matrix(Vx) %*% t(J)
   dimnames(V) <- list(names(val), names(val))
-  zero <- if (any(out)) {
+  zero <- names(val) %in% zero
+  if (any(out)) {
     rest <- !out & seq_along(x0) < length(x0)
-    rowSums(abs(J[, out, drop = FALSE])) > 0 & rowSums(abs(J[, rest, drop = FALSE])) == 0
-  } else FALSE
+    zero <- zero | rowSums(abs(J[, out, drop = FALSE])) > 0 & rowSums(abs(J[, rest, drop = FALSE])) == 0
+  }
   pm_vc_table(val, V, type = attr(val, "type"), pair = attr(val, "pair"), ci = ci, level = level,
               lower = lower, upper = upper, ms = ms, zero = zero)
 }
@@ -568,16 +571,18 @@ pm_vc_lmer <- function(model, ci, level, information = "observed") {
   x0 <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
   lims <- if (ci == "profile") pm_vc_mer_profile(model, fun(x0), level)
   if (ci == "profile" && is.null(lims)) ci <- "Satterthwaite"
+  zero <- names(which(pm_re_zero(model)))
   if (information != "observed") {
     # the covariance of the components themselves (their order: by term, the
     # lower triangle by column, then the residual), from R/kr.R
     val <- fun(x0)
     W <- attr(pm_vcov_kr(model, information), "W")
     return(pm_vc_table(val, W, type = attr(val, "type"), pair = attr(val, "pair"), ci = ci, level = level,
-                       lower = lims$lower, upper = lims$upper, ms = pm_re_ms(model)))
+                       lower = lims$lower, upper = lims$upper, ms = pm_re_ms(model), zero = names(val) %in% zero))
   }
   vp <- pm_lmer_varpar(model)
-  pm_vc_delta(fun, vp$varpar, vp$vcov_varpar, ci, level, lims$lower, lims$upper, size = vp$size, ms = pm_re_ms(model))
+  pm_vc_delta(fun, vp$varpar, vp$vcov_varpar, ci, level, lims$lower, lims$upper, size = vp$size, ms = pm_re_ms(model),
+              zero = zero)
 }
 
 pm_vc_glmer <- function(model, ci, level) {

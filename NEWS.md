@@ -302,6 +302,12 @@
     * `varcomp()` gave the residual variance, and any other small one, as 0 without SE when the largest was more than a
       million times larger.
 
+* **`lmer()` and `semireg()` fits with a variance stopped just short of zero** (also in 2.0.2). lme4's default optimiser
+  sometimes leaves a variance whose estimate is 0 a little above it (14 of 2,378 simulated fits, up to 1e-4 of the
+  residual variance). It counted as estimated, and the Kenward-Roger df could be far too small: 9 instead of 51 in the
+  worst case. A variance of at most 1e-3 of the residual one now counts as zero when the fit's likelihood (REML) with it
+  at 0 is at least as good; the output then says that the fit is singular. The fit itself is not changed.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios

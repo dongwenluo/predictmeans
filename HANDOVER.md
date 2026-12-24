@@ -138,9 +138,11 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     `6f51e42` 0/0/0 (12,136 tests passed, 10 skipped); the 52 snapshot calls unchanged on `787d75d`. Before the PR: a
     short review of `40c2069..HEAD`. Later, each its own plan: `varcomp()`, R2, factor analytic summary, BLUPs.
     dwreml is not on CRAN: real fits are tested only where it is installed (CI replays a stored run).
-  - Open, the maintainer's decision: `lmer()`'s default optimiser stopped short of 0 in 3 of 845 random split plots (a
-    variance whose REML estimate is 0 left at 2e-6 to 1e-4 of the residual one), and the Kenward-Roger df are then too
-    small (9 instead of 51). Proposal: compare the REML criterion at 0 before a very small variance counts as estimated.
+  - `lmer()`/`semireg()` variances that lme4's optimiser stops just above 0 now count as zero (the maintainer's decision,
+    2026-12-24; `pm_lmm_zero()`, `R/re-terms.R`): 51 df instead of 9 in the worst of 2,378 simulated fits.
+  - Open, the maintainer's decision: `cs()` and `ar1()` terms of `lmer()` (lme4 >= 2.0) are treated as unstructured by
+    Kenward-Roger (`ar1()`: 17 df where the same `gls()` model has 66). Proposal: the derivatives of the structured
+    covariance, or a message and Satterthwaite df from the fit's own parameters.
   - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
     one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
     2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Reviewed with the

@@ -6290,3 +6290,17 @@ branch.
   fit by N/(N - p), also when sigma is given; and lme4's default optimiser stopped short of 0 in 3 of 845 random split
   plots (531 with a variance whose REML estimate is 0): the variance, 2e-6 to 1e-4 of the residual one, then counts as
   estimated and the df are too small (9 instead of 51, 10 instead of 15).
+- 2026-12-24: a variance of an `lmer()` or `semireg()` fit that lme4's default optimiser left just above 0 (the item
+  "left" above; the maintainer's decision). Measured in four designs (split plot, crossed, random slopes, 1,200 rows;
+  2,378 fits against bobyqa at `rhoend = 1e-9`): 14 left between 1e-6 and 1e-4 of the residual variance, the criterion
+  at 0 not higher in all 14 (one of them a local optimum) and higher for every variance truly above 0. (16 other
+  correlated-slope fits were at another local optimum than bobyqa's: not this question.) `lme()`: 0 of 348 zero
+  variances above 1e-6; `glmmTMB`: 0 of 395 (and containment df). Rule in one place, `pm_lmm_zero()` (`R/re-terms.R`):
+  `pm_var_zero()`, then for shares up to 1e-3 the criterion at 0, as lme4's own `check.boundary()` does below SD 1e-5.
+  `pm_re_zero()` (components: Kenward-Roger, `varcomp()`, `se_ranef()`, straight smooths) and `pm_theta_zero()` (SDs
+  given the components before: `pm_singular()`, the df of `semipred()`). The deviance function comes from the fit
+  (`pm_lmm_devfun()`, also behind `pm_sr_devfun()`), only when a variance is in that range: 0.09 s with 100,000 rows.
+  Split-plot seeds 181, 593, 229: 15.3, 51.1, 56.0 df (tight fit 15.3, 51.1, 56.0; before 10.1, 9.1, 50.6). Tests with
+  an optimiser that stops where it is told (`test-singular-adjdfe.R`). Found on the way, not changed: terms with a
+  structured covariance in `lmer()` (`cs()`, `ar1()`; lme4 >= 2.0) are treated as unstructured by Kenward-Roger:
+  `ar1(0 + Days | Subject)` gives 17 df where `gls()` with `corAR1()` gives 66 to 75.

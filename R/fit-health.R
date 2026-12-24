@@ -922,9 +922,9 @@ pm_singular <- function(model) {
   # (B: at its bound; a correlation there has its own advice, pm_advice_dwreml())
   if (inherits(model, "dwreml")) return(any(pm_dw_at_bound(model) & model$vparameters.type != "R"))
   if (!inherits(model, "merMod")) return(NA)
-  sd <- pm_theta_sd(model)
   # (relative to the residual SD: as Kenward-Roger leaves out a component, R/kr.R; a glmer fit without a dispersion has
   # none, its SDs are on the link scale: lme4's own tolerance)
-  zero <- if (lme4::getME(model, "devcomp")$dims[["useSc"]]) pm_var_zero(sd^2, 1) else sd < lme4::getSingTol()
+  zero <- if (lme4::getME(model, "devcomp")$dims[["useSc"]]) pm_theta_zero(model) else
+    pm_theta_sd(model) < lme4::getSingTol()
   isTRUE(any(zero, na.rm = TRUE))
 }

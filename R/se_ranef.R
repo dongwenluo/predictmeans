@@ -165,7 +165,8 @@ pm_ranef_advice <- function(object, rc, out, type) {
   # (each variance by its share of the variance of an observation, pm_re_ms(): slopes have other units)
   ms <- pm_re_ms(pm_fit(object))
   share <- function(d) d$variance * pm_re_ms_of(ms, paste(d$group, d$term, sep = "."))
-  vz <- unique(tab$group[pm_var_zero(share(tab), attr(ms, "ref"))])
+  zero <- if (methods::is(pm_fit(object), "lmerMod")) names(which(pm_re_zero(pm_fit(object))))
+  vz <- unique(tab$group[pm_var_zero(share(tab), attr(ms, "ref")) | paste(tab$group, tab$term, sep = ".") %in% zero])
   if (length(vz)) {
     rows$zero <- pm_advice("variance_at_zero", pm_zero_var_text(vz, paste(
       "its predicted effects are all 0 with SE 0, which does not show that the levels are equal")), "caution")

@@ -580,27 +580,19 @@ pm_sr_kr <- function(semireg, L, idx) {
 ## The deviance function of a gaussian semireg() fit (semerMod): the stored
 ## one while it works; otherwise (a fit read back with readRDS(): its C++
 ## objects do not survive saving, "NULL value passed as symbol address";
-## review-semireg-2 F3) one rebuilt by lme4::mkLmerDevfun() from the fit's R
+## review-semireg-2 F3) one rebuilt by pm_lmm_devfun() from the fit's R
 ## data (the frame with its weights and offset, X, Zt, Lambdat, theta), kept
 ## in the fit's cache. Left at the fitted theta. GLMM fits rebuild theirs
 ## from R data already (devfun0). 'X': another basis of the fixed effects (pm_x_basis()), not kept.
 pm_sr_devfun <- function(semer, X = NULL) {
   info <- semer@semireg_info
   th <- lme4::getME(semer, "theta")
-  g <- function(nm) lme4::getME(semer, nm)
-  make <- function(X) {
-    rt <- list(Zt = g("Zt"), theta = th + 0, Lind = g("Lind"), Lambdat = g("Lambdat"), lower = g("lower"),
-               flist = g("flist"), cnms = semer@cnms, Gp = g("Gp"))
-    f <- lme4::mkLmerDevfun(semer@frame, X, rt, REML = lme4::isREML(semer), start = th)
-    f(th)
-    f
-  }
-  if (!is.null(X)) return(make(X))
+  if (!is.null(X)) return(pm_lmm_devfun(semer, X))
   ok <- function(f) is.function(f) && isTRUE(tryCatch(is.finite(f(th)), error = function(e) FALSE))
   if (ok(info$devfun)) return(info$devfun)
   cache <- info$cache
   if (is.environment(cache) && ok(cache$devfun)) return(cache$devfun)
-  f <- make(g("X"))
+  f <- pm_lmm_devfun(semer)
   if (is.environment(cache)) cache$devfun <- f
   f
 }
@@ -687,7 +679,7 @@ pm_sr_satt_ddf <- function(semireg, L, idx, hold = names(semireg$refit$smoothZ))
   v0 <- v(vp$varpar)
   # variance components estimated at zero are left out (as Kenward-Roger,
   # R/kr.R): their derivative and variance at the boundary are not defined
-  bnd <- which(pm_var_zero(pm_theta_sd(semer)^2, 1))
+  bnd <- which(pm_theta_zero(semer))
   # 'hold': random terms whose variance parameters are taken as known
   cnms <- lme4::getME(semer, "cnms")
   nth <- lengths(cnms)*(lengths(cnms) + 1)/2
