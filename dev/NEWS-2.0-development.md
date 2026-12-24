@@ -6186,3 +6186,6 @@ branch.
   difference 0 in 40 refits): 1.32 to 1.15 times `main` here. `pm_refitter()` (`R/utils-refit.R`) builds the call of
   a refit once for all resampled data sets (`permmodels(method = "raw")` of lm/glm, `bootmodels()`): about 1.35 to 1.15 times `main`; same
   tables at tolerance 0.
+- 2026-12-24: CI on `2c62c97`: `test-messy-refits.R` replaced the internal `pm_refit()` to make refits fail, which
+  `permmodels(method = "raw")` no longer calls (`pm_refitter()`). The test now makes every refit fail for real (`start`
+  changed since the fit); no package code changed.

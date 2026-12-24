@@ -165,9 +165,11 @@ test_that("permlmer() and permmodels() say what is wrong", {
   expect_silent(pm_same_response(exp(log(d$y + 50)), d$y + 50))
   d$z <- rev(d$y)
   expect_error(permlmer(m0, quiet(lme4::lmer(z ~ A + B + (1 | Blk), d)), nperm = 9), "different responses")
-  m <- glm(cnt ~ A + x, poisson, d)
-  testthat::local_mocked_bindings(pm_refit = function(...) stop("no refit today"))
-  expect_error(permmodels(m, method = "raw", nperm = 9), "the first one: no refit today")
+  # every refit fails: 'start' changed since the fit
+  st <- c(1, 0, 0, 0)
+  m <- glm(cnt ~ A + x, poisson, d, start = st)
+  st <- 1:2
+  expect_error(permmodels(m, method = "raw", nperm = 9), "the first one: length of 'start' should equal 4")
 })
 
 ## (references of the next tests: the rows a fit used, given as its data, or refits written out by hand)
