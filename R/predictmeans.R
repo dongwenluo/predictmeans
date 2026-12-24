@@ -5,9 +5,8 @@
 #'   differences (LSD) for \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
 #'   \code{glmmTMB}, \code{gam} and \code{semireg} fits (also ordinal, categorical, survival, \code{mmrm},
 #'   \code{betareg},
-#'   \code{scam}, \pkg{sommer} and Bayesian fits, and other classes through \pkg{emmeans}), with pairwise comparisons,
-#'   letters and permutation
-#'   tests. Plots are drawn from the result with \code{\link{autoplot.predictmeans}}, report tables with
+#'   \code{scam}, \pkg{sommer}, dwreml and Bayesian fits, and other classes through \pkg{emmeans}), with pairwise
+#'   comparisons, letters and permutation tests. Plots are drawn from the result with \code{\link{autoplot.predictmeans}}, report tables with
 #'   \code{\link{pm_publish}}; \code{\link{advice}} reads the cautions made for this fit and data.
 #' @usage
 #' predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
@@ -252,6 +251,7 @@
 #'     \code{glmer}: \code{"containment"}, \code{"between-within"} \cr
 #'   \code{glm}: Poisson, binomial, negative binomial \tab z tests, \code{"asymptotic (z)"} \tab \code{"residual"} \cr
 #'   \code{lm}, \code{aov}, other \code{glm}, \code{gam} \tab \code{"residual"} \tab \cr
+#'   dwreml \tab \code{"Kenward-Roger"} \tab \code{"KR-average"}, \code{"Satterthwaite"}, \code{"residual"} \cr
 #' }
 #' \code{"inner-outer"} is also available for \code{lmer} and \code{lme}, \code{"residual"} for \code{gls}. An
 #' \code{aov} with \code{Error()} has the df of its strata, a \code{\link{semireg}} fit chooses its own (no

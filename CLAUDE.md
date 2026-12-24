@@ -190,6 +190,11 @@ effective**. Check every change against all four before it is done:
   lpmatrix (= `predict(se.fit = TRUE)`), mgcv's route. sommer (single-trait gaussian `mmes`/`mmer`): fixed effects,
   covariance from sommer's `predict(D = I)`, containment df from the random terms' factors (`pm_containment_core()`,
   `R/df-containment.R`), no KR (advice `sommer_df`).
+- dwreml adapter (maintainer, 2026-12-24, `R/adapter-dwreml.R`; plan `dev/review-dwreml.md`): means only
+  (`pm_means_only`), any variance structure, first-order Kenward-Roger with the observed information (= SAS
+  `KR(FIRSTORDER)`, the `gls` rule: `pm_kr_first_order()`). Everything comes from evaluations of the fit
+  (`pm_dw_eval()`), never `vcov(fit)`, `Cinv` (partial inverse) or `CinvFull` (crashes R). Stops for weights, offset
+  and family, which dwreml ignores. Not on CRAN, so not in Suggests; CI tests a stored run.
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.

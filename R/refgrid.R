@@ -97,7 +97,8 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
 
   # (survival fits: the fixed part without strata/frailty terms, R/adapter-survival.R; other classes keep terms(),
   # whose 'predvars' rebuild poly()/scale() from the fit, not from the recovered data)
-  Terms_full <- if (pm_is_surv(model) || inherits(model, c("coxme", "mmes", "mmer"))) pm_fixed_terms(model) else
+  own <- c("coxme", "mmes", "mmer", "dwreml")
+  Terms_full <- if (pm_is_surv(model) || inherits(model, own)) pm_fixed_terms(model) else
     terms(model)
   envir <- attr(Terms_full, ".Environment")
   if (is.null(envir)) envir <- environment(formula(model))
@@ -207,6 +208,8 @@ pm_terms_drop <- function(tt, rows) {
 ## The model frame of a fit, or NULL when the class has none (an error, no rows: coxme; not a data frame: gee, whose
 ## model.frame() returns its settings list)
 pm_model_frame <- function(model) {
+  # (dwreml's model.frame() has the missing plots too: they would count in 'n' and in the weights)
+  if (inherits(model, "dwreml")) return(pm_dw_base(model)$frame)
   f <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
   # (an lme fit has no model frame: model.frame() gives its data, with the rows it dropped)
   if (inherits(model, "lme") && is.data.frame(f)) f <- tryCatch(pm_get_data(model), error = function(e) NULL)
@@ -290,6 +293,8 @@ pm_recover_data <- function(info) {
       dat <- pm_used_rows(dat, model)
       pm_check_nlme_data(dat, model)
     }
+  } else if (inherits(model, "dwreml")) {
+    if (dat_src != "pm_data") dat <- pm_dw_used_rows(dat, model)
   } else if (!is.null(frame) && nrow(frame) <= nrow(dat) && all(rownames(frame) %in% rownames(dat))) {
     dat <- dat[rownames(frame), , drop = FALSE]
   } else if (!is.null(frame) && identical(nrow(used <- safe(pm_used_rows(dat, model))), nrow(frame))) {

@@ -6255,3 +6255,14 @@ branch.
   coxme), equal designs by column (`pm_same_cols()`), constant covariates of the inner-outer df, equal slopes in
   `pm_slopes()`, the zero variances of `pm_sr_satt_ddf()`. The data check of an lme fit no longer warns "variable '...'
   is absent, its contrast will be ignored" for factors of the random part only (`pm_contrasts_in()`).
+- 2026-12-24: adapter for `dwreml` fits (`R/adapter-dwreml.R`; plan and evidence `dev/review-dwreml.md`; the
+  maintainer: "run all steps in the plan"). `pm_dw_eval()` runs dwreml once at given variance parameters; a random term
+  with one level per row gives Sigma^-1 for any structure; means are GLS on R's own `model.matrix()`, checked by rank
+  and regression sum of squares against dwreml's; first-order Kenward-Roger with the observed information (differences
+  of dwreml's score) by `pm_kr_first_order()` (`R/satt-nlme.R`), now shared with `gls` / `lme`. Never `vcov(fit)`,
+  `Cinv` or `CinvFull`. `df_method = "residual"` on request, with advice `dwreml_df`. Results of the last four fits
+  kept (`pm_dw_entry()`). Unobserved factor levels are dropped and the user's `data =` is matched by the order of its
+  complete rows, as dwreml keeps no row names (both found by the messy-data test, which now has the class). "Parameters
+  not converged" is said only when the step left is over 2% of a standard error (dwreml flags steps of 0.003 SE, which
+  move SEs by 3e-5). `pm_kr_ftest()` and `pm_nlme_df()` read `pm_coef()` / `pm_vcov()`. Tests: `test-dwreml.R` (a
+  stored run where dwreml is not installed), `helper-sas.R` (the SAS AR(1) reference, shared with `test-sas-ar1.R`).

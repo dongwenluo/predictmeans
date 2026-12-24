@@ -415,12 +415,7 @@ pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "aver
   }
   W <- if (information_used == "expected") inv_keep(pm_nlme_info(R, pt, "expected")) else
     if (information_used == "observed") pm_nlme_W_observed(R, pt, keep) else inv_keep(I)
-  U <- matrix(0, ncol(X), ncol(X))
-  for (i in seq_len(k)) for (j in seq_len(k)) {
-    U <- U + W[i, j] * (Q[[i]][[j]] - PP[[i]] %*% Phi %*% PP[[j]])
-  }
-  PhiA <- Phi + 2 * Phi %*% U %*% Phi
-  PhiA <- (PhiA + t(PhiA)) / 2
+  PhiA <- pm_kr_first_order(Phi, PP, function(i, j) Q[[i]][[j]], W)
   if (!is.null(R$basis)) {
     D <- lapply(PP, function(P) R$back(Phi %*% P %*% Phi))
     PP <- lapply(PP, function(P) crossprod(R$basis$R, P %*% R$basis$R))
@@ -434,8 +429,19 @@ pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "aver
   PhiA
 }
 
-## Satterthwaite or Kenward-Roger df of the rows of L for a gls or lme model.
+## The first-order Kenward-Roger covariance, Phi + 2 Phi {sum W_ij (Q_ij - P_i Phi P_j)} Phi, from its parts: Phi, the
+## list P, Q(i, j) and W (gls and lme above; dwreml fits, R/adapter-dwreml.R).
+pm_kr_first_order <- function(Phi, P, Q, W) {
+  U <- 0 * Phi
+  for (i in seq_along(P)) for (j in seq_along(P)) {
+    if (W[i, j] != 0) U <- U + W[i, j] * (Q(i, j) - P[[i]] %*% Phi %*% P[[j]])
+  }
+  PhiA <- Phi + 2 * Phi %*% U %*% Phi
+  (PhiA + t(PhiA))/2
+}
+
+## Satterthwaite or Kenward-Roger df of the rows of L for a gls, lme or dwreml model.
 pm_nlme_df <- function(L, model, df_type, vcov_adj) {
   L <- matrix(as.numeric(as.matrix(L)), nrow = NROW(L))
-  if (identical(df_type, "Kenward-Roger")) pm_kr_ddf(L, stats::vcov(model), vcov_adj) else pm_satt_ddf(L, vcov_adj)
+  if (identical(df_type, "Kenward-Roger")) pm_kr_ddf(L, pm_vcov(model), vcov_adj) else pm_satt_ddf(L, vcov_adj)
 }

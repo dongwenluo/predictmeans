@@ -914,11 +914,12 @@ pm_separated_apply <- function(L, h, est, se) {
 ## a correlation as +-1), as lme4::isSingular() with its tolerance, but on
 ## theta x root mean square of the covariate (pm_theta_sd()): isSingular() calls
 ## the slope of a covariate in minutes or years singular because it is a
-## small number. TRUE or FALSE for lmer and glmer fits, NA for other classes.
+## small number. TRUE or FALSE for lmer, glmer, clmm and dwreml fits, NA for other classes.
 ## SAS notes such fits as "Estimated G matrix is not positive definite".
 pm_singular <- function(model) {
   # clmm: a random-effect SD at 0 (below 1e-3, ordinal's own boundary), treated as known (pm_ord_vcov())
   if (inherits(model, "clmm")) return(any(vapply(model$ST, function(m) any(diag(as.matrix(m)) <= 1e-3), logical(1))))
+  if (inherits(model, "dwreml")) return(any(model$vparameters.con == "B"))      # (B: at its bound)
   if (!inherits(model, "merMod")) return(NA)
   isTRUE(any(pm_theta_sd(model) < lme4::getSingTol(), na.rm = TRUE))
 }

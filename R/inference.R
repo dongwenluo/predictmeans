@@ -61,7 +61,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
 
   ## df method and its ingredients (computed once, shared by all df)
   lmer <- inherits(model, "lmerMod")
-  nlme <- inherits(model, c("lme", "gls"))
+  nlme <- inherits(model, c("lme", "gls", "dwreml"))  # (df from the parts in vcov_adj, pm_nlme_df())
   aovl <- inherits(model, "pm_aovlist")               # aov() with Error(): by strata (R/aovlist.R)
   if (aovl) {
     if (df_method != "auto") warning("'df_method' is not used for aov models with Error(): they are analysed by ",
@@ -184,6 +184,8 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     paste0("clusters - 1 (", G_cl, " clusters)")
   } else if (identical(df_type, "asymptotic")) {
     "asymptotic (z)"                                # glm with a known dispersion
+  } else if (!is.null(dfm$label)) {
+    dfm$label                                       # the information a class's rule used (dwreml)
   } else if (df_method %in% c("KR-expected", "KR-average") && identical(df_type, "Kenward-Roger")) {
     df_method                                       # Kenward-Roger with the expected or average information
   } else if (!is.null(df_type)) {
@@ -238,7 +240,8 @@ pm_df_method <- function(model, df_method) {
     return(pm_df_rule(model, "auto", kr_info))
   }
   if (identical(df_method, "residual")) {
-    if (inherits(model, "mmrm")) return(pm_df_rule(model, df_method, kr_info))   # the fit's own df (no df.residual())
+    # (mmrm: the fit's own df, no df.residual(); dwreml: the residual df on request, with advice)
+    if (inherits(model, c("mmrm", "dwreml"))) return(pm_df_rule(model, df_method, kr_info))
     if (inherits(model, c("lmerMod", "lme"))) {
       warning("'df_method = \"residual\"' is for models without random effects and GLMMs; use \"containment\". ",
               "Ignored.", call. = FALSE)

@@ -131,12 +131,10 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     re-run started by the maintainer); `local-dev` and the cloud branch fast-forwarded to it. Reviewed to `a3543ec`;
     the next Rule 1 review starts there, so it also covers the fixes after it (`a302cef`..`c8080be`: glmmTMB SEs
     without overdispersion, `semireg()` with raw years). Older problems found from now on go into a new, small PR.
-  - Adapter for `dwreml` fits: plan in `dev/review-dwreml.md` (2026-12-24), nothing built in the package; starts when
-    the maintainer says so. A trial adapter (`dev/dwreml-probe/draft-adapter.R`, run in a throwaway copy) gives `lmer`'s
-    and `gls`'s means, SEs and Kenward-Roger df, AR1 x AR1 included. Never use dwreml's `CinvFull` (R crashes) nor
-    `vcov()` (`Cinv` is a partial inverse, the rest 0): `snp = TRUE`. dwreml 1.0.95 ignores `weights`, `offset()` and
-    `family` without a word: the adapter must stop. Waits for the maintainer's yes to first-order Kenward-Roger
-    (= SAS `KR(FIRSTORDER)`, the `gls` rule) as the default, and for another AI's adapter to compare numbers with.
+  - Adapter for `dwreml` fits (2026-12-24): built (`R/adapter-dwreml.R`, `test-dwreml.R`; evidence and rules in
+    `dev/review-dwreml.md`), first-order Kenward-Roger by default. Left of its plan: the multi-site coverage simulation,
+    the block checks and the Rule 1 review. Later, each its own plan: `varcomp()`, R2, factor analytic summary,
+    BLUPs. dwreml is not on CRAN: real fits are tested only where it is installed (CI replays a stored run).
   - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
     one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
     2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Needs a Rule 1 review (from

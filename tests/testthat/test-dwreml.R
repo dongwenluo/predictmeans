@@ -1,0 +1,323 @@
+# dwreml fits (ASReml-R syntax, any variance structure; R/adapter-dwreml.R). dwreml is not on CRAN, so it is found by
+# name and these tests run where it is installed; the last ones replay a stored run and need no dwreml.
+# References: lmer() of the same model; the real SAS run of an AR(1) model; a hand calculation from Sigma(theta) that
+# shares no code with the package (dense matrices, the Hessian of the REML likelihood by numDeriv); nlme::gls().
+
+dw_fit <- function(...) {                             # tight convergence, so that references agree to 1e-4 or better
+  opt <- getExportedValue("dwreml", "dwreml.options")
+  op <- opt()
+  on.exit(utils::capture.output(do.call(opt, op[c("trace", "maxit", "ll.tol", "vp.tol", "mumps")])))
+  utils::capture.output(opt(trace = FALSE, maxit = 300, ll.tol = 1e-12, vp.tol = 1e-9, icntl4 = 0))
+  cl <- sys.call()                                    # (the call as written: a fit keeps the names of its data)
+  cl[[1]] <- getExportedValue("dwreml", "dwreml")
+  out <- NULL
+  utils::capture.output(out <- suppressWarnings(eval(cl, parent.frame())))
+  out
+}
+dw_na <- function(x = "fail") getExportedValue("dwreml", "na.method")(y = "include", x = x)
+dw_oats <- function() {
+  d <- as.data.frame(nlme::Oats)
+  data.frame(Block = factor(as.character(d$Block)), Variety = factor(as.character(d$Variety)), nitro = d$nitro,
+             N = factor(d$nitro), y = d$yield)
+}
+dw_lmer <- function(f, d) {
+  ctl <- lme4::lmerControl(optimizer = "bobyqa", optCtrl = list(rhoend = 1e-9))
+  suppressMessages(do.call(lme4::lmer, list(f, d, control = ctl)))              # (the data in the call: found again)
+}
+## the numbers of two results of the same call: estimates, SEs, df, p-values, n
+dw_same <- function(a, b, tolerance = 1e-4) {
+  a <- as.data.frame(tidy(a))
+  b <- as.data.frame(tidy(b))
+  expect_equal(nrow(a), nrow(b))
+  k <- intersect(c("estimate", "std.error", "df", "statistic", "p.value", "n", "conf.low", "conf.high"),
+                 intersect(names(a), names(b)))
+  expect_true(length(k) >= 2)
+  for (v in k) expect_equal(a[[v]], b[[v]], tolerance = tolerance, label = v)
+}
+## By hand: SEs and df of the rows of L with first-order Kenward-Roger (Kenward and Roger 1997 without the
+## second-derivative term; one-row df = 2 v^2 / (g' W g)), W the inverse of the observed REML information of theta.
+dw_hand <- function(Sigma, theta, X, y, L) {
+  reml <- function(t) {
+    S <- Sigma(t)
+    XS <- solve(S, X)
+    r <- y - X %*% solve(crossprod(X, XS), crossprod(XS, y))
+    -0.5 * (determinant(S)$modulus + determinant(crossprod(X, XS))$modulus + sum(r * solve(S, r)))
+  }
+  expect_lt(max(abs(numDeriv::grad(reml, theta) * pmax(abs(theta), 0.1))), 1e-3)          # (theta is at the maximum)
+  W <- solve(-numDeriv::hessian(reml, theta))
+  S0 <- Sigma(theta)
+  U <- solve(S0, X)
+  Phi <- solve(crossprod(X, U))
+  dS <- lapply(seq_along(theta), function(i) {
+    matrix(numDeriv::jacobian(function(z) as.vector(Sigma(replace(theta, i, z))), theta[i]), nrow(S0))
+  })
+  P <- lapply(dS, function(D) -t(U) %*% D %*% U)
+  M <- 0 * Phi
+  for (i in seq_along(theta)) for (j in seq_along(theta)) {
+    M <- M + W[i, j] * (t(U) %*% dS[[i]] %*% solve(S0, dS[[j]] %*% U) - P[[i]] %*% Phi %*% P[[j]])
+  }
+  PhiA <- Phi + 2 * Phi %*% M %*% Phi
+  v <- diag(L %*% Phi %*% t(L))
+  g <- vapply(P, function(p) diag(L %*% Phi %*% p %*% Phi %*% t(L)), v)
+  list(estimate = drop(L %*% Phi %*% crossprod(U, y)), se = sqrt(diag(L %*% PhiA %*% t(L))), se0 = sqrt(v),
+       df = 2 * v^2/diag(g %*% W %*% t(g)))
+}
+dw_ar <- function(r, n) r^abs(outer(seq_len(n), seq_len(n), "-"))
+
+test_that("dwreml split plot equals lmer with Kenward-Roger: balanced, then missing plots and an empty cell", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  m <- dw_fit(y ~ Variety * N, random = ~ Block + Block:Variety, data = O)
+  l <- dw_lmer(y ~ Variety * N + (1 | Block/Variety), O)
+  p <- predictmeans(m, "Variety", adj = "none")
+  expect_equal(p$settings$df_method, "Kenward-Roger")
+  expect_equal(p$pairs$df, rep(10, 3), tolerance = 1e-5)          # (not the 60 residual df)
+  dw_same(p, predictmeans(l, "Variety", adj = "none"))
+  dw_same(pm_joint(m, "Variety:N"), pm_joint(l, "Variety:N"))
+
+  U <- O
+  U$y[c(3, 17, 40, 41)] <- NA
+  U$y[U$Variety == "Victory" & U$N == "0.6"] <- NA                # a cell with no data, its rows kept
+  m <- dw_fit(y ~ Variety * N, random = ~ Block + Block:Variety, data = U)
+  l <- dw_lmer(y ~ Variety * N + (1 | Block/Variety), U)
+  quietly <- function(e) suppressWarnings(suppressMessages(e))
+  a <- quietly(predictmeans(m, "Variety:N", adj = "none"))
+  b <- quietly(predictmeans(l, "Variety:N", adj = "none"))
+  expect_equal(a$means$n, b$means$n)                              # observed plots, not the missing ones
+  dw_same(a, b)
+  expect_equal(a$pairs$std.error, b$pairs$std.error, tolerance = 1e-5)
+  expect_equal(a$pairs$df, b$pairs$df, tolerance = 1e-4)
+  K <- c("0" = -1, "0.2" = 1)
+  dw_same(quietly(contrastmeans(m, "N", ctrmatrix = K)), quietly(contrastmeans(l, "N", ctrmatrix = K)))
+})
+
+test_that("dwreml AR(1) repeated measures with missing values equal SAS DDFM=KR(FIRSTORDER)", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  d <- ar1_data()
+  d <- merge(expand.grid(Time = levels(d$Time), Subj = levels(d$Subj)), d[c("Subj", "Time", "Y")], all.x = TRUE)
+  d$Group <- factor(unique(ar1_data()[c("Subj", "Group")])$Group[match(d$Subj, unique(ar1_data()$Subj))])
+  d <- d[order(d$Subj, d$Time), ]
+  m <- dw_fit(Y ~ Group * Time, residual = ~ Subj:ar1(Time), data = d, na.action = dw_na())
+  ref <- ar1_ref()
+  S <- ref[ref$ddfm == "KR(FIRSTORDER)", ]
+  cp <- S[S$table == "covparms", ]
+  expect_equal(m$vparameters[[1]], as.numeric(cp$est[cp$effect == "AR(1)"]), tolerance = 2e-4)
+  res <- ar1_compare(m, S, "Kenward-Roger")
+  expect_gt(nrow(res), 100)
+  ar1_check(res, "KR(FIRSTORDER), dwreml")
+  ar1_check(ar1_compare(m, ref[ref$ddfm == "SATTERTHWAITE", ], "Satterthwaite"), "SATTERTHWAITE, dwreml")
+})
+
+test_that("dwreml field trial, AR1 x AR1 with a nugget and missing plots, equals the hand calculation", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  set.seed(4)
+  d <- expand.grid(Col = factor(1:6), Row = factor(1:10))
+  d$trt <- factor(unlist(lapply(1:10, function(i) sample(1:6))))
+  d$plot <- factor(1:60)
+  field <- t(chol(kronecker(dw_ar(0.8, 10), dw_ar(0.6, 6)))) %*% rnorm(60)
+  d$y <- 20 + as.integer(d$trt)/2 + drop(field) + rnorm(60, 0, 0.7)
+  d$y[c(7, 21, 44)] <- NA
+  m <- dw_fit(y ~ trt, random = ~ plot, residual = ~ ar1(Row):ar1(Col), data = d, na.action = dw_na())
+  v <- m$vparameters
+  expect_true(all(m$vparameters.con != "B"))
+  g <- grep("plot", names(v))
+  r <- setdiff(seq_along(v), g)
+  ok <- !is.na(d$y)
+  Sig <- function(t) (t[4] * (t[3] * diag(60) + kronecker(dw_ar(t[1], 10), dw_ar(t[2], 6))))[ok, ok]
+  X <- model.matrix(~ trt, d)[ok, ]
+  L <- cbind(0, diag(5))
+  h <- dw_hand(Sig, unname(c(v[r], v[g], m$sigma2)), X, d$y[ok], L)
+  p <- predictmeans(m, "trt", adj = "none")
+  i <- which(p$pairs$level1 == "1" | p$pairs$level2 == "1")
+  expect_equal(abs(p$pairs$estimate[i]), abs(h$estimate), tolerance = 1e-6)
+  expect_equal(p$pairs$std.error[i], h$se, tolerance = 1e-4)
+  expect_equal(p$pairs$df[i], h$df, tolerance = 1e-3)
+  expect_gt(max(h$se/h$se0), 1.01)                                # the adjustment is not nothing here
+  s <- predictmeans(m, "trt", adj = "none", df_method = "Satterthwaite")
+  expect_equal(s$pairs$std.error[i], h$se0, tolerance = 1e-6)
+  expect_equal(s$pairs$df[i], h$df, tolerance = 1e-3)
+  # the units of the response change the estimates and SEs, not the df
+  d$y <- d$y * 1000
+  k <- predictmeans(dw_fit(y ~ trt, random = ~ plot, residual = ~ ar1(Row):ar1(Col), data = d, na.action = dw_na()),
+                    "trt", adj = "none")
+  expect_equal(k$pairs$std.error/1000, p$pairs$std.error, tolerance = 1e-4)
+  expect_equal(k$pairs$df, p$pairs$df, tolerance = 1e-3)
+})
+
+test_that("dwreml multi-site trial, AR1 x AR1 and a variance per site, equals the hand calculation; us = corgh", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  set.seed(11)
+  d <- expand.grid(Row = factor(1:8), Col = factor(1:5), Site = factor(paste0("S", 1:2)))
+  d$Geno <- factor(c(sample(rep(1:10, 4)), sample(rep(1:10, 4))))
+  d$trt <- factor(sample(rep(1:4, 20)))
+  u <- matrix(rnorm(20), 2) * c(1, 1.5) + rep(rnorm(10), each = 2)
+  e <- c(t(chol(kronecker(dw_ar(0.4, 5), dw_ar(0.6, 8)))) %*% rnorm(40),
+         1.4 * t(chol(kronecker(dw_ar(0.5, 5), dw_ar(0.3, 8)))) %*% rnorm(40))
+  d$y <- 10 + as.integer(d$Site) + as.integer(d$trt)/2 + u[cbind(as.integer(d$Site), as.integer(d$Geno))] + e
+  m <- dw_fit(y ~ Site + trt, random = ~ diag(Site):Geno, residual = ~ dsum(~ ar1(Col):ar1(Row) | Site), data = d)
+  Z <- model.matrix(~ Geno - 1, d)
+  one <- function(g, r, i) g * tcrossprod(Z[i, ]) + r[1] * kronecker(dw_ar(r[2], 5), dw_ar(r[3], 8))
+  Sig <- function(t) {
+    S <- matrix(0, 80, 80)
+    S[1:40, 1:40] <- one(t[1], t[3:5], 1:40)
+    S[41:80, 41:80] <- one(t[2], t[6:8], 41:80)
+    S
+  }
+  expect_true(all(m$vparameters.con != "B"))
+  h <- dw_hand(Sig, unname(m$vparameters), model.matrix(~ Site + trt, d), d$y,
+               rbind(c(0, 1, 0, 0, 0), cbind(0, 0, diag(3))))
+  pt <- predictmeans(m, "trt", adj = "none")$pairs
+  p <- rbind(predictmeans(m, "Site", adj = "none")$pairs[c("estimate", "std.error", "df")],
+             pt[pt$level1 == "1" | pt$level2 == "1", c("estimate", "std.error", "df")])
+  expect_equal(abs(p$estimate), abs(h$estimate), tolerance = 1e-5)
+  expect_equal(p$std.error, h$se, tolerance = 1e-3)
+  expect_equal(p$df, h$df, tolerance = 2e-3)
+  # one structure written in three ways: the same means, SEs and df (nothing depends on the parameters used)
+  R <- expand.grid(Time = factor(1:3), Subj = factor(1:14))
+  R$trt <- factor(rep(1:2, each = 3, length.out = 42))
+  V <- matrix(c(1, 0.7, 0.4, 0.7, 1.6, 0.8, 0.4, 0.8, 2.2), 3)
+  R$y <- as.vector(t(chol(V)) %*% matrix(rnorm(42), 3)) + as.integer(R$Time)
+  z <- lapply(list(~ id(Subj):us(Time), ~ id(Subj):chol(Time), ~ id(Subj):corgh(Time)), function(r) {
+    predictmeans(dw_fit(y ~ trt * Time, residual = r, data = R), "trt:Time", adj = "none")
+  })
+  for (k in 2:3) for (v in c("estimate", "std.error", "df")) {
+    expect_equal(z[[k]]$pairs[[v]], z[[1]]$pairs[[v]], tolerance = 1e-3, label = paste(k, v))
+  }
+  # the same unstructured model in nlme
+  R$t <- as.integer(R$Time)
+  G <- nlme::gls(y ~ trt * Time, R, correlation = nlme::corSymm(form = ~ t | Subj),
+                 weights = nlme::varIdent(form = ~ 1 | Time),
+                 control = nlme::glsControl(tolerance = 1e-9, msTol = 1e-11))
+  g <- predictmeans(G, "trt:Time", adj = "none")
+  expect_equal(z[[1]]$pairs$std.error, g$pairs$std.error, tolerance = 1e-3)
+  expect_equal(z[[1]]$pairs$df, g$pairs$df, tolerance = 1e-3)
+})
+
+test_that("dwreml: covariates in poly(), splines, lin(), pol() and at(); data the fit does not keep", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  fit <- function(f, data) {                          # (fitted inside a function, its data gone from the workspace)
+    d_here <- data
+    dw_fit(f, random = ~ Block + Block:Variety, residual = ~ id(units), data = d_here)
+  }
+  run <- function(m) list(covariatemeans(m, "Variety", covariate = "nitro", at = c(0, 0.1, 0.6), plot = FALSE),
+                          pm_slopes(m, "nitro", "Variety", at = 0.3), pm_joint(m, "Variety"))
+  for (f in list(y ~ Variety * poly(nitro, 2), y ~ Variety * splines::ns(nitro, 2))) {
+    a <- run(fit(f, O))
+    b <- run(dw_lmer(stats::update(f, . ~ . + (1 | Block/Variety)), O))
+    for (i in seq_along(a)) dw_same(a[[i]], b[[i]])
+  }
+  at2 <- function(m) predictmeans(m, "Variety", adj = "none", at = list(nitro = 0.2))
+  dw_same(at2(fit(y ~ Variety * lin(nitro), O)), at2(dw_lmer(y ~ Variety * nitro + (1 | Block/Variety), O)))
+  dw_same(at2(fit(y ~ Variety + pol(nitro, 2), O)),
+          at2(dw_lmer(y ~ Variety + poly(nitro, 2) + (1 | Block/Variety), O)))
+  dw_same(at2(fit(y ~ Variety + at(Variety):nitro, O)),
+          at2(dw_lmer(y ~ Variety + Variety:nitro + (1 | Block/Variety), O)))
+  # dwreml fits pol() crossed with a factor with more effects than the polynomial has; at() of one level
+  expect_error(at2(fit(y ~ Variety * pol(nitro, 2), O)), "not those of its formula in R: 12 estimable .* against 9")
+  expect_error(at2(fit(y ~ Variety + at(Variety, "Victory"):nitro, O)), "cannot rebuild the fixed term at\\(\\)")
+  # data changed after the fit: a stop, not other means
+  m <- fit(y ~ Variety * poly(nitro, 2), O)
+  assign("d_here", transform(O, y = y + 1), environment(m$formulae$random))
+  expect_error(at2(m), "does not keep 'nitro'.*not found as they were")
+})
+
+test_that("dwreml: fits it silently changes stop (weights, family, offset), and several responses", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  O$w <- rep(1:2, 36)
+  O$cnt <- round(O$y)
+  pm <- function(m) predictmeans(m, "Variety", adj = "none")
+  expect_error(pm(dw_fit(y ~ Variety, random = ~ Block, weights = w, data = O)), "dwreml ignores 'weights'")
+  expect_error(pm(dw_fit(cnt ~ Variety, random = ~ Block, family = poisson(), data = O)), "dwreml ignores 'family'")
+  expect_error(pm(dw_fit(y ~ Variety + offset(nitro), random = ~ Block, data = O)), "dwreml ignores offset\\(\\)")
+  O$w <- 1                                                       # (equal weights: the same model)
+  expect_equal(pm(dw_fit(y ~ Variety, random = ~ Block, weights = w, data = O))$means,
+               pm(dw_fit(y ~ Variety, random = ~ Block, data = O))$means)
+  x <- O
+  x$x <- c(NA, seq_len(71))
+  m <- dw_fit(y ~ Variety + x, random = ~ Block, data = x, na.action = dw_na(x = "include"))
+  expect_error(predictmeans(m, "Variety"), "missing values in 'x'")
+  m <- dw_fit(y ~ Variety, random = ~ Block, data = O)
+  expect_error(predictmeans(replace(m, "formulae", list(list(fixed = cbind(y, w) ~ trait))), "Variety"), "one response")
+  m$converge[[1]] <- 0
+  expect_error(predictmeans(m, "Variety"), "had not converged")
+  expect_error(residplot(m, plot = FALSE), "For class 'dwreml' \\(a dwreml mixed model\\) predictmeans gives means")
+})
+
+test_that("dwreml: df methods, their labels and advice; dwreml's options are left as they were", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  opt <- getExportedValue("dwreml", "dwreml.options")
+  m <- dw_fit(y ~ Variety * N, random = ~ Block + Block:Variety, data = O)
+  before <- opt()
+  p <- function(...) predictmeans(m, "Variety", adj = "none", ...)
+  ids <- function(x) advice(x)$id
+  expect_false("dwreml_df" %in% ids(p()))
+  expect_equal(p(df_method = "KR-average")$settings$df_method, "KR-average")
+  expect_warning(e <- p(df_method = "KR-expected"), "average information")
+  expect_equal(e$settings$df_method, "KR-average")
+  expect_warning(e <- p(df_method = "containment"), "not available for dwreml")
+  expect_equal(e$settings$df_method, "Kenward-Roger")
+  r <- p(df_method = "residual")
+  expect_equal(r$pairs$df, rep(60, 3))
+  expect_true("dwreml_df" %in% ids(r))
+  m2 <- m
+  m2$converge[[2]] <- 0                                          # (flagged, but no step left: no advice)
+  expect_false("not_converged" %in% ids(predictmeans(m2, "Variety", adj = "none")))
+  m2$score[1] <- 0.1/sqrt(m2$ai[1, 1])                           # a step of a tenth of a standard error left
+  m2$converge[[2]] <- 0L
+  expect_true("not_converged" %in% ids(predictmeans(m2, "Variety", adj = "none")))
+  expect_identical(opt()[names(before) != "mumps"], before[names(before) != "mumps"])
+  # only sigma^2: the residual df are right, no advice, and = lm
+  m0 <- dw_fit(y ~ Variety * N, data = O)
+  dw_same(predictmeans(m0, "Variety", adj = "none"), predictmeans(lm(y ~ Variety * N, O), "Variety", adj = "none"),
+          tolerance = 1e-6)
+  expect_false("dwreml_df" %in% ids(predictmeans(m0, "Variety", adj = "none", df_method = "residual")))
+  # a variance at its bound is left out, as lmer's zero variance
+  O$z <- as.integer(O$Variety) + stats::ave(rep(c(-1, 1), 36) * seq_len(72)/72, O$Block, FUN = function(v) v - mean(v))
+  mb <- dw_fit(z ~ Variety, random = ~ Block, data = O)
+  expect_true(any(mb$vparameters.con == "B"))
+  pb <- predictmeans(mb, "Variety", adj = "none")
+  expect_true("singular_fit" %in% ids(pb))
+  dw_same(pb, predictmeans(dw_lmer(z ~ Variety + (1 | Block), O), "Variety", adj = "none"))
+})
+
+# A stored run (dev/dwreml-probe/make-stored-run.R): the fit and dwreml's answers to each evaluation, so the arithmetic
+# (Omega from the coefficient matrix, GLS, observed information, Kenward-Roger, Satterthwaite) is tested without dwreml.
+dw_replay <- function(r, frame = parent.frame()) {
+  eval_stored <- function(m, type = c("C", "score"), row_term = NULL, fixed = NULL, start = FALSE) {
+    what <- paste(match.arg(type), !is.null(row_term), start)
+    hit <- vapply(r$runs, function(z) z$what == what && max(abs(z$par - m$vparameters)) < 1e-9, NA)
+    if (sum(hit) != 1) stop("not in the stored run: ", what)
+    r$runs[[which(hit)]]$value
+  }
+  local_mocked_bindings(pm_dw_eval = eval_stored, pm_need = function(...) invisible(TRUE), .package = "predictmeans",
+                        .env = frame)
+}
+test_that("the dwreml arithmetic on a stored run equals gls with the same AR(1) model", {
+  r <- readRDS(test_path("_data", "dwreml-ar1.rds"))
+  dw_replay(r)
+  d <- r$data
+  d$t <- as.integer(d$Time)
+  g <- nlme::gls(y ~ Group * Time, d, correlation = nlme::corAR1(form = ~ t | Subj), na.action = na.omit,
+                 control = nlme::glsControl(tolerance = 1e-10, msTol = 1e-12))
+  expect_equal(r$fit$vparameters[[1]], coef(g$modelStruct$corStruct, unconstrained = FALSE)[[1]], tolerance = 1e-4)
+  for (k in c("auto", "Satterthwaite")) {
+    a <- predictmeans(r$fit, "Group:Time", adj = "none", df_method = k)
+    b <- predictmeans(g, "Group:Time", adj = "none", df_method = k)
+    dw_same(a, b)
+    expect_equal(a$pairs$std.error, b$pairs$std.error, tolerance = 1e-4)
+    expect_equal(a$pairs$df, b$pairs$df, tolerance = 1e-3)
+    expect_equal(sum(a$means$n), 37)
+  }
+  dw_same(pm_joint(r$fit, "Group:Time"), pm_joint(g, "Group:Time"))
+  expect_error(varcomp(r$fit), "For class 'dwreml'")
+})

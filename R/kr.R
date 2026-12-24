@@ -243,9 +243,8 @@ pm_sym <- function(M) (M + t(M))/2          # (rounding: a symmetric matrix)
 ## pbkrtest does; a df that is not positive and finite stops
 ## (pm_kr_ddf_formula() in R/df-kr.R).
 pm_kr_ftest <- function(model, L, PhiA = pm_vcov_kr(model)) {
-  beta <- if (inherits(model, "merMod")) lme4::fixef(model) else if (inherits(model, "lme")) nlme::fixef(model) else
-    stats::coef(model)
-  pm_kr_ftest_parts(L, beta, as.matrix(stats::vcov(model)), PhiA)
+  beta <- pm_coef(model)
+  pm_kr_ftest_parts(L, beta[!is.na(beta)], pm_vcov(model), PhiA)
 }
 ## The same from its pieces: coefficients, unadjusted covariance Phi, adjusted PhiA with attributes P and W (also used
 ## by contrastmeans() and pm_joint() of a predictmeans() result, R/df-basis.R)
@@ -294,12 +293,13 @@ pm_kr_D <- function(Phi, PhiA) {
 ## not positive (of the information with a unit diagonal, pm_info_unit(): the
 ## parameters have different units): the fit is not at a clear maximum
 ## in some direction of the variance parameters (a flat or poorly identified
-## likelihood), and its inverse is no covariance. The caller then uses the
-## expected information, which is positive definite.
-pm_kr_info_check <- function(I, information, tol = 1e-8) {
+## likelihood), and its inverse is no covariance. The caller then uses
+## 'then', which is positive definite (the expected information; dwreml's
+## average information for its fits, R/adapter-dwreml.R).
+pm_kr_info_check <- function(I, information, then = "the expected information (as \"KR-expected\")", tol = 1e-8) {
   ev <- if (length(I)) eigen(pm_info_unit(I)$I, symmetric = TRUE, only.values = TRUE)$values
   if (length(ev) && min(ev) > tol * max(abs(ev), 1e-300)) return(TRUE)
   message("Kenward-Roger: the ", information, " information of the variance parameters is not positive definite ",
-          "(smallest eigenvalue ", format(min(ev), digits = 3), "); using the expected information (as \"KR-expected\").")
+          "(smallest eigenvalue ", format(min(ev), digits = 3), "); using ", then, ".")
   FALSE
 }

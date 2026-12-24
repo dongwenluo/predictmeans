@@ -1,9 +1,14 @@
-# Plan: an adapter for dwreml fits (2026-12-24, plan only, nothing built)
+# An adapter for dwreml fits (plan of 2026-12-24; steps 1 to 4 built the same day)
 
 Aim: `predictmeans()`, `contrastmeans()`, `pm_joint()`, `covariatemeans()` and `pm_slopes()` for fits of `dwreml`
 (Butler, Welham and others; 1.0.95, GPL, not on CRAN), which has the syntax and variance models of ASReml-R. Its own
 `predict()` stops in 1.0.95 ("prediction still under development") and its Wald tests have no denominator df.
 The adapter must work for any variance structure, so nothing in it may depend on which one was fitted.
+
+**State:** decided by the maintainer on 2026-12-24 ("run all steps in the plan"): first-order Kenward-Roger is the
+default for every dwreml fit. Code `R/adapter-dwreml.R`, tests `tests/testthat/test-dwreml.R`. What the built adapter
+gives, and what changed from the plan, is in "Built"; a second adapter written by another AI is compared in "A second
+adapter".
 
 ## The idea
 
@@ -168,6 +173,53 @@ data are then read from the call, checked against the fit's rows, or asked for w
 predictmeans today stops on a dwreml fit ("write pm_coef(), pm_vcov() and pm_basis() methods"), also with `Cinv` on: it
 does not use the partial covariance.
 
+## A second adapter, by another AI (2026-12-24): used as a reference
+
+The maintainer sent it (functions, ten examples, five test blocks). It was read and run here, not copied. Its estimates
+are right. Its weak point is inference: **the residual df for every test, and SEs without adjustment**, whatever is
+between blocks, farms or sites.
+
+| Fit | Second adapter | Reference | Built adapter |
+|---|---|---|---|
+| Oats, varieties (whole plots) | df 60 | df 10 (`lmer`) | = `lmer` |
+| Oats, unbalanced, an empty cell | df 51, SEs up to 0.3% off | df 8.7 to 37 (`lmer`) | SEs 1e-6, df 1e-5 |
+| 6 farms in 3 regions, regions | df 112; one pair p 0.0019, joint p 0.0039 | df 2.98; p 0.050 and 0.093 (`lmer`) | = `lmer` to 1e-6 |
+| the same, cultivars | p up to 197 times too small | df 20 to 25 (`lmer`) | = `lmer` to 1e-7 |
+| `besag.met` C1, AR1 x AR1, 64 varieties | df 126, SEs up to 2.4% too small, 598 of 2016 pairs below 0.05 | df 62 to 117 (`gls`) | = `gls` (SEs 1e-6, df 4e-6), 579 pairs |
+| 4 sites, `site:block` + `dsum` | df 164; sites p 0.053 and 0.012 | none in another package | df 3.2 to 4.8; p 0.14 and 0.054 |
+
+With 60 df where 10 are right, 95% limits cover 92.7%. Its tests compare estimates and SEs only, with loose tolerances,
+so they could not see this: ours compare df and p-values too. It also said "not estimable" for designs of full rank,
+and counted missing plots in `n`.
+
+Taken from it: the test of empty cells with missing values, the `poly()`, `I()` and `poly(raw = TRUE)` tests, reading
+variables the fit does not keep from the call's data, and the advice to refit. Right and useful, but each its own plan
+(below): `varcomp()`, Piepho's R2 (= `lme` to 1e-6), a summary and plots of factor analytic fits (scores and loadings
+are only defined up to rotation, so what is shown must not depend on it).
+
+## Built
+
+| Check (`test-dwreml.R` or by hand) | Agreement |
+|---|---|
+| Split plot, balanced, unbalanced, empty cell: `lmer` | SEs 1e-6, df 1e-5 |
+| `poly`, `ns`, `I`, `poly(raw)`, `lin`, `pol`, `at`; random intercept and slope: `lmer` | 1e-8 to 1e-6 |
+| Unstructured residuals, `us` = `chol` = `corgh`: `gls` | SEs 1e-6, df 1e-5 |
+| Relationship matrix `vm(Geno, K)`: `lme` | SEs 5e-9, df 3e-7 |
+| AR(1), 5 of 48 missing: SAS `KR(FIRSTORDER)` and Satterthwaite | every printed digit |
+| AR1 x AR1 + nugget; two sites by `dsum`: by hand | 1e-6 |
+
+Changed from the plan:
+- **The user's data.** dwreml keeps no row names, so `data =` is matched by the order of its complete rows and then
+  compared value by value; data in another order stop. A factor level without any observed plot is dropped, as `lmer`
+  does. Both were found by the messy-data test, which has the class now.
+- **"Parameters not converged"** is said only when the step left is over 2% of a standard error. dwreml flagged Slate
+  Hall at 0.003 SE; refitting moved SEs by 3e-5 and df by 5e-5.
+- **`df_method = "residual"`** (unadjusted SEs, no evaluations) is there for very large trials, with advice that it is
+  liberal. `"containment"` was dropped: it cannot be right in general for correlated residuals.
+- **Time**: 480 plots and 16 parameters 8.5 s, 1600 plots, 8 sites and 32 parameters 49 s, 87 to 90% inside dwreml;
+  later calls on the same fit are fast. A message is given when more than 30 s are expected.
+- A variable of the user called `pmrow` (the name of the row term) stops with a request to rename it.
+
 ## Rules
 
 - **One evaluation function**, `pm_dwreml_eval(fit, par)`: data = `fit$mf`, dwreml's options put back to the old values
@@ -179,9 +231,8 @@ does not use the partial covariance.
 - **Coefficients** and their covariance: generalised least squares with Sigma^-1 from the evaluation, on R's own
   `model.matrix()` of the fixed formula. Rank and regression sum of squares must equal dwreml's, otherwise stop.
 - **SEs and df**: first-order Kenward-Roger by default for every structure, as for `lmer`, `gls` and `lme`;
-  Satterthwaite with
-  unadjusted SEs on request, or when the adjustment fails (a message, `pm_try_vcov_kr()`). `"containment"` only when
-  all random terms are factors and the residuals independent; `"asymptotic"` on request.
+  Satterthwaite (unadjusted SEs) on request; z tests with a message when no df can be computed; `"residual"` on request
+  for very large trials. Other df methods give a warning and Kenward-Roger.
 - **Fixed terms**: plain R terms first. `lin(x)`, `pol(x, k)` and `at(f)` can be rewritten in R's terms (`x`,
   `poly(x, k)`, `f`), kept only if the sum-of-squares check holds; until then a stop that names the term.
 - **Stops clearly** (through `pm_adapter_stop()`, or the message is hidden behind "can't handle a model of class"):
@@ -208,11 +259,7 @@ does not use the partial covariance.
 6. Block checks and the Rule 1 review, then a small PR when asked.
 
 Later, each its own plan: means of random terms (BLUPs, e.g. varieties random, with prediction-error SEs), multivariate
-responses, `se_ranef()`, `varcomp()`, equations.
-
-## Question for the maintainer
-
-- First-order Kenward-Roger as the default for all dwreml fits (it is not SAS's default `DDFM=KR` for AR1): agreed?
+responses, `se_ranef()`, `varcomp()`, Piepho's R2, factor analytic summary and plots, equations.
 
 ## Risks
 
@@ -237,4 +284,5 @@ responses, `se_ranef()`, `varcomp()`, equations.
   effects absorbed) minus I/g equal to the inverse of the covariance matrix of the data?
 - Check: is first-order Kenward-Roger (without the second derivatives of Sigma) free of the parameterisation of an AR1
   covariance, and SAS's `DDFM=KR` not?
+- Check: in a trial of 6 farms, 2 per region, are the df for region means about 3 and not the residual df?
 - Check: is it right to leave a variance parameter estimated at its bound out of the Satterthwaite df?

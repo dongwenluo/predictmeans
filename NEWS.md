@@ -365,6 +365,12 @@
   wrong means. Advice `sommer_df` when a
   random term is not made of factors (z tests) or the SEs lack a Kenward-Roger adjustment with unbalanced groups and
   few df. sommer is in Suggests.
+* `dwreml` fits (ASReml-R syntax; gaussian, one response): means, contrasts, curves, slopes and joint tests for any
+  variance structure (AR1 x AR1, `us()`, `corgh()`, factor analytic, `dsum()` over sites, relationship matrices), with
+  first-order Kenward-Roger SEs and df as for `gls` and `lme`. They equal `lmer`, `gls` and `lme` for the models those
+  can fit, SAS `DDFM=KR(FIRSTORDER)` for an AR(1) model with missing values, and a calculation by hand for a multi-site
+  trial. Fits with `weights`, `offset()` or `family` stop: dwreml 1.0.95 ignores these without a word. Advice
+  `dwreml_df`. dwreml is not on CRAN and is used only when a fit of it is given.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference

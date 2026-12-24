@@ -61,6 +61,11 @@ pm_messy_classes <- c(pm_conf_classes, list(
   sommer = list(pkg = "sommer",
                 fit = function(d) sommer::mmes(y ~ A * x + B, random = ~ sommer::vsm(sommer::ism(Blk)),
                                                    rcov = ~ sommer::vsm(sommer::ism(units)), data = d)),
+  # (not on CRAN: found by name; it stops at a missing covariate unless told to leave the row out)
+  dwreml = list(pkg = "dwreml", fit = function(d) {
+    getExportedValue("dwreml", "dwreml")(y ~ A * x + B, random = ~ Blk, data = d, trace = FALSE,
+                                         na.action = getExportedValue("dwreml", "na.method")(x = "omit"))
+  }),
   # (their packages must be attached, or their functions are not found by their own methods)
   svyglm = list(pkg = "survey", fit = function(d) {
     survey::svyglm(y ~ A * x + B, survey::svydesign(~ Blk, weights = ~ as.numeric(Blk), data = d))
@@ -131,6 +136,8 @@ pm_messy_takes_data <- c("predictmeans", "proportional", "cells", "rows", "covar
 pm_messy_stops <- list(
   # rows of an lme or gls fit can't be matched to data in another order: it says so
   list(".*", "^(lme|gls)", "shuffled", "are not those it was fitted to"),
+  # a dwreml fit keeps no row names: data in another order do not match it, and it says so
+  list(".*", "^dwreml$", "shuffled", "The data of the fit have changed since it was made"),
   # a semireg fit keeps its data
   list(".*", "^semireg$", "data|shuffled", "'data' is not available for semireg|which has no 'data'"),
   # fits with an NA (or arbitrary) coefficient for the level without data: drop the level
@@ -287,7 +294,7 @@ pm_coding_not_for <- paste(sep = "|",
   "^robust = TRUE (is for|needs)", "^For (gam|glmer and glmmTMB) models use method", "^An MCMCglmm fit keeps no data",
   "^No main-effect term of this clmm", "need a glmmTMB model without zero inflation", "^For class 'scam'",
   "^svyglm fits can't be refitted", "have a vector of means: predictmeans\\(\\) gives their class prob",
-  "gam.vcomp\\(\\) failed", "^For class 'mmes'", "^Type III likelihood ratio tests need a complete design",
+  "gam.vcomp\\(\\) failed", "^For class '(mmes|dwreml)'", "^Type III likelihood ratio tests need a complete design",
   "^The design of the multinom fit is rank deficient")
 
 ## Both fits stop: right only when both messages say that the function is not for this class or design; "" then, else
@@ -308,6 +315,8 @@ pm_coding_not_stored <- paste(sep = "|", "does not store the contrasts", "does n
 ## Not in the coding checks: sampled fits (a prior on the coefficients is another model in another coding; an MCMCglmm
 ## fit keeps no data, so nothing would be compared).
 pm_coding_no_class <- c("stanreg", "MCMCglmm")
+## dwreml() itself stops at a character or logical variable
+pm_no_text_class <- "dwreml"
 
 ## A logical variable gives the results of the factor made of it: one class, unequal cells: A * B + x ("cell"), or
 ## A * x with sum-to-zero contrasts for the logical fit only ("coding").

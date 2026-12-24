@@ -15,8 +15,8 @@ library(ggplot2)
 
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
 `glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg`, the survival
-models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits and single-trait gaussian `sommer` fits
-(`mmes()`, `mmer()`), and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
+models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits, single-trait gaussian `sommer` fits
+(`mmes()`, `mmer()`) and `dwreml` fits, and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
 `pm_joint()`, `Kmatrix()`) take the linear basis from another package, chosen once in this order:
 
@@ -155,6 +155,50 @@ residuals (`residplot()`, `permmodels()`, `varcomp()`, ...) stop and name what t
 to a flat stretch (the edge of its constraint) have normal limits that cover poorly (74% for 95% in a simulation);
 the advice `scam_constraint` says when. Their tests are in `test-unsupported-smooths.R` and `test-sommer.R`, not in
 the table below.
+
+## dwreml (ASReml-R syntax): field trials, multi-site trials, any variance structure
+
+`dwreml` (Butler, Welham and others; not on CRAN) fits gaussian mixed models written as in ASReml-R: AR1 x AR1 fields,
+`us()`, `corgh()`, factor analytic, `dsum()` over sites, relationship matrices. It gives no predicted means yet, no
+denominator df, and its `vcov()` can hold only part of the covariance. predictmeans takes any of these structures the
+same way: it asks dwreml for the mixed model equations at the fitted variance parameters and at slightly moved ones,
+and computes means, SEs and df from them.
+
+* SEs and df are **Kenward-Roger** (first order, observed information), as for `gls`, `lme` and `lmer` fits: = `lmer`
+  for variance components, = `gls` for AR(1), AR1 x AR1 and unstructured residuals, = SAS `DDFM=KR(FIRSTORDER)` for an
+  AR(1) model with missing values, = a calculation by hand for a multi-site trial (`test-dwreml.R`). SAS's default
+  `DDFM=KR` has other SEs for AR(1); in simulated field trials the first-order ones were the right size, SAS's up to 6%
+  too large and unadjusted ones up to 11% too small.
+* Missing plots kept in the data (`na.method(y = "include")`) are not counted in `n`.
+* The first call evaluates the fit 4 times per variance parameter (0.5 s for one field, 10 to 60 s for 4 to 8 sites with
+  their own parameters), later calls reuse it. `df_method = "residual"` skips this in a very large trial: unadjusted
+  SEs and liberal tests, and the advice says so.
+
+The Slate Hall Farm trial (25 varieties, 10 x 15 plots; output of dwreml 1.0.95):
+
+```r
+library(dwreml)
+data(shf)
+shf <- shf[order(shf$Row, shf$Column), ]          # dwreml wants the rows in the order of the residual formula
+fit <- dwreml(yield ~ Variety, residual = ~ ar1(Row):ar1(Column), data = shf)
+pm_joint(fit, "Variety")
+#>   df1   df2 statistic   p.value
+#> 1  24 76.95     12.78 4.258e-18
+predictmeans(fit, "Variety", adj = "none")        # pairs: df 70 to 95, SEs 1.0 to 1.7% above the unadjusted ones
+```
+
+In a multi-site trial the df matter most for what is tested between sites or blocks:
+
+```r
+fit <- dwreml(y ~ Site + Geno, random = ~ diag(Site):Geno + at(Site):Rep,
+              residual = ~ dsum(~ ar1(Row):ar1(Col) | Site), data = d)
+predictmeans(fit, "Site", adj = "none")           # df from the blocks and genotypes, not the hundreds of plots
+```
+
+dwreml takes `weights`, `offset()` and `family` without a word and ignores them, so predictmeans stops for such fits. It
+also stops when a fixed term cannot be rebuilt in R (`pol()` crossed with a factor: write `poly()`), and for several
+responses. A transformed response must be a column of the data: give `trans =` for back-transformed means. The functions
+that refit the model or use its residuals stop, as for `scam` and `sommer`.
 
 ## predictmeans' spline bases in other classes
 
