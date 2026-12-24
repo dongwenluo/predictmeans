@@ -80,6 +80,7 @@ pm_lmm_parts.default <- function(model) {
     cl <- stats::getCall(model)
     cl[[fa]] <- .pm_y ~ 0 + .pm_X
     cl$data <- dd
+    cl$subset <- NULL                                                # ('d' are the rows used)
     m0 <- quiet(eval(cl, pm_fit_env(model)))
     list(f0 = as.vector(XN %*% pm_fixef(m0)), W = Wof(m0))
   }

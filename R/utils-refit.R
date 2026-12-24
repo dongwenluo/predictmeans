@@ -24,7 +24,11 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
     if (inherits(fam, "family")) cl$family <- fam
   }
   for (nm in names(args)) cl[[nm]] <- args[[nm]]
-  if (!is.null(data)) cl$data <- data
+  # 'data': always rows the fit used, so the call's subset is done (by position it would take other rows out)
+  if (!is.null(data)) {
+    cl$data <- data
+    cl$subset <- NULL
+  }
   env <- pm_fit_env(model)
   fit <- eval(cl, env)
   if (check) {
@@ -36,6 +40,44 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
     }
   }
   fit
+}
+
+## A model with fewer terms, fitted to the rows the full fit used. Refitted from the call it would take back the rows
+## dropped for a missing value in a term it no longer has, and a likelihood ratio would then compare two data sets
+## (2026-12-24: p 0.007, not 1, for a variance estimated at 0 whose factor had 4 missing values). 'refit(data)' fits it
+## (NULL: the call's data); refitted on the fit's rows only when the numbers of rows differ.
+pm_refit_same_rows <- function(model, refit) {
+  fit <- refit(NULL)
+  size <- function(m) length(stats::residuals(if (inherits(m, "pm_lm_reml")) m$fit else pm_unpad(m)))
+  n <- size(model)
+  if (size(fit) == n) return(pm_unpad(fit))            # (its call may say na.exclude)
+  fit <- refit(if (inherits(model, c("merMod", "glmmTMB"))) pm_model_rows(model) else as.data.frame(pm_get_data(model)))
+  if (size(fit) != n) {
+    stop("The reduced model cannot be fitted to the ", n, " rows of the full fit (it has ", size(fit), "): leave the ",
+         "rows with missing values out of the data and refit.", call. = FALSE)
+  }
+  pm_unpad(fit)
+}
+
+## A fit made with na.action = na.exclude, as one made with na.omit (the same fit): its residuals, fitted values and
+## weights are then those of the rows used, not padded with NA. For the front ends (pm_unsupported_stop()).
+pm_unpad <- function(model) {
+  om <- function(x) {
+    a <- attr(x, "na.action")
+    if (inherits(a, "exclude")) attr(x, "na.action") <- structure(a, class = "omit")
+    x
+  }
+  if (inherits(model, "semireg")) {
+    model$semer <- pm_unpad(model$semer)
+  } else if (inherits(model, "merMod")) {
+    if (inherits(attr(model@frame, "na.action"), "exclude")) model@frame <- om(model@frame)
+  } else if (!isS4(model) && is.list(model)) {
+    if (inherits(model$na.action, "exclude")) class(model$na.action) <- "omit"
+    for (nm in intersect(c("model", "frame"), names(model))) {
+      if (inherits(attr(model[[nm]], "na.action"), "exclude")) model[[nm]] <- om(model[[nm]])
+    }
+  }
+  model
 }
 
 ## Environment the model was fitted in. Most model classes record it in their
@@ -128,7 +170,8 @@ pm_used_rows <- function(d, model, subset = TRUE) {
     keep <- eval(cl$subset, d, pm_fit_env(model))
     d <- d[keep, , drop = FALSE]
   }
-  na_act <- if (isS4(model)) pm_s4_na_action(model) else model$na.action
+  na_act <- if (isS4(model)) pm_s4_na_action(model) else if (is.null(model$na.action))
+    attr(model$frame, "na.action") else model$na.action                 # (glmmTMB: with its model frame)
   if (!is.null(na_act) && inherits(na_act, c("omit", "exclude")) && !identical(nrow(d), pm_fit_nrow(model))) {
     nm <- names(na_act)
     d <- if (!is.null(nm) && all(nm %in% rownames(d))) d[!rownames(d) %in% nm, , drop = FALSE] else

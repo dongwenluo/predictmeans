@@ -45,6 +45,23 @@
   fits also without it ("arguments imply differing number of rows"), and for `lmer` fits with a combination of
   factor levels without data. Which combinations have data is now read from the rows the fit used.
 
+* Data with missing values: every main function is now tested on some 45 kinds of fit against the same fit to the data
+  without the unused rows. Wrong before:
+    * `varcomp(test = TRUE)`: when the grouping factor under test had missing values, the reduced model was fitted to
+      more rows than the full one, so the two log-likelihoods could not be compared (p = 0.007 instead of 1 for a
+      variance estimated at 0, with 4 missing values of 96). `bootmodels()` stopped for the same reason.
+    * `permmodels(method = "raw")` of `glm()` fits permuted missing responses into the rows of the fit.
+      `permmodels()` of `lme()` fits stopped (either method) when a column the model does not use had missing values.
+    * `CookD()` of fits with `subset` given by position (`subset = -(1:10)`) left out rows twice.
+    * `predictmeans()` of `lme()` fits: column `n` counted rows with a missing response.
+    * `pm_slopes()` of `glmmTMB` and `mmrm` fits: the default `at` was the covariate's mean over all rows, not over the
+      rows of the fit.
+    * `pm_data()` of `coxme` fits gave no rows.
+    * Fits with `na.action = na.exclude`: `lmer` fits lost the Kenward-Roger adjustment (with a message),
+      `permmodels()` and `bootmodels()` stopped, `varcomp()` of `lm` fits gave NA.
+    * A factor level without data: `pm_equation()` and the interaction test of `pm_check()` work for `lme` and `gls`
+      fits; `mmrm` and `stanreg` fits stop with a message that says to drop the level (`droplevels()`).
+
 * `semireg()` (gaussian, lme4 engine): when lme4 stops with some variances at 0 and others not, the fit is
   restarted twice with the zero variances set positive, and the highest REML is kept (advice `reml_restart` says so).
   On a 12 x 10 field with `s(col, row, bs = "pspline2d")` lme4 had stopped at a local optimum (REML -57.07 against

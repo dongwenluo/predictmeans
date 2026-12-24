@@ -45,7 +45,8 @@ pm_boot_fit.default <- function(model, null_f, new_lhs, quiet) {
 
 #' @exportS3Method NULL
 pm_boot_fit.merMod <- function(model, null_f, new_lhs, quiet) {
-  null_fit <- if (is.null(null_f)) model else quiet(pm_refit(model, formula = null_f))
+  null_fit <- if (is.null(null_f)) model else
+    pm_refit_same_rows(model, function(data) quiet(pm_refit(model, data = data, formula = null_f)))
   return(list(null_fit = null_fit, simulate = function(nsim) stats::simulate(null_fit, nsim = nsim),
               refit = function(y) quiet(pm_mer_refit(model, y)), packages = "lme4"))
 }
@@ -58,10 +59,13 @@ pm_boot_fit.lme <- function(model, null_f, new_lhs, quiet) {
   refit_f <- function(f, data = NULL) {
     cl <- stats::getCall(model)
     cl[[fa]] <- f
-    if (!is.null(data)) cl$data <- data
+    if (!is.null(data)) {
+      cl$data <- data
+      cl$subset <- NULL                                              # ('d' are the rows used)
+    }
     quiet(eval(cl, pm_fit_env(model)))
   }
-  null_fit <- if (is.null(null_f)) model else refit_f(null_f)
+  null_fit <- if (is.null(null_f)) model else pm_refit_same_rows(model, function(data) refit_f(null_f, data))
   P <- pm_nlme_reml(null_fit)
   V <- P$Sig(P$th0)
   R <- Matrix::chol(V)                                  # R'R = V
@@ -94,7 +98,8 @@ pm_boot_fit.lm <- function(model, null_f, new_lhs, quiet) {
     }
   }
   d <- as.data.frame(if (inherits(model, "glmmTMB")) pm_model_rows(model) else pm_get_data(model))
-  null_fit <- if (is.null(null_f)) model else quiet(pm_refit(model, formula = null_f))
+  null_fit <- if (is.null(null_f)) model else
+    pm_refit_same_rows(model, function(data) quiet(pm_refit(model, data = data, formula = null_f)))
   f_full <- new_lhs(stats::formula(model))
   return(list(null_fit = null_fit, simulate = function(nsim) as.list(stats::simulate(null_fit, nsim = nsim)),
               refit = function(y) {

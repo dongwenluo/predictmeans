@@ -42,7 +42,8 @@ pm_bayes_wrap <- function(model) {
   if (no_int) X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
   if (ncol(X) != ncol(draws)) {
     stop("The design of the mean of this ", cls, " fit has ", ncol(X), " columns and the fit ", ncol(draws),
-         " coefficients: predictmeans cannot match them; use emmeans for it.", call. = FALSE)
+         " coefficients: predictmeans cannot match them. If a factor has levels without data, drop ",
+         "them (droplevels()) and refit; else use emmeans for it.", call. = FALSE)
   }
   same <- function(a, b) gsub("[^[:alnum:]]", "", a) == gsub("[^[:alnum:]]", "", b)
   if (!all(same(sub("^\\(Intercept\\)$", "Intercept", colnames(X)), sub("^\\(Intercept\\)$", "Intercept", bnames)))) {

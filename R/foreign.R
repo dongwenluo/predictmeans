@@ -56,7 +56,7 @@ pm_unsupported_stop <- function(model, means = FALSE) {
          "components). Use ", u[2], ".", call. = FALSE)
   }
   hit <- intersect(class(model), names(pm_unsupported_smooths))
-  if (!length(hit)) return(invisible())
+  if (!length(hit)) return(pm_unpad(model))            # (na.exclude fits: no NA rows in residuals; R/utils-refit.R)
   u <- pm_unsupported_smooths[[hit[1]]]
   why <- if (identical(hit[1], "rms")) "its coefficients are named and coded by rms, not by the model frame" else
     "its smooth has no linear basis with coefficients and covariance that predictmeans can use"

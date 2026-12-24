@@ -226,7 +226,7 @@ pm_perm_stats <- function(rfitmodel, type, test_statistic, Ls = NULL, map3 = NUL
 permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
                        test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
                        method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes-core.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
@@ -374,9 +374,10 @@ pm_perm_raw.default <- function(model, data, seed, perms, nperm, type, test_stat
 #' @exportS3Method NULL
 pm_perm_raw.lm <- function(model, data, seed, perms, nperm, type, test_statistic) {
   # the response is permuted
-  if (!is.null(data)) mod_df <- data else {
-  if (inherits(model, "glm")) mod_df <- as.data.frame(model$data) else mod_df <- as.data.frame(model.frame(model))
-	}
+  # (the rows used in the fit: a missing response must not be permuted into them)
+  mod_df <- if (!is.null(data) || (inherits(model, "glm") && is.data.frame(model$data))) {
+    pm_used_rows(as.data.frame(if (is.null(data)) model$data else data), model)
+  } else as.data.frame(model.frame(model))
   if (inherits(model, "mlm")) stop("permmodels() handles models with one response.", call. = FALSE)
   # the variables in the response, permuted together (log(y): y;
   # cbind(R, N - R) or cbind(R, F): both columns)

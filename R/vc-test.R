@@ -206,12 +206,21 @@ pm_vc_replace_fun <- function(i, new) {
 ## leave out). Returns the fit: merMod, glmmTMB, or lm/glm when no random
 ## term is left (an lm wrapped to give the REML log-likelihood of a REML fit).
 pm_vc_refit <- function(model, info, txt, drop_block = NULL, whole = FALSE) {
-  quiet <- pm_quiet
   if (info$engine == "semireg") return(pm_sr_refit(model, drop = drop_block, random = txt, whole = whole))
+  # (on the rows of the full fit: a grouping factor left out may have missing values)
+  pm_refit_same_rows(info$fit, function(data) pm_vc_refit_call(info, txt, data))
+}
+
+pm_vc_refit_call <- function(info, txt, data) {
+  quiet <- pm_quiet
   fit <- info$fit
   f <- info$formula
   fixed <- pm_nobars(f)
   cl <- stats::getCall(fit)
+  if (!is.null(data)) {
+    cl$data <- data
+    cl$subset <- NULL
+  }
   env <- pm_fit_env(fit)
   if (!length(txt) && inherits(fit, "merMod")) {
     keep <- names(cl) %in% c("", "data", "weights", "subset", "offset", "na.action", "family", "contrasts")

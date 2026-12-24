@@ -150,7 +150,7 @@ pm_equation <- function(model, type = c("model", "fitted", "by"), notation = c("
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 1) {
     stop("'digits' must be one number of significant digits (at least 1).", call. = FALSE)
   }
-  pm_unsupported_stop(model)                      # (scam: its smooths are not written out; R/foreign.R)
+  model <- pm_unsupported_stop(model)                      # (scam: its smooths are not written out; R/foreign.R)
   parts <- pm_eq_parts(model)
   if (type == "by" && isTRUE(parts$kind %in% c("ordinal", "multinom"))) {
     stop("pm_equation(type = \"by\") does not take ordinal or multinomial fits yet.", call. = FALSE)

@@ -130,6 +130,8 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   - PR #97 (all work since `90f156e`) is open and watched (2026-12-24): reviewed to `d9da4d2`; the first CI run's
     failures and `covariatemeans()` with missing responses fixed in `3d3364c`, `15bb339` (not yet reviewed). macOS did
     not run twice (no free GitHub runner). Merge on "all green, merge"; next Rule 1 review from `d9da4d2`.
+  - Messy-data test (2026-12-24, in PR #97): `helper-messy.R`, `test-messy-*.R`; every class and function on data with
+    missing values, an empty level or cell. A new class or function goes into its lists. Fixes in the dev log.
   - Tag `v2.0.2` is on `9748609`, the commit CRAN accepted (moved by the maintainer, 2026-12-23). A cloud session may not
     push tags (HTTP 403): the maintainer runs tag commands in the local copy.
   - Next release: PR on "open PR", merge on "all green, merge"; the maintainer then runs `Rscript dev/build-cran.R main

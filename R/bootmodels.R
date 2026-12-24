@@ -57,7 +57,7 @@ NULL
 
 #' @export
 bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "3"), seed = NULL, ncore = 1, ...) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   pm_bayes_refuse(model, "bootmodels()")                  # (Bayesian fits: R/bayes-core.R)
   pm_defunct("bootmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_check_count(nsim, "nsim")                             # (R/checks.R)

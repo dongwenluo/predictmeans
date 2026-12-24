@@ -157,6 +157,8 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
 ## model.frame() returns its settings list)
 pm_model_frame <- function(model) {
   f <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
+  # (an lme fit has no model frame: model.frame() gives its data, with the rows it dropped)
+  if (inherits(model, "lme") && is.data.frame(f)) f <- tryCatch(pm_get_data(model), error = function(e) NULL)
   if (is.data.frame(f) && nrow(f) > 0) f
 }
 

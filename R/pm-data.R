@@ -62,12 +62,14 @@ pm_data.default <- function(model, data = NULL, trans = NULL, ...) {
 pm_fit_rows <- function(model, data = NULL) {
   if (inherits(model, "semireg")) return(as.data.frame(model$data))
   base <- if (inherits(model, "aovlist")) model else model
-  if (is.null(data)) {
+  given <- !is.null(data)
+  if (!given) {
     data <- if (inherits(model, c("glmerMod", "glmmTMB"))) {
       tryCatch(pm_model_rows(model), error = function(e) NULL)
     } else tryCatch(suppressWarnings(pm_get_data(base)), error = function(e) NULL)
   }
   fr <- tryCatch(stats::model.frame(base), error = function(e) NULL)
+  if (is.data.frame(fr) && !nrow(fr)) fr <- NULL       # (coxme: its random term evaluated as a variable, no rows left)
   if (!is.data.frame(data)) {
     if (is.null(fr)) stop("Can't find the data used to fit the model; please give them via 'data'.", call. = FALSE)
     fr <- fr[, !grepl("^\\(", names(fr)), drop = FALSE]
@@ -75,7 +77,9 @@ pm_fit_rows <- function(model, data = NULL) {
                          check.names = FALSE))
   }
   data <- as.data.frame(data)
-  if (!is.null(fr) && nrow(data) != nrow(fr) && all(rownames(fr) %in% rownames(data))) {
+  if (inherits(model, c("lme", "gls"))) return(if (given) pm_get_data(model, data) else data)
+  if (is.null(fr)) return(if (given) tryCatch(pm_used_rows(data, model), error = function(e) data) else data)
+  if (nrow(data) != nrow(fr) && all(rownames(fr) %in% rownames(data))) {
     data <- data[rownames(fr), , drop = FALSE]
   }
   data

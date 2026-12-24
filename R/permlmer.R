@@ -113,8 +113,8 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   pm_bayes_refuse(model0, "permlmer()")                  # (Bayesian fits: R/bayes-core.R)
   pm_bayes_refuse(model1, "permlmer()")
   if (is.null(perms)) pm_check_count(nperm, "nperm")       # (R/checks.R)
-  lmer0 <- model0
-  lmer1 <- model1
+  lmer0 <- pm_unpad(model0)
+  lmer1 <- pm_unpad(model1)
 
   c_deparse <- function (...)
     paste(deparse(..., width.cutoff = 500), collapse = "")

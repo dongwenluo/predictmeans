@@ -67,6 +67,7 @@
 #' @export
 se_ranef <- function(object, rand_term = NULL, type = c("prediction", "conditional"), predict = FALSE,
                      conf_level = 0.95) {
+  object <- pm_unpad(object)
   pm_bayes_refuse(object, "se_ranef()")                  # (Bayesian fits: R/bayes-core.R)
   type <- match.arg(type)
   stopifnot(is.numeric(conf_level), length(conf_level) == 1, conf_level > 0, conf_level < 1)

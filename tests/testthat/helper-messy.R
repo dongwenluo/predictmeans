@@ -1,0 +1,227 @@
+## The messy-data test (2026-12-24): every model class against every main function, fitted to data as users have them
+## and to the rows a fit can use. The two must agree, or the function must stop with a message listed in
+## pm_messy_stops. The classes and the clean data are those of helper-conformance.R.
+
+## list(messy, clean) of one kind:
+##   na     missing responses, a missing covariate value, missing values in a column no model uses
+##   level  a factor level whose rows have no response
+##   cell   a combination of two factors whose rows have no response
+pm_messy_data <- function(kind = c("na", "level", "cell")) {
+  kind <- match.arg(kind)
+  d <- pm_conf_data()
+  resp <- c("y", "cnt", "bin", "prop", "ord", "cat", "time", "status")
+  d$note <- seq_len(nrow(d))                                         # (used by no model)
+  d$note[c(2, 60)] <- NA
+  drop <- switch(kind, na = c(5, 20, 50), level = c(3, 40, 77), cell = which(d$A == "a2" & d$B == "b2"))
+  if (kind == "level") {
+    d$A <- factor(d$A, c(levels(d$A), "a4"))
+    d$A[drop] <- "a4"
+  }
+  if (kind == "na") {
+    d$x[20] <- NA
+    d[c(5, 50), resp] <- NA
+  } else d[drop, resp] <- NA
+  list(messy = d, clean = droplevels(d[-drop, ]))
+}
+
+## More fits than the conformance matrix: na.exclude, subset, weights, transformed and two-column responses, other
+## engines. In every fit A * x becomes A * B + x for the kind "cell".
+pm_messy_classes <- c(pm_conf_classes, list(
+  lm_exclude = list(fit = function(d) lm(y ~ A * x + B, d, na.action = na.exclude)),
+  glm_exclude = list(fit = function(d) glm(cnt ~ A * x + B, poisson, d, na.action = na.exclude)),
+  lmer_exclude = list(pkg = "lme4", fit = function(d) lme4::lmer(y ~ A * x + B + (1 | Blk), d, na.action = na.exclude)),
+  lme_exclude = list(fit = function(d) nlme::lme(y ~ A * x + B, random = ~ 1 | Blk, data = d, na.action = na.exclude)),
+  tmb_exclude = list(pkg = "glmmTMB",
+                     fit = function(d) glmmTMB::glmmTMB(cnt ~ A * x + B + (1 | Blk), d, family = poisson,
+                                                        na.action = na.exclude)),
+  lm_subset = list(fit = function(d) lm(y ~ A * x + B, d, subset = x < 1.8)),
+  lmer_subset = list(pkg = "lme4", fit = function(d) lme4::lmer(y ~ A * x + B + (1 | Blk), d, subset = x < 1.8)),
+  lme_subset = list(fit = function(d) nlme::lme(y ~ A * x + B, random = ~ 1 | Blk, data = d, subset = x < 1.8)),
+  gls_subset = list(fit = function(d) nlme::gls(y ~ A * x + B, data = d, subset = x < 1.8)),
+  tmb_subset = list(pkg = "glmmTMB",
+                    fit = function(d) glmmTMB::glmmTMB(y ~ A * x + B + (1 | Blk), d, subset = x < 1.8)),
+  lm_weights = list(fit = function(d) lm(y ~ A * x + B, d, weights = as.numeric(Blk))),
+  lm_log = list(fit = function(d) lm(log(y + 5) ~ A * x + B, d)),
+  glm_cbind = list(fit = function(d) glm(cbind(cnt, 20 - pmin(cnt, 20)) ~ A * x + B, binomial, d)),
+  tmb_zi = list(pkg = "glmmTMB",
+                fit = function(d) glmmTMB::glmmTMB(cnt ~ A * x + B + (1 | Blk), ziformula = ~ 1, d, family = poisson)),
+  bam = list(fit = function(d) mgcv::bam(y ~ A * x + B + s(Blk, bs = "re"), data = d)),
+  gaulss = list(fit = function(d) mgcv::gam(list(y ~ A * x + B, ~ A), family = mgcv::gaulss(), data = d)),
+  scam = list(pkg = "scam", fit = function(d) scam::scam(y ~ A + B + s(x, bs = "mpi", k = 5), data = d)),
+  sommer = list(pkg = "sommer",
+                fit = function(d) sommer::mmes(y ~ A * x + B, random = ~ sommer::vsm(sommer::ism(Blk)),
+                                                   rcov = ~ sommer::vsm(sommer::ism(units)), data = d))
+))
+
+## The functions, each returning the tables to compare. 'term': "A", or "A:B" for the kind "cell". '...': data =
+pm_messy_functions <- local({
+  cm <- rbind(c(1, -1, 0), c(0, 1, -1))
+  tab <- function(z) lapply(z[c("means", "pairs")], as.data.frame)
+  layers <- function(p) lapply(ggplot2::ggplot_build(p)$data, function(l) {
+    l <- l[intersect(c("x", "y", "ymin", "ymax"), names(l))]
+    l[do.call(order, l), , drop = FALSE]
+  })
+  list(
+    predictmeans = function(m, term, ...) tab(predictmeans(m, term, adj = "none", ...)),
+    proportional = function(m, term, ...) tab(predictmeans(m, "A", weights = "proportional", adj = "none", ...)),
+    cells = function(m, term, ...) tab(predictmeans(m, "A", weights = "cells", adj = "none", ...)),
+    rows = function(m, term, ...) tab(predictmeans(m, "A", weights = "rows", adj = "none", ...)),
+    covariatemeans = function(m, term, ...) as.data.frame(tidy(covariatemeans(m, term, "x", ...))),
+    cov_as_is = function(m, term, ...) as.data.frame(tidy(covariatemeans(m, term, "x", as_is = TRUE, ...))),
+    pm_data = function(m, term, ...) {
+      z <- pm_data(m, ...)
+      z <- z[intersect(c("x", "A", "B", ".y"), names(z))]
+      z[order(z$x), ]                                                # (mmrm sorts its rows)
+    },
+    contrastmeans = function(m, term) as.data.frame(tidy(contrastmeans(m, "A", ctrmatrix = cm))),
+    pm_joint = function(m, term) as.data.frame(tidy(pm_joint(m, "A"))),
+    pm_slopes = function(m, term) lapply(pm_slopes(m, "x", "A")[c("slopes", "pairs")], as.data.frame),
+    pm_equation = function(m, term) as.character(pm_equation(m, type = "fitted")),
+    autoplot = function(m, term) layers(ggplot2::autoplot(predictmeans(m, term, adj = "none"))),
+    curve_plot = function(m, term) layers(ggplot2::autoplot(covariatemeans(m, term, "x"))),
+    varcomp = function(m, term) as.data.frame(varcomp(m)),
+    se_ranef = function(m, term) as.data.frame(se_ranef(m)),
+    R2_model = function(m, term) unclass(R2_model(m)),
+    pm_check = function(m, term) as.data.frame(pm_check(m)),
+    residplot = function(m, term) {
+      residplot(m)
+      TRUE
+    },
+    CookD = function(m, term) as.numeric(CookD(m, group = "Blk", plot = FALSE)),
+    permmodels = function(m, term) permmodels(m, nperm = 5, seed = 1)[c("COEFFICENTS", "ANOVA")],
+    bootmodels = function(m, term) bootmodels(m, nsim = 5, seed = 1)[c("COEFFICENTS", "ANOVA")])
+})
+## (kinds "level" and "cell": the functions that work on the cells of the design and on refits; the others see the
+## same rows as in kind "na", and glmer's bootstrap is slow)
+pm_messy_use <- function(kind, cls) {
+  use <- names(pm_messy_functions)
+  if (kind != "na") use <- setdiff(use, c("autoplot", "curve_plot", "residplot", "CookD", "permmodels", "se_ranef"))
+  if (kind != "na" && grepl("^glmer", cls)) use <- setdiff(use, "bootmodels")
+  use
+}
+pm_messy_takes_data <- c("predictmeans", "proportional", "cells", "rows", "covariatemeans", "cov_as_is", "pm_data")
+
+## The messages that may take the place of a result the clean data give: kind, class, how the data were given
+## (regular expressions), and the message.
+pm_messy_stops <- list(
+  # rows of an lme or gls fit can't be matched to data in another order: it says so
+  list(".*", "^(lme|gls)", "shuffled", "are not those it was fitted to"),
+  # a semireg fit keeps its data
+  list(".*", "^semireg$", "data|shuffled", "'data' is not available for semireg|which has no 'data'"),
+  # fits with an NA (or arbitrary) coefficient for the level without data: drop the level
+  list("level", "^(coxph|coxph_frailty|survreg|mmrm)$", ".*", "levels without data, drop"),
+  list("level", "^stanreg$", ".*", "levels without data, drop"),
+  list("level", "^multinom$", ".*", "design of full rank"))
+
+## Tables that differ from the clean fit's for a good reason: kind, class, function
+pm_messy_differs <- list(
+  # the coefficients of the level without data are named in the notes (multinom: written as 0)
+  list("level", "^(coxph|survreg|multinom)$", "pm_equation"),
+  # the clean fit's own test fails (survival::cox.zph()), or mmrm's aliased coefficients are reported
+  list("level", "^(coxph_frailty|mmrm)$", "pm_check"))
+
+pm_messy_stop_ok <- function(kind, cls, how, msg) {
+  any(vapply(pm_messy_stops, function(s) grepl(s[[1]], kind) && grepl(s[[2]], cls) && grepl(s[[3]], how) &&
+               grepl(s[[4]], msg), NA))
+}
+
+pm_messy_differ_ok <- function(kind, cls, fn) {
+  any(vapply(pm_messy_differs, function(s) kind == s[[1]] && grepl(s[[2]], cls) && fn == s[[3]], NA))
+}
+
+## The values of a result, flat: numbers and text apart, factors as text.
+pm_messy_values <- function(z) {
+  z <- rapply(if (is.list(z)) lapply(z, function(v) if (is.matrix(v)) as.data.frame(v) else v) else list(z),
+              function(v) if (is.factor(v)) as.character(v) else v, how = "unlist")
+  num <- suppressWarnings(as.numeric(z))
+  list(num = unname(num), text = unname(as.character(z)[is.na(num)]))
+}
+
+## "" when two results agree (numbers to 'tol', relative; mixed models are refitted on the same rows in the same
+## order, so they agree too), else what differs.
+pm_messy_diff <- function(a, b, tol = 1e-4) {
+  a <- pm_messy_values(a)
+  b <- pm_messy_values(b)
+  if (length(a$num) != length(b$num)) return(paste("sizes", length(a$num), "and", length(b$num)))
+  if (!identical(is.na(a$num), is.na(b$num))) return("missing values in other places")
+  e <- abs(a$num - b$num)/pmax(1e-2, abs(a$num))
+  i <- which.max(replace(e, is.na(e) | is.nan(e), 0))
+  if (length(i) && isTRUE(e[i] > tol)) return(paste("numbers", signif(a$num[i], 6), "and", signif(b$num[i], 6)))
+  k <- which(a$text != b$text)[1]
+  if (is.na(k)) "" else paste("text", a$text[k], "and", b$text[k])
+}
+
+## The fit of a class as a user would write it: na.action = na.omit for nlme, A * B + x for the kind "cell".
+pm_messy_call <- function(cls, kind) {
+  walk <- function(e) {
+    if (kind == "cell" && identical(e, quote(A * x))) return(quote(A * B + x))
+    if (!is.call(e)) return(e)
+    if (deparse(e[[1]])[1] %in% c("nlme::lme", "nlme::gls") && is.null(e$na.action)) e$na.action <- quote(na.omit)
+    for (i in seq_along(e)[-1]) if (is.call(e[[i]])) e[[i]] <- walk(e[[i]])
+    e
+  }
+  walk(body(pm_messy_classes[[cls]]$fit))
+}
+
+## Fits that the fitting function itself cannot make from messy data (kind, class); any other is reported.
+pm_messy_no_fit <- list(
+  c("na", "aovlist"),                                                # (aov() with Error() stops at a missing covariate)
+  c("level", "coxme"))                                               # (coxme() stops at an aliased coefficient)
+
+## One class on one kind of data: a character vector of what is wrong (none: character(0)); NULL when the class
+## cannot be fitted to the clean data either (most: an empty cell and no rule for aliased coefficients).
+pm_messy_run <- function(cls, kind, functions = pm_messy_use(kind, cls)) {
+  sets <- pm_messy_data(kind)
+  term <- if (kind == "cell") "A:B" else "A"
+  try_q <- function(e) tryCatch(suppressWarnings(suppressMessages(e)), error = function(err) err)
+  cl <- pm_messy_call(cls, kind)
+  fit <- function(d) {                                               # (the data are 'd' in the frame of the fit)
+    utils::capture.output(m <- try_q(eval(cl)))                      # (sommer prints its iterations)
+    m
+  }
+  clean <- fit(sets$clean)
+  messy <- fit(sets$messy)
+  if (inherits(clean, "error")) return(NULL)
+  if (inherits(messy, "error")) {
+    if (any(vapply(pm_messy_no_fit, identical, NA, c(kind, cls)))) return(NULL)
+    return(paste0(cls, ", ", kind, ": no fit: ", conditionMessage(messy)))
+  }
+  set.seed(3)
+  shuffled <- sets$messy[sample(nrow(sets$messy)), ]
+  bad <- character(0)
+  for (fn in functions) {
+    f <- pm_messy_functions[[fn]]
+    ref <- try_q(f(clean, term))
+    if (inherits(ref, "error")) next                                 # (a refusal: test-model-classes.R)
+    if (!length(pm_messy_values(ref)$num)) bad <- c(bad, paste0(cls, ", ", kind, ", ", fn, ": an empty result"))
+    for (how in c("none", if (fn %in% pm_messy_takes_data) c("data", "shuffled"))) {
+      r <- try_q(switch(how, none = f(messy, term), data = f(messy, term, data = sets$messy),
+                        shuffled = f(messy, term, data = shuffled)))
+      msg <- if (!inherits(r, "error")) (if (pm_messy_differ_ok(kind, cls, fn)) "" else pm_messy_diff(ref, r)) else
+        if (pm_messy_stop_ok(kind, cls, how, conditionMessage(r))) "" else paste("stops:", conditionMessage(r))
+      if (nzchar(msg)) bad <- c(bad, paste0(cls, ", ", kind, ", ", fn, ", data ", how, ": ", msg))
+    }
+  }
+  bad
+}
+
+## The classes whose packages are installed
+pm_messy_installed <- function() {
+  ok <- vapply(pm_messy_classes, function(k) all(vapply(as.character(k$pkg), requireNamespace, NA, quietly = TRUE)), NA)
+  names(pm_messy_classes)[ok]
+}
+
+## The test of one kind (test-messy-*.R); part 1 or 2: every other class, so that two files share the time
+pm_messy_expect <- function(kind, part = NULL) {
+  classes <- pm_messy_installed()
+  if (!is.null(part)) classes <- classes[seq_along(classes) %% 2 == part - 1]
+  bad <- NULL
+  n <- 0
+  for (cls in classes) {
+    b <- pm_messy_run(cls, kind)
+    n <- n + !is.null(b)
+    bad <- c(bad, b)
+  }
+  testthat::expect_identical(paste(bad, collapse = "\n"), "")
+  testthat::expect_gt(n, length(classes)/2)                          # (most classes were fitted and compared)
+}

@@ -105,7 +105,7 @@ pm_id_count <- function(id) if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(i
 
 #' @export
 pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
-  pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "pm_check()")
     return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes-checks.R)
@@ -333,8 +333,10 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
     pcol <- if (!is.null(a)) grep("^Pr", colnames(a), value = TRUE)[1]
     for (it in inter) {
       p <- if (!is.null(a) && it %in% rownames(a)) a[it, pcol] else NA_real_
-      add("Terms", paste0("Interaction: ", it), "Type III test", p,
-          note = if (is.na(p)) "" else if (p < 0.05) paste("The effect of one factor depends on the other: compare",
+      add("Terms", paste0("Interaction: ", it), if (is.na(p)) "Type III test not available" else "Type III test", p,
+          info = is.na(p),
+          note = if (is.na(p)) "No test: the term has no estimable effect of its own, or the test failed." else
+            if (p < 0.05) paste("The effect of one factor depends on the other: compare",
                                                           "the levels of one within each level of the other (atvar",
                                                           "or pm_joint(by = ...)).")
           else "No evidence of interaction; keep the term if the design calls for it.")

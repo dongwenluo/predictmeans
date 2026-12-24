@@ -6045,3 +6045,17 @@ branch.
   Now `pm_cells_seen()` (`R/empty-cells.R`) reads the cells from `preddf` alone, once, before anything is computed, for
   Bayesian fits too. The proposed patch (three sources of data in order, `cbind()` when the rows agree) was not used:
   no other data are needed.
+- 2026-12-24: messy-data test (maintainer: "Build the messy-data test now, before the merge"). `helper-messy.R`: the
+  conformance classes and 18 more fits (na.exclude, subset, weights, log and two-column responses, zero inflation, bam,
+  gaulss, scam, sommer), 21 functions, data of three kinds (`na`: missing responses, covariate, unused column; `level`:
+  a level without responses; `cell`: an empty combination), with no `data`, with `data` and with `data` in another
+  order; each result equal to that of the fit to the used rows (1e-4), or a stop listed in `pm_messy_stops`
+  (`test-messy-na.R`, `-na2`, `-level`, `-cell`; `test-messy-refits.R`: the wrong numbers found on the way). Fixed:
+  `pm_refit_same_rows()` (reduced and null models on the full fit's rows: `pm_vc_refit()`, `pm_boot_fit()`);
+  `pm_refit(data = )` drops the call's `subset` (the data are the rows used; a subset by position took out others);
+  `pm_unpad()` (na.exclude fits as na.omit ones, at the entrance `pm_unsupported_stop()`, which now returns the model);
+  raw permutations of glm on the used rows; `build_RE_mats()` no longer drops rows with NA in unused columns; `n` of
+  lme means, `pm_slopes()` default `at`, `pm_data(data = )` from the fit's rows; Type III map and equations without
+  unused levels (lme, gls, polr); `pm_data()` of coxme (its model frame has no rows: it returned none); mmrm and
+  stanreg name `droplevels()`. An interaction without a test in `pm_check()`
+  says "not available" instead of OK. Snapshot of the 52 reference calls unchanged (tolerance 0).

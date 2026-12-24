@@ -120,7 +120,7 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
   given <- modelterm
   modelterm <- if (overall) covariate else pm_modelterm_arg(model, modelterm)
   typed <- if (!overall) pm_typed_vars(given, modelterm)
-  dat <- pm_get_data(model)
+  dat <- if (pm_data_has_method(model)) pm_data(model) else pm_fit_rows(model)      # (the rows used in the fit)
   if (!covariate %in% names(dat) || !is.numeric(dat[[covariate]])) {
     stop("'", covariate, "' must be a numeric variable of the model's data.", call. = FALSE)
   }

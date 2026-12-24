@@ -475,7 +475,8 @@ pm_type3_map <- function(model, coef_names) {
     tt <- stats::terms(stats::reformulate(if (length(tl)) tl else "1", intercept = attr(tt, "intercept") == 1))
   }
   dat <- if (inherits(model, c("lme", "gls"))) pm_get_data(model) else stats::model.frame(model)
-  mf <- stats::model.frame(tt, dat, na.action = stats::na.omit)
+  # (a level without data is not in the fit: lme and gls keep contrasts of the levels they used)
+  mf <- stats::model.frame(tt, dat, na.action = stats::na.omit, drop.unused.levels = TRUE)
   facs <- names(mf)[vapply(mf, function(v) is.factor(v) || is.character(v), logical(1))]
   ctr <- pm_contrasts(model)
   if (inherits(model, "merMod")) ctr <- attr(lme4::getME(model, "X"), "contrasts")
@@ -693,6 +694,7 @@ anova.lmerMod <- function(object, ..., type = c("III", "II", "I"),
   # several models: lme4's comparison, by NextMethod() so that lme4 sees the
   # original call (model names), also when lmerTest's anova() hands on to here
   if (length(list(...))) return(NextMethod())
+  object <- pm_unpad(object)
   type <- pm_anova_type(type[1])
   ddf <- pm_anova_ddf(object, match.arg(ddf))
   type1_basis <- match.arg(type1_basis)

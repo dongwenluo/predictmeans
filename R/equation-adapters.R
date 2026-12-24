@@ -185,7 +185,7 @@ pm_eq_nlme_fixed <- function(model) {
   form <- stats::formula(model)
   data <- pm_get_data(model)                                        # (R/utils-refit.R: the rows the fit used)
   tt <- stats::terms(form, data = data)
-  mf <- stats::model.frame(tt, data = data, na.action = stats::na.omit)
+  mf <- stats::model.frame(tt, data = data, na.action = stats::na.omit, drop.unused.levels = TRUE)
   X <- stats::model.matrix(tt, mf, contrasts.arg = model$contrasts)
   list(tt = tt, mf = mf, X = X, data = data)
 }
@@ -306,7 +306,7 @@ pm_eq_ord_link <- function(l) {
 #' @exportS3Method NULL
 pm_eq_parts.polr <- function(model, ...) {
   tt <- stats::terms(model)
-  mf <- stats::model.frame(model)
+  mf <- droplevels(stats::model.frame(model))      # (polr() leaves out the columns of a level without data)
   cf <- pm_eq_cat_fixed(tt, mf, model$contrasts)
   b <- stats::coef(model)
   if (!identical(names(b), colnames(cf$X))) stop("pm_equation(): the coefficients of this polr fit do not match ",
@@ -540,7 +540,7 @@ pm_eq_parts.mmrm <- function(model, ...) {
   if (!is.list(V)) V <- list(V)
   list(response = pm_eq_response(tt), family = NULL, fixed = pm_eq_fixed(tt, mf), offsets = character(),
        weights = if (!is.null(w) && any(w != w[1])) deparse1(model$call$weights), random = list(), data = mf,
-       terms = tt, coef = stats::coef(model), X = X, contrasts = attr(X, "contrasts"),
+       terms = tt, coef = stats::coef(model), X = X, contrasts = pm_contrasts(model),
        residual = list(mmrm = list(type = fp$cov_type, visit = fp$visit_var, subject = fp$subject_var,
                                    group = fp$group_var, V = V)))
 }
