@@ -151,6 +151,8 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     units, 255 of 574 simulated fits, 254 found. `semireg()` had the same fault and now searches on
     (`pm_lmm_search_on()`, `dev/sim-lmer-optimum.R`). Bootstrap and permutation refits of `lmer()` fits still search
     as `lmer()` does, like the observed statistic.
+    Checks: all 180 test files without a failure (12,383 checks), the 52 snapshot calls unchanged. R CMD check of
+    `ef451ef` had 1 error and 1 note, both fixed since: run it again before the PR.
   - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
     one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
     2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Reviewed with the
