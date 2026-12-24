@@ -273,12 +273,13 @@ pm_check_refit_data <- function(dat, frame, envir = globalenv()) {
     if (nm %in% names(dat)) return(as.name(nm))                        # (also a name such as `my x`)
     tryCatch(str2lang(nm), error = function(e) NULL)
   }
-  same <- function(a, b) {                                             # (a: the data now, b: the fit)
+  same <- function(a, b, term) {                                       # (a: the data now, b: the fit)
     if (is.numeric(b) && (is.factor(a) || is.character(a))) return(FALSE)  # (a covariate made a factor)
     if (is.factor(a) || is.factor(b) || is.character(a) || is.character(b)) {
       if (!identical(as.character(a), as.character(b))) return(FALSE)
-      # (levels in another order: with sum-to-zero contrasts the coefficients would go to other levels)
-      return(is.numeric(a) || identical(levels(factor(a)), levels(factor(b))))
+      # (a variable with its levels in another order: with sum-to-zero contrasts the coefficients would go to other
+      # levels; a term, factor(dose) or reorder(blk, y), keeps the order of the fit: pm_grid_basis())
+      return(is.numeric(a) || term || identical(levels(factor(a)), levels(factor(b))))
     }
     if (inherits(a, c("Date", "POSIXct", "difftime"))) a <- as.numeric(a)
     if (!is.numeric(a) && !is.logical(a)) return(TRUE)
@@ -293,7 +294,7 @@ pm_check_refit_data <- function(dat, frame, envir = globalenv()) {
     if (nrow(dat) != nrow(frame)) { bad <- c(bad, nm); next }
     val <- tryCatch(suppressWarnings(eval(e, dat, envir)), error = function(err) NULL)
     if (is.null(val) || is.function(val)) next
-    if (!same(val, frame[[nm]])) bad <- c(bad, nm)
+    if (!same(val, frame[[nm]], is.call(e))) bad <- c(bad, nm)
   }
   if (length(bad)) {
     # (cut(x, 3) keeps no breaks with the fit: from the rows used alone it can come out differently)

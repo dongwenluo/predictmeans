@@ -71,7 +71,11 @@
       fits and `CookD()` of `glmer()` and `glmmTMB()` fits were wrong; `predictmeans()` stopped with repeated rows.
     * Data changed after the fit (values, or a covariate made a factor): `CookD()`, `bootmodels()`, `permlmer()` and
       `varcomp(test = TRUE)` refitted the changed data without a word. Refits of `lm`, `glm`, `gam`, `lmer`, `glmer`
-      and `glmmTMB` fits now use the values stored in the fit; `lme` and `gls` fits stop when their data have changed.
+      and `glmmTMB` fits now use the values stored in the fit; `lme` and `gls` fits, and fits made with `model =
+      FALSE`, stop when their data have changed.
+    * The formula, family and contrasts of a refit are those of the fit: a formula taken from a list in a loop
+      (`lm(f[[i]], d)`) or other `options(contrasts = )` since the fit gave refits of another model. A refit that is
+      not the model of the fit now stops.
     * Terms that depend on all rows (`scale(x)`, `poly(x, 2)`, `ns(x, 4)`, `cut(x, 3)`): `CookD()` computed them again
       without the rows left out, so that it compared coefficients of different variables. Refits now keep the terms of
       the fit: the distances are those of the same model with the terms as variables of the data.
@@ -79,7 +83,12 @@
       were put in another order after the fit; it now stops and says that the data have changed. The same for changed
       dates.
     * Type III tests stopped (or used another variable of that name in the workspace) for `lm`, `glm`, `lmer`, `glmer`
-      and `glmmTMB` fits with a term such as `log(x)` or `scale(x)`.
+      and `glmmTMB` fits with a term such as `log(x)` or `scale(x)`; with empty cells, `factor(dose)` is now tested as
+      a factor of the data is.
+    * `CookD(group = )`: rows without a value of the group were left out of every refit; they now stay in, with a
+      message.
+    * `CookD()` of `svyglm` fits gave 0 for every group, and `permmodels()` ignored the survey design; both now stop
+      with a message.
     * `permmodels(method = "raw")` of binomial `glm()` fits given as a proportion with weights left the totals in
       place; they now move with the proportion, as with `cbind(successes, failures)`. `glm.nb()` fits stopped.
     * Tibbles with `subset` and missing values: `pm_data()` gave rows that the fit had not used; `gls()` and `lme()`

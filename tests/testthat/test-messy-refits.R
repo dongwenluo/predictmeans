@@ -399,6 +399,192 @@ test_that("raw permutations of glm: a proportion moves with its total, glm.nb ha
   expect_error(permmodels(mgcv::gam(y ~ A + s(x), data = d), method = "raw", nperm = 9), "freedman-lane")
 })
 
+## (references: the same model with plain variables, or refits written out; Rule 1 review of 478465f)
+test_that("refits keep the contrasts of the fit: named by a term, or from options()", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  set.seed(3)
+  d$dose <- sample(rep(c(0, 1, 2), 32))
+  d$fA <- factor(d$dose)
+  d$sA <- d$A
+  contrasts(d$sA) <- "contr.sum"
+  ck <- function(m) unname(quiet(CookD(m, group = "Blk", plot = FALSE)))
+  ctr <- list("factor(dose)" = "contr.sum")
+  m <- lme4::lmer(y ~ factor(dose)*x + (1 | Blk), d, REML = FALSE, contrasts = ctr)
+  r <- lme4::lmer(y ~ fA*x + (1 | Blk), d, REML = FALSE, contrasts = list(fA = "contr.sum"))
+  num <- function(p) unname(as.matrix(p$pairs[c("estimate", "std.error", "df", "p.value")]))
+  expect_equal(num(quiet(predictmeans(m, "factor(dose)", adj = "none"))),
+               num(quiet(predictmeans(r, "fA", adj = "none"))), tolerance = 1e-5)
+  expect_equal(unname(as.matrix(pm_vcov_kr(m))), unname(as.matrix(pm_vcov_kr(r))), tolerance = 1e-5, ignore_attr = TRUE)
+  expect_equal(ck(m), ck(r), tolerance = 1e-4)
+  # options(contrasts) of the fit, not of the refit
+  op <- options(contrasts = c("contr.sum", "contr.poly"))
+  l <- lm(y ~ A + x, d)
+  g <- mgcv::gam(y ~ A + s(x, k = 4), data = d)
+  options(op)
+  expect_equal(ck(l), ck(lm(y ~ sA + x, d)))
+  expect_equal(ck(g), ck(mgcv::gam(y ~ sA + s(x, k = 4), data = d)), tolerance = 1e-5)
+  fl <- function(m) quiet(permmodels(m, nperm = 9, seed = 1))$COEFFICENTS
+  expect_equal(unname(fl(g)), unname(fl(mgcv::gam(y ~ sA + s(x, k = 4), data = d))))
+  skip_if_not_installed("glmmTMB")
+  m <- glmmTMB::glmmTMB(cnt ~ factor(dose)*A + x + (1 | Blk), d, poisson, contrasts = ctr)
+  b <- glmmTMB::fixef(m)$cond
+  V <- vcov(m)$cond
+  hand <- vapply(1:2, function(k) {
+    f <- quiet(glmmTMB::glmmTMB(cnt ~ fA*A + x + (1 | Blk), d[d$Blk != k, ], poisson,
+                                contrasts = list(fA = "contr.sum")))
+    e <- b - glmmTMB::fixef(f)$cond
+    drop(e %*% solve(V, e))/length(b)
+  }, 0)
+  expect_equal(ck(m)[1:2], hand, tolerance = 1e-3)
+  # the permutation tables have the coefficients and terms of the fit, and serve predictmeans(permlist = )
+  g <- lme4::glmer(cnt ~ factor(dose) + x + (1 | Blk), d, poisson)
+  for (f in list(m, g)) {
+    pl <- quiet(permmodels(f, nperm = 9, seed = 1))
+    expect_equal(rownames(pl$COEFFICENTS), names(pm_fixef(f)))
+    expect_equal(rownames(pl$ANOVA), labels(terms(f)))
+    expect_false(anyNA(quiet(predictmeans(f, "factor(dose)", adj = "none", permlist = pl))$pairs$p.value))
+  }
+})
+
+test_that("refits keep '~ .' of ziformula, priors, knots and penalties of the fit", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  d$P <- unclass(poly(d$x, 3))[, 1:3]
+  d$lx <- log(d$x + 1)
+  ck <- function(m) unname(quiet(CookD(m, group = "Blk", plot = FALSE)))
+  S <- list(diag(3), sp = 5)
+  expect_equal(ck(mgcv::gam(y ~ A + poly(x, 3), data = d, paraPen = list("poly(x, 3)" = S))),
+               ck(mgcv::gam(y ~ A + P, data = d, paraPen = list(P = S))), tolerance = 1e-5)
+  k <- c(0, 0.05, 0.1, 0.2, 0.4, 1.1)
+  expect_equal(ck(mgcv::gam(y ~ s(log(x + 1), k = 6, bs = "cr"), data = d, knots = list("log(x + 1)" = k))),
+               ck(mgcv::gam(y ~ s(lx, k = 6, bs = "cr"), data = d, knots = list(lx = k))), tolerance = 1e-5)
+  skip_if_not_installed("glmmTMB")
+  set.seed(5)
+  d$ze <- rpois(96, exp(1 + 0.3*d$x))*rbinom(96, 1, plogis(1 - 0.5*d$x))
+  z1 <- quiet(glmmTMB::glmmTMB(ze ~ A + x + (1 | Blk), d, poisson, ziformula = ~ .))
+  z2 <- quiet(glmmTMB::glmmTMB(ze ~ A + x + (1 | Blk), d, poisson, ziformula = ~ A + x + (1 | Blk)))
+  expect_equal(ck(z1), ck(z2), tolerance = 1e-3)
+  z0 <- quiet(glmmTMB::glmmTMB(ze ~ A + x, d, poisson, ziformula = ~ A + x + (1 | Blk)))
+  expect_equal(quiet(varcomp(z1, test = TRUE))$LRT[1], max(0, 2*as.numeric(logLik(z2) - logLik(z0))), tolerance = 1e-3)
+  d$sx <- as.vector(scale(d$x))
+  pr <- function(s) data.frame(prior = "normal(0, 0.05)", class = "fixef", coef = s)
+  expect_equal(ck(glmmTMB::glmmTMB(y ~ A + scale(x) + (1 | Blk), d, priors = pr("scale(x)"))),
+               ck(glmmTMB::glmmTMB(y ~ A + sx + (1 | Blk), d, priors = pr("sx"))), tolerance = 1e-3)
+})
+
+test_that("refits of a fit with model = FALSE: changed response, weights or offset stop", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  set.seed(6)
+  d$w <- runif(96, 0.5, 2)
+  d$n <- sample(5:20, 96, TRUE)
+  d$s <- rbinom(96, d$n, 0.4)
+  ck <- function(m) unname(quiet(CookD(m, group = "Blk", plot = FALSE)))
+  fits <- list(lm = quote(lm(y ~ A + x, e, weights = w, offset = w)),
+               pois = quote(glm(cnt ~ A + x, poisson, e, offset = w)),
+               bin = quote(glm(cbind(s, n - s) ~ A, binomial, e)), prop = quote(glm(s/n ~ A, binomial, e, weights = n)),
+               fac = quote(glm(A == "a1" ~ x, binomial, e)))
+  for (nm in names(fits)) {
+    e <- d
+    cl <- fits[[nm]]
+    ref <- ck(eval(cl))
+    cl$model <- FALSE
+    m <- eval(cl)
+    expect_equal(ck(m), ref, info = nm)
+    for (v in switch(nm, lm = c("y", "w", "x"), pois = c("cnt", "w"), fac = "A", c("s", "n"))) {
+      e <- d
+      e[[v]][1:9] <- if (v == "A") rev(d$A)[1:9] else d[[v]][1:9] + 3
+      expect_error(ck(m), "data of the fit have changed", info = paste(nm, v))
+    }
+  }
+})
+
+test_that("refits: names such as `C/N`, a formula in text or in a loop, starting values, rows without a group", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  d$`C/N` <- d$x
+  d$`plot-id` <- d$Blk
+  d$`Yield(kg/ha)` <- d$y
+  ck <- function(m, g = "Blk") unname(quiet(CookD(m, group = g, plot = FALSE)))
+  P <- replicate(9, sample(96))
+  p <- function(m) unname(quiet(permmodels(m, method = "raw", perms = P))$COEFFICENTS)
+  l <- lm(y ~ A + x, d)
+  m <- lme4::lmer(y ~ A + x + (1 | Blk), d, REML = FALSE)
+  a <- lme4::lmer(`Yield(kg/ha)` ~ A + `C/N` + (1 | `plot-id`), d, REML = FALSE)
+  est <- function(m) {
+    unname(as.matrix(quiet(predictmeans(m, "A", adj = "none"))$means[c("estimate", "std.error", "df")]))
+  }
+  expect_equal(est(a), est(m), tolerance = 1e-5)
+  expect_equal(ck(a, "plot-id"), ck(m), tolerance = 1e-4)
+  fl <- function(m) unname(quiet(permmodels(m, nperm = 9, seed = 1))$COEFFICENTS)
+  expect_equal(fl(a), fl(m), tolerance = 1e-3)
+  expect_equal(p(lm(y ~ A + `C/N`, d)), p(l))
+  # the formula of the fit, whatever the call would give now
+  txt <- "x"
+  s <- lm(paste("y ~ A +", txt), d)
+  fs <- list(y ~ A + x, log(y + 9) ~ A)
+  ms <- list()
+  for (i in 1:2) ms[[i]] <- lm(fs[[i]], d)
+  txt <- "B"
+  expect_equal(list(ck(s), p(s), ck(ms[[1]])), list(ck(l), p(l), ck(l)))
+  d$mu0 <- d$cnt + 0.5
+  expect_equal(ck(glm(cnt ~ A + x, poisson, d, mustart = mu0)), ck(glm(cnt ~ A + x, poisson, d)), tolerance = 1e-3)
+  # rows without a value of the group stay in
+  d$gr <- as.character(d$Blk)
+  d$gr[c(1, 30, 60)] <- NA
+  hand <- vapply(c("1", "2"), function(k) {
+    b <- coef(l) - coef(lm(y ~ A + x, d, subset = !gr %in% k))
+    drop(b %*% solve(vcov(l), b))/4
+  }, 0)
+  expect_equal(ck(lm(y ~ A + x, d), "gr")[1:2], unname(hand[unique(d$gr[!is.na(d$gr)])[1:2]]))
+  expect_message(CookD(lm(y ~ A + x, d), "gr", plot = FALSE), "3 row.s. without a value of .*gr")
+})
+
+test_that("a refit that is not the model of the fit stops", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  m <- lme4::lmer(y ~ A + x + (1 | Blk), d, REML = FALSE)
+  l <- lm(y ~ A + x, d)
+  keep <- pm_fit_call
+  testthat::local_mocked_bindings(pm_fit_call = function(model) {
+    cl <- keep(model)
+    cl$contrasts <- list(A = "contr.sum")
+    cl
+  })
+  expect_error(pm_lmer_reml(m, TRUE), "not the same model")
+  expect_error(CookD(l, group = "Blk", plot = FALSE), "not the same model")
+  expect_error(permmodels(l, method = "raw", nperm = 9), "not the same model")
+})
+
+test_that("means with reorder() when rows were left out: the fit's order of the levels", {
+  skip_on_cran()
+  d <- pm_conf_data()
+  set.seed(2)
+  d$z <- rnorm(96)
+  d$z[sample(96, 8)] <- NA
+  d$rb <- reorder(d$Blk, d$y)
+  est <- function(m, v) unname(as.matrix(quiet(predictmeans(m, v, adj = "none"))$means[c("estimate", "std.error")]))
+  for (ct in c("contr.treatment", "contr.sum")) {
+    m <- lm(y ~ reorder(Blk, y) + A + z, d, contrasts = stats::setNames(list(ct), "reorder(Blk, y)"))
+    r <- lm(y ~ rb + A + z, d, contrasts = list(rb = ct))
+    expect_equal(est(m, "A"), est(r, "A"), info = ct)
+  }
+})
+
+test_that("fits that cannot be refitted stop: several responses, survey fits", {
+  skip_on_cran()
+  m <- lm(cbind(y, x) ~ A, pm_conf_data())
+  expect_error(CookD(m, group = "Blk", plot = FALSE), "models with one response")
+  skip_if_not_installed("survey")
+  d <- pm_conf_data()
+  d$w <- 1 + d$x
+  m <- survey::svyglm(y ~ A + x, survey::svydesign(~ Blk, weights = ~ w, data = d))
+  expect_error(CookD(m, group = "Blk", plot = FALSE), "svyglm fits can't be refitted")
+  expect_error(permmodels(m, nperm = 9), "does not handle svyglm")
+  expect_error(bootmodels(m, nsim = 9), "svyglm fits can't be refitted")
+})
+
 test_that("raw permutations of lme: p-values of a permutation written by hand", {
   skip_on_cran()
   d <- pm_conf_data()

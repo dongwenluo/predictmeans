@@ -20,27 +20,109 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
   fit
 }
 
-## The call of pm_refit(): the fit's call with the arguments 'args' (formulas are never changed here) and the 'data'.
+## The call of pm_refit(): the fit's call (pm_fit_call()) with the arguments 'args' (formulas are never changed here)
+## and the 'data'.
 pm_refit_call <- function(model, data = NULL, args = list()) {
-  cl <- stats::getCall(model)
-  # a formula given as a variable (lmer(f, ...)): put the formula itself in
-  # the call, as the variable may not exist where the call is evaluated
-  fa <- intersect(c("formula", "fixed", "model"), names(cl))[1]
-  if (!is.na(fa) && is.name(cl[[fa]]) && !fa %in% names(args)) {
-    fo <- tryCatch(stats::formula(model), error = function(e) NULL)
-    if (inherits(fo, "formula")) cl[[fa]] <- fo
-  }
-  # the same for a family given as a variable (glm(y ~ x, family = fam))
-  if (is.name(cl$family) && !"family" %in% names(args)) {
-    fam <- tryCatch(stats::family(model), error = function(e) NULL)
-    if (inherits(fam, "family")) cl$family <- fam
-  }
+  cl <- pm_fit_call(model)
   for (nm in names(args)) cl[[nm]] <- args[[nm]]
   if (!is.null(data)) {
     # (lm, aov, glm: terms objects, which keep the names of the coefficients and tests)
     cl <- pm_call_data(cl, data, pm_fit_env(model), as_terms = inherits(model, "lm") && !inherits(model, "gam"))
   }
   cl
+}
+
+## The call of a fit for its refits, with what the fit stored in place of anything that would be evaluated again and
+## could have changed (lm(fs[[i]], d) in a loop, a formula or family held in a variable, options(contrasts = )):
+## the formulas, the family and the contrasts. Used by every refit that starts from the call.
+pm_fit_call <- function(model) {
+  cl <- stats::getCall(model)
+  literal <- function(e) (is.call(e) && identical(e[[1]], quote(`~`))) || inherits(e, "formula")
+  fa <- intersect(c("formula", "fixed", "model"), names(cl))[1]
+  if (!is.na(fa) && !literal(cl[[fa]])) {
+    fo <- tryCatch(if (inherits(model, c("lme", "gls"))) stats::formula(model$terms) else stats::formula(model),
+                   error = function(e) NULL)
+    if (inherits(fo, "formula") || (is.list(fo) && length(fo))) cl[[fa]] <- fo
+  }
+  if (length(all.vars(cl$family))) {                                   # (poisson, fam, fams[[i]]; not poisson())
+    fam <- tryCatch(stats::family(model), error = function(e) NULL)
+    if (inherits(fam, "family")) cl$family <- fam
+  }
+  if (inherits(model, "glmmTMB")) {
+    # ('~ .' in ziformula: the conditional formula, as glmmTMB put it in)
+    for (nm in intersect(c("ziformula", "dispformula"), names(cl))) {
+      fo <- model$modelInfo$allForm[[nm]]
+      if (inherits(fo, "formula") && (!literal(cl[[nm]]) || "." %in% all.names(cl[[nm]]))) cl[[nm]] <- fo
+    }
+  }
+  if (inherits(model, c("lm", "glmmTMB", "merMod")) && !inherits(model, c("gam", "svyglm")) &&
+      !methods::is(model, "semerMod")) {
+    ctr <- pm_fit_contrasts(model)
+    cl$contrasts <- if (length(ctr)) ctr
+    # (starting values, one per row: .pm_eta of pm_refit_data())
+    cl$etastart <- cl$mustart <- NULL
+  }
+  cl
+}
+
+## The contrasts a fit used, by the variables of its model frame, without those a refit would use anyway (the default
+## of options("contrasts"), unless the factor carries its own).
+pm_fit_contrasts <- function(model) {
+  ctr <- if (inherits(model, "merMod")) attr(lme4::getME(model, "X"), "contrasts") else
+    if (inherits(model, "glmmTMB")) {
+      x <- tryCatch(attr(glmmTMB::getME(model, "X"), "contrasts"), error = function(e) NULL)
+      z <- model$modelInfo$contrasts                                   # (also of the other formulas)
+      c(x, z[setdiff(names(z), names(x))])
+    } else model$contrasts
+  if (!length(ctr)) return(NULL)
+  fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
+  own <- vapply(names(ctr), function(v) {
+    default <- getOption("contrasts")[if (is.ordered(fr[[v]])) 2 else 1]
+    !is.null(attr(fr[[v]], "contrasts")) || !identical(unname(ctr[[v]]), unname(default))
+  }, logical(1))
+  as.list(ctr[own])
+}
+
+## Stop unless a refit has the design of the fit: the same fixed-effects columns (of every part of a glmmTMB fit), or,
+## with 'coefs', the same coefficients to a tenth of their standard error when it is a refit to all the rows. The guard
+## of every refit: one that is another model gave wrong numbers without a word (Rule 1 reviews of 2026-12-24).
+pm_check_refit <- function(model, fit, data = NULL, coefs = FALSE) {
+  other <- function() stop("a refit to the rows of the fit is not the same model as the fit: please report this, with ",
+                           "the call of the model", call. = FALSE)
+  if (coefs) {
+    parm <- function(m) suppressWarnings(pm_model_parm(m, df = 0))
+    old <- parm(model)
+    b <- parm(fit)$coef
+    names(b) <- pm_refit_names(names(b), data)
+    old_names <- pm_refit_names(names(old$coef), data)
+    if (!setequal(names(b), old_names)) other()
+    off <- abs(b[old_names] - old$coef)
+    # (an exact fit has standard errors of 0: rounding is no difference)
+    if (any(off > pmax(0.1*sqrt(diag(as.matrix(old$vcov))), 1e-6*(1 + abs(old$coef))), na.rm = TRUE)) other()
+    return(invisible(fit))
+  }
+  design <- function(m) {
+    if (inherits(m, "glmmTMB")) {
+      lapply(c("X", "Xzi", "Xdisp"), function(k) tryCatch(as.matrix(glmmTMB::getME(m, k)), error = function(e) NULL))
+    } else if (inherits(m, "merMod")) list(as.matrix(lme4::getME(m, "X"))) else
+      if (!anyNA(stats::coef(m))) list(stats::model.matrix(m))
+  }
+  a <- design(model)
+  b <- design(fit)
+  same <- function(x, y) is.null(x) || is.null(y) ||
+    (identical(dim(x), dim(y)) && (!length(x) || max(abs(x - y)) <= 1e-8*max(1, abs(x))))
+  # (a glmmTMB fit's working lmer fit, an lmer fit's lm(): the first part)
+  if (!is.null(b) && !all(mapply(same, a[seq_along(b)], b))) other()
+  invisible(fit)
+}
+
+## The data of the refits of a fit, after a refit to all of them gave the fit again (pm_check_refit()). A refit that
+## fails here is left to the caller's own message.
+pm_refit_data_checked <- function(model, data = NULL) {
+  d <- pm_refit_data(model, data)
+  fit <- tryCatch(pm_quiet(pm_refit(model, data = d)), error = function(e) NULL)
+  if (!is.null(fit)) pm_check_refit(model, fit, d, coefs = TRUE)
+  d
 }
 
 ## The data of every refit (CookD(), bootmodels(), raw and Freedman-Lane permutations, varcomp() tests, permlmer(),
@@ -52,6 +134,12 @@ pm_refit_call <- function(model, data = NULL, args = list()) {
 ## .pm_off), so that they stay with their rows. 'data': data the user gave; they must be those of the fit.
 ## (lme and gls keep no model frame: pm_get_data(), which has its own check.)
 pm_refit_data <- function(model, data = NULL) {
+  if (inherits(model, "svyglm")) {
+    # (its refit took the design again, with all the rows: CookD() was 0 for every group)
+    stop("svyglm fits can't be refitted to other rows or responses here: the survey design would have to change too. ",
+         "Use the survey package's own tools (regTermTest(), replicate weights).", call. = FALSE)
+  }
+  if (inherits(model, "mlm")) stop("This function handles models with one response.", call. = FALSE)
   fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) {
     stop("Can't find the data used to fit the model (", conditionMessage(e), "): refit the model with its data at ",
          "hand.", call. = FALSE)
@@ -73,13 +161,25 @@ pm_refit_data <- function(model, data = NULL) {
       out[[nm]] <- matrix(as.vector(v), nrow(v), dimnames = list(NULL, colnames(v)))
     }
   }
+  # contrasts that are not the default and not an argument of the fitting function: with the factor
+  ctr <- if (inherits(model, "gam")) pm_fit_contrasts(model)
+  for (v in names(ctr)) {
+    if (is.factor(out[[v]]) && is.null(attr(out[[v]], "contrasts"))) attr(out[[v]], "contrasts") <- ctr[[v]]
+  }
   # columns of terms get plain names (mgcv takes no others); .pm_frame says which column is which term, as its levels
-  # (they stay when rows are left out or repeated, where an attribute of the data frame would be lost)
+  # (they stay when rows are left out or repeated, where an attribute of the data frame would be lost). A variable
+  # named `C/N` is no term: the formula says which it is.
   labels <- names(out)
-  term <- which(vapply(labels, function(s) is.call(tryCatch(str2lang(s), error = function(e) NULL)), logical(1)))
+  plain <- Filter(is.name, as.list(attr(attr(fr, "terms"), "variables"))[-1])
+  term <- which(!labels %in% vapply(plain, as.character, "") &
+                  vapply(labels, function(s) is.call(tryCatch(str2lang(s), error = function(e) NULL)), logical(1)))
   names(out)[term] <- sprintf(".pm_v%d_", term)
   out$.pm_w <- if (!is.null(fr[["(weights)"]])) as.vector(fr[["(weights)"]])
   out$.pm_off <- if (!is.null(fr[["(offset)"]])) as.vector(fr[["(offset)"]])
+  if (inherits(model, "glm") && !inherits(model, "gam") &&
+      any(c("etastart", "mustart") %in% names(stats::getCall(model)))) {
+    out$.pm_eta <- as.vector(model$linear.predictors)
+  }
   out$.pm_frame <- factor(rep(labels[1], nrow(out)), levels = labels)
   out
 }
@@ -94,8 +194,10 @@ pm_refit_columns <- function(data) {
 ## A variable of a formula as model.frame() names it.
 pm_term_text <- function(e) paste(deparse(e, 500L, backtick = !is.name(e)), collapse = " ")
 
-## A model frame made again from the data (lm or glm with model = FALSE) must give the fitted values of the fit.
+## A model frame made again from the data (lm or glm with model = FALSE) must be that of the fit: the same fitted
+## values, response, weights and offset.
 pm_check_refit_frame <- function(fr, model) {
+  glm <- inherits(model, "glm")
   b <- stats::coef(model)
   eta <- tryCatch({
     X <- stats::model.matrix(stats::terms(model), fr, contrasts.arg = model$contrasts)
@@ -103,11 +205,25 @@ pm_check_refit_frame <- function(fr, model) {
     e <- X[, ok, drop = FALSE] %*% (if (is.matrix(b)) b[ok, , drop = FALSE] else b[ok])
     e + if (is.null(model$offset)) 0 else model$offset
   }, error = function(e) NULL)
-  fit <- if (inherits(model, "glm")) model$linear.predictors else model$fitted.values
-  y <- if (inherits(model, "glm")) NULL else as.vector(fit) + as.vector(model$residuals)
-  same <- function(a, b) length(a) == length(b) && max(abs(a - b)) <= 1e-8*max(1, abs(b))
-  if (is.null(eta) || !same(as.vector(eta), as.vector(fit)) ||
-      (!is.null(y) && !same(as.vector(stats::model.response(fr)), y))) {
+  fit <- if (glm) model$linear.predictors else model$fitted.values
+  same <- function(a, b) length(a) == length(b) && isTRUE(max(abs(a - b)) <= 1e-8*max(1, abs(b)))
+  # the response and the weights of the fit; a binomial response as a proportion with its total
+  y <- as.vector(model$fitted.values) + as.vector(model$residuals)*(if (glm) model$family$mu.eta(fit) else 1)
+  w <- if (glm) model$prior.weights else model$weights
+  y1 <- stats::model.response(fr)
+  w1 <- fr[["(weights)"]]
+  if (is.null(w1)) w1 <- rep(1, nrow(fr))
+  if (glm && is.factor(y1)) y1 <- as.numeric(y1 != levels(y1)[1])
+  if (glm && is.matrix(y1)) {
+    N <- rowSums(y1)
+    y1 <- ifelse(N > 0, y1[, 1]/N, 0)
+    w1 <- w1*N
+    y[N == 0] <- 0
+  }
+  o1 <- stats::model.offset(fr)
+  if (is.null(eta) || !same(as.vector(eta), as.vector(fit)) || !same(as.vector(y1), y) ||
+      !same(as.vector(w1), if (is.null(w)) rep(1, nrow(fr)) else as.vector(w)) ||
+      !same(if (is.null(o1)) 0 else as.vector(o1), if (is.null(o1) && is.null(model$offset)) 0 else model$offset)) {
     stop("The data of the fit have changed since it was made. Refit the model.", call. = FALSE)
   }
 }
@@ -121,12 +237,30 @@ pm_call_data <- function(cl, data, env = globalenv(), as_terms = FALSE) {
   if (is.null(pm_refit_columns(data))) return(cl)
   if (!is.null(data[[".pm_w"]])) cl$weights <- quote(.pm_w)
   if (!is.null(data[[".pm_off"]])) cl$offset <- quote(.pm_off)
+  if (!is.null(data[[".pm_eta"]])) cl$etastart <- quote(.pm_eta)
+  # arguments that name the variables of the formula: with the names of the columns
+  cols <- pm_refit_columns(data)
+  if (!as_terms) for (nm in intersect(c("contrasts", "knots", "paraPen"), names(cl))) {
+    cl[[nm]] <- pm_column_keys(eval(cl[[nm]], env), cols)
+  }
+  if (!is.null(cl$priors)) {                                           # (glmmTMB: a data frame, 'coef')
+    v <- eval(cl$priors, env)
+    if (!is.null(v$coef)) for (s in names(cols)[cols != names(cols)]) v$coef <- gsub(s, cols[[s]], v$coef, fixed = TRUE)
+    cl$priors <- v
+  }
   for (nm in intersect(c("formula", "ziformula", "dispformula"), names(cl))) {
     f <- eval(cl[[nm]], env)
     cl[[nm]] <- if (inherits(f, "formula")) pm_frame_formula(f, data, as_terms) else
       lapply(f, pm_frame_formula, data = data)                         # (gam with several linear predictors)
   }
   cl
+}
+
+## A list named by variables (contrasts, knots) with the names of their columns in pm_refit_data().
+pm_column_keys <- function(v, cols) {
+  hit <- names(v) %in% names(cols)
+  names(v)[hit] <- cols[names(v)[hit]]
+  v
 }
 
 ## A formula that takes its variables from the columns of pm_refit_data(): each variable that is a term there (log(x),
@@ -153,7 +287,7 @@ pm_frame_formula <- function(f, data, as_terms = FALSE) {
   }
   column <- function(e) {
     v <- if (is.call(e)) cols[pm_term_text(e)] else NA
-    if (!is.na(v)) as.name(v)
+    if (!is.na(v) && v != names(v)) as.name(v)
   }
   if (as_terms) {
     tt <- stats::terms(f)
@@ -169,8 +303,7 @@ pm_frame_formula <- function(f, data, as_terms = FALSE) {
 }
 
 ## Names of a refit to pm_refit_data() (coefficients), as in the fit: the column .pm_v2_ is the term log(x).
-pm_refit_names <- function(nm, data) {
-  cols <- pm_refit_columns(data)
+pm_refit_names <- function(nm, data, cols = pm_refit_columns(data)) {
   for (v in names(cols)[cols != names(cols)]) nm <- gsub(cols[[v]], v, nm, fixed = TRUE)
   nm
 }
@@ -180,7 +313,7 @@ pm_refit_names <- function(nm, data) {
 pm_lmer_reml <- function(model, REML) {
   if (methods::is(model, "semerMod")) return(pm_refit(model, REML = REML))
   data <- pm_refit_data(model)
-  fit <- pm_refit(model, data = data, REML = REML)
+  fit <- pm_check_refit(model, pm_refit(model, data = data, REML = REML))
   fit@cnms <- lapply(fit@cnms, pm_refit_names, data = data)
   fit@frame <- model@frame
   fit@call <- model@call

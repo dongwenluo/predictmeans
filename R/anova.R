@@ -568,6 +568,11 @@ pm_type3_map_cells <- function(model, coef_names) {
   labs <- labels(tt)
   dat <- tryCatch(pm_get_data(model), error = function(e) stats::model.frame(model))
   fvars <- unique(unlist(strsplit(labs, ":")))
+  # factors made in the formula (factor(dose)): as columns too
+  for (v in setdiff(fvars, names(dat))) {
+    x <- tryCatch(eval(str2lang(v), dat, pm_fit_env(model)), error = function(e) NULL)
+    if (length(x) == nrow(dat) && (is.factor(x) || is.character(x))) dat[[v]] <- x
+  }
   fvars <- fvars[fvars %in% names(dat) & vapply(fvars, function(v) is.factor(dat[[v]]) || is.character(dat[[v]]),
                                                 logical(1))]
   nested <- pm_nested_pairs(dat, fvars)                        # b nested in a, from the data
@@ -585,6 +590,14 @@ pm_type3_map_cells <- function(model, coef_names) {
     est <- attr(km$K, "estimable")
     if (is.null(est)) est <- rep(TRUE, nrow(K))
     est <- est & !apply(K, 1, function(r) any(is.na(r)))
+    np <- attr(km$K, "null_proj")
+    if (!any(est) && !anyNA(K) && !is.null(np)) {
+      # no mean is estimable (an aliased covariate): the differences of a main effect can be
+      D <- diag(nrow(K))[-1, , drop = FALSE] - diag(nrow(K))[-nrow(K), , drop = FALSE]
+      if (length(vars) == 1 && all(pm_estimable_rows(structure(D %*% np, scale = attr(np, "scale")), D %*% K))) {
+        est[] <- TRUE
+      }
+    }
     K[!est, ] <- 0
     fct <- km$fctnames[vars]
     C <- pm_type3_nested_C(term, labs, fct, est, nested, dat)

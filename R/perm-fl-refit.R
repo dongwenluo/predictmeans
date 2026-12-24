@@ -116,6 +116,8 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   P <- pm_lmm_parts(model)
   ord <- P$ord
   X <- P$X[ord, , drop = FALSE]                  # internal (group) order
+  fit_names <- function(nm) if (glmm) pm_refit_names(nm, cols = attr(model, "pm_columns")) else nm
+  colnames(X) <- fit_names(colnames(X))          # (the working model's factor(dose) is a column of its own)
   y <- P$y[ord]
   n <- nrow(X)
   asgn <- P$asgn
@@ -125,8 +127,9 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   }
   src <- pm_perm_source(n, seed, perms)
   idx <- src(nperm)
-  labs <- attr(P$Terms, "term.labels")
+  labs <- fit_names(attr(P$Terms, "term.labels"))
   fac <- attr(P$Terms, "factors")
+  if (length(fac)) dimnames(fac) <- lapply(dimnames(fac), fit_names)
   all_cols <- seq_len(ncol(X))
   cols_of <- function(terms) which(asgn %in% terms)
   Xw <- P$Wfit$solve(X)
@@ -255,5 +258,7 @@ pm_working_lmm <- function(model) {
   f <- pm_frame_formula(pm_working_formula(stats::formula(model)), d)
   environment(f) <- environment()
   ctl <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
-  suppressWarnings(suppressMessages(lme4::lmer(f, data = d, weights = .pm_wts, REML = TRUE, control = ctl)))
+  ctr <- pm_column_keys(pm_fit_contrasts(model), pm_refit_columns(d))
+  fit <- pm_quiet(lme4::lmer(f, data = d, weights = .pm_wts, REML = TRUE, control = ctl, contrasts = ctr))
+  structure(pm_check_refit(model, fit), pm_columns = pm_refit_columns(d))
 }

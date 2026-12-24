@@ -897,6 +897,13 @@ pm_grid_basis <- function(info, model_data, xlev) {
   is_lev <- vapply(mf_fit, function(z) is.factor(z) || is.character(z), logical(1))
   mxlev <- lapply(mf_fit[is_lev], function(z) if (is.factor(z)) levels(z) else sort(unique(z)))
   mxlev <- mxlev[!names(mxlev) %in% names(xlev)]
+  # a term such as reorder(blk, y) can put its levels in another order here (rows left out, y at its mean): the fit's
+  # order, which its coefficients belong to
+  fr <- pm_model_frame(model)
+  for (v in intersect(names(mxlev), names(fr))) {
+    lv <- if (is.factor(fr[[v]])) levels(droplevels(fr[[v]]))
+    if (!is.null(lv) && setequal(lv, mxlev[[v]])) mxlev[[v]] <- lv
+  }
   # (only the levels of columns of the model frame that have them: not of a logical, nor of the xc in as.numeric(xc))
   xlev_all <- c(xlev[intersect(names(xlev), names(mf_fit)[is_lev])], mxlev)
   typed <- union(typed, names(mf_fit)[vapply(mf_fit, is.logical, logical(1))])

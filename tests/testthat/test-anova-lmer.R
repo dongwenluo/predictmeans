@@ -109,4 +109,14 @@ test_that("Type III tests of terms such as log(x) and scale(x): those of the sam
                F3(glm(cnt ~ A*sx, poisson, d), test_statistic = "Wald"))
   expect_equal(F3(lme4::lmer(y ~ A*log(x + 1) + (1 | Blk), d)), F3(lme4::lmer(y ~ A*lx + (1 | Blk), d)),
                tolerance = 1e-5)
+  # empty cells and an aliased covariate
+  d$dose <- rep(c(0, 1, 2, 2), 24)
+  d$fd <- factor(d$dose)
+  e <- d[!(d$A == "a1" & d$dose == 0), ]
+  a <- F3(lm(y ~ A*factor(dose), e))
+  expect_equal(a, F3(lm(y ~ A*fd, e)))
+  expect_false(anyNA(a[1:3, 4]))
+  d$lx2 <- 2*d$lx
+  expect_equal(F3(lm(y ~ A + log(x + 1) + lx2, d)), F3(lm(y ~ A + lx + lx2, d)))
+  expect_equal(F3(lm(y ~ A + log(x + 1) + lx2, d))[1, 3], anova(lm(y ~ lx, d), lm(y ~ lx + A, d))$F[2])
 })

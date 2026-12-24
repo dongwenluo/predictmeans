@@ -216,7 +216,7 @@ pm_vc_refit_call <- function(info, txt, data) {
   fit <- info$fit
   f <- info$formula
   fixed <- pm_nobars(f)
-  cl <- stats::getCall(fit)
+  cl <- pm_fit_call(fit)
   env <- pm_fit_env(fit)
   if (!length(txt) && inherits(fit, "merMod")) {
     keep <- names(cl) %in% c("", "data", "weights", "subset", "offset", "na.action", "family", "contrasts")
@@ -225,17 +225,17 @@ pm_vc_refit_call <- function(info, txt, data) {
     cl <- pm_call_data(cl, data, env)
     if (inherits(fit, "glmerMod")) {
       cl[[1]] <- quote(stats::glm)
-      return(quiet(eval(cl, env)))
+      return(pm_check_refit(fit, quiet(eval(cl, env))))
     }
     cl[[1]] <- quote(stats::lm)
-    return(structure(list(fit = quiet(eval(cl, env))), class = "pm_lm_reml",
+    return(structure(list(fit = pm_check_refit(fit, quiet(eval(cl, env)))), class = "pm_lm_reml",
                      REML = isTRUE(lme4::getME(fit, "is_REML"))))
   }
   f_new <- stats::as.formula(paste(pm_vc_dp(f[[2]]), "~", paste(c(pm_vc_dp(fixed[[3]]), txt), collapse = " + ")),
                              env = environment(f))
   if (methods::is(fit, "semerMod")) return(quiet(stats::update(fit, formula = f_new)))
   cl$formula <- f_new
-  quiet(eval(pm_call_data(cl, data, env), env))
+  pm_check_refit(fit, quiet(eval(pm_call_data(cl, data, env), env)))
 }
 
 ## The log-likelihood of a fit (glmmTMB: from its objective, which is there

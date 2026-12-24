@@ -88,8 +88,9 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
     }
   } else {
     g <- pm_cookd_group(model0, mdf, group)
-    rn <- unique(g)
-    LOObeta <- vapply(rn, function(x) refit_coef(g != x), numeric(length(beta0)))
+    rn <- unique(g[!is.na(g)])
+    if (anyNA(g)) message(sum(is.na(g)), " row(s) without a value of ", sQuote(group), " stay in every refit.")
+    LOObeta <- vapply(rn, function(x) refit_coef(!g %in% x), numeric(length(beta0)))
   }
 
   if (!is.null(LOObeta)) {
@@ -158,7 +159,7 @@ pm_cookd_setup.aovlist <- function(model, quiet) {
        call. = FALSE)
 }
 #' @exportS3Method NULL
-pm_cookd_setup.lm <- function(model, quiet) list(model = model, mdf = pm_refit_data(model))
+pm_cookd_setup.lm <- function(model, quiet) list(model = model, mdf = pm_refit_data_checked(model))
 #' @exportS3Method NULL
 pm_cookd_setup.lme <- function(model, quiet) {
   mdf <- as.data.frame(pm_get_data(model))
@@ -169,13 +170,13 @@ pm_cookd_setup.gls <- pm_cookd_setup.lme
 #' @exportS3Method NULL
 pm_cookd_setup.lmerMod <- function(model, quiet) {
   mdf <- pm_refit_data(model)
-  list(model = pm_refit(model, data = mdf, REML = FALSE, check = TRUE), mdf = mdf)
+  list(model = pm_check_refit(model, pm_refit(model, data = mdf, REML = FALSE, check = TRUE)), mdf = mdf)
 }
 #' @exportS3Method NULL
 pm_cookd_setup.glmerMod <- pm_cookd_setup.lm
 #' @exportS3Method NULL
 pm_cookd_setup.glmmTMB <- function(model, quiet) {
-  mdf <- pm_refit_data(model)
+  mdf <- pm_refit_data_checked(model)
   if (isTRUE(model$modelInfo$REML)) model <- quiet(pm_refit(model, data = mdf, REML = FALSE, check = TRUE))
   list(model = model, mdf = mdf)
 }

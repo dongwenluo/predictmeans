@@ -379,7 +379,7 @@ pm_perm_raw.lm <- function(model, data, seed, perms, nperm, type, test_statistic
   # the response is permuted
   # (the rows used in the fit: a missing response must not be permuted into them)
   if (inherits(model, "mlm")) stop("permmodels() handles models with one response.", call. = FALSE)
-  mod_df <- pm_refit_data(model, data)
+  mod_df <- pm_refit_data_checked(model, data)
   # the response as modelled (log(y); both columns of cbind(R, N - R)); a proportion with its binomial total, the
   # weights: the same test as cbind(successes, failures)
   yname <- names(mod_df)[attr(terms(model), "response")]
@@ -532,6 +532,11 @@ pm_perm_check.glmerMod <- function(model, method) {
 }
 #' @exportS3Method NULL
 pm_perm_check.glmmTMB <- pm_perm_check.glmerMod
+#' @exportS3Method NULL
+pm_perm_check.svyglm <- function(model, method) {
+  stop("permmodels() does not handle svyglm fits: permuted rows would ignore the survey design. Use the survey ",
+       "package's regTermTest().", call. = FALSE)
+}
 #' @exportS3Method NULL
 pm_perm_check.gam <- function(model, method) {
   if (identical(method, "raw")) stop("For gam models use method = \"freedman-lane\".", call. = FALSE)

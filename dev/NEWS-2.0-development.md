@@ -6098,3 +6098,19 @@ branch.
   in raw permutations. Known and left: `permmodels()` of `gam` fits gives an empty ANOVA table (coefficients are
   right). References of the tests: the same model with each term as a plain variable; `CookD()` and `glm.nb` written
   out by hand.
+- 2026-12-24: Rule 1 review of `49bed1b..478465f` (10 findings, all confirmed). New in `478465f`: other parts of the
+  call still named the variables of the formula, not the columns of the model frame: `contrasts` (df 1.4 for 27, wrong
+  `CookD()`), `ziformula = ~ .`, `knots`, `paraPen`, `priors`; names such as `C/N`; a formula given as text;
+  `reorder()` with rows left out; `model = FALSE` with another response, weights or offset. Older: `lm(fs[[i]], d)` in
+  a loop, NA in the group of `CookD()`, Type III tests of `factor(dose)` with empty cells.
+  The fix: `pm_fit_call()` (`R/utils-refit.R`) makes the call of every refit from what the fit stored (formulas,
+  family, contrasts), `pm_column_keys()` renames lists named by variables, and `pm_check_refit()` is a guard: a refit
+  whose design is not that of the fit (KR and ML refits, `varcomp()` tests, working models), or that does not give the
+  fit's coefficients on all its rows (`CookD()`, `bootmodels()`, raw permutations), stops. The three rounds before
+  would each have been stopped by it.
+  Found on the way: the Freedman-Lane tables of `glmer` and `glmmTMB` fits with `factor(dose)` showed the column names
+  and their `permlist` was refused (new in `478465f`), and they used the default contrasts, not the fit's;
+  `model.matrix()` of a gam uses `options("contrasts")` of the moment (`pm_gam_model_matrix()`); svyglm refits
+  (`CookD()` was 0).
+  Checked against the same models with plain variables and refits written out: `contrasts` (list, function, matrix,
+  options), some 35 kinds of fit for false stops of the guard.
