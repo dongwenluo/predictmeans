@@ -66,7 +66,10 @@ pm_fit_rows <- function(model, data = NULL) {
   if (!given) {
     data <- if (inherits(model, c("glmerMod", "glmmTMB"))) {
       tryCatch(pm_model_rows(model), error = function(e) NULL)
-    } else tryCatch(suppressWarnings(pm_get_data(base)), error = function(e) NULL)
+    } else {
+      tryCatch(suppressWarnings(pm_get_data(base)),
+               error = function(e) if (inherits(e, "pm_data_mismatch")) stop(e) else NULL)
+    }
   }
   fr <- tryCatch(stats::model.frame(base), error = function(e) NULL)
   if (is.data.frame(fr) && !nrow(fr)) fr <- NULL       # (coxme: its random term evaluated as a variable, no rows left)

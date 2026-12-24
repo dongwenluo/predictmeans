@@ -104,3 +104,49 @@ test_that("empty cell: the interaction test equals Genstat's REML Wald test (dev
   expect_equal(m["N:Variety", "Df.res"], 40.0, tolerance = 0.02)
   expect_equal(m["N:Variety", "Pr(>F)"], 0.892, tolerance = 0.02)
 })
+
+test_that("whichever cell is empty and whatever the reference levels, the Type III tests are the same", {
+  skip_on_cran()
+  set.seed(11)
+  d <- expand.grid(A = factor(letters[1:3]), B = factor(1:3), r = 1:8)
+  d$x <- rnorm(72)
+  d$xA <- c(3, 7, 8)[d$A]                                              # (aliased with A)
+  d$y <- rnorm(72) + d$x*(d$A == "c")
+  tab <- function(m) as.data.frame(pm_anova(m, type = "III"))[attr(terms(m), "term.labels"), c("Df", "F value")]
+  # (until 2026-12-24 a column of zeros, an empty cell away from the reference levels, made everything look estimable)
+  for (f in list(y ~ A*B*x, y ~ A*B + xA + x, y ~ xA + A*B + x)) for (i in 1:9) {
+    a <- levels(d$A)[(i - 1) %% 3 + 1]
+    b <- levels(d$B)[(i - 1) %/% 3 + 1]
+    e <- d[!(d$A == a & d$B == b), ]
+    e2 <- transform(e, A = relevel(A, a), B = relevel(B, b))
+    ref <- tab(lm(f, e))
+    expect_equal(tab(lm(f, e2)), ref, tolerance = 1e-6)
+    expect_equal(tab(lm(f, e, contrasts = list(A = "contr.sum", B = "contr.helmert"))), ref, tolerance = 1e-6)
+  }
+  e <- d[!(d$A == "b" & d$B == "2"), ]
+  ref <- tab(lm(y ~ A*B*x, e))
+  expect_identical(rownames(ref)[ref$Df == 0], c("x", "A:x", "B:x"))
+  # A:B:x: 3 df, the comparison with the model without it
+  expect_equal(ref["A:B:x", "F value"], anova(lm(y ~ (A + B + x)^2, e), lm(y ~ A*B*x, e))[2, "F"])
+  # names that need backticks
+  e$`my x` <- e$x
+  e$`my A` <- e$A
+  expect_equal(pm_anova(lm(y ~ `my A`*B*`my x`, e), type = "III")[1:7, "F value"], ref[["F value"]])
+  expect_equal(pm_anova(lm(y ~ `my A`*B + `my x`, e), type = "III")[1:4, "F value"],
+               pm_anova(lm(y ~ A*B + x, e), type = "III")[1:4, "F value"])
+})
+
+test_that("an offset, and an interaction written before its main effects", {
+  set.seed(3)
+  d <- expand.grid(A = factor(letters[1:3]), B = factor(1:2), r = 1:6)[-(1:4), ]
+  d$o <- runif(nrow(d))
+  d$y <- rnorm(nrow(d))
+  d$z <- d$y - d$o
+  d$n <- rpois(nrow(d), 4)
+  o <- d$o
+  f3 <- function(m) unname(as.matrix(pm_anova(m, type = "III")))
+  expect_equal(f3(lm(y ~ B:A + A + offset(o) + B, d)), f3(lm(z ~ B:A + A + B, d)))
+  g <- glm(n ~ B:A + offset(o) + A + B, poisson, d[names(d) != "o"])
+  h <- glm(n ~ B:A + offset(o) + A + B, poisson, d)
+  expect_equal(quiet(predictmeans(g, "A"))$means, quiet(predictmeans(h, "A"))$means)
+})

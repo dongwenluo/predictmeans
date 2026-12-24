@@ -55,13 +55,15 @@ pm_boot_fit.merMod <- function(model, null_f, new_lhs, quiet) {
 pm_boot_fit.lme <- function(model, null_f, new_lhs, quiet) {
   fa <- if (inherits(model, "lme")) "fixed" else "model"
   d <- as.data.frame(pm_get_data(model))
+  pm_check_nlme_refit(model, d)
   # (gls names its formula 'model', which pm_refit() takes for the fit: change the call here)
   refit_f <- function(f, data = NULL) {
-    cl <- stats::getCall(model)
+    cl <- pm_fit_call(model)
     cl[[fa]] <- f
     if (!is.null(data)) {
       cl$data <- data
-      cl$subset <- NULL                                              # ('d' are the rows used)
+      # ('d' are the rows used; its factors carry the contrasts of the fit, and the null model may not have them)
+      cl$subset <- cl$contrasts <- NULL
     }
     quiet(eval(cl, pm_fit_env(model)))
   }

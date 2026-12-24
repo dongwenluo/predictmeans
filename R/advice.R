@@ -250,7 +250,7 @@ pm_in_region <- function(pts, reg, span = NULL, margin = pm_advice_limits$range_
 pm_cell_factor <- function(df, vars) {
   vars <- intersect(vars, names(df))
   if (!length(vars)) return(NULL)
-  if (!all(vapply(df[vars], function(v) is.factor(v) || is.character(v), logical(1)))) return(NULL)
+  if (!all(vapply(df[vars], pm_is_factor, logical(1)))) return(NULL)
   interaction(lapply(df[vars], as.character), sep = ":", drop = TRUE, lex.order = TRUE)
 }
 
@@ -382,7 +382,7 @@ pm_advice_contr_overlap <- function(pts, levs, vars, covs, data, region = NULL) 
 ## aliased with the factor) are left to the advice aliased_covariate.
 ## 'facs', 'covs': names in 'data' (factors, numeric covariates).
 pm_advice_confounded <- function(data, facs, covs) {
-  facs <- facs[vapply(facs, function(f) f %in% names(data) && (is.factor(data[[f]]) || is.character(data[[f]])),
+  facs <- facs[vapply(facs, function(f) f %in% names(data) && pm_is_factor(data[[f]]),
                       logical(1))]
   covs <- covs[vapply(covs, function(v) v %in% names(data) && is.numeric(data[[v]]), logical(1))]
   hits <- character(0)
@@ -1449,7 +1449,7 @@ pm_fixed_factors <- function(model, data, covs = NULL) {
   f <- tryCatch(pm_nobars(stats::formula(model)), error = function(e) NULL)
   if (is.null(f)) return(character(0))
   tl <- tryCatch(attr(stats::terms(f), "term.labels"), error = function(e) character(0))
-  is_fac <- function(z) z %in% names(data) && (is.factor(data[[z]]) || is.character(data[[z]]))
+  is_fac <- function(z) z %in% names(data) && pm_is_factor(data[[z]])
   # variables of each term, and which are factors there (a column that is a factor, or wrapped in factor())
   term_facs <- lapply(tl, function(t) {
     parts <- strsplit(t, ":", fixed = TRUE)[[1]]
@@ -1584,7 +1584,7 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
   # factors in a term with the covariate that the slopes average over
   mf <- tryCatch(pm_get_data(model), error = function(e) NULL)
   avg <- setdiff(unique(unlist(lapply(terms_cov, function(t) all.vars(str2lang(t))))), c(vars, s$covariate))
-  avg <- avg[vapply(avg, function(v) is.factor(mf[[v]]) || is.character(mf[[v]]) || is.logical(mf[[v]]), logical(1))]
+  avg <- avg[vapply(avg, function(v) pm_is_factor(mf[[v]]), logical(1))]
   if (length(avg)) {
     rows$avg <- pm_advice("slopes_averaged", paste0(
       "In this model the slope of ", s$covariate, " differs between the levels of ", paste(avg, collapse = " and "),

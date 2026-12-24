@@ -305,8 +305,10 @@ pm_refit_data <- function(model, data = NULL) {
   }
   # contrasts that are not the default and not an argument of the fitting function: with the factor
   ctr <- if (inherits(model, c("gam", "geeglm"))) pm_fit_contrasts(model)
+  by <- if (inherits(model, "gam")) unlist(lapply(model$smooth, `[[`, "by"))
   for (v in names(ctr)) {
-    if (is.character(out[[v]])) out[[v]] <- factor(out[[v]])
+    # (a logical too, but not that of s(x, by = v): a factor there would be another smooth for each level)
+    if (is.character(out[[v]]) || (is.logical(out[[v]]) && !v %in% by)) out[[v]] <- factor(out[[v]])
     if (is.factor(out[[v]]) && is.null(attr(out[[v]], "contrasts"))) attr(out[[v]], "contrasts") <- ctr[[v]]
   }
   # columns of terms get plain names (mgcv takes no others); .pm_frame says which column is which term, as its levels
@@ -325,6 +327,7 @@ pm_refit_data <- function(model, data = NULL) {
   }
   for (k in extra) out[[paste0(".pm_a_", gsub("[()]", "", k))]] <- fr[[k]]
   if (inherits(model, "geeglm") && length(model$id) == nrow(out)) out$.pm_a_id <- model$id
+  if (inherits(model, "geeglm")) out$.pm_a_waves <- pm_gee_waves(model, nrow(out))
   out$.pm_frame <- factor(rep(labels[1], nrow(out)), levels = labels)
   pm_hidden_contrasts(model, out)
 }
@@ -525,7 +528,7 @@ pm_fit_env <- function(model) {
   # the same name there (another session object) is not evidence; look in the
   # calling frames first
   unreliable <- inherits(model, "gam") && identical(env, globalenv())
-  if (unreliable && !is.null(data_expr)) {                # (its formula keeps the function it was written in)
+  if (unreliable && !is.null(data_expr)) {  # (a list of formulas, for several linear predictors, keeps where it was made)
     f <- if (is.list(model$formula)) model$formula[[1]] else model$formula
     fe <- if (inherits(f, "formula")) environment(f)
     if (is.environment(fe) && !identical(fe, globalenv()) && has_own(fe)) return(fe)
@@ -699,6 +702,13 @@ pm_check_nlme_data <- function(d, model) {
     }
   }
   if (!is.null(why)) {
+    # (nlme stores the contrasts of factors only)
+    lgl <- names(Filter(is.logical, d[intersect(all.vars(stats::delete.response(tt)), names(d))]))
+    if (length(lgl)) {
+      why <- paste0(why, "; options(contrasts = ) may have changed since the fit, which does not keep them for the ",
+                    "logical ", paste0("'", lgl, "'", collapse = ", "), ": set them as they were, or make it a factor ",
+                    "and refit")
+    }
     msg <- paste0("The data found for this ", class(model)[1], " fit are not those it was fitted to (", why,
                   "). Possible causes: the data changed after the fit, other rows or row order, a subset or rows ",
                   "with missing values handled otherwise, other contrasts, or a basis that depends on the data. Give ",

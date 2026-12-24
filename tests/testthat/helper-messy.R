@@ -289,6 +289,44 @@ pm_coding_not_for <- paste(sep = "|",
   "^svyglm fits can't be refitted", "have a vector of means: predictmeans\\(\\) gives their class prob",
   "gam.vcomp\\(\\) failed")
 
+## Not in the coding checks: sampled fits (a prior on the coefficients is another model in another coding; an MCMCglmm
+## fit keeps no data, so nothing would be compared).
+pm_coding_no_class <- c("stanreg", "MCMCglmm")
+
+## A logical variable gives the results of the factor made of it: one class, with an empty cell or, with sum-to-zero
+## contrasts for the logical fit only, unequal cells.
+pm_logical_run <- function(cls, kind = c("cell", "coding")) {
+  kind <- match.arg(kind)
+  d <- pm_conf_data()[-c(1, 2, 3, 30, 47, 48, 90), ]
+  lgl <- d
+  lgl$B <- d$B == "b2"
+  d$B <- factor(d$B == "b2")
+  try_q <- function(e) tryCatch(suppressWarnings(suppressMessages(e)), error = function(err) err)
+  cl <- pm_messy_call(cls, kind)
+  fit <- function(d, ctr) {
+    op <- options(contrasts = c(ctr, "contr.poly"))
+    on.exit(options(op))
+    utils::capture.output(m <- try_q(eval(cl)))
+    m
+  }
+  a <- fit(d, "contr.treatment")
+  b <- fit(lgl, if (kind == "cell") "contr.treatment" else "contr.sum")
+  if (inherits(a, "error") || inherits(b, "error")) return(paste0(cls, ": no fit"))
+  bad <- character(0)
+  for (fn in c("predictmeans", "covariatemeans", "pm_joint", "pm_slopes", "CookD", "type3", "perm3")) {
+    f <- pm_coding_functions[[fn]]
+    ra <- try_q(f(a, "A"))
+    rb <- try_q(f(b, "A"))
+    if (inherits(ra, "error") && inherits(rb, "error")) next
+    msg <- if (inherits(rb, "error")) paste("logical stops:", conditionMessage(rb)) else
+      if (inherits(ra, "error")) paste("factor stops:", conditionMessage(ra)) else pm_messy_diff(ra, rb, tol = 1e-2)
+    # (nlme and coxme do not store the contrasts of a logical, and say so)
+    if (grepl("does not (keep them for the logical|store the contrasts)", msg)) next
+    if (nzchar(msg)) bad <- c(bad, paste0(cls, ", ", fn, ": ", msg))
+  }
+  bad
+}
+
 pm_coding_run <- function(cls, functions = names(pm_coding_functions)) {
   d <- pm_conf_data()[-c(1, 2, 3, 30, 47, 48, 90), ]                 # (unequal cells)
   try_q <- function(e) tryCatch(suppressWarnings(suppressMessages(e)), error = function(err) err)

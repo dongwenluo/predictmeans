@@ -81,13 +81,27 @@ pm_perm_check.gee <- function(model, method) {
        "glmer), or the Wald tests of pm_joint().", call. = FALSE)
 }
 
+## The 'waves' of a geeglm fit, which does not keep them (NULL: none in its call): from its data, in the rows of the
+## fit.
+pm_gee_waves <- function(model, n) {
+  w <- stats::getCall(model)$waves
+  if (is.null(w)) return(NULL)
+  w <- tryCatch(eval(w, pm_model_rows(model), pm_fit_env(model)), error = function(e) NULL)
+  if (length(w) != n) {
+    stop("The 'waves' of this geeglm fit can't be found again for its rows: give them as a variable of the data ",
+         "(waves = time) and keep the data as they were.", call. = FALSE)
+  }
+  w
+}
+
 ## Wald tests with the robust or design-based covariance: F with the df of the t tests, chi-square when these are z
 ## tests (as survey::regTermTest(method = "Wald")). A likelihood ratio would ignore the clusters or the design.
 pm_anova_gee <- function(model, type, type3_map = NULL) {
   tab <- pm_anova_wald(model, type, layout = "default", type3_map = type3_map)
   z <- (inherits(model, "gee") && !inherits(model, "geeglm")) || pm_fixed_dispersion(model)
   df <- if (z) Inf else pm_model_df(model)
-  p <- grep("^Pr", colnames(tab))
-  if (length(p) == 1 && is.finite(df)) tab[[p]] <- stats::pf(tab$Chisq/tab$Df, tab$Df, df, lower.tail = FALSE)
-  tab
+  if (!is.finite(df)) return(tab)
+  stat <- tab$Chisq/tab$Df
+  pm_anova_result(data.frame(stat, tab$Df, df, stats::pf(stat, tab$Df, df, lower.tail = FALSE)), rownames(tab),
+                  c("F", "Df", "Df.res", "Pr(>F)"), attr(tab, "heading"))
 }

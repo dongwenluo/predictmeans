@@ -161,18 +161,29 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
 }
 
 ## Terms without their offsets, with the saved bases ('predvars') of the variables that stay.
+## Everything else stays as it is, also the order of the variables, which the names of the coefficients follow (B2:Ab).
 pm_terms_no_offset <- function(tt) {
-  labs <- attr(tt, "term.labels")
-  out <- stats::terms(stats::reformulate(if (length(labs)) labs else "1", intercept = attr(tt, "intercept") == 1),
-                      keep.order = TRUE)
-  key <- function(x) vapply(as.list(attr(x, "variables"))[-1], pm_term_text, "")
-  i <- match(key(out), key(tt))
-  pv <- as.list(attr(tt, "predvars"))[-1]
-  if (length(pv) && !anyNA(i)) attr(out, "predvars") <- as.call(c(quote(list), pv[i]))
-  dc <- attr(tt, "dataClasses")
-  if (length(dc)) attr(out, "dataClasses") <- dc[names(dc) %in% key(out)]
-  attr(out, ".Environment") <- attr(tt, ".Environment")
-  environment(out) <- attr(tt, ".Environment")
+  o <- attr(tt, "offset")
+  if (is.null(o)) return(tt)
+  is_off <- function(e) is.call(e) && identical(e[[1]], quote(offset))
+  strip <- function(e) {                                               # y ~ a + offset(o) + b
+    if (is_off(e)) return(NULL)
+    if (!is.call(e) || !(identical(e[[1]], quote(`+`)) || identical(e[[1]], quote(`(`)))) return(e)
+    parts <- Filter(Negate(is.null), lapply(as.list(e)[-1], strip))
+    if (!length(parts)) NULL else if (length(parts) == 1 && length(e) == 3) parts[[1]] else as.call(c(e[[1]], parts))
+  }
+  k <- length(tt)
+  body <- strip(tt[[k]])
+  at <- attributes(tt)
+  key <- vapply(as.list(at$variables)[-1], pm_term_text, "")
+  for (nm in intersect(c("variables", "predvars"), names(at))) at[[nm]] <- at[[nm]][-(o + 1)]
+  if (is.matrix(at$factors)) at$factors <- at$factors[-o, , drop = FALSE]
+  if (length(at$dataClasses)) at$dataClasses <- at$dataClasses[!names(at$dataClasses) %in% key[o]]
+  at$offset <- NULL
+  out <- unclass(tt)
+  attributes(out) <- NULL
+  out[[k]] <- if (is.null(body)) 1 else body
+  attributes(out) <- at
   out
 }
 

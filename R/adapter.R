@@ -191,6 +191,7 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
 #' @exportS3Method pm_basis gam
 pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), ...) {
   pm_need("mgcv", "'gam' models")
+  newdata <- pm_logicals_back(newdata, model)
   X <- tryCatch(mgcv::predict.gam(model, newdata = newdata, type = "lpmatrix", exclude = exclude),
                 error = function(e) pm_grid_stop(e, stats::delete.response(model$terms), newdata, model$xlevels))
   # several linear predictors (gaulss, gammals, twlss, ziplss, ...): lpmatrix has the columns of all of them; the
@@ -199,6 +200,18 @@ pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), 
   lpi <- attr(X, "lpi")
   if (length(lpi) > 1 && !is.null(lp)) X[, setdiff(seq_len(ncol(X)), lpi[[lp]])] <- 0
   X
+}
+
+## Is a variable a factor in a model? A logical is one: its two values are two levels, in the means and in the tests.
+pm_is_factor <- function(x) is.factor(x) || is.character(x) || is.logical(x)
+
+## The grid holds a logical as a factor; mgcv's predict() takes it only as it was in the fit.
+pm_logicals_back <- function(newdata, model) {
+  cls <- attr(model$terms, "dataClasses")
+  for (v in intersect(names(cls)[cls == "logical"], names(newdata))) {
+    if (is.factor(newdata[[v]])) newdata[[v]] <- as.logical(as.character(newdata[[v]]))
+  }
+  newdata
 }
 
 ## The linear predictor whose means are given for a gam with several (1 unless predictmeans(mean_type = "lp2",

@@ -195,7 +195,7 @@ pm_zi_message <- function(model, mean_type) {
 ## Per cell of the grid, averaged with the weights of the means (as pm_zi_overall()); the gradient with respect to
 ## both predictors' coefficients; V the covariance of all coefficients in use (mp$vcov). Returns list(m, J, V).
 pm_ziplss_overall <- function(model, rg, rows, V, exclude = NULL) {
-  X <- mgcv::predict.gam(model, newdata = rg$grid, type = "lpmatrix", exclude = exclude)
+  X <- mgcv::predict.gam(model, newdata = pm_logicals_back(rg$grid, model), type = "lpmatrix", exclude = exclude)
   lpi <- attr(X, "lpi")
   X <- as.matrix(X)
   b <- stats::coef(model)

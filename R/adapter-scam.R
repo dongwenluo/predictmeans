@@ -12,7 +12,7 @@ pm_vcov.scam <- function(model, ...) as.matrix(model$Vp.t)
 #' @exportS3Method pm_basis scam
 pm_basis.scam <- function(model, newdata, exclude = NULL, ...) {
   pm_need("scam", "'scam' models")
-  X <- stats::predict(model, newdata = newdata, type = "lpmatrix", exclude = exclude)
+  X <- stats::predict(model, newdata = pm_logicals_back(newdata, model), type = "lpmatrix", exclude = exclude)
   colnames(X) <- names(model$coefficients.t)
   X
 }

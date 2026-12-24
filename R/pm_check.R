@@ -451,7 +451,7 @@ pm_check_frame <- function(model, n) {
 pm_check_factors <- function(model, frame) {
   vars <- tryCatch(all.vars(stats::delete.response(pm_fixed_terms(model))), error = function(e) character(0))
   vars <- intersect(vars, names(frame))
-  vars[vapply(vars, function(v) is.factor(frame[[v]]) || is.character(frame[[v]]), logical(1))]
+  vars[vapply(vars, function(v) pm_is_factor(frame[[v]]), logical(1))]
 }
 
 ## Factors that are fixed main-effect terms with at least three numeric levels.

@@ -236,7 +236,7 @@ pm_eq_fixed <- function(tt, mf) {
   vars <- rownames(fac)
   kind <- vapply(vars, function(v) {
     x <- mf[[v]]
-    if (is.factor(x) || is.character(x) || is.logical(x)) "factor" else "covariate"
+    if (pm_is_factor(x)) "factor" else "covariate"
   }, "")
   r <- attr(tt, "response")
   if (isTRUE(r > 0)) kind[r] <- "response"                    # (an ordinal or categorical response is no factor here)

@@ -464,7 +464,7 @@ test_that("GEE and survey fits: dispersion, bias adjustment and tests are the fi
   # F tests with the design df: survey's own Wald test (a likelihood ratio ignored the design)
   a <- pm_anova(s, type = "III")
   r <- survey::regTermTest(s, ~ A:x, method = "Wald")
-  expect_equal(a["A:x", "Chisq"]/a["A:x", "Df"], drop(r$Ftest))
+  expect_equal(a["A:x", "F"], drop(r$Ftest))
   expect_equal(a["A:x", ncol(a)], drop(r$p))
   ck <- as.data.frame(quiet(pm_check(s)))
   expect_equal(ck$p.value[ck$check == "Interaction: A:x"], drop(r$p), tolerance = 1e-6)
@@ -478,9 +478,27 @@ test_that("GEE and survey fits: dispersion, bias adjustment and tests are the fi
   v <- as.data.frame(varcomp(g))
   expect_equal(c(v$vcov, v$SE), as.numeric(unlist(summary(g)$dispersion[1, 1:2])), tolerance = 1e-3)
   b <- coef(g)[5:6]
-  expect_equal(pm_anova(g, type = "III")["A:x", "Chisq"], drop(b %*% solve(vcov(g)[5:6, 5:6], b)), tolerance = 1e-6)
+  a <- pm_anova(g, type = "III")
+  stat <- if ("F" %in% names(a)) a["A:x", "F"]*2 else a["A:x", "Chisq"]
+  expect_equal(stat, drop(b %*% solve(vcov(g)[5:6, 5:6], b)), tolerance = 1e-6)
   expect_error(R2_model(g), "does not handle GEE")
   expect_error(permmodels(g, nperm = 9), "ignore the clusters")
   expect_error(bootmodels(g, nsim = 9), "does not handle GEE")
   expect_s3_class(quiet(pm_check(g)), "pm_check")
+})
+
+test_that("CookD() of geeglm fits with waves equals fits without each group", {
+  skip_on_cran()
+  skip_if_not_installed("geepack")
+  set.seed(8)
+  d <- data.frame(id = rep(1:10, each = 5), t = 1:5, A = gl(2, 5, 50), x = rnorm(50))
+  d$y <- rnorm(10)[d$id] + d$x + rnorm(50)
+  d <- d[-c(3, 11, 27, 40), ]
+  fit <- function(d) geepack::geeglm(y ~ A + x, id = id, waves = t, data = d, corstr = "ar1")
+  g <- fit(d)
+  ref <- vapply(1:10, function(i) {
+    b <- coef(g) - coef(fit(d[d$id != i, ]))
+    drop(b %*% solve(vcov(g), b))/length(b)
+  }, 0)
+  expect_equal(unname(as.vector(quiet(CookD(g, "id", plot = FALSE)))), ref, tolerance = 1e-6)
 })

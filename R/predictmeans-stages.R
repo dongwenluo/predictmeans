@@ -123,7 +123,7 @@ pm_setup <- function(a) {
   # and means along a covariate come from covariatemeans() or Kmatrix()
   if (!is.null(mdf)) {
     # (log(x), poly(x, 2): the column that holds the variable; relevel(trt, ref = "b") is a factor)
-    is_num <- !vapply(mdf, function(z) is.factor(z) || is.character(z) || is.logical(z), logical(1))
+    is_num <- !vapply(mdf, pm_is_factor, logical(1))
     holds <- function(v) if (v %in% names(mdf)) names(mdf) == v else
       vapply(names(mdf), function(l) v %in% all.vars(tryCatch(str2lang(l), error = function(e) NULL)), logical(1))
     not_fac <- vars[vapply(vars, function(v) { i <- holds(v); any(i) && all(is_num[i]) }, logical(1))]

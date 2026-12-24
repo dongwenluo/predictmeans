@@ -142,5 +142,5 @@ pm_ranef_cov.lme <- function(model) {
 ## character in the data).
 pm_ranef_fixed_factors <- function(f, data) {
   v <- intersect(all.vars(stats::delete.response(stats::terms(f))), names(data))
-  v[vapply(v, function(x) is.factor(data[[x]]) || is.character(data[[x]]), logical(1))]
+  v[vapply(v, function(x) pm_is_factor(data[[x]]), logical(1))]
 }

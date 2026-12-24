@@ -441,7 +441,7 @@ pm_perm_raw.lme <- function(model, data, seed, perms, nperm, type, test_statisti
     # back in the order of the data: a variable that is not in the data keeps that order
     d$.pm_y <- y
     d$.pm_y[nw$ord] <- xbeta[r] + W$mult(wterrors[r])
-    cl <- pm_call_data(stats::getCall(model), d)
+    cl <- pm_call_data(pm_fit_call(model), d)
     cl[[fa]] <- form
     rfitmodel <- eval(cl, env)
     if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)

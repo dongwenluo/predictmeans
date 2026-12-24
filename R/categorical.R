@@ -421,7 +421,7 @@ pm_cat_attach <- function(res, opt, est) {
   # the factors averaged over (covariates are held at their values, settings$covariates)
   tt <- stats::delete.response(cf$terms)
   mf <- est$mdf                                  # (the data of the means; model.frame() of a vglm can fail here)
-  fac <- names(mf)[vapply(mf, function(z) is.factor(z) || is.character(z) || is.logical(z), logical(1))]
+  fac <- names(mf)[vapply(mf, pm_is_factor, logical(1))]
   others <- setdiff(intersect(all.vars(tt), fac), strsplit(opt$modelterm, ":", fixed = TRUE)[[1]])
   p <- if (cf$what == "prob") res$means$response else if (cf$what == "prob_diff") res$means$estimate
   out <- if (cf$what == "mean_class") any(res$means$conf.low < 1 | res$means$conf.high > length(cf$parts$levels))

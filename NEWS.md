@@ -2,10 +2,11 @@
 
 ## Changes that affect results
 
-* **`permmodels(type = "III")` tested the wrong hypothesis for main effects in an interaction** (also in 2.0.2), with
-  the default method and the default treatment contrasts: the table showed the F of the Type III test, but the
-  permutation p-value belonged to the test at the first level of the other factor (an example: 0.136 instead of
-  0.027). In `glm`, `lmer`, `glmer`, `lme`, `gls` and `glmmTMB` fits the F was that of the other test too. Fits with
+* **`permmodels(type = "III")` tested the wrong hypothesis for terms in a higher interaction** (main effects in `A*B`,
+  `A:B` in `A*B*C`, the slope `x` in `A*x`; also in 2.0.2), with the default method and the default treatment
+  contrasts: the table showed the F of the Type III test, but the permutation p-value belonged to the test at the
+  first level of the other factor (an example: 0.136 instead of 0.027). With `robust = TRUE`, and in `glm`, `lmer`,
+  `glmer`, `lme`, `gls` and `glmmTMB` fits, the F was that of the other test too. Fits with
   sum-to-zero contrasts, Type I and II tests, interactions of the highest order and pairs of means were right.
   Rerun such analyses.
 
@@ -13,6 +14,10 @@
   terms were far too conservative or without any meaning. The smooths are now random effects with the fit's smoothing
   parameters: with `s(g, bs = "re")` the results are those of `lmer(... + (1 | g), refit = FALSE)`. Fits that cannot be
   written so (`paraPen`, `min.sp`, correlated errors, several linear predictors) stop.
+
+* **Type III tests with a logical variable** (`y ~ A * treated`, `treated` `TRUE`/`FALSE`; also in 2.0.2): it was taken as a
+  covariate, so the other factors were tested at `FALSE` instead of over both levels. A logical now gives the results of
+  `factor(treated)` in every test and check, and works in `gam` and `scam` fits (it stopped).
 
 * Type III tests with empty cells or aliased coefficients: covariates are now tested (they were NA), and, when a
   covariate is in an interaction, the factors are tested at covariate = 0 as in every other fit (they were tested at its
@@ -104,7 +109,8 @@
       (`lm(f[[i]], d)`) or other `options(contrasts = )` since the fit gave refits of another model. The same for
       the random effects of `lme()` fits (`random = rs[[i]]`), and for factors that are only in the random or
       zero-inflation terms. When a refit does not have the design of the fit (`lme` and `gls`: its likelihood, when
-      `correlation` or `weights` came from a variable), it stops.
+      `correlation` or `weights` came from a variable), it stops. `permmodels()` and `bootmodels()` of `lme()` fits
+      with `contrasts` in the call work.
     * `CookD()` of `gam` fits with an estimated family parameter (`nb`, `tw`, `scat`, `betar`) given as a function or a
       variable changed the parameter inside the user's fit, and with it later residuals and predictions.
     * `CookD()` of `geeglm()` fits and of `bam()` fits with `AR.start` works again.

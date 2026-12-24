@@ -471,10 +471,7 @@ pm_type3_map <- function(model, coef_names, cells = FALSE) {
   tt <- stats::delete.response(tt)
   # an offset is not part of any hypothesis, and glmmTMB's frame does not hold
   # its variables (only "offset(o)"): leave it out of the rebuilt design
-  if (!is.null(attr(tt, "offset"))) {
-    tl <- attr(tt, "term.labels")
-    tt <- stats::terms(stats::reformulate(if (length(tl)) tl else "1", intercept = attr(tt, "intercept") == 1))
-  }
+  if (!is.null(attr(tt, "offset"))) tt <- pm_terms_no_offset(tt)
   dat <- if (inherits(model, c("lme", "gls"))) pm_get_data(model) else stats::model.frame(model)
   # (log(x), scale(x): taken from the model frame, not computed again: it does not hold x, and another x could be found)
   v <- vapply(as.list(attr(tt, "variables"))[-1], pm_term_text, "")
@@ -483,7 +480,7 @@ pm_type3_map <- function(model, coef_names, cells = FALSE) {
   }
   # (a level without data is not in the fit: lme and gls keep contrasts of the levels they used)
   mf <- stats::model.frame(tt, dat, na.action = stats::na.omit, drop.unused.levels = TRUE)
-  facs <- names(mf)[vapply(mf, function(v) is.factor(v) || is.character(v), logical(1))]
+  facs <- names(mf)[vapply(mf, pm_is_factor, logical(1))]
   ctr <- pm_contrasts(model)
   if (inherits(model, "merMod")) ctr <- attr(lme4::getME(model, "X"), "contrasts")
   ctr <- ctr[intersect(names(ctr), facs)]
@@ -560,14 +557,12 @@ pm_type3_nested_C <- function(term, labs, fct, est, nested = list(), dat = NULL)
 ## Returns a list of hypothesis matrices by term (NULL: none).
 pm_type3_numeric <- function(tt, mf, facs, ctr, Xf, coef_names) {
   labs <- attr(tt, "term.labels")
-  fac <- attr(tt, "factors")
+  fac <- pm_frame_factors(tt, mf)
   if (!length(labs)) return(list())
   asgn <- attr(Xf, "assign")
   num <- lapply(labs, function(k) setdiff(rownames(fac)[fac[, k] > 0], facs))
   key <- vapply(num, paste, "", collapse = "\r")
-  scale <- pmax(sqrt(colSums(Xf^2)), 1e-300)
-  e <- eigen(crossprod(sweep(Xf, 2, scale, "/")), symmetric = TRUE)
-  Null <- e$vectors[, e$values < 1e-10 * max(e$values), drop = FALSE]
+  alias <- pm_alias_null(Xf)
   out <- list()
   for (g in setdiff(unique(key), "")) {
     block <- which(key == g)
@@ -595,17 +590,44 @@ pm_type3_numeric <- function(tt, mf, facs, ctr, Xf, coef_names) {
     for (j in block) {
       L <- matrix(0, sum(as == j), ncol(Xf), dimnames = list(NULL, colnames(Xf)))
       L[, cols] <- B[as == j, , drop = FALSE]
-      off <- sweep(L, 2, scale, "/")
-      off <- (off / pmax(sqrt(rowSums(off^2)), 1e-300)) %*% Null
-      if (any(abs(off) > 1e-7)) {
+      est <- pm_estimable_part(L, alias)
+      if (!identical(est, L)) {
         if (length(pm_relatives(labs[j], labs, fac))) next
-        W <- MASS::Null(L %*% (Null / scale))
-        L <- crossprod(W, L)
+        L <- est
       }
       if (nrow(L)) out[[labs[j]]] <- pm_indep_rows(L)[, coef_names, drop = FALSE]
     }
   }
   out
+}
+
+## The null space of a design with aliased columns, on the scale of its columns (a column of zeros, the cell without
+## data of an interaction, keeps scale 1).
+pm_alias_null <- function(X) {
+  scale <- sqrt(colSums(X^2))
+  scale[scale == 0] <- 1
+  e <- eigen(crossprod(sweep(X, 2, scale, "/")), symmetric = TRUE)
+  list(scale = scale, Null = e$vectors[, e$values < 1e-10 * max(e$values), drop = FALSE])
+}
+
+## The part of the hypotheses in the rows of L (coefficients of the design) that the data can estimate: L itself when
+## they can estimate all of it.
+pm_estimable_part <- function(L, alias) {
+  Z <- sweep(L, 2, alias$scale, "/")
+  size <- sqrt(rowSums(Z^2))
+  size[size == 0] <- 1
+  off <- (Z / size) %*% alias$Null
+  if (!any(abs(off) > 1e-7)) return(L)
+  e <- svd(off, nu = nrow(L))
+  crossprod(e$u[, setdiff(seq_len(nrow(L)), which(e$d > 1e-7)), drop = FALSE], L / size)
+}
+
+## The 'factors' of a terms object with its rows named as the columns of the model frame (a variable `my x` has
+## backticks in the first only).
+pm_frame_factors <- function(tt, mf) {
+  fac <- attr(tt, "factors")
+  if (is.matrix(fac)) rownames(fac) <- names(mf)[seq_len(nrow(fac))]
+  fac
 }
 
 ## The heading line of a Type III table on the cells with data.
@@ -635,7 +657,8 @@ pm_cells_note <- function(map) {
 ## columns 'coef_names'), coef, over (the common cells, per term)).
 pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
   labs <- attr(tt, "term.labels")
-  fac <- attr(tt, "factors")
+  written <- rownames(attr(tt, "factors"))                             # (`my A`: in the names of the coefficients)
+  fac <- pm_frame_factors(tt, mf)
   is_fac <- vapply(labs, function(k) all(rownames(fac)[fac[, k] > 0] %in% facs), NA)
   numeric_hyp <- pm_type3_numeric(tt, mf, facs, ctr, Xf, coef_names)
   # The factor terms alone, on the cells with data: their means are those at covariate = 0, as in the sum-to-zero map of
@@ -659,16 +682,16 @@ pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
   asgn <- attr(Xf, "assign")
   own <- which(asgn == 0 | asgn %in% which(is_fac))
   Xc <- stats::model.matrix(cells)
+  written <- written[match(fvars, rownames(fac))]
   parts <- function(nm, from) vapply(strsplit(nm, ":", fixed = TRUE), function(s) {
-    paste(sort(if (from) Reduce(function(a, k) sub(plain[[k]], k, a, fixed = TRUE), names(plain), s) else s),
+    paste(sort(if (from) Reduce(function(a, k) sub(plain[[k]], written[k], a, fixed = TRUE), seq_along(plain), s) else s),
           collapse = ":")
   }, "")
   pos <- match(parts(colnames(Xc), TRUE), parts(colnames(Xf)[own], FALSE))
   own <- own[pos]
   kept <- !is.na(stats::coef(cells))
   M <- if (!anyNA(pos) && !anyDuplicated(pos)) qr.coef(qr(Xc[, kept, drop = FALSE]), Xc)
-  e <- eigen(crossprod(sweep(Xf, 2, pmax(sqrt(colSums(Xf^2)), 1e-300), "/")), symmetric = TRUE)
-  Null <- e$vectors[, e$values < 1e-10 * max(e$values), drop = FALSE] / pmax(sqrt(colSums(Xf^2)), 1e-300)
+  alias <- pm_alias_null(Xf)
   # a hypothesis on the coefficients of 'cells' as one on those of the model: the part of it the data can estimate
   to_model <- function(H) {
     H[abs(H) < 1e-10 * max(1, abs(H))] <- 0
@@ -676,11 +699,7 @@ pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
     if (!nrow(H)) return(none)
     L <- matrix(0, nrow(H), ncol(Xf), dimnames = list(NULL, colnames(Xf)))
     L[, own] <- H %*% M
-    off <- L %*% Null
-    if (any(abs(off) > 1e-7 * max(abs(L)) * max(abs(Null), 1))) {
-      e <- svd(off, nu = nrow(L))
-      L <- crossprod(e$u[, setdiff(seq_len(nrow(L)), which(e$d > 1e-7 * max(e$d))), drop = FALSE], L)
-    }
+    L <- pm_estimable_part(L, alias)
     L[abs(L) < 1e-10] <- 0
     L <- L[rowSums(abs(L)) > 0, coef_names, drop = FALSE]
     if (nrow(L)) pm_indep_rows(L) else none
@@ -877,7 +896,7 @@ pm_design_balance <- function(model) {
                   error = function(e) NULL)
   if (is.null(dat)) return(NA_character_)
   vars <- intersect(all.vars(stats::delete.response(tt)), names(dat))
-  isfac <- vapply(dat[vars], function(v) is.factor(v) || is.character(v), logical(1))
+  isfac <- vapply(dat[vars], pm_is_factor, logical(1))
   facs <- vars[isfac]
   inter <- grep(":", attr(tt, "term.labels"), value = TRUE)
   cov_in <- any(vapply(vars[!isfac], function(v) any(vapply(strsplit(inter, ":"), function(s) v %in% s,

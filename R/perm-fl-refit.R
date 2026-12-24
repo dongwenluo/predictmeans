@@ -58,6 +58,7 @@ pm_lmm_parts.default <- function(model) {
 
   # lme and gls
   d <- as.data.frame(pm_get_data(model))
+  pm_check_nlme_refit(model, d)
   Terms <- stats::terms(model)
   X0 <- stats::model.matrix(Terms, d)
   b <- pm_fixef(model)
@@ -77,10 +78,11 @@ pm_lmm_parts.default <- function(model) {
     dd$.pm_y <- y
     dd$.pm_X <- XN
     # (gls names its formula 'model', so the call is changed here, not by pm_refit())
-    cl <- stats::getCall(model)
+    cl <- pm_fit_call(model)
     cl[[fa]] <- .pm_y ~ 0 + .pm_X
     cl$data <- dd
-    cl$subset <- NULL                                                # ('d' are the rows used)
+    # ('d' are the rows used; its factors carry the contrasts of the fit: pm_nlme_codings())
+    cl$subset <- cl$contrasts <- NULL
     m0 <- quiet(eval(cl, pm_fit_env(model)))
     list(f0 = as.vector(XN %*% pm_fixef(m0)), W = Wof(m0))
   }
