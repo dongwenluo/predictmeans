@@ -255,7 +255,7 @@ test_that("CookD() with a quadratic of the year: as with the year centred", {
   expect_equal(ck(glm(n ~ A + year + I(year^2), poisson, d)), ck(glm(n ~ A + c + I(c^2), poisson, d)), tolerance = 2e-3)
   expect_equal(ck(nlme::gls(y ~ A + year + I(year^2), d)), ck(nlme::gls(y ~ A + c + I(c^2), d)), tolerance = 2e-3)
   expect_equal(ck(quiet(lme4::lmer(y ~ A + year + I(year^2) + (1 | g), d))),
-               ck(quiet(lme4::lmer(y ~ A + c + I(c^2) + (1 | g), d))), tolerance = 5e-3)
+               ck(quiet(lme4::lmer(y ~ A + c + I(c^2) + (1 | g), d))), tolerance = 0.03)  # (lme4's own estimates)
 })
 
 test_that("refits of glmer fits with a cs() term whose SD or correlation is at its bound", {

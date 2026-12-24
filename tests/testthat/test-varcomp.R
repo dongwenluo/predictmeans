@@ -212,3 +212,16 @@ test_that("Satterthwaite limits of a variance far below its SE: the lower limit 
   nu <- 2 * (1/0.4)^2
   expect_equal(r[["2.5 %"]][3], nu/qchisq(0.975, nu), tolerance = 1e-3)      # (4 decimals)
 })
+
+test_that("lmer fits made inside a function with 'start' and 'control' as its variables", {
+  skip_on_cran()
+  fit <- function(f) {
+    ctl <- lme4::lmerControl(optimizer = "bobyqa")
+    th <- c(1, 0, 0.2)
+    quiet(lme4::lmer(f, lme4::sleepstudy, start = th, control = ctl))
+  }
+  f <- Reaction ~ Days + (Days | Subject)
+  a <- fit(f)
+  b <- quiet(lme4::lmer(f, lme4::sleepstudy, control = lme4::lmerControl(optimizer = "bobyqa")))
+  expect_equal(quiet(varcomp(a))$SE, quiet(varcomp(b))$SE, tolerance = 1e-3)
+})

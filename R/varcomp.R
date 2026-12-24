@@ -510,7 +510,12 @@ pm_lmer_varpar <- function(model) {
       cl <- pm_refit_call(model, if (!semer) pm_refit_data(model))
       cl[[1]] <- if (is.null(basis)) quote(lme4::lmer) else quote(lme4::lFormula)
       cl$devFunOnly <- if (is.null(basis)) TRUE
-      if (is.null(cl$control)) cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols")
+      # (the deviance needs no start or optimiser, which may be variables of the function that made the fit; the
+      # fit has passed lme4's checks)
+      cl$start <- NULL
+      cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols", check.scaleX = "ignore",
+                                      check.nobs.vs.nlev = "ignore", check.nobs.vs.nRE = "ignore",
+                                      check.nobs.vs.rankZ = "ignore", check.nlev.gtr.1 = "ignore")
       devfun <- eval(cl, pm_fit_env(model))
       if (!is.null(basis)) devfun <- lme4::mkLmerDevfun(devfun$fr, basis$Q, devfun$reTrms, REML = devfun$REML)
     }

@@ -89,6 +89,9 @@
   those given the size, equal to the Poisson fit. The advice names this limit for `nbinom1`, truncated and
   beta-binomial fits too.
 
+* `varcomp()` and Satterthwaite df of `lmer()` fits with random slopes made inside a function with `start =` or
+  `control =` given as a variable no longer stop ("object 'th' not found").
+
 * `varcomp()`: Satterthwaite limits of a variance whose SE is far larger than the estimate had a lower limit above the
   estimate (8e6 for 0.0001); it is now 0.
 

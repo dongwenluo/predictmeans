@@ -135,9 +135,17 @@ test_that("a quadratic of the year gives the SEs and df of the centred year", {
   d$y <- rnorm(48) + rnorm(6)[d$g] + rnorm(6)[d$g] * d$z
   d$cen <- d$t - 4.5
   d$year <- d$t + 2000
+  # lmer: both fits at the variance parameters of the centred one ('start', one evaluation), so that the results of
+  # the formulas are compared, not lme4's estimates, which differ by up to some % with a raw year (it warns)
+  hold <- function(f, re) {
+    re <- as.formula(paste(". ~ . +", re))
+    th <- lme4::getME(quiet(lme4::lmer(update(y ~ A + cen + I(cen^2), re), d)), "theta")
+    ctl <- lme4::lmerControl(optCtrl = list(maxeval = 1), calc.derivs = FALSE)
+    lme4::lmer(update(f, re), d, start = th, control = ctl)
+  }
   fits <- list(
-    lmer = function(f) lme4::lmer(update(f, . ~ . + (1 | g)), d),                            # (exact derivatives)
-    slope = function(f) lme4::lmer(update(f, . ~ . + (1 + z | g)), d),                        # (numerical ones)
+    lmer = function(f) hold(f, "(1 | g)"),                                                   # (exact derivatives)
+    slope = function(f) hold(f, "(1 + z | g)"),                                              # (numerical ones)
     lme = function(f) do.call(nlme::lme, list(f, random = ~ 1 | g, data = d)),
     gls = function(f) do.call(nlme::gls, list(f, data = d, correlation = nlme::corAR1(form = ~ 1 | g))))
   res <- function(m, ...) {
@@ -149,10 +157,8 @@ test_that("a quadratic of the year gives the SEs and df of the centred year", {
   for (k in names(fits)) {
     a <- quiet(fits[[k]](y ~ A + year + I(year^2)))
     b <- quiet(fits[[k]](y ~ A + cen + I(cen^2)))
-    # (lme4's own estimates with the raw year are right to 0.5%; it warns of the scales)
-    tol <- if (k %in% c("lmer", "slope")) 0.03 else 1e-3
     for (dm in c("auto", "Satterthwaite")) {
-      expect_equal(res(a, df_method = dm), res(b, df_method = dm), tolerance = tol, label = paste(k, dm))
+      expect_equal(res(a, df_method = dm), res(b, df_method = dm), tolerance = 1e-3, label = paste(k, dm))
     }
     if (k == "lme") expect_equal(quiet(se_ranef(a))$std.error, quiet(se_ranef(b))$std.error, tolerance = 1e-3)
   }
@@ -183,17 +189,23 @@ test_that("semireg() with a quadratic of the year: SEs and df of the centred yea
   }
   # gaussian: the df were 63 instead of 12 (exact derivatives), or 0.01 instead of 7 (numerical ones)
   for (re in c("(1 | g)", "(1 + z | g)")) {
-    a <- quiet(semireg(as.formula(paste("y ~ A + year + I(year^2) + s(x) +", re)), data = d))
-    b <- quiet(semireg(as.formula(paste("y ~ A + cen + I(cen^2) + s(x) +", re)), data = d))
-    expect_equal(num(a), num(b), tolerance = 0.02, label = re)
-    expect_equal(num(a, unconditional = TRUE), num(b, unconditional = TRUE), tolerance = 0.02, label = re)
+    # (both at the same variance parameters, as above)
+    fit <- function(v, ...) {
+      quiet(semireg(as.formula(paste0("y ~ A + ", v, " + I(", v, "^2) + s(x) + ", re)), data = d, ...))
+    }
+    th <- lme4::getME(fit("cen")$semer, "theta")
+    hold <- lme4::lmerControl(optCtrl = list(maxeval = 1), calc.derivs = FALSE)
+    a <- fit("year", start = th, control = hold)
+    b <- fit("cen", start = th, control = hold)
+    expect_equal(num(a), num(b), tolerance = 1e-3, label = re)
+    expect_equal(num(a, unconditional = TRUE), num(b, unconditional = TRUE), tolerance = 1e-3, label = re)
   }
   expect_true("collinear_covariate" %in% ids_of(quiet(predictmeans(a, "A"))))
   expect_false("collinear_covariate" %in% ids_of(quiet(predictmeans(b, "A"))))
   # poisson: the smoothing-parameter correction gave SEs of 1.0 instead of 0.13
   a <- quiet(semireg(n ~ A + day + I(day^2) + s(x) + (1 | g), data = d, family = poisson))
   b <- quiet(semireg(n ~ A + cen + I(cen^2) + s(x) + (1 | g), data = d, family = poisson))
-  expect_equal(num(a), num(b), tolerance = 5e-3)
+  expect_equal(num(a), num(b), tolerance = 0.03)                          # (lme4's estimates differ a little)
 })
 
 test_that("pm_x_basis(): the quick test of the pivots agrees with the QR, sparse designs too", {

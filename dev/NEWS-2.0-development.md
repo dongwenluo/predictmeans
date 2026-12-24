@@ -6223,3 +6223,8 @@ branch.
   `pm_tmb_vcov_full()` (`R/adapter.R`) gives the covariance of the other parameters given a dispersion at its limit
   (`pm_tmb_disp_limit()`: nbinom1, nbinom2, truncated, betabinomial), used by the means, tests, `varcomp()` and
   overall means; the curves and random effects already conditioned on it.
+- 2026-12-24: CI (R 4.4) failure on `1741be5`: my raw-year test of `semireg()` compared fits with their own estimates
+  (df 6.81 and 6.66, limit 2%). At the same variance parameters raw and centred agree to 1e-6 (df) and 1e-5 (SE); the
+  rest is lme4's optimiser. The tests of `lmer` and `semireg` now fix the variance parameters (`start`, `maxeval = 1`)
+  and ask 1e-3. That test also showed that `pm_lmer_varpar()` evaluated the call's `start` and `control` again, which
+  stopped for fits made inside a function: left out now.
