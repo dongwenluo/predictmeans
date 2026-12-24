@@ -133,7 +133,9 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     without overdispersion, `semireg()` with raw years). Older problems found from now on go into a new, small PR.
   - Adapter for `dwreml` fits (2026-12-24): built (`R/adapter-dwreml.R`, `test-dwreml.R`; evidence and rules in
     `dev/review-dwreml.md`), first-order Kenward-Roger by default; coverage 95.2-96.0% in simulated 4-site trials. Rule 1
-    review done to `48448a8` (15 findings, fixed in `a1950d9`). Later, each its own plan: `varcomp()`, R2, factor analytic summary,
+    review done to `48448a8` (15 findings, fixed in `a1950d9`). Checks on `a1950d9`: full suite with dwreml installed 0
+    failures (11,960 passed, 9 skipped), R CMD check 0/0/0, the 52 snapshot calls unchanged. Before the PR: a short
+    review of the fixes (`48448a8..HEAD`). Later, each its own plan: `varcomp()`, R2, factor analytic summary,
     BLUPs. dwreml is not on CRAN: real fits are tested only where it is installed (CI replays a stored run).
   - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
     one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
