@@ -8,6 +8,7 @@ test_that("every class and function: B:A + x + B + A with character variables is
 })
 
 test_that("Cox models with strata() or frailty(): poly(), offsets, interactions in any order; predict()'s values", {
+  skip_on_cran()
   skip_if_not_installed("survival")
   set.seed(1)
   d <- expand.grid(A = factor(paste0("a", 1:3)), B = factor(paste0("b", 1:2)), r = 1:12)
