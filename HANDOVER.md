@@ -134,8 +134,8 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   - Adapter for `dwreml` fits (2026-12-24): built (`R/adapter-dwreml.R`, `test-dwreml.R`; evidence and rules in
     `dev/review-dwreml.md`), first-order Kenward-Roger by default; coverage 95.2-96.0% in simulated 4-site trials. Rule 1
     reviews done to `40c2069` (15 findings, fixed in `a1950d9`; 11 more in the fixes, fixed in `6f51e42`, with four
-    found while testing them, the last in `787d75d`). Checks: R CMD check with `NOT_CRAN=true` and dwreml installed on
-    `6f51e42` 0/0/0 (12,136 tests passed, 10 skipped); the 52 snapshot calls unchanged on `787d75d`. Before the PR: a
+    found while testing them, the last in `787d75d`). Checks: R CMD check with `NOT_CRAN=true`, dwreml and sommer
+    installed, on `7bc57c4` 0/0/0 (12,208 tests passed, 4 skipped); the 52 snapshot calls unchanged. Before the PR: a
     short review of `40c2069..HEAD`. Later, each its own plan: `varcomp()`, R2, factor analytic summary, BLUPs.
     dwreml is not on CRAN: real fits are tested only where it is installed (CI replays a stored run).
   - `lmer()`/`semireg()` variances that lme4's optimiser stops just above 0 now count as zero (the maintainer's decision,
