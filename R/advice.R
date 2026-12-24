@@ -19,7 +19,7 @@ pm_advice <- function(id, text, level = c("note", "caution")) {
 ## (the ids of pm_health_advice(), in its order)
 pm_health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
                    "few_re_levels", "aliased_fixed", "collinear_covariate",
-                   "gam_reml_aliased")
+                   "gam_reml_aliased", "optimum_not_reached")
 
 pm_add_advice <- function(x, ...) {
   rows <- Filter(function(r) !is.null(r) && NROW(r) > 0, list(...))
@@ -125,7 +125,8 @@ pm_advice_get <- function(x) {
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr
-#'   \code{reml_restart} \tab semireg \tab lme4 stopped at a local optimum of the REML (or ML) with some variances at 0; a restart reached a higher one, and that fit is used \cr
+#'   \code{reml_restart} \tab semireg \tab lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used \cr
+#'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units: both log-likelihoods, and the \code{update()} call that reaches the higher one \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
@@ -477,7 +478,7 @@ pm_advice_overdisp <- function(model, df, df_cases) {
 
 ## The advice rows of the fit-health findings 'h' (pm_fit_health()), in this order: param_at_boundary (separation),
 ## component_at_boundary (zero-inflation or NB size), loglik_na, vcov_not_usable or vcov_engine_nan, few_re_levels,
-## aliased_fixed. A list of rows (possibly empty).
+## aliased_fixed, ..., optimum_not_reached. A list of rows (possibly empty).
 pm_health_advice <- function(model, h = pm_fit_health(model)) {
   rows <- list()
   if (is.null(h)) return(rows)
@@ -598,10 +599,24 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       "coefficients it cannot estimate: the smoothing parameters and SEs are slightly off (more in small data). ",
       "Refit with one factor for the cells, droplevels(interaction(A, B)), or without the collinear term."), "note")
   }
+  rows$short <- pm_short_advice(h$short)
   rows
 }
 
 ## ---- One wording per fact: the text builders shared by the rules of several front ends ----
+
+## optimum_not_reached: 'short' of pm_lmm_short() (R/re-terms.R), or NULL (no row)
+pm_short_advice <- function(short) {
+  if (is.null(short)) return(NULL)
+  crit <- if (short$reml) "REML" else "maximum likelihood"
+  ll <- function(x) format(round(x, 3), nsmall = 3)
+  pm_advice("optimum_not_reached", paste0(
+    "lmer() stopped short of the ", crit, " optimum: log-likelihood ", ll(short$fit), ", but ", ll(short$best),
+    " is reached by searching on (lme4 can stop too early at a correlation of +-1, or with a random slope in very ",
+    "large or small units). These results are those of the fit as given; better refit it: update(fit, start = c(",
+    paste(short$start, collapse = ", "), "))."),
+    "caution")
+}
 
 ## component_at_boundary: the dispersion of a glmmTMB fit at the limit without overdispersion (pm_tmb_disp_limit(),
 ## R/adapter.R; 'comp': its row, the family in 'term')
@@ -1296,6 +1311,7 @@ pm_r2_advice <- function(model, method) {
     rows$sing <- pm_advice("singular_fit", pm_singular_text(
       "that random effect gets no share, so the random part of R2 may be understated"), "caution")
   }
+  rows$short <- pm_short_advice(pm_lmm_short(model))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -1323,6 +1339,7 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
       "To test a variance against zero use varcomp(test = TRUE): it uses the boundary (mixture or bootstrap)",
       "reference, not the naive chi-square, which is conservative."), "note")
   }
+  rows$short <- pm_short_advice(pm_lmm_short(model))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }
@@ -1426,9 +1443,8 @@ pm_semireg_advice <- function(fit) {
   if (length(rs) == 2) {
     crit <- if (isTRUE(tryCatch(lme4::isREML(semer), error = function(e) TRUE))) "REML" else "likelihood (ML fit)"
     rows$restart <- pm_advice("reml_restart", paste0(
-      "lme4 first stopped at a local optimum of the ", crit, " (log-likelihood ", format(round(rs[["first"]], 3)),
-      ") with some variances at 0; a restart with them set positive reached ", format(round(rs[["restart"]], 3)),
-      ", and that fit is used."), "note")
+      "lme4's search first stopped short of the ", crit, " optimum (log-likelihood ", format(round(rs[["first"]], 3)),
+      "); searching on reached ", format(round(rs[["restart"]], 3)), ", and that fit is used."), "note")
   }
   if (isTRUE(pm_singular(semer)) && !length(flat)) {
     rows$sing <- pm_advice("singular_fit", pm_singular_text(), "caution")

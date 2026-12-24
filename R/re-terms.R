@@ -159,6 +159,126 @@ pm_re_zero <- function(model) {
   stats::setNames(pm_lmm_zero(model, share, pm_mer_par(model, cov), function(par, i) replace(par, sets[[i]], 0)), nm)
 }
 
+## Did the search of a gaussian lme4 fit stop where the criterion (REML or ML) still falls? With a correlation of +-1 it
+## can: a diagonal element of lme4's factor is 0 there, the elements below it have either sign for the same covariance
+## matrix, and the search sees only one of them (39 of 603 random fits, all with a term of two or more components, up to
+## 2.4 in the deviance; dev/sim-lmer-optimum.R). The exact first-order test: at an optimum no variance t w w' added to
+## the covariance matrix G of a term lowers the criterion, so its derivative D by G has no negative eigenvalue. D is
+## found from the directions e_i and e_i + e_j (matrices that stay covariance matrices), nc (nc + 1) / 2 evaluations per
+## singular term.
+## 'f': the criterion by lme4's parameters 'par' (value 'd0'); 'terms' of pm_us_terms(). The best point along the
+## steepest direction, as a start for a new search; NULL when nothing is gained.
+pm_cov_descent <- function(f, par, terms, d0 = f(par)) {
+  terms <- Filter(function(tm) pm_us_at_bound(par, tm), terms)
+  start <- NULL
+  if (!length(terms)) return(start)                                    # ('f' and 'd0' not evaluated)
+  best <- d0 - 1e-4
+  for (tm in terms) {
+    p <- length(tm$one)
+    low <- lower.tri(diag(p), diag = TRUE)
+    L <- matrix(0, p, p)
+    L[low] <- par[tm$par]
+    G <- tcrossprod(L)
+    add <- function(w, t) replace(par, tm$par, pm_chol_lower(G + t * tcrossprod(w * tm$one))[low])
+    slope <- function(k) (f(add(replace(numeric(p), k, 1), 1e-4)) - d0) / 1e-4
+    D <- diag(vapply(seq_len(p), slope, numeric(1)), nrow = p)
+    for (i in seq_len(p)) for (j in seq_len(i - 1)) D[i, j] <- D[j, i] <- (slope(c(i, j)) - D[i, i] - D[j, j]) / 2
+    if (!all(is.finite(D))) next
+    e <- eigen(D, symmetric = TRUE)
+    if (e$values[p] >= 0) next
+    for (t in c(1e-3, 1e-2, 1e-1)) {
+      new <- add(e$vectors[, p], t)
+      d <- f(new)
+      if (is.finite(d) && d < best) {
+        best <- d
+        start <- new
+      }
+    }
+  }
+  start
+}
+
+## The random terms of an lme4 model for pm_cov_descent(), from 'cov' of pm_mer_cov(): 'par', where the factor of a
+## covariance matrix is among the parameters, and 'one', the relative SDs that add the residual SD to an observation.
+## Each SD of a diag(), cs() or ar1() term counts as a term of its own (its variance alone can grow).
+pm_us_terms <- function(Zt, Gp, cnms, cov) {
+  ss <- Matrix::rowSums(Zt^2) / ncol(Zt)
+  terms <- lapply(seq_along(cnms), function(k) {
+    tm <- cov[[k]]
+    ms <- rowSums(matrix(ss[seq(Gp[k] + 1, Gp[k + 1])], nrow = tm$nc))
+    one <- function(ms) 1 / sqrt(ifelse(ms > 0, ms, 1))
+    if (tm$code == "us") return(list(list(par = tm$par, one = one(ms))))
+    lapply(unique(tm$sd), function(i) list(par = i, one = one(sum(ms[tm$sd == i]))))
+  })
+  unlist(terms, recursive = FALSE)
+}
+
+## Is a term of pm_us_terms() at or near a bound: a component with (almost) no variance of its own, given those before?
+pm_us_at_bound <- function(par, tm) {
+  p <- length(tm$one)
+  any(par[tm$par[cumsum(c(1, rev(seq_len(p))[-p]))]] <= 1e-2 * tm$one)
+}
+
+## About how much the criterion 'f' (value 'd0') falls from 'par' to its optimum, one parameter at a time: the Newton
+## step's gain g^2 / (2 h) from f a little to both sides (h: at least that of a flat criterion), or the fall itself next
+## to a bound. 'size' (pm_theta_size()): the same in any units of a covariate, which lme4's search is not.
+pm_par_gain <- function(f, par, d0, lower, upper, size) {
+  sum(vapply(seq_along(par), function(i) {
+    e <- 1e-3 * size[i]
+    d <- vapply(par[i] + c(-e, e), function(v) if (v < lower[i] || v > upper[i]) NA_real_ else f(replace(par, i, v)),
+                numeric(1)) - d0
+    if (anyNA(d)) return(max(0, -d, na.rm = TRUE))
+    ((d[2] - d[1]) / 2e-3)^2 / (2 * max(sum(d) / 1e-6, 1e-2))
+  }, numeric(1)))
+}
+
+## Can lme4's search stop short with these terms? Only with two or more components in a term (a correlation), or a slope
+## whose covariate has a root mean square not near 1 (2 of 2,289 fits with units 3 to 8 times off). Random intercepts,
+## smooth blocks and other independent terms alone cost no evaluation.
+pm_us_hard <- function(terms) any(vapply(terms, function(tm) length(tm$one) > 1 || abs(log2(tm$one)) > 1, NA))
+
+## An lmer() fit that stopped short of its optimum: at a correlation of +-1 (pm_cov_descent()), or on the way there,
+## mostly with a random slope whose covariate has very large or small units (pm_par_gain()). The log-likelihood of the
+## fit and the one found by searching on in unit-free parameters, and the parameters there, rounded, as a start for
+## lmer(); NULL when the fit is at its optimum, for a difference below 0.01 in the deviance (a tenth of an SE of a
+## variance parameter) and for other classes (semireg() searches again itself: pm_sr_restart()).
+pm_lmm_short <- function(model) {
+  scaled <- attr(model, "pm_scaled")                     # (the user's fit: its logLik and the units of its start)
+  if (!is.null(scaled)) model <- scaled
+  if (!methods::is(model, "lmerMod") || methods::is(model, "semerMod")) return(NULL)
+  tryCatch({
+    g <- function(nm) lme4::getME(model, nm)
+    cov <- pm_mer_cov(model)
+    terms <- pm_us_terms(g("Zt"), g("Gp"), g("cnms"), cov)
+    if (!pm_us_hard(terms)) return(NULL)
+    found <- pm_lmm_search_on(pm_lmm_devfun(model), pm_mer_par(model, cov), pm_mer_bounds(cov), terms)
+    if (found$first - found$dev < 0.01) return(NULL)
+    zero <- abs(found$par) < 1e-4 * pm_par_size(found$par, terms)
+    list(fit = -found$first / 2, best = -found$dev / 2, start = ifelse(zero, 0, signif(found$par, 3)),
+         reml = lme4::isREML(model))
+  }, error = function(e) NULL)
+}
+
+## The search itself, from 'par': list(par, dev, first). Without a gain it costs two evaluations of the criterion 'f'
+## per parameter. nlminb(): the first step of lme4's default optimiser is the distance to the bound, so next to a bound
+## it hardly moves. 'bounds' of pm_mer_bounds(), 'terms' of pm_us_terms().
+pm_lmm_search_on <- function(f, par, bounds, terms) {
+  first <- dev <- f(par)
+  for (i in 1:10) {
+    size <- pm_par_size(par, terms)                                    # (again: it can have moved far)
+    start <- pm_cov_descent(f, par, terms, dev)
+    if (is.null(start)) {
+      if (!(pm_par_gain(f, par, dev, bounds$lower, bounds$upper, size) > 1e-3)) break
+      start <- par
+    }
+    o <- stats::nlminb(start / size, function(u) f(u * size), lower = bounds$lower / size, upper = bounds$upper / size)
+    if (!(o$objective < dev - 1e-4)) break
+    par <- o$par * size
+    dev <- o$objective
+  }
+  list(par = par, dev = dev, first = first)
+}
+
 ## The deviance function (REML or ML) of a gaussian merMod fit from what the fit holds, no refit from its call: at
 ## its parameters pm_mer_par(). 'X': another basis of the fixed effects (pm_x_basis()). Copies: lme4 writes into theta
 ## and Lambdat.
@@ -174,10 +294,14 @@ pm_lmm_devfun <- function(model, X = NULL) {
   cov <- pm_mer_cov(model)
   if (!pm_mer_has_rho(cov)) return(f)
   e <- environment(f)
-  out <- function(par) of_theta(theta(par))
-  environment(out) <- list2env(list(of_theta = f, theta = pm_mer_theta_fun(model, cov), pp = e$pp, resp = e$resp),
-                               parent = baseenv())
-  out
+  pm_devfun_par(f, pm_mer_theta_fun(model, cov), e$pp, e$resp)
+}
+
+## The deviance function 'f' of theta as one of other parameters; its environment holds 'pp' and 'resp' as lme4's does.
+pm_devfun_par <- function(f, theta, pp, resp) {
+  force(pp)
+  force(resp)
+  function(par) f(theta(par))
 }
 
 ## The size of each of lme4's parameters: of theta (the lower triangle of the relative factor T of each term, by
@@ -187,23 +311,24 @@ pm_lmm_devfun <- function(model, X = NULL) {
 pm_theta_size <- function(model, cov = pm_mer_cov(model)) {
   par <- pm_mer_par(model, cov)
   tryCatch({
-    cnms <- lme4::getME(model, "cnms")
-    ms <- pm_re_ms(model)
-    out <- rep(1, length(par))
-    for (k in seq_along(cov)) {
-      tm <- cov[[k]]
-      one <- 1 / sqrt(pm_re_ms_of(ms, paste(names(cnms)[k], cnms[[k]], sep = ".")))
-      sd <- if (tm$code != "us") par[tm$sd] else {
-        Tk <- matrix(0, tm$nc, tm$nc)
-        low <- lower.tri(Tk, diag = TRUE)
-        Tk[low] <- par[tm$par]
-        sqrt(rowSums(Tk^2))
-      }
-      sd <- ifelse(sd > 1e-4 * one, sd, one)
-      if (tm$code == "us") out[tm$par] <- sd[row(Tk)[low]] else out[tm$sd] <- sd
-    }
+    g <- function(nm) lme4::getME(model, nm)
+    out <- pm_par_size(par, pm_us_terms(g("Zt"), g("Gp"), g("cnms"), cov))
     if (all(is.finite(out))) out else rep(1, length(par))
   }, error = function(e) rep(1, length(par)))
+}
+
+## The same from the terms of pm_us_terms().
+pm_par_size <- function(par, terms) {
+  out <- rep(1, length(par))
+  for (tm in terms) {
+    p <- length(tm$one)
+    Tk <- matrix(0, p, p)
+    low <- lower.tri(Tk, diag = TRUE)
+    Tk[low] <- par[tm$par]
+    sd <- sqrt(rowSums(Tk^2))
+    out[tm$par] <- ifelse(sd > 1e-4 * tm$one, sd, tm$one)[row(Tk)[low]]
+  }
+  out
 }
 
 ## Lower-triangular L with L L' = v, for a covariance matrix v that may be

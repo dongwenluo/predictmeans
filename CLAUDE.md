@@ -252,6 +252,12 @@ effective**. Check every change against all four before it is done:
   some variances at 0 and others not is optimised twice more, from the zeros set to 1 and to 0.1, the highest REML kept
   (`pm_sr_restart()`, `R/semireg-engine.R`; advice `reml_restart`); from 1 alone rounding decided whether the better
   optimum was found (Windows). Up to three times the time for those fits, accepted for correctness.
+- lme4 stopping short (maintainer, 2026-12-24: "Add the lmer warning"): with random slopes lme4 can stop short of the
+  optimum (a correlation of +-1; a covariate in large or small units). One search, `pm_lmm_search_on()`
+  (`R/re-terms.R`: a first-order test, then `nlminb()` in unit-free parameters): `semireg()` and its refits use its
+  result, an `lmer()` fit is only reported (advice `optimum_not_reached`, `pm_lmm_short()`), never refitted; lmer
+  refits of permutation and bootstrap tests search as `lmer()` does, like the observed statistic.
+  Never restore a deviance function from `getME(fit, "theta")` read again: lme4 shares that memory; keep a copy.
 - gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use
   `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
   `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in

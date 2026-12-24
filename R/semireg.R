@@ -149,7 +149,10 @@
 #' lme4 can stop at a local optimum where some variances are 0 and others not (one field in 40 in a simulation of 2-D
 #' P-splines): a gaussian fit like that is optimised twice more, from those variances set to 1 (the scale of the blocks)
 #' and to 0.1, and the highest REML is kept (up to three times the time; advice \code{reml_restart} says when a restart
-#' was used). It is two more starts, not a search: a higher optimum elsewhere can still be missed.
+#' was used). It is two more starts, not a search: a higher optimum elsewhere can still be missed. With a random slope,
+#' \code{(x | id)}, lme4 can also stop short at a correlation of +-1, and far short when \code{x} has very large or
+#' small units; such fits are searched on in parameters without units, so the fit does not depend on the units of
+#' \code{x}.
 #' @section Moving from 1.x:
 #' \code{smZ()} and \code{smoothZ} are superseded and were removed in 2.0 (they stop with a pointer to the formula
 #' syntax);

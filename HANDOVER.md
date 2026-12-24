@@ -146,9 +146,11 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   - Found while checking that, and fixed (2026-12-24): Kenward-Roger df of `(x | id)` fits with a correlation of +-1
     (0.005 where 17 is right; `cee7cfa`), `varcomp()` SEs of singular `glmer()` fits, lme4 fits on rescaled columns
     (`autoscale = TRUE`), Type III tests with an aliased covariate and no factor.
-  - Open, the maintainer's decision: `lmer()` itself can stop short of its REML optimum with three or more correlated
-    random effects (15 of 243 simulated fits, all singular, up to 5.2 REML units; predictmeans then analyses the fit it
-    is given). `semireg()` restarts such fits (`pm_sr_restart()`); for `lmer()` fits an advice could say so.
+  - `lmer()` fits that stopped short of their optimum are reported (the maintainer, 2026-12-24: "Add the lmer warning";
+    advice `optimum_not_reached`): with random slopes, at a correlation of +-1 or with a covariate in large or small
+    units, 255 of 574 simulated fits, 254 found. `semireg()` had the same fault and now searches on
+    (`pm_lmm_search_on()`, `dev/sim-lmer-optimum.R`). Bootstrap and permutation refits of `lmer()` fits still search
+    as `lmer()` does, like the observed statistic.
   - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
     one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
     2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Reviewed with the

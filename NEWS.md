@@ -336,6 +336,11 @@
 * `anova()` Type III of a model with an aliased covariate and no factor stopped with "0 (non-NA) cases"; it now gives
   the tests, with 0 df for the aliased covariates.
 
+* `semireg()` fits with a random slope of your own, `(x | id)`, could stop short of their REML optimum: at a correlation
+  of ±1, and mostly when `x` has very large or small units (26 of 119 simulated fits, by up to 29 in the deviance; also
+  in 2.0.2). The search now goes on in parameters without units, so the fit is the same in any units of `x`; advice
+  `reml_restart` says when this changed the fit.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios
@@ -359,6 +364,12 @@
   variances as 1.2e-05 instead of 0.0000.
 
 ## New features
+
+* `lmer()` fits that stopped short of their REML (or ML) optimum are now reported (advice `optimum_not_reached`), by
+  every function that takes such a fit. It happens with random slopes, at a correlation of ±1 or when the covariate has
+  very large or small units, often without a convergence warning from lme4. The line gives both log-likelihoods and the
+  `update(fit, start = ...)` call that reaches the higher one; the results stay those of your fit. In 574 simulated
+  fits 254 of the 255 short ones were found, none without cause (`dev/sim-lmer-optimum.R`).
 
 * Advice for `gam()` fits by REML with empty cells or collinear terms: `mgcv` then counts the coefficients it cannot
   estimate, so its smoothing parameters and SEs are slightly off. The advice (`gam_reml_aliased`) says how to refit.

@@ -6347,3 +6347,19 @@ branch.
   `test-mer-rescaled.R`.
 - 2026-12-24: `anova()` Type III with an aliased covariate and no factor term (also `~ 0 + x`): `pm_type3_map_cells()`
   had no row for its one cell. Test in `test-anova-empty.R`.
+- 2026-12-24: `lmer()` fits that stopped short of their optimum (the maintainer: "Add the lmer warning"). Two causes:
+  at a correlation of +-1 a diagonal element of lme4's factor is 0 and the elements below it have a sign the search
+  cannot change; and BOBYQA (nlopt) takes its first step from the distance to the bound and works in the units of the
+  covariate, so a slope for `x` in units of 1000 stopped up to 29 short in the deviance, mostly not singular.
+  `pm_lmm_short()` (`R/re-terms.R`): a first-order test in the space of covariance matrices (`pm_cov_descent()`: the
+  derivative by G + t w w' has no negative eigenvalue at an optimum) and the Newton gain per parameter
+  (`pm_par_gain()`), then `nlminb()` in unit-free parameters (`pm_lmm_search_on()`), only for terms that can stop
+  short (`pm_us_hard()`). Advice `optimum_not_reached` in every front end (`pm_fit_health()`), `varcomp()`,
+  `se_ranef()`, `R2_model()`, with the start for `update()`; about 5 ms. `semireg()` fits with a random slope had the
+  same fault (26 of 119, up to 29): the engine and `pm_mer_refit()` use the same search (`pm_sr_search_again()`), now
+  0 of 229. `lme4::refit()` takes an optimiser by name only (`nlminbwrap` keeps a point next to a bound).
+  `dev/sim-lmer-optimum.R`, `test-optimum.R`; the 52 snapshot calls unchanged.
+- 2026-12-24: found by R CMD check of `ef451ef`: `pm_sr_uncond()` moved the theta of a GLMM `semireg()` fit a little at
+  each call (since `cee7cfa`, never in `main`): `getME(fit, "theta")` read after the derivatives is the last point
+  evaluated, because lme4 shares that memory. It now restores a copy; a test checks that no function moves a fit. The
+  NOTE on `of_theta` in `pm_lmm_devfun()` is gone (`pm_devfun_par()`).

@@ -49,6 +49,16 @@ pm_mer_par <- function(model, cov = pm_mer_cov(model)) {
   unname(model@optinfo$val[seq_len(sum(lengths(lapply(cov, `[[`, "par"))))])
 }
 
+## The bounds of these parameters: list(lower, upper).
+pm_mer_bounds <- function(cov) {
+  one <- function(tm) {
+    if (tm$code != "us") return(c(rep(0, length(unique(tm$sd))), tm$lower))
+    ifelse(seq_along(tm$par) %in% cumsum(c(1, rev(seq_len(tm$nc))[-tm$nc])), 0, -Inf)
+  }
+  list(lower = unlist(lapply(cov, one)),
+       upper = unlist(lapply(cov, function(tm) replace(rep(Inf, length(tm$par)), tm$par %in% tm$rho, 1))))
+}
+
 ## The correlation matrix of a cs() or ar1() term at rho, or its first or second derivative in rho.
 pm_mer_cor <- function(code, rho, nc, deriv = 0) {
   lag <- abs(outer(seq_len(nc), seq_len(nc), "-"))

@@ -870,9 +870,9 @@ pm_fixef <- function(model) {
 ##   0.475 instead of 0.500);
 ## - glmer: the second stage (Nelder-Mead) from the fit's values stops up to 2.5 units short with random slopes, and
 ##   from 1 up to 17 (Rule 1 review of f8109f2), so it needs the first.
-## semireg() fits: with the restarts of the fit (pm_sr_restart()). An lmer refit leaves out the derivatives at the
-## optimum (a quarter of its time), which only lme4's convergence check reads ('check = TRUE': permlmer() counts its
-## warnings); vcov() of a glmer fit uses them.
+## semireg() fits: with the further searches of the fit (pm_sr_search_again()). An lmer refit leaves out the
+## derivatives at the optimum (a quarter of its time), which only lme4's convergence check reads ('check = TRUE':
+## permlmer() counts its warnings); vcov() of a glmer fit uses them.
 pm_mer_refit <- function(model, y, check = FALSE) {
   scaled <- attr(model, "pm_scaled")                     # (the user's rescaling helps the search: pm_mer_unscale())
   if (!is.null(scaled)) return(pm_mer_unscale(pm_mer_refit(scaled, y, check)))
@@ -904,13 +904,15 @@ pm_mer_refit <- function(model, y, check = FALSE) {
   }
   fit <- from(model, start)
   if (methods::is(model, "semerMod") && lme4::isLMM(model)) {
-    th <- lme4::getME(fit, "theta")
-    sd <- lme4::getME(fit, "lower") == 0
-    zero <- sd & th < 1e-4
-    if (any(zero) && !all(zero[sd])) for (v in c(1, 0.1)) {
-      other <- tryCatch(from(model, replace(th, zero, v)), error = function(e) NULL)
-      if (!is.null(other) && stats::logLik(other) > stats::logLik(fit) + 1e-4) fit <- other
+    # (from an optimum: nlminb() stays there, also next to a bound; refit() takes an optimiser by name only)
+    keep <- function(par) {
+      here <- lme4::lmerControl(calc.derivs = FALSE, optimizer = "nlminbwrap", optCtrl = list(iter.max = 150))
+      suppressWarnings(now(from(model, par, control = here)))
     }
+    now <- function(m) list(par = lme4::getME(m, "theta") + 0, dev = -2 * as.numeric(stats::logLik(m)), fit = m)
+    terms <- pm_sr_terms(lme4::getME(fit, "Zt"), lme4::getME(fit, "Gp"), fit@cnms)
+    fit <- pm_sr_search_again(now(fit), lme4::getME(fit, "lower"), terms, function(start) now(from(model, start)),
+                              keep, pm_lmm_devfun(fit))$fit
   }
   fit
 }

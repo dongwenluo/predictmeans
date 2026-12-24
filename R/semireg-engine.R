@@ -248,7 +248,12 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   devfun <- do.call(lme4::mkLmerDevfun, dfl)
   run <- function(st) lme4::optimizeLmer(devfun, start = st, verbose = verbose, optimizer = control$optimizer,
                                          control = control$optCtrl, calc.derivs = calc, ...)
-  opt <- pm_sr_restart(devfun, run(start), run)
+  # (keeping a point found: lme4's optimisers move a start next to a bound away from it)
+  keep <- function(st) {
+    here <- function(fn, par, lower, upper, control) list(par = par, fval = fn(par), feval = 1L, convergence = 0L)
+    lme4::optimizeLmer(devfun, start = st, optimizer = here, calc.derivs = calc)
+  }
+  opt <- pm_sr_restart(devfun, run(start), run, keep, pm_sr_terms(reTrms$Zt, reTrms$Gp, reTrms$cnms))
   list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt)),
        devfun = devfun, restart = attr(opt, "pm_restart"))
 }
@@ -257,29 +262,53 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
 ## lme4 can stop where some are 0 and the rest fit the data, a local optimum: lme4's own restart_edge only restarts
 ## when a small step off 0 lowers the deviance, which it does not there. On a 12 x 10 pspline2d field (5 variances)
 ## semireg stopped at REML -57.066 against -56.958 (gam, gamm4, 30 random starts; 1 of 40 simulated fields,
-## dev/sim-semireg-restart.R). So
-## it starts again from the fit with its zero variances set to 1 (the scale of lme4's start, blocks are scaled in
-## pm_sm_build()) and to 0.1: from 1 alone, rounding decides whether that field reaches -56.958 (missed on Windows and
-## with y changed by 1e-11 of itself), and in 109 other fits, 6 of them short, either start alone missed 3, both 2. Run only when some but not all variances are 0. The better fit is
-## kept; 'pm_restart' records both REMLs when the restart won (advice 'reml_restart'). 'run(start)' optimises from
-## 'start'; the deviance function is evaluated last at the parameters kept (mkMerMod() reads its state).
-pm_sr_restart <- function(devfun, opt, run) {
-  th <- opt$par
-  lower <- environment(devfun)$lower
-  zero <- lower == 0 & th < 1e-4
-  if (length(th) < 2 || !any(zero) || all(zero[lower == 0])) return(opt)
-  opt2 <- opt
-  for (v in c(1, 0.1)) {
-    o <- tryCatch(run(replace(th, zero, v)), error = function(e) NULL)
-    if (!is.null(o) && o$fval < opt2$fval - 2e-4) opt2 <- o
-  }
-  if (opt2$fval < opt$fval) {
-    attr(opt2, "pm_restart") <- c(first = -opt$fval/2, restart = -opt2$fval/2)
-    devfun(opt2$par)
-    return(opt2)
+## dev/sim-semireg-restart.R). So it starts again from the fit with its zero variances set to 1 (the scale of lme4's
+## start, blocks are scaled in pm_sm_build()) and to 0.1: from 1 alone, rounding decides whether that field reaches
+## -56.958 (missed on Windows and with y changed by 1e-11 of itself), and in 109 other fits, 6 of them short, either
+## start alone missed 3, both 2. Run only when some but not all variances are 0. The better fit is kept; 'pm_restart'
+## records both REMLs when the restart won (advice 'reml_restart'). 'run(start)' optimises from 'start'; the deviance
+## function is evaluated last at the parameters kept (mkMerMod() reads its state).
+pm_sr_restart <- function(devfun, opt, run, keep, terms) {
+  now <- function(o) list(par = o$par, dev = o$fval, fit = o)
+  found <- pm_sr_search_again(now(opt), environment(devfun)$lower, terms, function(start) now(run(start)),
+                              function(par) now(keep(par)), devfun)
+  if (found$dev < opt$fval) {
+    first <- opt$fval
+    for (a in c("optimizer", "control")) attr(found$fit, a) <- attr(opt, a)
+    opt <- found$fit
+    attr(opt, "pm_restart") <- c(first = -first/2, restart = -opt$fval/2)
   }
   devfun(opt$par)
   opt
+}
+
+## The further searches of a gaussian semireg() fit, also of its refits to resampled responses (pm_mer_refit()): from
+## its zero variances at 1 and 0.1 (above), then pm_lmm_search_on() (R/re-terms.R), for a random slope of the user,
+## (x | id): lme4 can stop short at a correlation of +-1, and far short when x has large or small units (up to 29 in the
+## deviance; dev/sim-lmer-optimum.R). 'now', and what 'run(start)' (search from there) and 'keep(par)' (the fit at
+## that point) return: list(par, dev, fit); 'terms' of pm_sr_terms(). The best one.
+pm_sr_search_again <- function(now, lower, terms, run, keep, devfun) {
+  try_from <- function(start, run) {
+    o <- tryCatch(run(start), error = function(e) NULL)
+    if (!is.null(o) && o$dev < now$dev - 2e-4) now <<- o
+  }
+  th <- now$par
+  zero <- lower == 0 & th < 1e-4
+  if (length(th) > 1 && any(zero) && !all(zero[lower == 0])) for (v in c(1, 0.1)) try_from(replace(th, zero, v), run)
+  if (!pm_us_hard(terms$terms)) return(now)
+  on <- tryCatch(pm_lmm_search_on(devfun, now$par, terms$bounds, terms$terms), error = function(e) NULL)
+  if (!is.null(on) && on$dev < now$dev - 2e-4) try_from(on$par, keep)
+  now
+}
+
+## The random terms for pm_lmm_search_on(): list(bounds, terms).
+pm_sr_terms <- function(Zt, Gp, cnms) {
+  nc <- lengths(cnms, use.names = FALSE)
+  end <- cumsum((nc * (nc + 1)) %/% 2)
+  cov <- lapply(seq_along(nc), function(k) {
+    list(code = "us", nc = nc[k], par = seq(end[k] - (nc[k] * (nc[k] + 1)) %/% 2 + 1, end[k]))
+  })
+  list(bounds = pm_mer_bounds(cov), terms = pm_us_terms(Zt, Gp, cnms, cov))
 }
 
 ## Smooth blocks with at least as many columns as observations ("wide": a
@@ -499,7 +528,8 @@ pm_sr_uncond <- function(semireg) {
     Vj <- solve(P)[c(ib, iu), c(ib, iu)]
     return((Vj - as.matrix(semireg$CovMat) * s2)/s2)
   }
-  th0 <- lme4::getME(semer, "theta")
+  # (kept: the fit shares its theta with the deviance function, so read again later it is the last one evaluated)
+  fitted <- th0 <- lme4::getME(semer, "theta") + 0
   # (nearly collinear fixed effects: the coefficients of their orthonormal basis, pm_x_basis(), R/kr.R)
   basis <- pm_x_basis(lme4::getME(semer, "X"))
   if (methods::is(semer, "semerMod")) {
@@ -524,7 +554,7 @@ pm_sr_uncond <- function(semireg) {
     c(e$pp$beta(1), as.vector(e$pp$b(1)))
   }
   J <- pm_num_jacobian(coefs, th0, pm_theta_size(semer))
-  devfun(lme4::getME(semer, "theta"))           # leave the deviance function at the optimum
+  devfun(fitted)                                # leave the deviance function at the optimum
   if (!is.null(basis)) {
     b <- seq_len(ncol(basis$Q))
     J[b, ] <- basis$Rinv %*% J[b, , drop = FALSE]

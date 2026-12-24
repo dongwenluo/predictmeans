@@ -21,6 +21,7 @@
 ##   separated    sparse levels with no response of one kind (complete separation), and for semireg fits the
 ##                smooths of those levels (separated_smooths): curves fitted to no information
 ##   loglik_na    the fit's logLik() is NA (no AIC, BIC or likelihood-ratio test from it)
+##   short        an lmer() fit that stopped short of its REML (or ML) optimum (pm_lmm_short(), R/re-terms.R)
 ## Bayesian fits (draws, no Wald SEs) have no fit-health check.
 
 ## The coefficient blocks of a fit: list of list(part, est, V (covariance aligned with est, or NULL), link, X (design
@@ -267,7 +268,7 @@ pm_fit_health_ <- function(model) {
     tryCatch(suppressWarnings(as.numeric(stats::logLik(fit))), error = function(e) NULL)
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
        few_levels = if (length(few)) few, kind = kind, gam_reml = pm_health_gam_reml(fit),
-       collinear = pm_health_collinear(fit),
+       collinear = pm_health_collinear(fit), short = pm_lmm_short(fit),
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
        sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = coxc),               # (pm_separated_rows())

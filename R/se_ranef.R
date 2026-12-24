@@ -171,6 +171,7 @@ pm_ranef_advice <- function(object, rc, out, type) {
     rows$zero <- pm_advice("variance_at_zero", pm_zero_var_text(vz, paste(
       "its predicted effects are all 0 with SE 0, which does not show that the levels are equal")), "caution")
   }
+  rows$short <- pm_short_advice(pm_lmm_short(pm_fit(object)))
   nl <- vapply(split(tab$level, tab$group), function(l) length(unique(l)), 1L)
   few <- nl[nl < pm_advice_limits$min_re_levels]
   if (length(few)) {
