@@ -89,10 +89,7 @@ bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "
     mp <- pm_model_parm(m, df = 0)[1:2]
     list(mp, pm_boot_anova(m, type))
   }
-  one <- function(y) {
-    rf <- tryCatch(bp$refit(y), error = function(e) NULL)
-    if (is.null(rf)) NULL else stats_of(rf)
-  }
+  one <- function(y) stats_of(bp$refit(y))
   res <- pm_perm_drop(pm_perm_map(ysim, one, ncore, packages = bp$packages))
   failures <- res$failures
   res <- res$res

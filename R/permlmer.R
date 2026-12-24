@@ -105,6 +105,19 @@
 #' @name permlmer
 NULL
 
+## Two models to compare must have the same response in the same rows.
+pm_same_response <- function(y0, y1) {
+  if (length(y0) != length(y1)) {
+    stop("The two models use ", length(y0), " and ", length(y1), " rows (missing values in a term of one of them, or ",
+         "another subset): fit both to the same rows.", call. = FALSE)
+  }
+  if (!isTRUE(all.equal(as.vector(y0), as.vector(y1), check.attributes = FALSE))) {
+    stop("The two models have different responses, or their rows in another order: fit both to the same data.",
+         call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 #' @export
 permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, perms=NULL,
                      method=c("auto", "working", "quantile"), ...){
@@ -126,9 +139,7 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   if (any(!inherits(lmer0, "lmerMod"), !inherits(lmer1, "lmerMod"))) {
     stop("The models must be lmer, glmer or glmmTMB fits!")
   }
-  if (!setequal(getME(lmer0, "y"), getME(lmer1, "y"))) {
-    stop("Please check the response in your model!")
-  }
+  pm_same_response(getME(lmer0, "y"), getME(lmer1, "y"))
 
   theta0 <- getME(lmer0, "theta")
   theta1 <- getME(lmer1, "theta")

@@ -76,11 +76,22 @@ pm_perm_check_index <- function(perms, n) {
 ## Apply FUN to each element of X (usually one permuted or simulated data set
 ## each), on 'ncore' cores: forked processes (mclapply) on Unix, a socket
 ## cluster on Windows with 'packages' attached on each worker. An error in
-## FUN gives NULL for that element, which pm_perm_drop() counts as a failure.
+## FUN gives NULL for that element, which pm_perm_drop() counts as a failure;
+## the first message is kept as attribute "error", for pm_perm_all_failed().
 pm_perm_map <- function(X, FUN, ncore = 1, packages = character()) {
   mapper <- pm_perm_mapper(ncore, packages, n = length(X))
   on.exit(mapper$stop(), add = TRUE)
-  mapper$map(X, FUN)
+  res <- mapper$map(X, pm_perm_catch(FUN))
+  bad <- which(vapply(res, inherits, NA, "pm_perm_error"))
+  if (length(bad)) {
+    msg <- res[[bad[1]]]$message
+    res[bad] <- list(NULL)
+    attr(res, "error") <- msg
+  }
+  res
+}
+pm_perm_catch <- function(FUN) function(x) {
+  tryCatch(FUN(x), error = function(e) structure(list(message = conditionMessage(e)), class = "pm_perm_error"))
 }
 
 ## The workers of pm_perm_map() kept for several calls (batches of a
@@ -122,7 +133,7 @@ pm_perm_mapper <- function(ncore = 1, packages = character(), n = Inf) {
 ## review F05); "keep" returns the empty list for callers that handle it.
 pm_perm_drop <- function(res, all_failed = c("stop", "keep")) {
   bad <- vapply(res, function(r) is.null(r) || inherits(r, "try-error"), logical(1))
-  if (length(res) && all(bad) && match.arg(all_failed) == "stop") pm_perm_all_failed(length(res))
+  if (length(res) && all(bad) && match.arg(all_failed) == "stop") pm_perm_all_failed(length(res), attr(res, "error"))
   list(res = res[!bad], failures = sum(bad))
 }
 
@@ -138,9 +149,10 @@ pm_perm_complete <- function(exact, failures) {
   FALSE
 }
 
-## The stop when no resampled data set gave a statistic.
-pm_perm_all_failed <- function(n) {
-  stop("All ", n, " refits to the permuted (or simulated) data failed, so there is no resampling p-value. Check ",
+## The stop when no resampled data set gave a statistic ('why': the message of the first refit, when known).
+pm_perm_all_failed <- function(n, why = NULL) {
+  stop("All ", n, " refits to the permuted (or simulated) data failed, so there is no resampling p-value",
+       if (length(why)) paste0(" (the first one: ", sub("\\.$", "", why), ")"), ". Check ",
        "that the model can be refitted (update(model)) and converges; a model that fails on every resampled data ",
        "set is beyond what the data support.", call. = FALSE)
 }

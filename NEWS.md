@@ -45,22 +45,40 @@
   fits also without it ("arguments imply differing number of rows"), and for `lmer` fits with a combination of
   factor levels without data. Which combinations have data is now read from the rows the fit used.
 
-* Data with missing values: every main function is now tested on some 45 kinds of fit against the same fit to the data
+* Data with missing values: 21 functions are now tested on some 50 kinds of fit against the same fit to the data
   without the unused rows. Wrong before:
     * `varcomp(test = TRUE)`: when the grouping factor under test had missing values, the reduced model was fitted to
       more rows than the full one, so the two log-likelihoods could not be compared (p = 0.007 instead of 1 for a
-      variance estimated at 0, with 4 missing values of 96). `bootmodels()` stopped for the same reason.
+      variance estimated at 0, with 4 missing values of 96). `bootmodels()` stopped when a fixed covariate had
+      missing values.
     * `permmodels(method = "raw")` of `glm()` fits permuted missing responses into the rows of the fit.
       `permmodels()` of `lme()` fits stopped (either method) when a column the model does not use had missing values.
     * `CookD()` of fits with `subset` given by position (`subset = -(1:10)`) left out rows twice.
     * `predictmeans()` of `lme()` fits: column `n` counted rows with a missing response.
     * `pm_slopes()` of `glmmTMB` and `mmrm` fits: the default `at` was the covariate's mean over all rows, not over the
       rows of the fit.
+    * Weights or an offset given outside the data (`weights = d$w`, `offset = O`): `varcomp(test = TRUE)` left out a
+      test, `bootmodels()`, `CookD()` and `permmodels(method = "raw")` stopped or gave NA when the fit had missing
+      values or a subset. The fit's own weights and offset now go with the rows,
+      and a test that cannot be made says why.
     * `pm_data()` of `coxme` fits gave no rows.
     * Fits with `na.action = na.exclude`: `lmer` fits lost the Kenward-Roger adjustment (with a message),
       `permmodels()` and `bootmodels()` stopped, `varcomp()` of `lm` fits gave NA.
     * A factor level without data: `pm_equation()` and the interaction test of `pm_check()` work for `lme` and `gls`
       fits; `mmrm` and `stanreg` fits stop with a message that says to drop the level (`droplevels()`).
+
+* Refits and permutations, wrong before with complete data too:
+    * `permmodels(method = "raw")` of `lme()` and `gls()` fits with a transformed response (`log(y)`) gave p = 1 for
+      every test, as the permuted values were never used; with a variable that is not in the data, the p-values were
+      wrong because the rows are sorted by group.
+    * `permmodels(method = "raw")` of weighted `lm()` fits without `data` stopped, or used another variable with the
+      name of the weights if the workspace had one.
+    * `CookD()` of `lmer()` fits with weights, `offset()` or transformed variables gave only NA. When every refit fails,
+      `CookD()` and the permutation tests now stop with the reason.
+    * `varcomp(test = TRUE)`: a variance estimated at 0 could have p = 0.5 instead of 1 (rounding of a likelihood ratio
+      of 0); its parametric bootstrap left out the offset of a fit with one random term.
+    * `pm_equation()` of `glmmTMB()` fits wrote the `offset` argument twice, and stopped with `log(x)` or
+      `poly()` terms.
 
 * `semireg()` (gaussian, lme4 engine): when lme4 stops with some variances at 0 and others not, the fit is
   restarted twice with the zero variances set positive, and the highest REML is kept (advice `reml_restart` says so).

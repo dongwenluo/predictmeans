@@ -24,11 +24,7 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
     if (inherits(fam, "family")) cl$family <- fam
   }
   for (nm in names(args)) cl[[nm]] <- args[[nm]]
-  # 'data': always rows the fit used, so the call's subset is done (by position it would take other rows out)
-  if (!is.null(data)) {
-    cl$data <- data
-    cl$subset <- NULL
-  }
+  if (!is.null(data)) cl <- pm_call_data(cl, pm_refit_rows(model, data))
   env <- pm_fit_env(model)
   fit <- eval(cl, env)
   if (check) {
@@ -40,6 +36,34 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
     }
   }
   fit
+}
+
+## The rows used in a fit ('data') as data for refits. Weights and an offset given to the fit outside its data
+## (weights = w or offset = d$off, vectors of the length of the original data) don't follow the rows: they are taken
+## from the fit's model frame, as columns .pm_w and .pm_off. Made once, before rows are left out or permuted; data that
+## have the columns, or not the rows of the fit, are returned as they are. (lme, gls: 'weights' is a variance function.)
+pm_refit_rows <- function(model, data) {
+  if (inherits(model, c("lme", "gls", "semireg")) || any(c(".pm_w", ".pm_off") %in% names(data))) return(data)
+  cl <- stats::getCall(model)
+  outside <- function(e) !is.null(e) && !(length(all.vars(e)) && all(all.vars(e) %in% names(data)))
+  w <- outside(cl$weights)
+  off <- outside(cl$offset)
+  if (!w && !off) return(data)
+  fr <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
+  if (is.null(fr) || nrow(fr) != nrow(data)) return(data)
+  if (w && !is.null(fr[["(weights)"]])) data$.pm_w <- as.vector(fr[["(weights)"]])
+  if (off && !is.null(fr[["(offset)"]])) data$.pm_off <- as.vector(fr[["(offset)"]])
+  data
+}
+
+## A fit's call with the rows of pm_refit_rows() as data. They are the rows the fit used, so the call's subset is done
+## (by position it would take other rows out).
+pm_call_data <- function(cl, data) {
+  cl$data <- data
+  cl$subset <- NULL
+  if (!is.null(data[[".pm_w"]])) cl$weights <- quote(.pm_w)
+  if (!is.null(data[[".pm_off"]])) cl$offset <- quote(.pm_off)
+  cl
 }
 
 ## A model with fewer terms, fitted to the rows the full fit used. Refitted from the call it would take back the rows
@@ -162,13 +186,15 @@ pm_get_data <- function(model, data = NULL) {
 ## The rows of 'd' a fit used: its subset (when 'subset'), then without the
 ## rows its na.action dropped (na.omit and na.exclude), found by their row
 ## names when all are row names of 'd', else by position. Data that already
-## have as many rows as the fit (the user's data without the rows with missing
-## values, row names renumbered or not) keep all their rows.
+## have as many rows as the fit (the user's data without the rows left out by
+## the subset or for missing values, row names renumbered or not) keep all
+## their rows (a subset by position that only reorders the rows is applied).
 pm_used_rows <- function(d, model, subset = TRUE) {
   cl <- stats::getCall(model)
   if (subset && !is.null(cl$subset)) {
     keep <- eval(cl$subset, d, pm_fit_env(model))
-    d <- d[keep, , drop = FALSE]
+    reorders <- is.numeric(keep) && all(keep > 0 & keep <= nrow(d), na.rm = TRUE)
+    if (reorders || !identical(nrow(d), pm_fit_nrow(model))) d <- d[keep, , drop = FALSE]
   }
   na_act <- if (isS4(model)) pm_s4_na_action(model) else if (is.null(model$na.action))
     attr(model$frame, "na.action") else model$na.action                 # (glmmTMB: with its model frame)

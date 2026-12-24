@@ -6059,3 +6059,17 @@ branch.
   unused levels (lme, gls, polr); `pm_data()` of coxme (its model frame has no rows: it returned none); mmrm and
   stanreg name `droplevels()`. An interaction without a test in `pm_check()`
   says "not available" instead of OK. Snapshot of the 52 reference calls unchanged (tolerance 0).
+- 2026-12-24: Rule 1 review of `d9da4d2..dbd6582` (9 findings, all confirmed and fixed). (1) Weights and offsets outside
+  the data: `pm_refit_rows()` takes them from the model frame as columns `.pm_w`, `.pm_off` before rows are left out or
+  permuted, `pm_call_data()` points the call to them (used by `pm_refit(data =)`, `pm_vc_refit_call()`, `CookD()`,
+  `pm_perm_raw.lm()`, `pm_boot_fit.lme()`); `pm_vc_test()` warns when a reduced model cannot be fitted. (2) `CookD()` of
+  lmer on `pm_model_rows()`; stops with the reason when every refit fails. (3) `pm_perm_raw.lme()` keeps the data in
+  their order and puts the permuted response in `.pm_y`: a transformed response had p = 1 always (found while fixing). (4)
+  `pm_perm_raw.lm()` on the fit's data, the model frame only when they are gone or changed. (5) `pm_lrt()`: a likelihood
+  ratio below 1e-6 is 0. (6) `pm_used_rows()`: data that have the fit's rows are not subset again. (7)
+  `pm_same_response()` for `permlmer()`/`pm_permglmm()`. (8) multinom with an empty level names `droplevels()`. (9) NEWS
+  wording. Also found:
+  `pm_vc_boot_parts_fit.pm_lm_reml()` without the offset; `pm_equation.glmmTMB` offset twice and `log(x)`
+  (`pm_eq_frame()`); resampling stops name the first error (`pm_perm_catch()`). Messy test: 5 more fits (weights, log,
+  weights/offset outside the data), a class that no longer fits the clean data is reported, equations compared as shown
+  (CI on Ubuntu 4.4: numbers written to 15 digits differed in the last one).

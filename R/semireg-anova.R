@@ -130,7 +130,7 @@ pm_sr_joint_tests <- function(object, sets, method = "mixture", nboot = 999L, nc
     if (is.null(rm)) NA_real_ else pm_vc_loglik(rm)
   }, 0)
   tab <- data.frame(key = names(sets), term = NA_character_, kind = "drop_set", npar = lengths(sets),
-                    LRT = pmax(0, 2 * (ll1 - ll0)), stringsAsFactors = FALSE)
+                    LRT = pm_lrt(ll1, ll0), stringsAsFactors = FALSE)
   info <- list(engine = "semireg", fit = semer)
   tab <- pm_vc_pvalues(tab, info)
   if (method == "bootstrap") {

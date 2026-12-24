@@ -52,14 +52,18 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   # with the fixed effects), each deletion refitted; the data rows (one method per class)
   st <- pm_cookd_setup(model, quiet)
   model <- st$model
-  mdf <- st$mdf
+  mdf <- pm_refit_rows(model, st$mdf)
   mp <- pm_model_parm(model, df = 0)
   beta0  <- mp$coef
   vcovb <- mp$vcov
   vb.inv <- solve(vcovb)
 
+  failed <- NULL                               # the message of the first refit that stopped
   refit_coef <- function(keep) {
-    fit <- tryCatch(quiet(pm_refit(model, data = mdf[keep, , drop = FALSE])), error = function(e) NULL)
+    fit <- tryCatch(quiet(pm_refit(model, data = mdf[keep, , drop = FALSE])), error = function(e) {
+      if (is.null(failed)) failed <<- conditionMessage(e)
+      NULL
+    })
     b <- if (is.null(fit)) NULL else tryCatch(pm_model_parm(fit, df = 0)$coef, error = function(e) NULL)
     # a coefficient that the deletion leaves without data: no distance
     out <- rep(NA_real_, length(beta0))
@@ -83,6 +87,10 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   }
 
   if (!is.null(LOObeta)) {
+    if (all(is.na(LOObeta)) && !is.null(failed)) {
+      stop("CookD(): every refit without one of the ", if (is.null(group)) "rows" else "groups", " failed (", failed,
+           ").", call. = FALSE)
+    }
     rK <- t(matrix(LOObeta, length(beta0)) - beta0)
     # p: the number of coefficients; for a gam the effective df (as mgcv's cooks.distance())
     p <- if (inherits(model, "gam")) sum(model$edf) else length(beta0)
@@ -140,7 +148,7 @@ pm_cookd_setup.gls <- pm_cookd_setup.lme
 #' @exportS3Method NULL
 pm_cookd_setup.lmerMod <- function(model, quiet) {
   model <- pm_refit(model, REML = FALSE, check = TRUE)
-  list(model = model, mdf = stats::model.frame(model))
+  list(model = model, mdf = pm_model_rows(model))
 }
 #' @exportS3Method NULL
 pm_cookd_setup.glmerMod <- function(model, quiet) list(model = model, mdf = pm_model_rows(model))

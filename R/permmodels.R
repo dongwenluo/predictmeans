@@ -375,9 +375,14 @@ pm_perm_raw.default <- function(model, data, seed, perms, nperm, type, test_stat
 pm_perm_raw.lm <- function(model, data, seed, perms, nperm, type, test_statistic) {
   # the response is permuted
   # (the rows used in the fit: a missing response must not be permuted into them)
-  mod_df <- if (!is.null(data) || (inherits(model, "glm") && is.data.frame(model$data))) {
-    pm_used_rows(as.data.frame(if (is.null(data)) model$data else data), model)
-  } else as.data.frame(model.frame(model))
+  fr <- stats::model.frame(model)
+  mod_df <- if (!is.null(data)) pm_used_rows(as.data.frame(data), model) else tryCatch({
+    d <- if (inherits(model, "glm") && is.data.frame(model$data)) pm_used_rows(model$data, model) else
+      pm_get_data(model)
+    pm_check_refit_data(d, fr)                                   # (data changed since the fit: the model frame)
+    as.data.frame(d)
+  }, error = function(e) as.data.frame(fr))
+  mod_df <- pm_refit_rows(model, mod_df)
   if (inherits(model, "mlm")) stop("permmodels() handles models with one response.", call. = FALSE)
   # the variables in the response, permuted together (log(y): y;
   # cbind(R, N - R) or cbind(R, F): both columns)
@@ -408,17 +413,19 @@ pm_perm_raw.lme <- function(model, data, seed, perms, nperm, type, test_statisti
   col_names <- names(beta)
   if (ncol(X) != length(col_names)) X <- X[,col_names,drop=FALSE]    
   Terms <- terms(model)
-  yname <- as.character(attr(Terms, "variables"))[[2]]
-  y <- nlme::getResponse(model)
+  y <- as.vector(nlme::getResponse(model))
   # rows by group, and the order-invariant square root of the block-diagonal V (R/whiten.R)
   nw <- pm_nlme_whiten(model, cbind(X, y))
   X_y <- nw$B
-  mod_df <- mod_df[nw$ord, ]
   xbeta <- as.vector(X_y[, col_names]%*%beta)
   errors <- X_y[, "y"] - xbeta
   W <- nw$W
   wterrors <- W$solve(errors)    
   idx <- pm_perm_source(length(errors), seed, perms)(nperm)
+  fa <- if (inherits(model, "lme")) "fixed" else "model"
+  form <- stats::formula(model)
+  form[[2]] <- quote(.pm_y)
+  env <- pm_fit_env(model)
   if (!is.null(perms)) {
     # the data were reordered by group: map the user's permutations
     ord <- nw$ord
@@ -427,8 +434,13 @@ pm_perm_raw.lme <- function(model, data, seed, perms, nperm, type, test_statisti
   one <- function(k, map3) {
     r <- idx[, k]
     d <- mod_df
-    d[, yname] <- xbeta[r] + W$mult(wterrors[r])
-    rfitmodel <- pm_refit(model, data = d)
+    # the response as modelled (log(y): put in y itself it was transformed again or, 2.0.2, never used), its rows put
+    # back in the order of the data: a variable that is not in the data keeps that order
+    d$.pm_y <- y
+    d$.pm_y[nw$ord] <- xbeta[r] + W$mult(wterrors[r])
+    cl <- pm_call_data(stats::getCall(model), d)
+    cl[[fa]] <- form
+    rfitmodel <- eval(cl, env)
     if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)
   }
   packages <- "nlme"

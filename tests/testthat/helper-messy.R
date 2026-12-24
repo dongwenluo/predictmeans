@@ -41,6 +41,16 @@ pm_messy_classes <- c(pm_conf_classes, list(
   tmb_subset = list(pkg = "glmmTMB",
                     fit = function(d) glmmTMB::glmmTMB(y ~ A * x + B + (1 | Blk), d, subset = x < 1.8)),
   lm_weights = list(fit = function(d) lm(y ~ A * x + B, d, weights = as.numeric(Blk))),
+  lmer_weights = list(pkg = "lme4",
+                      fit = function(d) lme4::lmer(y ~ A * x + B + (1 | Blk), d, weights = as.numeric(Blk))),
+  # weights and offsets that are not in the data
+  lmer_outside = list(pkg = "lme4",
+                      fit = function(d) lme4::lmer(y ~ A * x + B + (1 | Blk), d, weights = as.numeric(d$Blk))),
+  glm_outside = list(fit = function(d) glm(cnt ~ A * x + B, poisson, d, offset = log(d$x + 1))),
+  tmb_outside = list(pkg = "glmmTMB",
+                     fit = function(d) glmmTMB::glmmTMB(cnt ~ A * x + B + (1 | Blk), d, family = poisson,
+                                                        offset = log(d$x + 1))),
+  lmer_log = list(pkg = "lme4", fit = function(d) lme4::lmer(log(y + 5) ~ A * x + B + (1 | Blk), d)),
   lm_log = list(fit = function(d) lm(log(y + 5) ~ A * x + B, d)),
   glm_cbind = list(fit = function(d) glm(cbind(cnt, 20 - pmin(cnt, 20)) ~ A * x + B, binomial, d)),
   tmb_zi = list(pkg = "glmmTMB",
@@ -76,7 +86,10 @@ pm_messy_functions <- local({
     contrastmeans = function(m, term) as.data.frame(tidy(contrastmeans(m, "A", ctrmatrix = cm))),
     pm_joint = function(m, term) as.data.frame(tidy(pm_joint(m, "A"))),
     pm_slopes = function(m, term) lapply(pm_slopes(m, "x", "A")[c("slopes", "pairs")], as.data.frame),
-    pm_equation = function(m, term) as.character(pm_equation(m, type = "fitted")),
+    # (as shown, word by word, so that its numbers are compared as numbers)
+    pm_equation = function(m, term) {
+      unlist(strsplit(gsub("[(),]", " ", format(pm_equation(m, type = "fitted", digits = 8))), " +"))
+    },
     autoplot = function(m, term) layers(ggplot2::autoplot(predictmeans(m, term, adj = "none"))),
     curve_plot = function(m, term) layers(ggplot2::autoplot(covariatemeans(m, term, "x"))),
     varcomp = function(m, term) as.data.frame(varcomp(m)),
@@ -111,7 +124,7 @@ pm_messy_stops <- list(
   # fits with an NA (or arbitrary) coefficient for the level without data: drop the level
   list("level", "^(coxph|coxph_frailty|survreg|mmrm)$", ".*", "levels without data, drop"),
   list("level", "^stanreg$", ".*", "levels without data, drop"),
-  list("level", "^multinom$", ".*", "design of full rank"))
+  list("level", "^multinom$", ".*", "levels without data, drop"))
 
 ## Tables that differ from the clean fit's for a good reason: kind, class, function
 pm_messy_differs <- list(
@@ -168,8 +181,14 @@ pm_messy_no_fit <- list(
   c("na", "aovlist"),                                                # (aov() with Error() stops at a missing covariate)
   c("level", "coxme"))                                               # (coxme() stops at an aliased coefficient)
 
-## One class on one kind of data: a character vector of what is wrong (none: character(0)); NULL when the class
-## cannot be fitted to the clean data either (most: an empty cell and no rule for aliased coefficients).
+## Classes that cannot be fitted to the clean data either: an empty cell, and no rule for aliased coefficients
+pm_messy_no_clean <- list(na = character(0), level = character(0),
+                          cell = c("gls", "lme", "vglm", "betareg", "coxme", "rq", "lme_exclude", "lme_subset",
+                                   "gls_subset"))
+
+## One class on one kind of data: a character vector of what is wrong (none: character(0)); NULL when the
+## class is in pm_messy_no_clean or pm_messy_no_fit (any other class without a fit is reported, never left out
+## silently).
 pm_messy_run <- function(cls, kind, functions = pm_messy_use(kind, cls)) {
   sets <- pm_messy_data(kind)
   term <- if (kind == "cell") "A:B" else "A"
@@ -181,7 +200,10 @@ pm_messy_run <- function(cls, kind, functions = pm_messy_use(kind, cls)) {
   }
   clean <- fit(sets$clean)
   messy <- fit(sets$messy)
-  if (inherits(clean, "error")) return(NULL)
+  if (inherits(clean, "error")) {
+    if (cls %in% pm_messy_no_clean[[kind]]) return(NULL)
+    return(paste0(cls, ", ", kind, ": no fit to the clean data: ", conditionMessage(clean)))
+  }
   if (inherits(messy, "error")) {
     if (any(vapply(pm_messy_no_fit, identical, NA, c(kind, cls)))) return(NULL)
     return(paste0(cls, ", ", kind, ": no fit: ", conditionMessage(messy)))

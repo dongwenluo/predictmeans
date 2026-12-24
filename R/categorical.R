@@ -67,6 +67,12 @@ pm_cat_parts <- function(model) {
                   error = function(e) NULL)
     qx <- if (!is.null(X)) qr(X)
     if (!is.null(qx) && qx$rank < ncol(X)) {
+      gone <- vapply(stats::model.frame(model), function(v) is.factor(v) && nlevels(droplevels(v)) < nlevels(v), NA)
+      if (any(gone)) {
+        stop("Factor ", paste0("'", names(gone)[gone], "'", collapse = ", "), " of this multinom fit has levels ",
+             "without data, drop them (droplevels()) and refit: nnet keeps arbitrary values for their coefficients.",
+             call. = FALSE)
+      }
       stop("The design of the multinom fit is rank deficient (aliased: ",
            paste(colnames(X)[qx$pivot[-seq_len(qx$rank)]], collapse = ", "), "): nnet keeps arbitrary values for ",
            "these coefficients, so the means would not be unique. Refit with a design of full rank (leave out the ",

@@ -168,7 +168,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     }
     res <- pm_perm_map(seq_len(nperm), one, ncore, P$packages)
     bad <- vapply(res, function(r) is.null(r) || inherits(r, "try-error"), logical(1))
-    if (all(bad)) pm_perm_all_failed(length(res))                     # (R/perm-engine.R)
+    if (all(bad)) pm_perm_all_failed(length(res), attr(res, "error"))                     # (R/perm-engine.R)
     failures <- max(failures, sum(bad))
     S <- matrix(NA_real_, 1 + length(tk$cols), nperm)
     S[, !bad] <- unlist(res[!bad])

@@ -217,10 +217,7 @@ pm_vc_refit_call <- function(info, txt, data) {
   f <- info$formula
   fixed <- pm_nobars(f)
   cl <- stats::getCall(fit)
-  if (!is.null(data)) {
-    cl$data <- data
-    cl$subset <- NULL
-  }
+  if (!is.null(data)) cl <- pm_call_data(cl, pm_refit_rows(fit, data))
   env <- pm_fit_env(fit)
   if (!length(txt) && inherits(fit, "merMod")) {
     keep <- names(cl) %in% c("", "data", "weights", "subset", "offset", "na.action", "family", "contrasts")
@@ -248,6 +245,14 @@ pm_vc_loglik <- function(m) {
   as.numeric(stats::logLik(m))
 }
 
+## The likelihood ratio of a full and a reduced fit; below 1e-6 it is 0: rounding made the p-value of a variance at 0
+## 0.5 or 1 (the mixtures of pm_vc_pvalues() have mass at 0).
+pm_lrt <- function(ll1, ll0) {
+  x <- 2 * (ll1 - ll0)
+  x[!is.na(x) & x < 1e-6] <- 0
+  x
+}
+
 ## The tests of the rows of varcomp(): hypotheses, refits (one per distinct
 ## reduced model) and likelihood ratio statistics. A data frame with one row
 ## per varcomp() row: row, hypothesis, kind, npar, logLik (full),
@@ -271,6 +276,7 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
   ph <- paste0("(1 | ", info$blocks, ")")       # smooth placeholders of a semireg fit
   ll_full <- pm_vc_loglik(info$fit)
   cache <- list()
+  failed <- character(0)                         # why a reduced model could not be fitted, by row
   key0 <- function(h) {
     if (identical(h$kind, "none")) return(NA_character_)
     txt <- if (is.null(h$change)) txt0 else h$change(txt0)
@@ -283,18 +289,25 @@ pm_vc_test <- function(model, rows = NULL, method = c("auto", "mixture", "bootst
       txt <- txt[!txt %in% ph]
       key <- paste(c("model:", h$block, sort(txt)), collapse = " ; ")     # (never "": an empty name can't be looked up)
       if (is.null(cache[[key]])) {
-        red <- tryCatch(pm_vc_refit(model, info, txt, drop_block = h$block, whole = boot), error = function(e) NULL)
-        cache[[key]] <<- list(ll = if (is.null(red)) NA_real_ else
+        red <- tryCatch(pm_vc_refit(model, info, txt, drop_block = h$block, whole = boot), error = function(e) e)
+        why <- if (inherits(red, "error")) conditionMessage(red)
+        if (!is.null(why)) red <- NULL
+        cache[[key]] <<- list(why = why, ll = if (is.null(red)) NA_real_ else
           pm_vc_loglik(if (is.list(red) && !is.null(red$semer)) red$semer else red), fit = if (boot) red)
       }
       ll0 <- cache[[key]]$ll
+      if (!is.null(cache[[key]]$why)) failed[h$row] <<- cache[[key]]$why
     }
     data.frame(row = h$row, hypothesis = h$label, kind = h$kind, npar = h$npar, term = h$term, logLik = ll_full,
-               logLik.null = ll0, LRT = if (is.na(ll0)) NA_real_ else max(0, 2*(ll_full - ll0)), key = key0(h),
+               logLik.null = ll0, LRT = pm_lrt(ll_full, ll0), key = key0(h),
                stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, rows_out)
   rownames(out) <- NULL
+  if (length(failed)) {
+    warning("No test for ", paste(names(failed), collapse = ", "), ": the model without it could not be fitted (",
+            failed[[1]], ").", call. = FALSE)
+  }
   if (!boot) return(pm_vc_pvalues(out[setdiff(names(out), "key")], info, method = method, nsim = nsim, seed = seed))
   out <- pm_vc_pvalues(out, info, method = "mixture")
   pm_vc_boot(model, info, out, cache, nboot = nboot, ncore = ncore, seed = seed)
@@ -506,11 +519,12 @@ pm_vc_boot_parts_fit.pm_lm_reml <- function(m, tmbf) {
   X <- stats::model.matrix(f0)
   w <- if (is.null(stats::weights(f0))) rep(1, nrow(X)) else stats::weights(f0)
   mu <- stats::fitted(f0)
+  off <- if (is.null(f0$offset)) rep(0, nrow(X)) else f0$offset
   s <- stats::sigma(f0)
   reml <- isTRUE(attr(m, "REML"))
   return(list(sim = function() mu + s*stats::rnorm(length(mu))/sqrt(w),
               ll = function(y) {
-                f <- stats::lm.wfit(X, y, w)
+                f <- stats::lm.wfit(X, y, w, offset = off)
                 class(f) <- "lm"
                 as.numeric(stats::logLik(f, REML = reml))
               }))
@@ -566,7 +580,7 @@ pm_vc_boot <- function(model, info, tab, cache, nboot = 999L, ncore = 1L, seed =
     one <- function(i) {
       set.seed(seeds[i])
       y <- red$sim()
-      tryCatch(max(0, 2*(full$ll(y) - red$ll(y))), error = function(e) NA_real_)
+      tryCatch(pm_lrt(full$ll(y), red$ll(y)), error = function(e) NA_real_)
     }
     vals <- numeric(0)
     b <- 0L

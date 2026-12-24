@@ -25,7 +25,7 @@ pm_permglmm <- function(m0, m1, nperm, ncore, seed, perms, method, plot, labels)
   }
   W0 <- pm_working(m0)
   W1y <- pm_working(m1)$y
-  if (length(W0$y) != length(W1y) || any(W0$y != W1y)) stop("Please check the response in your model!", call. = FALSE)
+  pm_same_response(W0$y, W1y)
   f0 <- stats::formula(m0)
   f1 <- stats::formula(m1)
   fe0 <- colnames(W0$X)
