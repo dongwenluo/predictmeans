@@ -235,16 +235,39 @@ Every finding was reproduced and fixed, with a test against `lmer`, a hand calcu
 | Correlation at dwreml's bound 0.998 | 32 df for a between-subject test, mild note | caution `correlation_at_bound` |
 | Advice of `pm_slopes()`, few levels | "no interaction" where there is one | the ids of `lmer` |
 
-Weights, family and a given sigma2 are now read from the fit's data attributes, not from the call. What cannot be seen:
-`x` shifted or rescaled after a fit with `poly(x, 2)` or `ns(x, 3)`, because the columns dwreml keeps do not change; the
-results are then right in the new units.
+Weights, family and a given sigma2 are now read from the fit's data attributes, not from the call.
+
+A second review, of these fixes (`48448a8..40c2069`), gave 11 findings, all fixed; testing them against `lmer` on random
+data (`dev/dwreml-probe/random-fits.R`) found two more, the first two rows:
+
+| Finding | Before | Now |
+|---|---|---|
+| Exactly one missing plot (dwreml calls its effect `mv`, not `mv_1`) | every such fit stopped | as `lmer` (3e-6) |
+| A variance at dwreml's soft bound (code `b`; 0 in `lmer` in all 20 of 3,727 fits) | counted as estimated: SE up to 2.8% too large | left out, as `B` |
+| What a fit stores lags one step behind its parameters | 10 of 150 good fits refused | none of 150, nor of 904 fits of six structures |
+| Fits in a loop over responses (`fo <- reformulate(...)`) | all but the last stopped | work; "now another formula" when its terms differ |
+| `ns()`, `poly()`, `scale()` with `subset` or rows left out | stopped | made from all rows of the data, as dwreml and R do |
+| A covariate called `offset` | stopped | works |
+
+The lag: over 3,043 fits of nine structures at most 0.0011 of a variance, 0.001 of a standard error and 0.0004 of the
+log-likelihood, so the evaluation may differ from the fit by 1% of a variance and 0.01 of the log-likelihood. Against
+`lmer` (281 fits with three random terms, variances often 0): SEs within 0.02%, df within 0.2%.
+
+What cannot be seen, because the fit holds no trace of it:
+
+- `x` shifted or rescaled after a fit with `poly(x, 2)` or `ns(x, 3)`: the columns dwreml keeps do not change; the
+  results are then right in the new units.
+- An `offset()` in a formula object (`dwreml(fo, ...)`) that was redefined after the fit with the same terms but without
+  the offset: the results are those of the model without it, which is what dwreml fitted. Written in the call it is seen.
+- A variance dwreml holds at its bound though the likelihood rises from there (5 of 3,727 fits; `lmer` gave 1e-8 to
+  0.6% of the residual variance): it counts as 0, as dwreml reports it.
 
 ## Coverage in a multi-site trial (`dev/dwreml-probe/sim-multisite.R`)
 
-Simulated: 4 sites of 6 x 8 (2 blocks) or 9 x 8 plots (3 blocks), 6 treatments, each site with its own AR1 x AR1 field and
-residual SD (1.5 to 6), random blocks of SD 2; 581 and 566 data sets used (2.2% and 1.0% did not converge). SE ratio =
-root mean estimated variance / root mean squared error of the pairs (1 is right); coverage of 95% limits, Monte Carlo
-SE 0.3 to 0.6.
+Simulated: 4 sites of 6 x 8 (2 blocks) or 9 x 8 plots (3 blocks), 6 treatments, each site with its own AR1 x AR1 field
+and residual SD (1.5 to 6), random blocks of SD 2; 581 and 566 data sets used (2.2% and 1.0% did not converge). SE
+ratio = root mean estimated variance / root mean squared error of the pairs (1 is right); coverage of 95% limits,
+Monte Carlo SE 0.3 to 0.6.
 
 | Blocks | Pairs of | Kenward-Roger (default): SE ratio, coverage, mean df | Satterthwaite: SE ratio, coverage | Residual df: coverage, df |
 |---|---|---|---|---|

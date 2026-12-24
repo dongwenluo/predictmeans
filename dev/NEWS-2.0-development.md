@@ -6274,3 +6274,17 @@ branch.
   parameter (`pm_kr_ddf_formula()`, `pm_satt_ddf()`); `pm_singular()` by the rule of `pm_var_zero()`; `atvar` that is
   not character stops for a single factor too (`at = list(x = 1)` matched it and was ignored); `?advice` could not be opened
   (an escaped percent sign), `test-help-pages.R` now renders every page.
+- 2026-12-24: Rule 1 review of the fixes (`48448a8..40c2069`): 11 findings, all fixed, and four more found while testing
+  them (table in `dev/review-dwreml.md`). dwreml: a single missing plot (effect `mv`), variances at the soft bound `b`
+  (`pm_dw_at_bound()`; left out of the information, not of the covariance: `pm_dw_W()`), the tolerance of `pm_dw_own()`
+  set from the lag seen in 3,043 fits, loops over responses, terms made from all rows of the call's data
+  (`pm_dw_terms()`, `pm_dw_source()`; the evaluations then run on that data with `subset`). `gls` and `lme`: a residual
+  SD given in the control is not a parameter (`pm_nlme_keep()`, `pm_nlme_fixed_sigma()`: before, only dwreml had the
+  infinite df the entry above gives to every class); nested groups of a `gls` correlation, which had stopped the
+  Kenward-Roger df ("cannot xtfrm data frames") and left the residual df. `glmer` without a dispersion keeps lme4's
+  tolerance for a singular fit; one rule for the joint Satterthwaite df (`pm_satt_joint_ddf()`); `semireg()` fits check
+  `atvar` as the others; `test-help-pages.R` works on the installed package (it would have failed in CI: `NOT_CRAN` is
+  true there, but was not in the R CMD check here). `dev/dwreml-probe/random-fits.R`: random data against `lmer`. Left:
+  nlme multiplies the covariance of an ML `gls` fit by N/(N - p), also when sigma is given; and lme4's default optimiser
+  stopped short of 0 in 3 of 845 random split plots (531 with a variance whose REML estimate is 0): the variance, 2e-6
+  to 1e-4 of the residual one, then counts as estimated and the df are too small (9 instead of 51, 10 instead of 15).

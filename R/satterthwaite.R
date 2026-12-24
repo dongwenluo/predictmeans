@@ -30,10 +30,14 @@ pm_satt_ftest <- function(L, beta, parts) {
   eg <- eigen(L %*% parts$vcov_beta %*% t(L), symmetric = TRUE)
   PtL <- crossprod(eg$vectors, L)
   Fv <- sum(drop(PtL %*% beta)^2/eg$values)/q
-  nu <- pm_satt_ddf(PtL, parts)
-  if (all(is.infinite(nu))) return(c(F = Fv, ddf = Inf))
+  c(F = Fv, ddf = pm_satt_joint_ddf(unname(pm_satt_ddf(PtL, parts))))
+}
+
+## df2 of the joint test from the df of its eigen-directions; infinite ones have E = 1
+pm_satt_joint_ddf <- function(nu) {
+  if (all(is.infinite(nu))) return(Inf)
   E <- sum(ifelse(is.infinite(nu), 1, nu/(nu - 2))[nu > 2])
-  c(F = Fv, ddf = if (E > q) 2*E/(E - q) else NA_real_)
+  if (E > length(nu)) 2 * E/(E - length(nu)) else NA_real_
 }
 
 pm_satt_ddf <- function(L, parts) {

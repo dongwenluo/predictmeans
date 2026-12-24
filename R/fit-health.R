@@ -920,9 +920,11 @@ pm_singular <- function(model) {
   # clmm: a random-effect SD at 0 (below 1e-3, ordinal's own boundary), treated as known (pm_ord_vcov())
   if (inherits(model, "clmm")) return(any(vapply(model$ST, function(m) any(diag(as.matrix(m)) <= 1e-3), logical(1))))
   # (B: at its bound; a correlation there has its own advice, pm_advice_dwreml())
-  if (inherits(model, "dwreml")) return(any(model$vparameters.con == "B" & model$vparameters.type != "R"))
+  if (inherits(model, "dwreml")) return(any(pm_dw_at_bound(model) & model$vparameters.type != "R"))
   if (!inherits(model, "merMod")) return(NA)
   sd <- pm_theta_sd(model)
-  # (as Kenward-Roger leaves out a component, R/kr.R; a glmer fit without a dispersion: on the link scale)
-  isTRUE(any(pm_var_zero(sd^2, 1), na.rm = TRUE))
+  # (relative to the residual SD: as Kenward-Roger leaves out a component, R/kr.R; a glmer fit without a dispersion has
+  # none, its SDs are on the link scale: lme4's own tolerance)
+  zero <- if (lme4::getME(model, "devcomp")$dims[["useSc"]]) pm_var_zero(sd^2, 1) else sd < lme4::getSingTol()
+  isTRUE(any(zero, na.rm = TRUE))
 }

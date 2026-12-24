@@ -95,7 +95,8 @@ pm_nlme_sigma <- function(model) {
     })
     names(Zs) <- names(re_f)
   } else {
-    grps <- if (is.null(gf)) NULL else nlme::getGroups(dat, gf)
+    # (nested groups, ~ 1 | Block/Plot: the innermost level, as gls() sorts them)
+    grps <- if (!is.null(gf)) nlme::getGroups(dat, gf, level = length(nlme::getGroupsFormula(model, asList = TRUE)))
     ord <- if (is.null(grps)) seq_len(n) else order(grps)
   }
   # residual part: the correlation blocks (nlme's sorted order) scaled by the
@@ -197,7 +198,8 @@ pm_nlme_reml <- function(model, reml = FALSE) {
          "covariance structure could not be rebuilt).", call. = FALSE)
   }
   list(X = X0, Xb = X, y = y, th0 = th0, k = k, Sig = Sig, Srel = Srel, vb = vb, reml2 = reml2,
-       Vm = if (is.null(basis)) Vm else Vb, ml = ml, vscale = vscale, basis = basis, back = back)
+       Vm = if (is.null(basis)) Vm else Vb, ml = ml, vscale = vscale, basis = basis, back = back,
+       fixed_sigma = pm_nlme_fixed_sigma(model))
 }
 
 ## The derivative pieces of a gls or lme fit at its estimates (R from
@@ -228,7 +230,7 @@ pm_nlme_parts <- function(R) {
   Py <- Pv(R$y)
   a <- lapply(G, function(Gi) as.matrix(Gi %*% Py))
   list(S0 = S0, G = G, C = C, SX = SX, SG = SG, Phi = Phi, A = A, Q = Q, Py = as.vector(Py), a = a,
-       Pa = lapply(a, Pv))
+       Pa = lapply(a, Pv), fixed_sigma = R$fixed_sigma)
 }
 
 ## T_ij = sum_ab c_ab d2 Sigma_ab / d theta_i d theta_j, c = P - P y y' P
@@ -363,10 +365,14 @@ pm_nlme_W_observed <- function(R, pt = pm_nlme_parts(R), keep = pm_nlme_keep(pt)
 ## The size of a derivative G is that of Sigma^-1/2 G Sigma^-1/2, relative to d Sigma / d log sigma = 2 Sigma (lme
 ## cannot reach 0 exactly). The size of G itself (until 2026-12-24) counted a real variance as 0 beside one 10,000
 ## times larger: with animals of SD 100 and residual SD 1 the df of treatment differences were 130, not 22.
+## A residual SD given in the call (glsControl(sigma = 10), lmeControl(sigma = )) was not estimated either.
 pm_nlme_keep <- function(pt) {
   gn <- vapply(pt$SG, function(g) sqrt(max(sum(g * Matrix::t(g)), 0)), numeric(1))
-  gn > 1e-4 * gn[length(gn)]
+  keep <- gn > 1e-4 * gn[length(gn)]
+  if (pt$fixed_sigma) keep[length(keep)] <- FALSE
+  keep
 }
+pm_nlme_fixed_sigma <- function(model) isTRUE(attr(model$modelStruct, "fixedSigma"))
 
 ## Satterthwaite: d vcov(beta) / d theta_i = Phi A_i Phi (exact, given G_i).
 pm_satt_parts_nlme <- function(model) {
@@ -410,7 +416,7 @@ pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "aver
   }
   inv_keep <- function(M) {
     W <- matrix(0, k, k)
-    W[keep, keep] <- solve(M[keep, keep, drop = FALSE])
+    if (any(keep)) W[keep, keep] <- solve(M[keep, keep, drop = FALSE])
     W
   }
   W <- if (information_used == "expected") inv_keep(pm_nlme_info(R, pt, "expected")) else

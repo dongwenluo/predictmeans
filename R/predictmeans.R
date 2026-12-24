@@ -643,6 +643,7 @@ predictmeans <- function (model, modelterm, data=NULL, adj=NULL, atvar=NULL, con
         "they have their own rule (Kenward-Roger pairs, Satterthwaite means); give a number for fixed df")),
       warn = list(meandecr = if (!is.null(meandecr)) "the means keep the order of the levels",
                   letter_ci = if (!isFALSE(letter_ci)) "no comparison intervals are drawn for them"))
+    atvar <- pm_check_atvar(atvar, trimws(unlist(strsplit(modelterm, ":", fixed = TRUE))))
     return(pm_semireg_means(model, modelterm, covariate = covariate, level = level,
                             adj = if (is.null(aa$adj)) "none" else aa$adj, atvar = atvar,
                             vcov_adjust = vcov_adjust, trans = if (missing(trans)) NULL else trans,

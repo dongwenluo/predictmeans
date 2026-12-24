@@ -80,3 +80,16 @@ test_that("back-transformed columns stay with their means when the table is reor
   tab <- pm$mean_table$Table
   expect_equal(tab$Bk_Mean, round(exp(tab$Mean), 4), tolerance = 1e-3)
 })
+
+test_that("an 'atvar' that is not character stops for one factor too, and for semireg fits", {
+  O <- as.data.frame(nlme::Oats)
+  m <- lm(yield ~ Variety + nitro, O)
+  # (at = list() is matched to atvar)
+  expect_error(predictmeans(m, "Variety", at = list(nitro = 0.2)), "vector of factor names.*covariate = c\\(x = 1\\)")
+  expect_error(predictmeans(m, "Variety", atvar = 1), "vector of factor names")
+  skip_on_cran()
+  O$x <- seq_len(72)
+  s <- semireg(yield ~ Variety + s(x, k = 5), data = O)
+  expect_error(predictmeans(s, "Variety", at = list(nitro = 0.2)), "vector of factor names")
+  expect_error(predictmeans(s, "Variety", atvar = 1), "vector of factor names")
+})

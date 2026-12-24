@@ -926,7 +926,7 @@ pm_advice_dwreml <- function(model, df) {
       "The likelihood of the dwreml fit had converged, its variance parameters not: SEs and df can still change.",
       "Refit from where it stopped: fit <- update(fit)."), "caution")
   }
-  cor <- names(model$vparameters)[model$vparameters.con == "B" & model$vparameters.type == "R"]
+  cor <- names(model$vparameters)[pm_dw_at_bound(model) & model$vparameters.type == "R"]
   if (length(cor)) {
     rows$dwreml_cor <- pm_advice("correlation_at_bound", paste0(
       "The correlation ", paste0("'", cor, "'", collapse = ", "), " stopped at dwreml's bound (",

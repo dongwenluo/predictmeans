@@ -473,6 +473,7 @@ pm_info_unit <- function(I) {
 ## parameters (Satterthwaite, Kenward-Roger, varcomp()); it does not depend on the units of the data (before
 ## 2026-12-24 the 1e-8 was absolute: a residual SD above about 1e5 counted as not estimated).
 pm_vc_inv <- function(H, tol = 1e-8) {
+  if (!length(H)) return(H)                                              # (every parameter known or at its bound)
   u <- pm_info_unit(H)
   eg <- eigen(u$I, symmetric = TRUE)
   pos <- eg$values > tol
@@ -706,8 +707,9 @@ pm_vc_nlme <- function(model, ci, level, information = "observed") {
             if (length(why)) paste0("\n(", why, ")"))
     W <- matrix(NA_real_, length(x0), length(x0))
   }
-  pm_vc_delta(fun, unname(x0), W, ci, level, ms = if (inherits(model, "lme")) pm_re_ms(model),
-              out = diag(as.matrix(W)) %in% 0)
+  out <- diag(as.matrix(W)) %in% 0
+  if (pm_nlme_fixed_sigma(model)) out[length(out)] <- FALSE              # (given in the call: known, SE 0)
+  pm_vc_delta(fun, unname(x0), W, ci, level, ms = if (inherits(model, "lme")) pm_re_ms(model), out = out)
 }
 
 ## ---- glmmTMB ----

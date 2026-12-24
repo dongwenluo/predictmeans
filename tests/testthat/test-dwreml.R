@@ -408,6 +408,101 @@ test_that("dwreml: df methods, their labels and advice; dwreml's options are lef
   dw_same(pb, predictmeans(dw_lmer(z ~ Variety + (1 | Block), O), "Variety", adj = "none"))
 })
 
+test_that("dwreml: one missing plot; a variance near its bound (code b) is left out, as lmer's zero variance", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  O$y[5] <- NA                                       # (dwreml calls the effect of a single missing plot "mv")
+  dw_same(predictmeans(dw_fit(y ~ Variety * N, random = ~ Block/Variety, data = O), "Variety", adj = "none"),
+          predictmeans(dw_lmer(y ~ Variety * N + (1 | Block/Variety), O), "Variety", adj = "none"))
+  # with these seeds dwreml 1.0.95 ends with the Row or the Col variance at code "b"
+  opt <- getExportedValue("dwreml", "dwreml.options")
+  op <- opt()
+  on.exit(utils::capture.output(do.call(opt, op[c("trace", "maxit", "mumps")])))
+  utils::capture.output(opt(trace = FALSE, maxit = 60, icntl4 = 0))      # (icntl4: no log file in the folder)
+  for (s in c(2882, 2892)) {
+    set.seed(7000 + s)
+    g <- expand.grid(Col = factor(1:6), Row = factor(1:8))
+    g$trt <- factor(sample(rep(1:8, 6)))
+    g$bl <- factor((as.integer(g$Row) - 1) %/% 2)
+    k <- sample(c(0, 0, 0.3, 0.6), 3)
+    g$y <- rnorm(48) + rnorm(4)[g$bl] * k[1] + rnorm(8)[g$Row] * k[2] + rnorm(6)[g$Col] * k[3]
+    utils::capture.output(m <- suppressWarnings(getExportedValue("dwreml", "dwreml")(
+      y ~ trt, random = ~ bl + Row + Col, data = g)))
+    p <- predictmeans(m, "trt", adj = "none")
+    dw_same(p, predictmeans(dw_lmer(y ~ trt + (1 | bl) + (1 | Row) + (1 | Col), g), "trt", adj = "none"),
+            tolerance = 2e-3)
+    expect_true(p$settings$singular)
+  }
+})
+
+test_that("dwreml: fits from a loop over responses, a formula changed since, a column called offset", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  O$z <- O$y + 5 * cos(seq_len(72))
+  pm <- function(m) predictmeans(m, "Variety", adj = "none")
+  fits <- list()
+  for (v in c("y", "z")) {
+    fo <- reformulate("Variety * N", v)
+    fits[[v]] <- dw_fit(fo, random = ~ Block, data = O)
+  }
+  dw_same(pm(fits$y), pm(dw_lmer(y ~ Variety * N + (1 | Block), O)))
+  dw_same(pm(fits$z), pm(dw_lmer(z ~ Variety * N + (1 | Block), O)))
+  fo <- y ~ Variety
+  m <- fits$y
+  m$call$data <- quote(O[1:72, ])                    # (another call: nothing is taken from the cache)
+  expect_error(pm(m), "'fo', is now another formula than the one fitted.*cannot be ruled out")
+  O$offset <- cos(seq_len(72))
+  dw_same(pm(dw_fit(y ~ Variety + offset, random = ~ Block, data = O)),
+          pm(dw_lmer(y ~ Variety + offset + (1 | Block), setNames(O, names(O)))))
+})
+
+test_that("dwreml: what a fit stores one step behind its parameters is no other fit; a larger difference stops", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  m <- dw_fit(y ~ Variety * N, random = ~ Block/Variety, data = O)
+  ref <- predictmeans(m, "Variety", adj = "none")
+  m$call$data <- quote(O[1:72, ])
+  m$vcoeff$fixed <- 1.002 * m$vcoeff$fixed
+  m$loglik <- m$loglik + 0.002
+  dw_same(predictmeans(m, "Variety", adj = "none"), ref, tolerance = 1e-8)
+  m$call$data <- quote(O[seq_len(72), ])
+  m$vcoeff$fixed <- 1.03 * m$vcoeff$fixed
+  expect_error(predictmeans(m, "Variety"), "got other coefficients or variances.*update\\(fit\\)")
+})
+
+test_that("dwreml: poly(), ns() and scale() belong to all rows of the data, also those left out of the fit (as lmer)", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  O <- dw_oats()
+  O$x <- O$nitro + rep(c(0, 0.03), 36) + seq_len(72)/900
+  P <- O
+  P$y[c(1, 3, 30, 70)] <- NA
+  Q <- O
+  Q$x[c(3, 40)] <- NA
+  Q$y[30] <- NA
+  at <- function(m) predictmeans(m, "Variety", adj = "none", covariate = c(x = 0.35))
+  omit <- dw_na("omit")
+  omit$y <- "omit"
+  assign("dw_k", 3, envir = globalenv())             # (a constant in the term; dwreml looks for it there)
+  on.exit(rm("dw_k", envir = globalenv()))
+  for (tx in c("splines::ns(x, dw_k)", "poly(x, 2)", "scale(x)")) {
+    f <- stats::reformulate(paste("Variety *", tx), "y")
+    g <- stats::update(f, . ~ . + (1 | Block/Variety))
+    environment(f) <- environment(g) <- environment()
+    l <- function(d, keep = rep(TRUE, 72)) suppressMessages(do.call(lme4::lmer, list(g, d, subset = keep)))
+    dw_same(at(dw_fit(f, random = ~ Block/Variety, data = O, subset = Block != "I")), at(l(O, O$Block != "I")),
+            tolerance = 1e-3)
+    dw_same(at(dw_fit(f, random = ~ Block/Variety, data = P)), at(l(P)), tolerance = 1e-3)
+    dw_same(at(dw_fit(f, random = ~ Block/Variety, data = P, na.action = omit)), at(l(P)), tolerance = 1e-3)
+    if (tx != "poly(x, 2)") {                        # (poly() takes no missing x)
+      dw_same(at(dw_fit(f, random = ~ Block/Variety, data = Q, na.action = dw_na("omit"))), at(l(Q)), tolerance = 1e-3)
+    }
+  }
+})
+
 test_that("dwreml: a correlation at dwreml's bound has its own caution", {
   skip_on_cran()
   skip_if_not_installed("dwreml")

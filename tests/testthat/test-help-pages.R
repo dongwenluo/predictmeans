@@ -3,18 +3,19 @@
 test_that("every help page passes checkRd() and is rendered", {
   skip_on_cran()
   man <- test_path("..", "..", "man")
-  db <- if (dir.exists(man)) as.list(list.files(man, "[.]Rd$", full.names = TRUE)) else
-    tools::Rd_db("predictmeans")
+  # (the pages of the installed package under R CMD check: parsed already, their encoding no longer recorded)
+  db <- if (dir.exists(man)) as.list(list.files(man, "[.]Rd$", full.names = TRUE)) else tools::Rd_db("predictmeans")
+  if (is.null(names(db))) names(db) <- basename(unlist(db))
   skip_if(!length(db), "no help pages here")
-  bad <- unlist(lapply(db, function(f) {
+  bad <- unlist(Map(function(f, page) {
     out <- tempfile()
     on.exit(unlink(out))
     r <- tryCatch({
-      x <- as.character(utils::capture.output(print(tools::checkRd(f))))
+      x <- as.character(utils::capture.output(print(tools::checkRd(f, def_enc = TRUE))))
       tools::Rd2txt(f, out = out)
       x[nzchar(x)]
     }, error = conditionMessage, warning = conditionMessage)
-    if (length(r)) paste(if (is.character(f)) basename(f), r[1])
-  }))
+    if (length(r)) paste(page, r[1])
+  }, db, names(db)))
   expect_identical(as.character(bad), character(0))
 })

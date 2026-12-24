@@ -297,8 +297,9 @@ pm_kr_D <- function(Phi, PhiA) {
 ## 'then', which is positive definite (the expected information; dwreml's
 ## average information for its fits, R/adapter-dwreml.R).
 pm_kr_info_check <- function(I, information, then = "the expected information (as \"KR-expected\")", tol = 1e-8) {
-  ev <- if (length(I)) eigen(pm_info_unit(I)$I, symmetric = TRUE, only.values = TRUE)$values
-  if (length(ev) && min(ev) > tol * max(abs(ev), 1e-300)) return(TRUE)
+  if (!length(I)) return(TRUE)                                           # (every parameter known or at its bound)
+  ev <- eigen(pm_info_unit(I)$I, symmetric = TRUE, only.values = TRUE)$values
+  if (min(ev) > tol * max(abs(ev), 1e-300)) return(TRUE)
   message("Kenward-Roger: the ", information, " information of the variance parameters is not positive definite ",
           "(smallest eigenvalue ", format(min(ev), digits = 3), "); using ", then, ".")
   FALSE

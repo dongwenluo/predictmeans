@@ -266,6 +266,14 @@
   design-based domain means (`svyby()`). Before, a stratified sample was averaged with its sample shares
   (`apistrat`: 596.33 instead of 600.74). `settings$weights_by` says `"survey weights"`.
 
+* `gls()` with nested groups in its correlation (`corCompSymm(form = ~ 1 | Block/Plot)`) gets Kenward-Roger or
+  Satterthwaite df as the same groups in one factor do. Before, a message said that they were not available and the
+  residual df were used (57 instead of 14.7 between whole plots of a split plot), with unadjusted SEs.
+
+* `gls()` and `lme()` with a given residual SD (`glsControl(sigma = 10)`, `lmeControl(sigma = )`): it is known, so
+  comparisons that depend on it alone are z tests (infinite df), and `varcomp()` gives it no standard error. Before, it
+  was counted as estimated.
+
 * **The results of a given fit no longer depend on the units of the data** (also in 2.0.2). Several tolerances were
   absolute numbers, so a response in very large or small units, or a covariate with large numbers, changed more than
   the units (an optimiser may still stop elsewhere in other units: heed its convergence warning, e.g. `lmer()` with

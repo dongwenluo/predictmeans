@@ -26,3 +26,13 @@ test_that("Tukey and Scheffe adjustments use each pair's own df (SAS ADJDFE=ROW)
   ps <- predictmeans(m, "Variety", adj = "scheffe", plot = FALSE)$pairs
   expect_equal(ps$p.adj, pf(ps$statistic^2 / 2, 2, ps$df, lower.tail = FALSE))
 })
+
+test_that("a small group SD of a Poisson fit with very large counts is not singular (link scale: lme4's tolerance)", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(g = gl(12, 10), t = gl(2, 1, 120))
+  d$y <- rpois(120, exp(18 + 8e-4 * rnorm(12)[d$g]))
+  m <- suppressMessages(suppressWarnings(lme4::glmer(y ~ t + (1 | g), d, family = poisson)))
+  expect_lt(attr(lme4::VarCorr(m)$g, "stddev"), 1e-3)
+  expect_false(pm_singular(m))
+})

@@ -140,3 +140,45 @@ test_that("lme with pdBlocked random effects: Kenward-Roger = lmer's on the same
   expect_equal(pl$pairs$df, pm$pairs$df, tolerance = 0.02)
   expect_equal(nrow(as.data.frame(se_ranef(fl))), 60L)
 })
+
+test_that("gls with nested groups equals the same groups in one factor, and lme", {
+  skip_on_cran()
+  O <- as.data.frame(nlme::Oats)
+  O$N <- factor(O$nitro)
+  O$plot <- interaction(O$Block, O$Variety)
+  O <- O[-c(3, 20, 41), ]
+  O <- O[order(cos(seq_len(nrow(O)))), ]                        # (not in the order of the groups)
+  pm <- function(m) predictmeans(m, "Variety", adj = "none")
+  cs <- nlme::corCompSymm
+  a <- pm(nlme::gls(yield ~ Variety * N, O, correlation = cs(form = ~ 1 | Block/Variety)))
+  expect_equal(a$settings$df_method, "Kenward-Roger")
+  v <- c("estimate", "std.error", "df")
+  expect_equal(a$pairs[v], pm(nlme::gls(yield ~ Variety * N, O, correlation = cs(form = ~ 1 | plot)))$pairs[v],
+               tolerance = 1e-6)
+  expect_equal(a$pairs[v], pm(nlme::lme(yield ~ Variety * N, O, random = ~ 1 | plot))$pairs[v], tolerance = 1e-4)
+})
+
+test_that("gls and lme with a given residual SD: it is known, not estimated", {
+  skip_on_cran()
+  O <- as.data.frame(nlme::Oats)
+  O$N <- factor(O$nitro)
+  m <- nlme::gls(yield ~ Variety, O, control = nlme::glsControl(sigma = 10))
+  for (k in c("auto", "Satterthwaite", "KR-average", "KR-expected")) {
+    p <- predictmeans(m, "Variety", adj = "none", df_method = k)$pairs
+    expect_equal(p$std.error, rep(sqrt(2 * 100/24), 3))
+    expect_equal(p$df, rep(Inf, 3))
+  }
+  expect_equal(pm_joint(m, "Variety")$df2, Inf)
+  expect_equal(varcomp(m)["residual", "SE"], 0)
+  m <- nlme::lme(yield ~ Variety * N, O, random = ~ 1 | Block/Variety, control = nlme::lmeControl(sigma = 13))
+  p <- predictmeans(m, "N", adj = "none")$pairs                 # (within whole plots: only the known variance)
+  expect_equal(p$std.error, rep(sqrt(2 * 169/18), 6), tolerance = 1e-6)
+  expect_equal(p$df, rep(Inf, 6))
+  # between whole plots 10 df for 13^2 + 4 s^2, the only estimated part: by hand
+  p <- predictmeans(m, "Variety", adj = "none")$pairs
+  expect_true(all(is.finite(p$df)))
+  v <- varcomp(m)
+  expect_equal(v["residual", c("vcov", "SE")], data.frame(vcov = 169, SE = 0, row.names = "residual"),
+               ignore_attr = TRUE)
+  expect_true(all(v$SE[1:2] > 0))
+})
