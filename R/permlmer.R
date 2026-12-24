@@ -142,12 +142,8 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   }
   pm_same_response(getME(lmer0, "y"), getME(lmer1, "y"))
 
-  theta0 <- getME(lmer0, "theta")
-  theta1 <- getME(lmer1, "theta")
   fixef0 <- fixef(lmer0)
   fixef1 <- fixef(lmer1)
-  theta0name <- names(theta0)
-  theta1name <- names(theta1)
   fixef0name <- names(fixef0)
   fixef1name <- names(fixef1)
 
@@ -164,9 +160,7 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
     }
   }
 
-  # if(!setequal(intersect(theta0name, theta1name), theta0name) || !setequal(intersect(fixef0name, fixef1name), fixef0name)) stop(paste("The model", lmernames[1], "must be nested within the model", lmernames[2]))
-
-  if(!setequal(intersect(theta0name, theta1name), theta0name) || !all(term0in1)) {
+  if (!all(term0in1) || !pm_mer_nested(lmer0, lmer1)) {        # (random terms: R/mer-cov.R)
     stop(paste("The model", lmernames[1], "must be nested within the model", lmernames[2]))
   }
 
@@ -186,21 +180,14 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   if (!ref) {
     if (lme4::isREML(lmer0)) lmer0 <- suppressMessages(pm_lmer_reml(lmer0, REML = FALSE))
     if (lme4::isREML(lmer1)) lmer1 <- suppressMessages(pm_lmer_reml(lmer1, REML = FALSE))
-    theta0 <- getME(lmer0, "theta")
-    theta1 <- getME(lmer1, "theta")
     fixef0 <- fixef(lmer0)
   }
 
-  thetan <- rep(0, length(theta1))
-  names(thetan) <- theta1name
-  thetan[theta0name] <- theta0
-  Lambda1n <- getME(lmer1, "Lambda")
-  Lambda1n@x <- thetan[getME(lmer1, "Lind")]
-  # V = Z Lambda Lambda' Z' + diag(1/w) (H0 variances in H1's structure; w the
-  # prior weights, 1 without); W is its order-invariant square root
+  # V = Z Lambda Lambda' Z' + diag(1/w) of the null model (w the prior
+  # weights, 1 without); W is its order-invariant square root
   # (R/whiten.R). The offset is part of the fitted values: refit() keeps the
   # model's weights and offset, so only the response changes.
-  pp <- pm_mer_perm_parts(lmer0, W = pm_mer_whiten(lmer1, Lambda1n), beta = fixef0)
+  pp <- pm_mer_perm_parts(lmer0, beta = fixef0)
   W <- pp$W
   xbeta <- pp$xbeta
   errors <- pp$errors

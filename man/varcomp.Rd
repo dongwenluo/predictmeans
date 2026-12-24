@@ -60,9 +60,10 @@ A data frame with one row per component (random-effect variances and covariances
 \description{
 The variance components of a fitted model, with standard errors and confidence intervals, for every model class
 that \code{\link{predictmeans}} handles: the random-effect variances and covariances and the residual variance
-of \code{lmer}, \code{lme} and \code{glmmTMB} models (also with correlation and variance structures and random
-slopes), the random-effect (co)variances of \code{glmer} models, the correlation and variance-function parameters
-of \code{gls} and \code{lme} models, the stratum variance components of \code{aov} models with \code{Error()},
+of \code{lmer}, \code{lme} and \code{glmmTMB} models (also with correlation and variance structures, such as
+\code{ar1()} terms, and random slopes), the random-effect (co)variances of \code{glmer} models, the
+correlation and variance-function parameters of \code{gls} and \code{lme} models, the stratum variance components of
+\code{aov} models with \code{Error()},
 the smoothing variance components of \code{mgcv::gam} models and \code{\link{semireg}} fits, and the error term
 of \code{lm}, \code{aov} and \code{glm} models (residual variance, dispersion, or the negative binomial
 \eqn{\theta}).
@@ -119,7 +120,7 @@ table and kept in \code{attr(, "tests")}):
   slope variance in \code{(1 + x | g)} (k components) \tab \code{(1 | g)} \tab \eqn{\frac12\chi^2_{k-1} + \frac12\chi^2_k} \cr
   intercept variance of \code{(1 + x | g)}, variance of \code{ar1()} etc. \tab the whole term dropped \tab \eqn{\chi^2} with the term's number of parameters (conservative) \cr
   covariance in \code{(1 + x | g)} \tab \code{(1 + x || g)} (glmmTMB: \code{diag()}) \tab \eqn{\chi^2} with the number of covariances \cr
-  correlation of \code{ar1()}, \code{ou()}, \code{cs()} \tab \code{homdiag()} / \code{diag()} \tab \eqn{\chi^2_1} \cr
+  correlation of \code{ar1()}, \code{ou()}, \code{cs()} \tab independent components (\code{diag()}; one variance: \code{homdiag()}, lme4: \code{diag(hom = TRUE)}) \tab \eqn{\chi^2_1} \cr
   residual variance; a structure that is the residual covariance (\code{dispformula = ~0}) \tab no test \tab \cr
 }
 A variance is on the boundary of its range under the hypothesis, so its likelihood ratio has the mixture

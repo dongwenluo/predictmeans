@@ -308,6 +308,18 @@
   worst case. A variance of at most 1e-3 of the residual one now counts as zero when the fit's likelihood (REML) with it
   at 0 is at least as good; the output then says that the fit is singular. The fit itself is not changed.
 
+* **`diag()`, `cs()` and `ar1()` terms of `lmer()`** (lme4 2.0 and later; also in 2.0.2) were read as unstructured
+  covariance matrices. `predictmeans()` and every other function now use the structure of the term, with the results of
+  the same model written another way (`(x || g)` for `diag(x | g)`; `gls()` with `corExp(nugget = TRUE)` for `ar1()`):
+    * Kenward-Roger df were wrong, mostly too small: 3 instead of 12 for a `diag()` slope, 15 instead of 73 for
+      `diag(hom = TRUE)`, 17 instead of 72 to 135 for days in an `ar1()` model of the `sleepstudy` data. The SEs changed
+      by about 1 % or less. Satterthwaite df stopped for `ar1()` and were wrong for `cs()`.
+    * `varcomp()` gave NA or wrong rows. It now has the variance (one row, `id.var`, with `hom = TRUE`) and the
+      correlation (`cor.id`), with SEs, limits and tests, also for `glmer()` fits.
+    * `permlmer()` permuted with a wrong covariance when a structured term of the null model is part of an unstructured
+      one, and refused some nested models (`(1 | g)` within `cs(0 + f | g)`).
+    * A `cs()` fit that lme4 returns without estimates (NaN; the correlation near 1) stops with what to do.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios

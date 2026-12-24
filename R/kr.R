@@ -83,44 +83,25 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   MK <- M %*% K
   trS2 <- (n - 2 * sum(diag(MK)) + sum(MK * t(MK)))/s2^2   # tr((Sigma^-1 R)^2)
 
-  # derivative matrices E_k (q x q) for each random-effect (co)variance
-  Gp <- lme4::getME(model, "Gp")
-  n_comp <- vapply(lme4::getME(model, "cnms"), length, integer(1))
-  upper_entry <- function(k, N) {
-    aa <- cumsum(N:1)
-    aa_low <- c(0, aa[-length(aa)])
-    i <- which(aa_low < k & k <= aa)
-    j <- k - N * i + N - i * (3 - i)/2 + i
-    c(i, j)
-  }
-  E <- list()
+  # derivative matrices E_k (q x q) for each random-effect (co)variance, or variance and correlation of a cs() or
+  # ar1() term (R/mer-cov.R)
   # a variance estimated as zero (a singular fit): its parameter, and the
   # covariances that involve it, are left out of the adjustment (treated as
   # known, as SAS PROC MIXED); their near-singular information otherwise gave
   # nonsense df (e.g. 0.04 or 485371)
   # (pm_re_zero(): the one rule, the same in any unit of the response or a covariate)
-  zero <- pm_re_zero(model)
-  boundary <- logical(0)
-  for (ss in seq_along(n_comp)) {
-    zs <- zero[sum(n_comp[seq_len(ss - 1)]) + seq_len(n_comp[ss])]
-    for (rr in seq_len((n_comp[ss] + 1) * n_comp[ss]/2)) {
-      boundary <- c(boundary, any(zs[upper_entry(rr, n_comp[ss])]))
-    }
+  Gp <- lme4::getME(model, "Gp")
+  cov <- pm_mer_cov(model)
+  vp <- pm_mer_deriv(model, cov)
+  boundary <- !(pm_mer_known(model, cov) %in% FALSE)
+  in_Z <- function(d) {
+    idx <- (Gp[d$term] + 1):Gp[d$term + 1]
+    Ek <- Matrix::sparseMatrix(i = integer(0), j = integer(0), x = numeric(0), dims = c(q, q))
+    Ek[idx, idx] <- Matrix::kronecker(Matrix::Diagonal(length(idx) / cov[[d$term]]$nc),
+                                      Matrix::Matrix(d$E, sparse = TRUE))
+    Ek
   }
-  for (ss in seq_along(n_comp)) {
-    nc <- n_comp[ss]
-    n_lev <- (Gp[ss + 1] - Gp[ss])/nc
-    for (rr in seq_len((nc + 1) * nc/2)) {
-      ij <- unique(upper_entry(rr, nc))
-      EE <- matrix(0, nc, nc)
-      EE[ij[1], ij[length(ij)]] <- EE[ij[length(ij)], ij[1]] <- 1
-      blk <- Matrix::kronecker(Matrix::Diagonal(n_lev), Matrix::Matrix(EE, sparse = TRUE))
-      idx <- (Gp[ss] + 1):Gp[ss + 1]
-      Ek <- Matrix::sparseMatrix(i = integer(0), j = integer(0), x = numeric(0), dims = c(q, q))
-      Ek[idx, idx] <- blk
-      E <- c(E, list(Ek))
-    }
-  }
+  E <- lapply(vp$first, in_Z)
   n_re <- length(E)
   n_g <- n_re + 1                             # last parameter: residual variance
 
@@ -170,6 +151,15 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
     Yq <- matrix(NA, n_g, n_g)
     for (r in seq_len(n_g)) for (s in r:n_g) Yq[r, s] <- Yq[s, r] <- sum(a[[r]] * Pa[[s]])
     IO <- if (information == "observed") Yq - IE2/2 else Yq/2
+    if (information == "observed" && length(vp$second)) {
+      # a covariance that is not linear in its parameters: + (tr(P G_rs) - y'P G_rs P y) / 2
+      ZPZ <- A - ZSX %*% Phi %*% t(ZSX)
+      for (d in vp$second) {
+        Ek <- in_Z(d)
+        IO[d$r, d$s] <- IO[d$r, d$s] + (sum(Ek * ZPZ) - sum(ZPy * as.matrix(Ek %*% ZPy))) / 2
+        IO[d$s, d$r] <- IO[d$r, d$s]
+      }
+    }
   } else {
     IO <- IE2/2
   }

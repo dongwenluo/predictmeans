@@ -6305,3 +6305,19 @@ branch.
   optimiser that stops where it is told (`test-singular-adjdfe.R`). Found on the way, not changed: terms with a
   structured covariance in `lmer()` (`cs()`, `ar1()`; lme4 >= 2.0) are treated as unstructured by Kenward-Roger:
   `ar1(0 + Days | Subject)` gives 17 df where `gls()` with `corAR1()` gives 66 to 75.
+- 2026-12-24: structured terms of `lmer()`/`glmer()` (`diag()`, `cs()`, `ar1()`, with `hom =`; lme4 >= 2.0) were read
+  as unstructured everywhere. New `R/mer-cov.R`: `pm_mer_cov()` (codes, places of the parameters), `pm_mer_par()`
+  (lme4's parameters: relative SDs, then the correlation; not theta), `pm_mer_deriv()` (first and second derivatives
+  of each term's covariance), `pm_mer_known()` (variance at 0; correlation at its bound, by the same rule of 1e-3 of
+  the residual variance and the criterion at the bound), `pm_mer_varcorr()` (lme4's `VarCorr()` is NA when an SD is
+  0), `pm_mer_nested()`. Kenward-Roger: E matrices from the structure, + (tr(P G_rs) - y'P G_rs P y)/2 in the observed
+  information, first-order (the rule of `gls` and dwreml). Satterthwaite and `varcomp()`: derivatives over lme4's
+  parameters and sigma, a correlation measured from its nearer bound; the deviance function is made from the fit,
+  never by refitting the call. `varcomp(test = TRUE)`: reduced models `diag(hom = TRUE)` / `diag()`; a term with one
+  variance is tested as one variance (also glmmTMB's `homdiag()`, now one row `g.var`). `permlmer()`: V of the null
+  model from its own terms; nesting by the covariances a term can give. `pm_equation()`: the term's own structure.
+  Checks: `diag` = `(x || g)`, `diag(hom)` = `(1 | g:f)`, `cs(hom)` = `(1 | g) + (1 | g:f)`, `ar1` =
+  `gls(corExp(nugget = TRUE))` to 1e-7 for estimates, SEs and df (KR, Satterthwaite) and for `varcomp()`; `ar1` and
+  `cs` = dwreml to 1e-4; 540 random fits (one SD or one each, weights, a second term, correlations -0.4 to 1): the
+  information by formula and by numerical derivatives agree to 1e-5. Tests: `test-mer-cov.R`. `semireg()` still
+  refuses these terms (`semireg_tmb()` has them). Found on the way, fixed next: `lmerControl(autoscale = TRUE)`.

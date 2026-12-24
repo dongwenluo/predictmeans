@@ -11,7 +11,7 @@ pm_re_terms <- function(model) {
     nl <- vapply(rs, function(r) as.numeric(r$blockReps), numeric(1))
     groups <- trimws(sub(".*\\|", "", names(rs)))
   } else {
-    vc <- VarCorr(model)
+    vc <- pm_mer_varcorr(model)
     cnms <- getME(model, "cnms")
     nl <- diff(getME(model, "Gp")) / lengths(cnms)
     groups <- names(cnms)
@@ -57,7 +57,9 @@ pm_re_ms_cols <- function(model, terms) {
     ss <- Matrix::colSums(Z^2) / nrow(Z)
     unlist(lapply(terms, function(tm) {
       nc <- length(tm$comps)
-      stats::setNames(rowSums(matrix(ss[tm$cols], nrow = nc)), paste(tm$group, tm$comps, sep = "."))
+      x <- stats::setNames(rowSums(matrix(ss[tm$cols], nrow = nc)), paste(tm$group, tm$comps, sep = "."))
+      # (one variance for all components: "group.var" of varcomp())
+      c(x, if (nc > 1) stats::setNames(sum(x), paste0(tm$group, ".var")))
     }))
   }, error = function(e) NULL)
 }
@@ -78,16 +80,29 @@ pm_var_zero <- function(share, ref = NULL) {
   is.finite(share) & share >= 0 & share <= 1e-6 * ref
 }
 
-## lme4's theta on the diagonal of T (SDs relative to the residual SD, given the components before) as SDs of an
-## observation: x root mean square of the Z column. NA for the elements off the diagonal.
-pm_theta_sd <- function(model) {
-  th <- unname(lme4::getME(model, "theta"))
-  diagonal <- lme4::getME(model, "lower") == 0
+## Per parameter of an lme4 fit (pm_mer_par(): its theta, unless a term is cs() or ar1()): the SDs relative to the
+## residual SD, given the components before, as SDs of an observation (x root mean square of the Z columns). NA for the
+## elements off the diagonal of a "us" term. For a correlation: what is left of the term's SD at its bound, x
+## sqrt(distance to the bound).
+pm_theta_sd <- function(model, cov = pm_mer_cov(model)) {
+  par <- pm_mer_par(model, cov)
   cnms <- lme4::getME(model, "cnms")
-  nm <- paste(rep(names(cnms), lengths(cnms)), unlist(cnms), sep = ".")
-  out <- replace(th, !diagonal, NA_real_)
-  # (another parameterisation, e.g. a structured term: theta as it is)
-  if (sum(diagonal) == length(nm)) out[diagonal] <- th[diagonal] * sqrt(pm_re_ms_of(pm_re_ms(model), nm))
+  ms <- pm_re_ms(model)
+  out <- rep(NA_real_, length(par))
+  for (k in seq_along(cov)) {
+    tm <- cov[[k]]
+    m <- pm_re_ms_of(ms, paste(names(cnms)[k], cnms[[k]], sep = "."))
+    if (tm$code == "us") {
+      i <- tm$par[cumsum(c(1, tm$nc:1))[seq_len(tm$nc)]]
+      out[i] <- par[i] * sqrt(m)
+    } else {
+      sd <- unique(tm$sd)
+      out[sd] <- par[sd] * sqrt(as.vector(rowsum(m, tm$sd)))
+      if (!is.null(tm$rho)) {
+        out[tm$rho] <- sqrt(sum(par[tm$sd]^2 * m) * max(min(par[tm$rho] - tm$lower, 1 - par[tm$rho]), 0))
+      }
+    }
+  }
   out
 }
 
@@ -98,91 +113,97 @@ pm_theta_sd <- function(model) {
 ## residual one is zero too when the criterion with it at 0 is at least as good. lme4 makes this comparison itself, but
 ## only for SDs below 1e-5 (boundary.tol of lmerControl()). (lme() stops within 1e-6: none of 348 zero variances was
 ## missed.)
-## 'share': the variances relative to the residual one (as pm_var_zero()); 'sets': the elements of theta that make
-## each.
-pm_lmm_zero <- function(model, share, sets) {
+## 'share': the variances relative to the residual one (as pm_var_zero()); 'par': lme4's parameters; 'at0(par, i)': them
+## with variance i at 0 (a correlation at its bound).
+pm_lmm_zero <- function(model, share, par, at0) {
   zero <- pm_var_zero(share, 1)
   try <- which(!zero & share <= 1e-3)
-  if (!length(try) || !methods::is(model, "lmerMod") || pm_mer_structured(model)) return(zero)
-  th <- lme4::getME(model, "theta")
+  if (!length(try) || !methods::is(model, "lmerMod")) return(zero)
   better <- tryCatch({
     f <- if (methods::is(model, "semerMod")) pm_sr_devfun(model) else pm_lmm_devfun(model)
-    d <- vapply(sets[try], function(i) f(replace(th, i, 0)), numeric(1))
-    d <= f(th)                                          # (last: a stored function is left at the fit)
+    d <- vapply(try, function(i) f(at0(par, i)), numeric(1))
+    d <= f(par)                                         # (last: a stored function is left at the fit)
   }, error = function(e) FALSE)
   replace(zero, try, better %in% TRUE)
 }
 
-## Per element of theta (FALSE off the diagonal of T): an SD at 0 given the components before, so also a correlation
-## of +-1 (a singular fit).
+## Per parameter of an lme4 fit (pm_mer_par()): an SD at 0 given the components before, so also a correlation of +-1 (a
+## singular fit). FALSE off the diagonal of a "us" term.
 pm_theta_zero <- function(model) {
-  share <- pm_theta_sd(model)^2
-  pm_lmm_zero(model, share, as.list(seq_along(share)))
+  cov <- pm_mer_cov(model)
+  bound <- numeric(sum(lengths(lapply(cov, `[[`, "par"))))
+  par <- pm_mer_par(model, cov)
+  for (tm in cov) if (!is.null(tm$rho)) bound[tm$rho] <- if (par[tm$rho] - tm$lower < 1 - par[tm$rho]) tm$lower else 1
+  pm_lmm_zero(model, pm_theta_sd(model, cov)^2, par, function(par, i) replace(par, i, bound[i]))
 }
 
 ## Per component of an lmer or semireg fit, named "group.component" as pm_re_ms() and varcomp(): its variance is 0.
 pm_re_zero <- function(model) {
+  cov <- pm_mer_cov(model)
   cnms <- lme4::getME(model, "cnms")
   nm <- paste(rep(names(cnms), lengths(cnms)), unlist(cnms), sep = ".")
-  v <- unlist(lapply(lme4::VarCorr(model), function(v) diag(as.matrix(v))), use.names = FALSE)
+  v <- unlist(lapply(pm_mer_varcorr(model, cov), function(v) diag(as.matrix(v))), use.names = FALSE)
   share <- v * pm_re_ms_of(pm_re_ms(model), nm) / stats::sigma(model)^2
-  stats::setNames(pm_lmm_zero(model, share, pm_theta_rows(model)), nm)
-}
-
-## The elements of theta in each component's row of T (its variance is the sum of their squares).
-pm_theta_rows <- function(model) {
-  Lt <- lme4::getME(model, "Lambdat")
-  Lt@x <- as.numeric(lme4::getME(model, "Lind"))
-  Gp <- lme4::getME(model, "Gp")
-  nc <- lengths(lme4::getME(model, "cnms"))
-  unlist(lapply(seq_along(nc), function(k) {
-    j <- Gp[k] + seq_len(nc[k])
-    apply(as.matrix(Lt[j, j, drop = FALSE]), 2, function(i) i[i > 0], simplify = FALSE)
+  # the parameters behind each component: its row of T, or its SD (one for all components with hom = TRUE, whose
+  # shares then count together)
+  sets <- unlist(lapply(cov, function(tm) {
+    if (tm$code != "us") return(as.list(tm$sd))
+    Tk <- matrix(0, tm$nc, tm$nc)
+    Tk[lower.tri(Tk, diag = TRUE)] <- tm$par
+    lapply(seq_len(tm$nc), function(i) Tk[i, seq_len(i)])
   }), recursive = FALSE)
-}
-
-## A term with a structured covariance (cs(), ar1(); lme4 >= 2.0): its elements of theta are not free.
-pm_mer_structured <- function(model) {
-  rc <- attr(model, "reCovs")
-  !all(vapply(rc, function(r) inherits(r, c("Covariance.us", "Covariance.diag")), NA))
+  term <- rep(seq_along(cov), lengths(cnms))
+  for (k in which(vapply(cov, function(tm) tm$nc > 1 && length(unique(tm$sd)) == 1, NA))) {
+    share[term == k] <- sum(share[term == k])
+  }
+  stats::setNames(pm_lmm_zero(model, share, pm_mer_par(model, cov), function(par, i) replace(par, sets[[i]], 0)), nm)
 }
 
 ## The deviance function (REML or ML) of a gaussian merMod fit from what the fit holds, no refit from its call: at
-## its theta. 'X': another basis of the fixed effects (pm_x_basis()). Copies: lme4 writes into theta and Lambdat.
-pm_lmm_devfun <- function(model, X = lme4::getME(model, "X")) {
+## its parameters pm_mer_par(). 'X': another basis of the fixed effects (pm_x_basis()). Copies: lme4 writes into theta
+## and Lambdat.
+pm_lmm_devfun <- function(model, X = NULL) {
   g <- function(nm) lme4::getME(model, nm)
   th <- g("theta") + 0
   Lt <- g("Lambdat")
   Lt@x <- Lt@x + 0
   rt <- list(Zt = g("Zt"), theta = th, Lind = g("Lind"), Lambdat = Lt, lower = g("lower"), flist = g("flist"),
              cnms = model@cnms, Gp = g("Gp"))
-  f <- lme4::mkLmerDevfun(model@frame, X, rt, REML = lme4::isREML(model), start = th)
+  f <- lme4::mkLmerDevfun(model@frame, if (is.null(X)) g("X") else X, rt, REML = lme4::isREML(model), start = th)
   f(th)
-  f
+  cov <- pm_mer_cov(model)
+  if (!pm_mer_has_rho(cov)) return(f)
+  e <- environment(f)
+  out <- function(par) of_theta(theta(par))
+  environment(out) <- list2env(list(of_theta = f, theta = pm_mer_theta_fun(model, cov), pp = e$pp, resp = e$resp),
+                               parent = baseenv())
+  out
 }
 
-## The size of each of lme4's theta (the lower triangle of the relative factor T of each term, by column): the
-## relative SD of its component, sqrt((T T')_ii), or for an SD at 0 one that would add the residual SD to an
-## observation. For steps and for comparisons that do not depend on the units of the response or of a covariate.
-pm_theta_size <- function(model) {
-  theta <- unname(lme4::getME(model, "theta"))
+## The size of each of lme4's parameters: of theta (the lower triangle of the relative factor T of each term, by
+## column) the relative SD of its component, sqrt((T T')_ii), or for an SD at 0 one that would add the residual SD to an
+## observation; 1 for a correlation. For steps and for comparisons that do not depend on the units of the response or
+## of a covariate.
+pm_theta_size <- function(model, cov = pm_mer_cov(model)) {
+  par <- pm_mer_par(model, cov)
   tryCatch({
     cnms <- lme4::getME(model, "cnms")
     ms <- pm_re_ms(model)
-    pos <- 0
-    out <- lapply(seq_along(cnms), function(k) {
-      nc <- length(cnms[[k]])
-      Tk <- matrix(0, nc, nc)
-      low <- lower.tri(Tk, diag = TRUE)
-      Tk[low] <- theta[pos + seq_len(sum(low))]
-      pos <<- pos + sum(low)
+    out <- rep(1, length(par))
+    for (k in seq_along(cov)) {
+      tm <- cov[[k]]
       one <- 1 / sqrt(pm_re_ms_of(ms, paste(names(cnms)[k], cnms[[k]], sep = ".")))
-      sd <- sqrt(rowSums(Tk^2))
-      ifelse(sd > 1e-4 * one, sd, one)[row(Tk)[low]]
-    })
-    out <- unlist(out)
-    if (length(out) == length(theta) && all(is.finite(out))) out else rep(1, length(theta))
-  }, error = function(e) rep(1, length(theta)))
+      sd <- if (tm$code != "us") par[tm$sd] else {
+        Tk <- matrix(0, tm$nc, tm$nc)
+        low <- lower.tri(Tk, diag = TRUE)
+        Tk[low] <- par[tm$par]
+        sqrt(rowSums(Tk^2))
+      }
+      sd <- ifelse(sd > 1e-4 * one, sd, one)
+      if (tm$code == "us") out[tm$par] <- sd[row(Tk)[low]] else out[tm$sd] <- sd
+    }
+    if (all(is.finite(out))) out else rep(1, length(par))
+  }, error = function(e) rep(1, length(par)))
 }
 
 ## Lower-triangular L with L L' = v, for a covariance matrix v that may be

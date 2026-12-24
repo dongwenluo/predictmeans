@@ -112,7 +112,7 @@ pm_bias_sigma2 <- function(model, link_scale, exclude = NULL, smooths = NULL) {
 ## numFactor coordinates) stops: give 'sigma'.
 pm_bias_re_terms <- function(model, exclude = NULL, smooths = NULL) {
   tmb <- inherits(model, "glmmTMB")
-  vc <- if (tmb) glmmTMB::VarCorr(model)$cond else lme4::VarCorr(model)
+  vc <- if (tmb) glmmTMB::VarCorr(model)$cond else pm_mer_varcorr(model)
   f <- if (tmb) stats::formula(model, component = "cond") else stats::formula(model)
   fr <- if (tmb) model$frame else stats::model.frame(model)
   tt <- attr(fr, "terms")

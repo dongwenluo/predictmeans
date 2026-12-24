@@ -154,7 +154,10 @@ pm_coef.lm <- function(model, ...) {
 #' @exportS3Method pm_coef lme
 pm_coef.lme <- function(model, ...) nlme::fixef(model)
 #' @exportS3Method pm_coef merMod
-pm_coef.merMod <- function(model, ...) lme4::fixef(model)
+pm_coef.merMod <- function(model, ...) {
+  pm_mer_finite(model)
+  lme4::fixef(model)
+}
 #' @exportS3Method pm_coef glmmTMB
 pm_coef.glmmTMB <- function(model, ...) {
   pm_need_tmb()

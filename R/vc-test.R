@@ -60,9 +60,10 @@ pm_vc_terms <- function(model) {
   ft <- pm_vc_formula_terms(f, mf)
   re <- pm_re_terms(fit)
   tmb <- inherits(fit, "glmmTMB")
-  vc_names <- if (tmb) names(glmmTMB::VarCorr(fit)$cond) else names(lme4::getME(fit, "cnms"))
+  cov <- if (!tmb) pm_mer_cov(fit)                              # (lme4 terms: R/mer-cov.R)
+  vc_names <- if (tmb) names(glmmTMB::VarCorr(fit)$cond) else pm_vc_mer_groups(fit, cov)
   codes <- if (tmb) vapply(glmmTMB::VarCorr(fit)$cond, function(v) names(attr(v, "blockCode")), "") else
-    rep("us", length(re))
+    vapply(cov, `[[`, "", "code")
   used <- logical(length(ft))
   terms <- vector("list", length(re))
   for (j in seq_along(re)) {
@@ -75,8 +76,7 @@ pm_vc_terms <- function(model) {
     }
     hit <- if (length(cand)) cand[1] else NA_integer_
     if (!is.na(hit)) used[hit] <- TRUE
-    npar <- if (tmb) pm_tmb_ntheta(fit$modelInfo$reStruc$condReStruc[[j]]) else
-      length(tm$comps)*(length(tm$comps) + 1)/2
+    npar <- if (tmb) pm_tmb_ntheta(fit$modelInfo$reStruc$condReStruc[[j]]) else length(cov[[j]]$par)
     terms[[j]] <- list(group = vc_names[j], comps = tm$comps, k = length(tm$comps), code = codes[j], npar = npar,
                        smooth = tm$group %in% blocks && length(tm$comps) == 1,
                        term = if (!is.na(hit)) ft[[hit]], index = hit)
@@ -116,7 +116,9 @@ pm_vc_hypotheses <- function(model) {
     # last term's index)
     drop_it <- pm_vc_drop_fun(tm$index)
     make <- function(new) pm_vc_replace_fun(tm$index, new)
-    with_struct <- function(s) paste0(s, "(", pm_vc_dp(ft$lhs), " | ", ft$group, ")")
+    # (lme4 writes homdiag() as diag(, hom = TRUE))
+    with_struct <- function(s) paste0(if (tmb) s else "diag", "(", pm_vc_dp(ft$lhs), " | ", ft$group,
+                                      if (!tmb && s == "homdiag") ", hom = TRUE", ")")
     lab_drop <- paste("drop", ft$text)
     code <- tm$code
     # a supplied covariance: propto() estimates one multiplier (row as
@@ -127,8 +129,8 @@ pm_vc_hypotheses <- function(model) {
       next
     }
     if (isTRUE(unname(code) == "equalto")) next
-    if (k == 1) {                           # one variance: the term dropped
-      add(paste(g, tm$comps, sep = "."), lab_drop, "drop", 1, drop_it)
+    if (k == 1 || code == "homdiag") {      # one variance: the term dropped
+      add(if (k == 1) paste(g, tm$comps, sep = ".") else paste0(g, ".var"), lab_drop, "drop", 1, drop_it)
       next
     }
     if (code == "us") {                     # (1 + x | g): k components, unstructured
@@ -161,7 +163,7 @@ pm_vc_hypotheses <- function(model) {
       }
       next
     }
-    # a structured glmmTMB term: its variances by dropping the whole term;
+    # a structured term: its variances by dropping the whole term;
     # the correlation of ar1(), ou(), cs() set to 0
     zero <- switch(code, ar1 = , ou = , homcs = with_struct("homdiag"), hetar1 = , cs = with_struct("diag"), NULL)
     if (code %in% c("ar1", "hetar1", "cs", "homcs", "toep", "diag")) {
