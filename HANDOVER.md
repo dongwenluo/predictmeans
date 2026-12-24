@@ -132,7 +132,7 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     the next Rule 1 review starts there, so it also covers the fixes after it (`a302cef`..`c8080be`: glmmTMB SEs
     without overdispersion, `semireg()` with raw years). Older problems found from now on go into a new, small PR.
   - Adapter for `dwreml` fits: plan in `dev/review-dwreml.md` (2026-12-24), nothing built; starts when the maintainer
-    says so. Never call `dwreml` with `maxit = 0` and `CinvFull` (R crashes).
+    says so; probes on 17 complex models in `dev/dwreml-probe/`. Never use dwreml's `CinvFull` (R crashes): `snp = TRUE`.
   - CRAN release of `main` (suggested as 2.1.0: wrong numbers of 2.0.2 are fixed in PR #97): not yet (the maintainer,
     2026-12-24); prepare it only when asked.
   - Type III of `permmodels()` (Freedman-Lane, treatment contrasts) gave wrong permutation p-values for main effects in

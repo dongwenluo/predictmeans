@@ -1,75 +1,125 @@
 # Plan: an adapter for dwreml fits (2026-12-24, plan only, nothing built)
 
 Aim: `predictmeans()`, `contrastmeans()`, `pm_joint()`, `covariatemeans()` and `pm_slopes()` for fits of `dwreml`
-(Butler, Welham and others; 1.0.95, GPL, not on CRAN). Its own `predict()` stops in 1.0.95 ("prediction still under
-development") and its Wald tests have no denominator df, so these are the numbers its users lack.
+(Butler, Welham and others; 1.0.95, GPL, not on CRAN), which has the syntax and variance models of ASReml-R. Its own
+`predict()` stops in 1.0.95 ("prediction still under development") and its Wald tests have no denominator df.
+The adapter must work for any variance structure, so nothing in it may depend on which one was fitted.
 
-## What a fit gives (tried on 1.0.95, R 4.6.2)
+## The idea
 
-| Question | Found |
-|---|---|
-| Coefficients | `coef(fit)$fixed`: one column per level (`Variety_Victory`), the last ones aliased (value 0, `vcoeff` 0); any `options(contrasts)` ignored |
-| Same means as `lmer` | yes: mapped to treatment contrasts, coefficients differ by 1e-8 (oats, a covariate, missing `y`) |
-| Covariance of the fixed effects | not kept in an ordinary fit (only its diagonal, `vcoeff`) |
-| `vcov(fit)` | needs `dwreml.options(CinvFull = )` set before the fit, and then fills one triangle only: not usable as it is |
-| Covariance from an ordinary fit | one evaluation at its own estimates (`fixgammas = TRUE`, `maxit = 1`, `CinvFull` = all fixed terms): the parameters do not move, equals `vcov(lmer)` to 1e-8, AR1 residuals: `vcov(gls)` to 6e-4 (both programs' own estimates of the correlation) |
-| The same with `maxit = 0` | **crashes R (segfault): never call it** |
-| Covariance of the variance parameters | `fit$ai` is already the inverse average information (ratios to sigma2, then sigma2) |
-| Satterthwaite df | central differences of that evaluation: 9.86, 10.07, 9.73 against `lmer`'s 9.76, 9.97, 9.64 (average against observed information); 0.13 s |
-| Component at zero | `vparameters.con` is "B", its row of `ai` is 0 |
-| Empty cell, covariate aliased with a factor | the dropped coefficients have `vcoeff` 0 |
+One evaluation of the fit at given variance parameters gives everything: `fixgammas = TRUE`, `maxit = 1`,
+`snp = TRUE`, the fit's own `G.param` / `R.param`. `snp = TRUE` returns the coefficient matrix C of the mixed model
+equations, which is inverted here (sparse, `Matrix`): covariance of the fixed effects = sigma2 x its fixed block. The
+same call at slightly moved parameters gives the derivatives for Satterthwaite df. dwreml does the variance model.
+
+**Not `CinvFull`** (dwreml's option for the same inverse), nor `vcov(fit)`, which reads it and fills one triangle only.
+With `CinvFull` repeated calls crash R or hang after 28 to 135 calls (segfault, "double free or corruption"), and with
+`maxit = 0` at once. With `snp` or `Cmat`: 300 calls on each of 4 models, no crash (`dev/dwreml-probe/crash-loop.R`).
+
+## Tried on complex models (`dev/dwreml-probe/cases.R`)
+
+Reference: Sigma built by hand from the fitted parameters, then GLS, its derivatives and the average information in
+plain R; dwreml's own numbers are not used. "vcoeff" is the diagonal dwreml keeps in every fit.
+
+| Model | Parameters | Covariance against | Largest difference | Satterthwaite df |
+|---|---|---|---|---|
+| Slate Hall Farm, `ar1(Row):ar1(Column)` | 2 | hand | 7e-15 | = hand (77.2-90.5) |
+| the same + nugget (`units`) | 3 | hand | 5e-14 | = hand |
+| the same as blocks (`Rep + RowBlk + ColBlk`) | 3 | hand | 3e-14 | = hand |
+| 3 sites, `diag(Site):Geno`, own AR1 x AR1 per site (`dsum`) | 12 | hand | 1e-14 | = hand (24.2-49.0) |
+| 3 sites, `us(Site):Geno` | 6 | hand | 1e-14 | = hand |
+| 3 sites, `corgh(Site):Geno` | 6 | hand | 1e-14 | = hand, and = `us` to 0.002 |
+| 3 sites, `us(Site):Geno + at(Site):Rep`, `dsum` AR1 x AR1 | 18 | vcoeff | 5e-15 | 9.4-50.1; two variances at 0 left out |
+| 3 sites, factor analytic: `rr(Site, 1):Geno + diag(Site):Geno` | 6 | vcoeff | 2e-14 | stable |
+| 3 sites, `corh(Site):Geno`, own residual variances | 7 | vcoeff | 2e-14 | stable |
+| Repeated measures, `us(Time)` | 10 | hand | 1e-15 | 21, the exact value; logLik = `gls` |
+| the same as `chol(Time)`, `corgh(Time)` | 10 | vcoeff | 7e-15 | 21 |
+| `ar1h(Time)` | 5 | hand | 6e-15 | = hand (23.4-40.3) |
+| `ante(Time)` | 7 | vcoeff | 4e-15 | stable |
+| Relationship matrix, `vm(Geno, K)` | 1 | hand | 5e-15 | = hand |
+| Random regression, `str(~ Subject + Subject:x, ~ us(2):id(27))` | 3 | hand | 4e-15 | 25 |
+| Fixed `at(Site):x`, `pol()`, `lin()` | 1 | vcoeff | 8e-15 | stable |
+
+"= hand": to about 1e-4, step 1e-3; "stable": the same for steps 1e-2, 1e-3 and 1e-4. Time for the df: 0.05 to 1.6 s.
+With `lmer` (split plot, missing values, covariate) the coefficients agree to 1e-8 and the covariance to 1e-8.
+
+Also found:
+- `fit$ai` is the inverse average information of the parameters as dwreml holds them, sigma2 last when it is estimated;
+  parameters at a bound have rows of 0.
+- Joint covariance of fixed effects and a random term (Slate Hall, varieties random): exact too (1e-15, by `CinvFull`;
+  the same C holds it). So means of random varieties (BLUPs) are possible later.
+- With default settings several spatial fits end with "parameter convergence false" though the likelihood converged.
+- `cbind(y1, y2) ~ trait` failed in my one try, so multivariate fits are not covered yet. The same model with the data
+  stacked and `us(trait)` in the residual works.
+
+## Kenward-Roger: possible for linear structures only
+
+For a covariance linear in its parameters (variance components, `us()`, `diag()`, `str()` with `us()`) the adjusted
+covariance is Phi - sum W_ij d2Phi / (d theta_i d theta_j), from the same evaluation. Tried: blocks 62.3380 = by hand
+(unadjusted 62.0193); `us(Site)` 0.491323 against 0.491324 (unadjusted 0.483853).
+
+For AR1 and other correlations a term (second derivatives of Sigma) is missing. That matters: on Slate Hall the hand
+calculation gives SEs of differences 2.7-2.9% larger than unadjusted, with a nugget about 7%. So for these
+models the first version has Satterthwaite df and unadjusted SEs, says so, and step 5 measures what that costs.
 
 ## Rules
 
-- **One evaluation function**, `pm_dwreml_eval(fit, par)`: the fit's call with its own `G.param` / `R.param`, data =
-  `fit$mf`, options set and put back (`CinvFull = NULL` does not reset it: the old formula must be given back), console
-  output caught, MUMPS log files in `tempdir()`. After it, the variance parameters, sigma2 and `vcoeff` must equal the
-  fit's (1e-6), otherwise stop: never means with the covariance of another fit. Kept in a cache for the last fit.
-- **Coefficients**: the level columns are mapped to `model.matrix()` of the fixed formula by solving X T = X_dwreml;
-  the residual must be 0, otherwise stop. Coefficients not estimated are NA, so estimability works as for `lm`.
-- **df**: Satterthwaite by default, for every variance structure (AR1, unstructured, known matrices), parameters at a
-  bound or fixed left out, as `R/kr.R` does. `"containment"` when all random terms are factors and the residuals
-  independent; `"asymptotic"` on request.
-- **Kenward-Roger**: only where the covariance matrix is linear in the parameters (variance components, unstructured):
-  there the adjustment follows from the first and second differences of the same evaluation. For AR1 and the like it
-  needs a term (R_ij) the fit does not give: Satterthwaite, and the advice says the SEs are not adjusted.
-- **Stops clearly**: non-gaussian families, multivariate responses, fits not converged, fixed terms that are not plain
-  R terms (`spl()`, `at()`, ...), known matrices no longer found. Functions that refit stop through `pm_means_only`.
-- **Not on CRAN**: not in Suggests; found by name when needed (`pm_need()`), so `R CMD check` stays clean. CI cannot
-  install it. Tests with real fits run where it is installed; the mapping, triangle and df arithmetic are also tested
-  everywhere on a small stored result of a real run on simulated data.
+- **One evaluation function**, `pm_dwreml_eval(fit, par)`: data = `fit$mf`, dwreml's options put back to the old values
+  (NULL does not reset a formula option), console output caught, MUMPS log files in `tempdir()`. After it the variance
+  parameters, sigma2, `vcoeff` and the coefficients (C^-1 rhs) must equal the fit's, otherwise stop: never means with
+  the covariance of another fit. Results of the last fit are kept.
+- **Parameters** are moved by their name in `G.param` / `R.param`, each found exactly once; those fixed or at a bound
+  are left out, as in `R/kr.R`.
+- **Coefficients**: dwreml has one column per level, the aliased ones with `vcoeff` 0. They are mapped to
+  `model.matrix()` of the fixed formula by solving X T = X_dwreml; the residual must be 0, otherwise stop.
+- **df**: Satterthwaite by default for every structure; `"containment"` only when all random terms are factors and the
+  residuals independent; `"asymptotic"` on request.
+- **Fixed terms**: plain R terms first; `lin()`, `pol()` and `at()` through their columns if the mapping holds,
+  otherwise a stop that names the term.
+- **Stops clearly**: non-gaussian families, multivariate responses, likelihood not converged, a relationship matrix no
+  longer found. "Parameters not converged" is advice: refit with more iterations.
+- Functions that refit stop through `pm_means_only`.
+- **Not on CRAN**: not in Suggests; found by name when needed, so `R CMD check` stays clean. CI cannot install it: tests
+  with real fits run where it is installed; the arithmetic is also tested everywhere on a small stored result of a
+  real run on simulated data.
 
 ## Steps (one commit each)
 
-1. `R/adapter-dwreml.R`: evaluation, coefficients, covariance, data, stops. References: `lmer` (split plot, missing
-   values, covariate, empty cell) and `gls` / `lme` (AR1, unstructured), all with dwreml's variance parameters given, so
-   that only the formula is compared (1e-6).
-2. df: Satterthwaite from the differences; step size checked (df stable over steps 1e-2 to 1e-4) and correlations near
-   their bounds. References: `lmer` and `pm`'s nlme route with the average information (1e-3).
-3. Kenward-Roger for linear structures. Reference: `pm_vcov_kr(information = "average")` (1e-3). Kept only if it
-   agrees; otherwise Satterthwaite with the advice.
-4. Advice `dwreml_df`, help, `_pkgdown.yml`, NEWS, dev log, O16, CLAUDE.md line; the lists of `helper-messy.R`.
-5. Coverage simulation of means and differences in a small spatial trial (AR1 x AR1), Satterthwaite against z.
+1. `R/adapter-dwreml.R`: evaluation, coefficients, covariance, data, stops; the table above as tests (1e-8).
+2. Satterthwaite df; the hand calculation as reference (1e-3), `us` = `chol` = `corgh`, correlations near their bounds.
+3. Kenward-Roger for linear structures, against the hand calculation and `pm_vcov_kr(information = "average")` (1e-3).
+4. Advice (`dwreml_df`: SEs not adjusted, parameters not converged), help, article section with a spatial trial and a
+   multi-site trial, `_pkgdown.yml`, NEWS, dev log, O16, CLAUDE.md line, the lists of `helper-messy.R`.
+5. Coverage simulation (AR1 x AR1 with and without nugget, small and medium trial): unadjusted SEs with Satterthwaite
+   df against z and against the full Kenward-Roger by hand. If the limits are clearly too short, the AR1 case is
+   decided again before release (see the open question).
 6. Block checks and the Rule 1 review, then a small PR when asked.
 
-Not in this plan: means that include random effects (varieties fitted as random), `se_ranef()`, `varcomp()`, equations.
+Later, each its own plan: means of random terms (BLUPs, e.g. varieties random, with prediction-error SEs), multivariate
+responses, `se_ranef()`, `varcomp()`, equations.
+
+## Open question for the maintainer
+
+- AR1 models: is "Satterthwaite df, unadjusted SEs, with advice" enough for the first version? The alternative is to
+  build the second derivatives of the correlation models ourselves (`ar1` first), which is exact for those models only.
 
 ## Risks
 
 - dwreml is young: names and behaviour may change. The check after the evaluation turns that into a stop, not a wrong
   number; the tested version is named in the help.
-- A crash inside dwreml ends the R session and cannot be caught, so only the calls listed above are used.
-- Many variance parameters and thousands of fixed effects: 2 evaluations per parameter, each with a full inverse of the
-  fixed-effect block. Timed in step 2; above a size to be found there, a message says why it is slow.
-- The binary tried here was built for R 4.5.2.
+- A crash inside dwreml ends the R session and cannot be caught. 1200 calls without one is evidence, not proof; the
+  binary tried was built for R 4.5.2 and run on 4.6.2. The crash is worth reporting to dwreml's maintainer.
+- Large trials: C is as large as fixed plus random effects, and each parameter needs 2 evaluations. Timed in step 2 with
+  some thousand effects; above a size found there, a message says why it is slow.
+- Real ASReml-R fits (class `asreml`) are not in the plan: no licence here, so nothing could be checked.
 
 ## Questions for an outside check
 
+- Check: is sigma2 times the fixed block of the inverse coefficient matrix of the mixed model equations the covariance
+  of the fixed effects for any G and R structure, reduced rank included?
 - Check: is the inverse of the average information a valid covariance of the REML variance parameters for Satterthwaite
   df, as the observed information is?
 - Check: with a covariance matrix linear in its parameters, is the Kenward-Roger adjusted covariance Phi minus the sum
   of W_ij times the second derivative of Phi?
-- Check: for AR1 residuals, does that identity fail because of the second derivatives of the covariance matrix (the
-  R_ij term)?
-- Check: does fixing the ratios to sigma2 and running one iteration give the same C^-1 as the converged fit?
+- Check: for AR1 residuals, does that identity fail because of the second derivatives of Sigma (the R_ij term)?
 - Check: is it right to leave a variance parameter estimated at its bound out of the Satterthwaite df?
