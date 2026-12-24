@@ -6300,7 +6300,8 @@ branch.
   `pm_re_zero()` (components: Kenward-Roger, `varcomp()`, `se_ranef()`, straight smooths) and `pm_theta_zero()` (SDs
   given the components before: `pm_singular()`, the df of `semipred()`). The deviance function comes from the fit
   (`pm_lmm_devfun()`, also behind `pm_sr_devfun()`), only when a variance is in that range: 0.09 s with 100,000 rows.
-  Split-plot seeds 181, 593, 229: 15.3, 51.1, 56.0 df (tight fit 15.3, 51.1, 56.0; before 10.1, 9.1, 50.6). Tests with
-  an optimiser that stops where it is told (`test-singular-adjdfe.R`). Found on the way, not changed: terms with a
+  Split-plot seeds 181, 593, 229: 15.3, 51.1, 56.0 df (tight fit 15.3, 51.1, 56.0; before 10.1, 9.1, 50.6).
+  Simulation: `dev/sim-zero-variance/lmer-stops-short.R` (none missed, none wrongly taken as 0). Tests with an
+  optimiser that stops where it is told (`test-singular-adjdfe.R`). Found on the way, not changed: terms with a
   structured covariance in `lmer()` (`cs()`, `ar1()`; lme4 >= 2.0) are treated as unstructured by Kenward-Roger:
   `ar1(0 + Days | Subject)` gives 17 df where `gls()` with `corAR1()` gives 66 to 75.

@@ -1,6 +1,6 @@
-## How often does the default optimiser of lmer() stop short of a variance whose REML estimate is 0, how far above 0, and
-## does the rule of pm_lmm_zero() (R/re-terms.R: the criterion with the variance at 0 is at least as good) tell such a
-## variance from a small one that is really there? Reference: bobyqa at rhoend = 1e-9 from two starts, the better one.
+## How often does the default optimiser of lmer() stop short of a variance whose REML estimate is 0, how far above 0,
+## and does the rule of pm_lmm_zero() (R/re-terms.R: the criterion with the variance at 0 is at least as good) tell it
+## from a small variance that is really there? Reference: bobyqa at rhoend = 1e-9 from two starts, the better one.
 ## Rscript --vanilla lmer-stops-short.R <split|cross|slope|big> <seconds>
 suppressMessages({
   library(predictmeans)
