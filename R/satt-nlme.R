@@ -350,12 +350,8 @@ pm_nlme_info <- function(R, pt, type = c("observed", "expected", "average"), rem
 ## 'keep' (pm_nlme_keep(): those at a boundary get 0).
 pm_nlme_W_observed <- function(R, pt = pm_nlme_parts(R), keep = pm_nlme_keep(pt)) {
   I <- pm_nlme_info(R, pt, "observed", reml = !R$ml)
-  I <- ((I + t(I)) / 2)[keep, keep, drop = FALSE]
-  eg <- eigen(I, symmetric = TRUE)
-  pos <- eg$values > 5e-9
-  Ev <- eg$vectors[, pos, drop = FALSE]
   W <- matrix(0, R$k, R$k)
-  W[keep, keep] <- tcrossprod(Ev * rep(1 / sqrt(eg$values[pos]), each = nrow(Ev)))   # generalized inverse
+  W[keep, keep] <- pm_vc_inv(I[keep, keep, drop = FALSE])                            # (R/varcomp.R)
   W
 }
 
@@ -364,9 +360,12 @@ pm_nlme_W_observed <- function(R, pt = pm_nlme_parts(R), keep = pm_nlme_keep(pt)
 ## negative) has a covariance derivative of about 0, and is left out of the
 ## Kenward-Roger and Satterthwaite corrections, as for lmer and SAS (its
 ## information is about 0, so keeping it makes the inverse explode).
+## The size of a derivative G is that of Sigma^-1/2 G Sigma^-1/2, relative to d Sigma / d log sigma = 2 Sigma (lme
+## cannot reach 0 exactly). The size of G itself (until 2026-12-24) counted a real variance as 0 beside one 10,000
+## times larger: with animals of SD 100 and residual SD 1 the df of treatment differences were 130, not 22.
 pm_nlme_keep <- function(pt) {
-  gn <- vapply(pt$G, function(g) sqrt(sum(g^2)), numeric(1))
-  gn > 1e-4 * gn[length(gn)]                    # relative to d Sigma / d log sigma = 2 Sigma (lme cannot reach 0 exactly)
+  gn <- vapply(pt$SG, function(g) sqrt(max(sum(g * Matrix::t(g)), 0)), numeric(1))
+  gn > 1e-4 * gn[length(gn)]
 }
 
 ## Satterthwaite: d vcov(beta) / d theta_i = Phi A_i Phi (exact, given G_i).

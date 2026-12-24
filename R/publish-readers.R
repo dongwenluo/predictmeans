@@ -106,7 +106,7 @@ pm_publish_at <- function(d, cv, at) {
     return(d)
   }
   hit <- vapply(at, function(a) {
-    j <- which(abs(u - a) <= 1e-8 * max(1, abs(a)))
+    j <- which(abs(u - a) <= 1e-8 * max(abs(u), abs(a)))
     if (length(j)) u[j[1]] else NA_real_
   }, numeric(1))
   if (anyNA(hit)) {

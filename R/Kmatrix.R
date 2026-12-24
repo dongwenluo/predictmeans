@@ -643,7 +643,7 @@ pm_level_covariates <- function(X, covs, factor_names) {
       if (!any(ok)) next
       rng <- tapply(x[ok], droplevels(g[ok]), function(v) diff(range(v)))
       vals <- tapply(x[ok], droplevels(g[ok]), `[`, 1)
-      if (all(rng <= 1e-10 * max(1, abs(vals))) && length(unique(vals)) > 1) {
+      if (all(rng <= 1e-10 * max(abs(vals))) && length(unique(vals)) > 1) {
         out[[cv]] <- list(factor = f, values = vals)
         break
       }

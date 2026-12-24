@@ -52,10 +52,10 @@ same for any \code{ncore}.}
 A data frame with one row per component (random-effect variances and covariances by group, named
   \code{group.term} and \code{group.term1.term2}; correlation and variance-function parameters named
   \code{cor.name} and \code{var.name}; \code{residual}) and columns \code{vcov} (the estimate), \code{SE} and,
-  with \code{ci = TRUE}, the limits. Values are rounded to 4 decimals; attribute \code{"ci_method"} says how
-  the intervals were made. With \code{test = TRUE} also \code{LRT} and \code{p.value}, and class
-  \code{"pm_varcomp"} (printed with the hypotheses). Notes on this fit (e.g. a variance estimated at zero, few
-  levels) are kept in \code{attr(, "advice")}; read them with \code{\link{advice}}.
+  with \code{ci = TRUE}, the limits. Values are not rounded (printed to 4 significant digits); attribute
+  \code{"ci_method"} says how the intervals were made. With \code{test = TRUE} also \code{LRT} and \code{p.value},
+  and class \code{"pm_varcomp"} (printed with the hypotheses). Notes on this fit (e.g. a variance estimated at zero,
+  few levels) are kept in \code{attr(, "advice")}; read them with \code{\link{advice}}.
 }
 \description{
 The variance components of a fitted model, with standard errors and confidence intervals, for every model class

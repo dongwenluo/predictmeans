@@ -18,8 +18,9 @@
 ## differences of it (R/deriv.R).
 pm_back_funs <- function(back, trans, model, link_scale) {
   d1 <- function(x) pm_back_deriv(trans, x, model, link_scale)
-  d2 <- pm_fd_fun(d1, order = 2)
-  d3 <- pm_fd_fun(d2, order = 3)
+  room <- pm_fd_room(trans)
+  d2 <- pm_fd_fun(d1, order = 2, room = room)
+  d3 <- pm_fd_fun(d2, order = 3, room = room)
   list(h = back, d1 = d1, d2 = d2, d3 = d3)
 }
 

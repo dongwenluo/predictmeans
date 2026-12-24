@@ -266,6 +266,31 @@
   design-based domain means (`svyby()`). Before, a stratified sample was averaged with its sample shares
   (`apistrat`: 596.33 instead of 600.74). `settings$weights_by` says `"survey weights"`.
 
+* **Results no longer depend on the units of the data** (also in 2.0.2). Several tolerances were absolute numbers, so a
+  response in very large or small units, or a covariate with large numbers, changed more than the units:
+    * Satterthwaite df of `lmer` and `semireg` fits, and the SEs of `varcomp()`, were wrong for a residual SD above
+      100,000 or so (cell counts, plants per ha): in an example 4 million df instead of 46, and an SE of the residual
+      variance of practically 0.
+    * `varcomp()` called the variance of a slope, or of a `gam` smooth, 0 when the covariate had large numbers (minutes
+      instead of days), and rounded small variances to 0.0000.
+    * Kenward-Roger with a covariate in other units could give a wrong "not positive definite" message and use the
+      expected information (df 16.1 instead of 15.9 in an example), and with a response in very small units it left out
+      the variance components.
+    * The SE on the response scale of a mean of `1/y` (or another negative power) was wrong for a large `y` (above about
+      1e4), and the average LSD was rounded too coarsely for a response below about 0.001.
+    * Data changed after a `gls` or `lm` fit were not noticed for a response below about 1e-8, and the
+      `"inner-outer"` df took a covariate in such units as constant.
+
+  Data in ordinary units give the same results as before.
+
+* **One very large variance no longer hides the others** (also in 2.0.2). A variance was taken as zero when it was small
+  beside the largest one; now only when it is practically zero beside the residual variance:
+    * `lme` fits with animals, blocks or farms that differ by more than about 100 residual SDs: the variance of the
+      plots within them counted as known, so the df were too large (130 instead of 22 in an example, without a
+      message), and correlation and variance-function parameters had SE 0 in `varcomp()`.
+    * `varcomp()` gave the residual variance, and any other small one, as 0 without SE when the largest was more than a
+      million times larger.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios
@@ -284,6 +309,9 @@
   `average = "response"` it is the difference of those means. Estimate and SE equal emmeans' `regrid()` then
   `pairs()`; the limits are profile limits with the pair's own df (see above). `summary()` shows it; `pm_publish()`
   keeps the ratio.
+
+* `varcomp()` keeps its values unrounded (they were rounded to 4 decimals); it prints 4 significant digits, small
+  variances as 1.2e-05 instead of 0.0000.
 
 ## New features
 

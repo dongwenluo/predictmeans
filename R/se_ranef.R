@@ -162,7 +162,10 @@ pm_ranef_predict <- function(object, rc, out, keep, z, resp) {
 pm_ranef_advice <- function(object, rc, out, type) {
   rows <- list()
   tab <- rc$tab[rc$tab$group %in% out$group, , drop = FALSE]
-  vz <- unique(tab$group[tab$variance < 1e-8 * max(1, abs(rc$tab$variance))])
+  # (each variance by its share of the variance of an observation, pm_re_ms(): slopes have other units)
+  ms <- pm_re_ms(pm_fit(object))
+  share <- function(d) d$variance * pm_re_ms_of(ms, paste(d$group, d$term, sep = "."))
+  vz <- unique(tab$group[pm_var_zero(share(tab), attr(ms, "ref"))])
   if (length(vz)) {
     rows$zero <- pm_advice("variance_at_zero", pm_zero_var_text(vz, paste(
       "its predicted effects are all 0 with SE 0, which does not show that the levels are equal")), "caution")

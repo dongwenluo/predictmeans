@@ -29,7 +29,7 @@ test_that("lmer SEs: the delta method on (theta, sigma) equals the information o
   W <- attr(pm_vcov_kr(m, "observed"), "W")
   expect_equal(varcomp(m)$SE, sqrt(diag(W)), tolerance = 1e-4)
   W2 <- attr(pm_vcov_kr(m, "expected"), "W")
-  expect_equal(varcomp(m, information = "expected")$SE, round(sqrt(diag(W2)), 4))
+  expect_equal(varcomp(m, information = "expected")$SE, sqrt(diag(W2)))
 })
 
 test_that("Satterthwaite's interval: nu = 2 (est/SE)^2; the exact chi-square interval for lm", {
@@ -38,11 +38,11 @@ test_that("Satterthwaite's interval: nu = 2 (est/SE)^2; the exact chi-square int
   v <- varcomp(m)
   s2 <- summary(m)$sigma^2
   df <- m$df.residual
-  expect_equal(v$vcov, round(s2, 4))
-  expect_equal(v$SE, round(s2 * sqrt(2/df), 4))
-  expect_equal(unname(unlist(v[1, 3:4])), round(df * s2 / qchisq(c(0.975, 0.025), df), 4))
+  expect_equal(v$vcov, s2)
+  expect_equal(v$SE, s2 * sqrt(2/df))
+  expect_equal(unname(unlist(v[1, 3:4])), df * s2 / qchisq(c(0.975, 0.025), df))
   vw <- varcomp(m, ci_method = "Wald")
-  expect_equal(unname(unlist(vw[1, 3:4])), round(s2 * exp(c(-1, 1) * qnorm(0.975) * sqrt(2/df)), 4))
+  expect_equal(unname(unlist(vw[1, 3:4])), s2 * exp(c(-1, 1) * qnorm(0.975) * sqrt(2/df)))
   expect_equal(colnames(varcomp(m, ci = FALSE)), c("vcov", "SE"))
   expect_equal(varcomp(glm(yield ~ Block + nitro*Variety, data = O))$vcov, v$vcov)
 })
@@ -50,7 +50,7 @@ test_that("Satterthwaite's interval: nu = 2 (est/SE)^2; the exact chi-square int
 test_that("glm: Pearson dispersion, fixed dispersion, negative binomial theta", {
   O <- vc_oats()
   g <- glm(yield ~ Block + nitro, family = Gamma(link = "log"), data = O)
-  expect_equal(varcomp(g)["dispersion", "vcov"], round(summary(g)$dispersion, 4))
+  expect_equal(varcomp(g)["dispersion", "vcov"], summary(g)$dispersion)
   p <- varcomp(glm(round(yield/10) ~ nitro, family = poisson, data = O))
   expect_equal(p$vcov, 1)
   expect_true(is.na(p$SE))
@@ -60,7 +60,7 @@ test_that("glm: Pearson dispersion, fixed dispersion, negative binomial theta", 
   d$y <- MASS::rnegbin(100, mu = exp(1 + d$x/3), theta = 2)
   nb <- MASS::glm.nb(y ~ x, data = d)
   vn <- varcomp(nb)
-  expect_equal(c(vn$vcov, vn$SE), round(c(nb$theta, nb$SE.theta), 4))
+  expect_equal(c(vn$vcov, vn$SE), c(nb$theta, nb$SE.theta))
 })
 
 test_that("aov with Error(): ANOVA estimates of the stratum variances, also with missing values", {
@@ -71,7 +71,7 @@ test_that("aov with Error(): ANOVA estimates of the stratum variances, also with
   expect_identical(rownames(v), c("Block", "Block:Variety", "residual"))
   # the components solve E(MS) = C sigma2 for the stratum mean squares of predictmeans' analysis
   st <- suppressMessages(pm_aov_strata(pm_aov_carrier(aov(yield ~ nitro*Variety + Error(Block/Variety), data = O))))$strata
-  expect_equal(v["residual", "vcov"], round(st$ms[st$stratum == "Within"], 4))
+  expect_equal(v["residual", "vcov"], st$ms[st$stratum == "Within"])
   expect_true(all(v$vcov > 0))
   # an incomplete-block design (not orthogonal) gives a component too
   set.seed(4)
@@ -136,7 +136,7 @@ test_that("glmmTMB structured terms: variance and correlation parameters", {
   v <- varcomp(m)
   expect_identical(rownames(v), c("Subject.var", "cor.Subject", "residual"))
   R <- stats::cov2cor(glmmTMB::VarCorr(m)$cond$Subject)
-  expect_equal(v["cor.Subject", "vcov"], round(R[2, 1], 4))
+  expect_equal(v["cor.Subject", "vcov"], R[2, 1])
 })
 
 test_that("gam and semireg fits; information and ci_method choices", {

@@ -126,10 +126,10 @@
 #' @return A data frame with one row per component (random-effect variances and covariances by group, named
 #'   \code{group.term} and \code{group.term1.term2}; correlation and variance-function parameters named
 #'   \code{cor.name} and \code{var.name}; \code{residual}) and columns \code{vcov} (the estimate), \code{SE} and,
-#'   with \code{ci = TRUE}, the limits. Values are rounded to 4 decimals; attribute \code{"ci_method"} says how
-#'   the intervals were made. With \code{test = TRUE} also \code{LRT} and \code{p.value}, and class
-#'   \code{"pm_varcomp"} (printed with the hypotheses). Notes on this fit (e.g. a variance estimated at zero, few
-#'   levels) are kept in \code{attr(, "advice")}; read them with \code{\link{advice}}.
+#'   with \code{ci = TRUE}, the limits. Values are not rounded (printed to 4 significant digits); attribute
+#'   \code{"ci_method"} says how the intervals were made. With \code{test = TRUE} also \code{LRT} and \code{p.value},
+#'   and class \code{"pm_varcomp"} (printed with the hypotheses). Notes on this fit (e.g. a variance estimated at zero,
+#'   few levels) are kept in \code{attr(, "advice")}; read them with \code{\link{advice}}.
 #' @references
 #' Besag, J. and Clifford, P. (1991). Sequential Monte Carlo p-values. \emph{Biometrika}, 78, 301-304.
 #'
@@ -289,7 +289,7 @@ print.pm_varcomp <- function(x, digits = getOption("predictmeans.digits", 4), ..
   class(y) <- setdiff(class(y), "pm_varcomp")
   attr(y, "tests") <- NULL
   attr(y, "advice") <- NULL
-  print(y, digits = digits, ...)
+  print(pm_vc_show(y, digits), digits = digits, ...)
   if (!is.null(tests) && nrow(tests)) {
     cat("\nTests (likelihood ratio, each row's model refitted):\n")
     for (k in seq_len(nrow(tests))) {
@@ -300,6 +300,17 @@ print.pm_varcomp <- function(x, digits = getOption("predictmeans.digits", 4), ..
   }
   pm_print_advice(x)
   invisible(x)
+}
+
+## The table as printed: 4 decimals; a column with values below 0.01 (small units) has each value to 'digits'
+## significant digits instead, so that a small variance is not shown as 0.0000. (The table itself is not rounded.)
+pm_vc_show <- function(y, digits) {
+  num <- setdiff(names(y)[vapply(y, is.numeric, NA)], c("LRT", "p.value"))
+  y[num] <- lapply(y[num], function(v) {
+    if (!any(v != 0 & abs(v) < 0.01, na.rm = TRUE)) return(round(v, 4))
+    ifelse(is.na(v), NA, vapply(v, function(u) format(signif(u, digits), digits = digits), ""))
+  })
+  y
 }
 
 ## ---- shared pieces ----
@@ -313,13 +324,15 @@ print.pm_varcomp <- function(x, digits = getOption("predictmeans.digits", 4), ..
 ## parameters, log; "par" natural scale. 'lower'/'upper' given: intervals
 ## made elsewhere (profile).
 pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satterthwaite", level = 0.95,
-                        lower = NULL, upper = NULL) {
+                        lower = NULL, upper = NULL, ms = NULL, zero = FALSE) {
   if (is.null(se)) se <- sqrt(pmax(diag(as.matrix(V)), 0))
   se <- unname(se)
-  # a variance estimated at its bound, zero (or below 1e-6 of the largest:
-  # nlme only approaches it): no SE, the interval (0, NA), as SAS prints it
+  # a variance estimated at its bound, zero (pm_var_zero(), or 'zero': found at it before): no SE, the interval
+  # (0, NA), as SAS prints it
   vr <- type == "var"
-  bound <- vr & is.finite(est) & est >= 0 & est <= 1e-6 * max(c(abs(est[vr]), 1e-300), na.rm = TRUE)
+  # (the variance of a slope counted by its share of the variance of an observation, 'ms': pm_re_ms())
+  size <- ifelse(vr, as.numeric(est) * pm_re_ms_of(ms, names(est)), NA)
+  bound <- pm_var_zero(size, attr(ms, "ref")) | (vr & zero)
   est[bound] <- 0
   se[bound] <- NA_real_
   out <- data.frame(vcov = as.numeric(est), SE = se, row.names = names(est))
@@ -375,7 +388,6 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
     names(out)[3:4] <- paste(format(100 * c((1 - level)/2, 1 - (1 - level)/2), trim = TRUE, scientific = FALSE,
                                     digits = 3), "%")
   }
-  out <- round(out, 4)
   attr(out, "ci_method") <- ci
   attr(out, "labels") <- pm_vc_labels(names(est), attr(est, "label"))   # (for tables: pm_publish())
   out
@@ -383,13 +395,19 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
 
 ## The delta method: components fun(x) (named, with attributes "type" and
 ## "pair") of parameters x with covariance Vx; returns the table.
-pm_vc_delta <- function(fun, x0, Vx, ci, level, lower = NULL, upper = NULL) {
+## 'size': of the parameters (pm_num_jacobian()); 'ms': pm_re_ms(). 'out': the parameters left out as at their bound
+## (pm_nlme_keep()): a variance made only of them (and of the residual SD, the last parameter) is zero.
+pm_vc_delta <- function(fun, x0, Vx, ci, level, lower = NULL, upper = NULL, size = 1, ms = NULL, out = NULL) {
   val <- fun(x0)
-  J <- numDeriv::jacobian(function(x) as.numeric(fun(x)), x0)
+  J <- pm_num_jacobian(function(x) as.numeric(fun(x)), x0, size)
   V <- J %*% as.matrix(Vx) %*% t(J)
   dimnames(V) <- list(names(val), names(val))
+  zero <- if (any(out)) {
+    rest <- !out & seq_along(x0) < length(x0)
+    rowSums(abs(J[, out, drop = FALSE])) > 0 & rowSums(abs(J[, rest, drop = FALSE])) == 0
+  } else FALSE
   pm_vc_table(val, V, type = attr(val, "type"), pair = attr(val, "pair"), ci = ci, level = level,
-              lower = lower, upper = upper)
+              lower = lower, upper = upper, ms = ms, zero = zero)
 }
 
 ## The (co)variances of covariance matrices: list of matrices named by group;
@@ -440,12 +458,26 @@ pm_vc_c <- function(...) {
             label = unlist(lapply(parts, function(p) attr(p, "label"))))
 }
 
-## Inverse of a symmetric information matrix, by its eigenvalues above 1e-8
-## (as the Satterthwaite df always did).
-pm_vc_inv <- function(H) {
-  eg <- eigen((H + t(H))/2, symmetric = TRUE)
-  pos <- eg$values > 1e-8
-  eg$vectors[, pos, drop = FALSE] %*% (t(eg$vectors[, pos, drop = FALSE]) / eg$values[pos])
+## A symmetric information matrix (Hessian) of variance parameters scaled to a unit diagonal, H = I * outer(d, d):
+## the parameters have different units (a residual variance of 1e10 beside a correlation), so eigenvalues are
+## compared only after this.
+pm_info_unit <- function(I) {
+  I <- (I + t(I))/2
+  d <- sqrt(abs(diag(I)))
+  d[!is.finite(d) | d == 0] <- 1
+  list(I = I/outer(d, d), d = d)
+}
+
+## Inverse of a symmetric information matrix, by its eigenvalues above 1e-8 of the matrix with a unit diagonal
+## (pm_info_unit()): directions with no information are left out. The one inverse of the information of variance
+## parameters (Satterthwaite, Kenward-Roger, varcomp()); it does not depend on the units of the data (before
+## 2026-12-24 the 1e-8 was absolute: a residual SD above about 1e5 counted as not estimated).
+pm_vc_inv <- function(H, tol = 1e-8) {
+  u <- pm_info_unit(H)
+  eg <- eigen(u$I, symmetric = TRUE)
+  pos <- eg$values > tol
+  Ev <- eg$vectors[, pos, drop = FALSE]
+  (Ev %*% (t(Ev)/eg$values[pos]))/outer(u$d, u$d)
 }
 
 ## ---- lmer and glmer ----
@@ -496,12 +528,13 @@ pm_lmer_varpar <- function(model) {
     return(out)
   }
   varpar <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
+  size <- c(pm_theta_size(model), stats::sigma(model))       # (for numerical derivatives: pm_num_jacobian())
   # exact derivatives where available (REML fits with one variance per random
   # term: smooth blocks, random intercepts; R/varpar-exact.R): no deviance
   # function needed; else numDeriv on the deviance function
   ex <- tryCatch(pm_lmer_varpar_exact(model), error = function(e) NULL)
   if (!is.null(ex)) {
-    out <- list(devfun = NULL, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(ex$H), Jac = ex$Jac)
+    out <- list(devfun = NULL, varpar = varpar, size = size, vcov_varpar = 2 * pm_vc_inv(ex$H), Jac = ex$Jac)
   } else {
     # (nearly collinear fixed effects: the deviance function of their orthonormal basis, pm_x_basis(), R/kr.R)
     basis <- pm_x_basis(lme4::getME(model, "X"))
@@ -519,9 +552,11 @@ pm_lmer_varpar <- function(model) {
       devfun <- eval(cl, pm_fit_env(model))
       if (!is.null(basis)) devfun <- lme4::mkLmerDevfun(devfun$fr, basis$Q, devfun$reTrms, REML = devfun$REML)
     }
-    h <- numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = lme4::getME(model, "is_REML"))
+    reml <- lme4::getME(model, "is_REML")
+    h <- pm_num_hessian(function(x) devfun_vp(x, devfun, reml), varpar, size)
     devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
-    out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL, basis = basis)
+    out <- list(devfun = devfun, varpar = varpar, size = size, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL,
+                basis = basis)
   }
   if (is.environment(cache)) { cache$varpar <- out; cache$key <- key }
   out
@@ -538,28 +573,29 @@ pm_vc_lmer <- function(model, ci, level, information = "observed") {
     val <- fun(x0)
     W <- attr(pm_vcov_kr(model, information), "W")
     return(pm_vc_table(val, W, type = attr(val, "type"), pair = attr(val, "pair"), ci = ci, level = level,
-                       lower = lims$lower, upper = lims$upper))
+                       lower = lims$lower, upper = lims$upper, ms = pm_re_ms(model)))
   }
   vp <- pm_lmer_varpar(model)
-  pm_vc_delta(fun, vp$varpar, vp$vcov_varpar, ci, level, lims$lower, lims$upper)
+  pm_vc_delta(fun, vp$varpar, vp$vcov_varpar, ci, level, lims$lower, lims$upper, size = vp$size, ms = pm_re_ms(model))
 }
 
 pm_vc_glmer <- function(model, ci, level) {
   th <- lme4::getME(model, "theta")
+  size <- pm_theta_size(model)
   H <- model@optinfo$derivs$Hessian
   Vth <- if (!is.null(H) && nrow(H) == length(th) + length(lme4::fixef(model))) {
     (2 * pm_vc_inv(H))[seq_along(th), seq_along(th), drop = FALSE]     # Hessian of the deviance in (theta, beta)
   } else {
     # (nAGQ = 0: no stored Hessian) the deviance in theta, beta profiled
     devfun <- tryCatch(pm_refit(model, data = pm_refit_data(model), devFunOnly = TRUE), error = function(e) NULL)
-    h <- if (is.function(devfun)) tryCatch(numDeriv::hessian(devfun, th), error = function(e) NULL)
+    h <- if (is.function(devfun)) tryCatch(pm_num_hessian(devfun, th, size), error = function(e) NULL)
     if (!is.null(devfun)) tryCatch(devfun(th), error = function(e) NULL)
     if (is.null(h) || nrow(h) != length(th)) matrix(NA_real_, length(th), length(th)) else 2 * pm_vc_inv(h)
   }
   fun <- pm_vc_mer_fun(model, residual = FALSE)
   lims <- if (ci == "profile") pm_vc_mer_profile(model, fun(th), level)
   if (ci == "profile" && is.null(lims)) ci <- "Satterthwaite"
-  pm_vc_delta(fun, th, Vth, ci, level, lims$lower, lims$upper)
+  pm_vc_delta(fun, th, Vth, ci, level, lims$lower, lims$upper, size = size, ms = pm_re_ms(model))
 }
 
 ## Profile-likelihood intervals of a merMod (confint()): SD intervals squared
@@ -670,7 +706,8 @@ pm_vc_nlme <- function(model, ci, level, information = "observed") {
             if (length(why)) paste0("\n(", why, ")"))
     W <- matrix(NA_real_, length(x0), length(x0))
   }
-  pm_vc_delta(fun, unname(x0), W, ci, level)
+  pm_vc_delta(fun, unname(x0), W, ci, level, ms = if (inherits(model, "lme")) pm_re_ms(model),
+              out = diag(as.matrix(W)) %in% 0)
 }
 
 ## ---- glmmTMB ----
@@ -736,7 +773,7 @@ pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
     if (gaus) parts$residual <- structure(c(residual = stats::sigma(m)^2), type = "var", pair = list())
     do.call(pm_vc_c, unname(parts))
   }
-  pm_vc_delta(fun, pf[pos], ps$V, ci, level)
+  pm_vc_delta(fun, pf[pos], ps$V, ci, level, ms = pm_re_ms(model))
 }
 
 ## ---- the error term of lm, aov and glm ----
@@ -782,7 +819,27 @@ pm_vc_gam <- function(model, ci, level) {
   # SE of a variance from the width of gam.vcomp()'s Wald interval of log(sd)
   z <- stats::qnorm(1 - (1 - level)/2)
   se_log_sd <- (log(vc[, "upper"]) - log(vc[, "lower"]))/(2 * z)
-  pm_vc_table(est, se = est * 2 * se_log_sd, type = rep("var", length(est)), ci = ci, level = level)
+  pm_vc_table(est, se = est * 2 * se_log_sd, type = rep("var", length(est)), ci = ci, level = level,
+              ms = pm_gam_ms(model))
+}
+
+## The mean square of each smooth's random-effect form, by gam.vcomp()'s names (the label, or label1, label2, ...
+## with several penalties): variance x mean square is the smooth's share of the variance of an observation, whatever
+## the units of the covariate (the variance of s(x) with x in minutes is 1e-9 times that with x in days). As
+## pm_re_ms(); NULL when it cannot be computed.
+pm_gam_ms <- function(model) {
+  tryCatch({
+    X <- stats::model.matrix(model)
+    ms <- unlist(lapply(model$smooth, function(s) {
+      k <- length(s$S)
+      if (!k) return(NULL)
+      Xs <- X[, s$first.para:s$last.para, drop = FALSE]
+      ms <- vapply(seq_len(k), function(j) sum((Xs %*% MASS::ginv(s$S[[j]])) * Xs)/(nrow(X) * s$S.scale[j]), 0)
+      stats::setNames(ms, if (k == 1) s$label else paste0(s$label, seq_len(k)))
+    }))
+    linear <- model$family$family == "gaussian" && model$family$link == "identity"
+    if (is.null(ms)) NULL else structure(ms, ref = if (linear) model$sig2)
+  }, error = function(e) NULL)
 }
 
 ## gam.vcomp() returns a matrix (std.dev, lower, upper) or, without REML/ML,
@@ -814,7 +871,7 @@ pm_vc_aov <- function(model, ci, level) {
   nm <- ifelse(rows == "Within", "residual", rows)
   ord <- c(setdiff(seq_along(rows), which(rows == "Within")), which(rows == "Within"))
   out <- pm_vc_table(stats::setNames(est, nm)[ord], V[ord, ord, drop = FALSE], type = rep("var", length(rows)),
-                     ci = ci, level = level)
+                     ci = ci, level = level, ms = structure(numeric(0), ref = est[rows == "Within"]))
   if (any(est < 0)) attr(out, "note") <- "A negative estimate: that stratum varies less than the one below it."
   out
 }

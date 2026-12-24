@@ -240,7 +240,7 @@ pm_cell_regions <- function(data, cells, covs) {
 ## data stop just short of its end is not beyond its data in any useful sense.
 pm_in_region <- function(pts, reg, span = NULL, margin = pm_advice_limits$range_margin) {
   pts <- as.matrix(pts)
-  tol <- function(r, k = 1) max(1e-8 * max(1, diff(range(r))), if (!is.null(span)) margin * span[k] else 0)
+  tol <- function(r, k = 1) max(1e-8 * max(abs(r)), if (!is.null(span)) margin * span[k] else 0)
   switch(reg$kind,
     range = pts[, 1] >= reg$r[1] - tol(reg$r) & pts[, 1] <= reg$r[2] + tol(reg$r),
     box = pts[, 1] >= reg$r[1, 1] - tol(reg$r[, 1]) & pts[, 1] <= reg$r[2, 1] + tol(reg$r[, 1]) &
@@ -1272,7 +1272,7 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
   zero <- isTRUE(pm_singular(model))
   if (!zero && is.data.frame(tab) && "vcov" %in% names(tab)) {
     re <- !grepl("^residual|^cor|^var\\.|Residual", rownames(tab))
-    zero <- any(abs(tab$vcov[re]) < 1e-8 * max(1, abs(tab$vcov), na.rm = TRUE), na.rm = TRUE)
+    zero <- any(tab$vcov[re] == 0, na.rm = TRUE)            # (at its bound: pm_vc_table() sets it to 0)
   }
   if (zero) {
     rows$sing <- pm_advice("variance_at_zero", pm_zero_var_text(consequence = paste(
@@ -1309,6 +1309,15 @@ pm_sr_block_vars <- function(fit) {
       stats::setNames(v$vcov[match(blocks, v$grp)], blocks)
     }
   }, error = function(e) NULL)
+}
+
+## Smooth variances 'var' of 'blocks' estimated at 0 (a straight line): pm_var_zero(), the same in any units.
+pm_sr_flat <- function(fit, var, blocks = names(var)) {
+  ms <- pm_re_ms(fit$semer)
+  names(var) <- blocks
+  k <- match(blocks, sub("[.][^.]*$", "", names(ms)))
+  share <- unname(var) * ifelse(is.na(k), 1, ms[k])
+  !is.na(var) & pm_var_zero(share, attr(ms, "ref"))
 }
 
 ## The fit's not_converged line and its fit-health lines (R/fit-health.R), carried into results computed from it
@@ -1360,7 +1369,7 @@ pm_semireg_advice <- function(fit) {
   h <- pm_fit_health(fit)
   rows <- pm_health_advice(fit, h)
   bv <- pm_sr_block_vars(fit)
-  flat <- names(bv)[!is.na(bv) & bv < 1e-8 * max(1, abs(bv), na.rm = TRUE)]
+  flat <- names(bv)[pm_sr_flat(fit, bv)]
   # glmmTMB's Hessian not positive definite: explained (no not_converged line) only when a variance is at 0 and the
   # covariance used is finite, or when a coefficient at the boundary is named (param_at_boundary)
   explained <- (length(flat) > 0 || isTRUE(pm_singular(fit$semer))) && !length(h$vcov_bad) || !is.null(h$boundary)
@@ -1504,7 +1513,7 @@ pm_advice_outside <- function(tab, data, covs) {
     d <- data[[v]]
     if (!is.numeric(d) || !is.numeric(tab[[v]])) next
     r <- range(d, na.rm = TRUE)
-    tol <- 1e-8 * max(1, diff(r))
+    tol <- 1e-8 * max(abs(r))
     if (any(tab[[v]] < r[1] - tol | tab[[v]] > r[2] + tol, na.rm = TRUE)) out <- c(out, v)
   }
   out

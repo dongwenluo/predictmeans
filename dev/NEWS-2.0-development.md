@@ -6228,3 +6228,30 @@ branch.
   rest is lme4's optimiser. The tests of `lmer` and `semireg` now fix the variance parameters (`start`, `maxeval = 1`)
   and ask 1e-3. That test also showed that `pm_lmer_varpar()` evaluated the call's `start` and `control` again, which
   stopped for fits made inside a function: left out now.
+- 2026-12-24: results independent of the units of the data (found while planning the dwreml adapter: the check of the
+  observed information called Slate Hall's information "not positive definite" because sigma^2 is 4e4 and the
+  correlations below 1). Information matrices of variance parameters are scaled to a unit diagonal before eigenvalues
+  are compared (`pm_info_unit()`), one inverse for Satterthwaite, Kenward-Roger and `varcomp()` (`pm_vc_inv()`; before:
+  1e-8 absolute for lmer, 5e-9 for nlme, `solve()`/`ginv()` at 1e-10 in `R/kr.R`). Variances are compared by their share
+  of the variance of an observation, variance x mean square of the Z columns (`pm_re_ms()`, `pm_gam_ms()`): the zero
+  bound of `varcomp()`, the boundary rule of Kenward-Roger, `se_ranef()`'s advice and `pm_singular()` (lme4's
+  `isSingular()` calls a slope per minute singular). numDeriv gets each parameter in units of its size
+  (`pm_num_hessian()`, `pm_num_jacobian()`, powers of 2, so elsewhere the same to the last bit). Steps of the
+  derivative of a back-transformation are small against its distance to a pole or edge (`pm_fd_room()`). Legacy tables
+  and LSDs get more decimals when an SE is below 0.001 (`pm_table_decimals()`). `varcomp()` is not rounded. Checked: 13
+  fits, y x 1e6 and 1e-6, x x 1440 and 0.001, 15 results each: the same up to units (what is left is the optimiser of
+  glmer, glmmTMB and gam); the 52 calls of `dev/snapshot-predictmeans.R` are the same to 1e-14 (the internal attribute
+  "condi" is gone). Tests: `test-invariance.R` (fail on the build before).
+- 2026-12-24: when is a variance zero? One rule, `pm_var_zero()` (`R/re-terms.R`): its share of an observation's variance
+  is at most 1e-6 of the residual variance (no residual variance: of the largest). Before: 1e-6 of the largest
+  (`varcomp()`), 1e-8 of the largest (`se_ranef()`, smooths), 1e-8 (`R/kr.R`). Found with a semireg fit whose optimiser
+  stopped at 3e-8 instead of 0 (Kenward-Roger then fell back to the expected information), and then with animals of SD
+  1500 beside a residual SD of 1: `varcomp()` gave residual 0. For lme and gls `pm_nlme_keep()` compared the norm of
+  d Sigma / d theta with that of Sigma: from SD 100 on a real plot variance was left out (df 130, not 22; AR(1) and
+  varIdent parameters with SE 0). Now the norm is that of Sigma^-1/2 G Sigma^-1/2; the parameters left out there are the
+  zero variances of `varcomp()` (`out` of `pm_vc_delta()`). Checked against the exact ANOVA values (df 22, SE of the plot
+  variance) for SD 3 to 5000, and lmer, glmmTMB, semireg, gls, lme with AR(1) and varIdent, aov, gam at SD 3, 100, 1500.
+  Also relative now: the checks that data are those of the fit (`pm_check_nlme_data()`, `pm_check_refit_frame()`,
+  coxme), equal designs by column (`pm_same_cols()`), constant covariates of the inner-outer df, equal slopes in
+  `pm_slopes()`, the zero variances of `pm_sr_satt_ddf()`. The data check of an lme fit no longer warns "variable '...'
+  is absent, its contrast will be ignored" for factors of the random part only (`pm_contrasts_in()`).

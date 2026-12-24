@@ -130,7 +130,7 @@ pm_inner_outer_df <- function(model, drop = character(0)) {
   if (!length(fl)) stop("the model has no random effects.", call. = FALSE)
   N <- nrow(X)
   rk <- function(M) qr(M, tol = 1e-7)$rank
-  const <- function(x, g) all(abs(x - stats::ave(x, g)) <= 1e-8 * max(1, abs(x)))
+  const <- function(x, g) all(abs(x - stats::ave(x, g)) <= 1e-8 * max(abs(x)))
   nested_in <- function(g, f) all(tapply(as.integer(f), g, function(v) length(unique(v)) == 1L))
   nlev <- vapply(fl, nlevels, integer(1))
   # columns constant within each factor's groups

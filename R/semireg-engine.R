@@ -510,7 +510,7 @@ pm_sr_uncond <- function(semireg) {
     if (!length(formals(semireg$devfun0))) basis <- NULL
     devfun <- if (is.null(basis)) semireg$devfun0() else semireg$devfun0(basis$Q)
     devfun(th0)
-    h <- numDeriv::hessian(devfun, th0)
+    h <- pm_num_hessian(devfun, th0, pm_theta_size(semer))
     Vth <- 2 * pm_vc_inv(h)
   } else {
     # (semipred() says so in its settings and advice, inference_fallback)
@@ -521,7 +521,7 @@ pm_sr_uncond <- function(semireg) {
     e <- environment(devfun)
     c(e$pp$beta(1), as.vector(e$pp$b(1)))
   }
-  J <- numDeriv::jacobian(coefs, th0)
+  J <- pm_num_jacobian(coefs, th0, pm_theta_size(semer))
   devfun(th0)                                   # leave the deviance function at the optimum
   if (!is.null(basis)) {
     b <- seq_len(ncol(basis$Q))
@@ -687,8 +687,7 @@ pm_sr_satt_ddf <- function(semireg, L, idx, hold = names(semireg$refit$smoothZ))
   v0 <- v(vp$varpar)
   # variance components estimated at zero are left out (as Kenward-Roger,
   # R/kr.R): their derivative and variance at the boundary are not defined
-  th <- lme4::getME(semer, "theta")
-  bnd <- which(lme4::getME(semer, "lower") == 0 & th < 1e-6*max(1, max(abs(th))))
+  bnd <- which(pm_var_zero(pm_theta_sd(semer)^2, 1))
   # 'hold': random terms whose variance parameters are taken as known
   cnms <- lme4::getME(semer, "cnms")
   nth <- lengths(cnms)*(lengths(cnms) + 1)/2

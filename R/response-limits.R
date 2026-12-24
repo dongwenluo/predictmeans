@@ -73,7 +73,7 @@ pm_work_h <- function(w) {
   if (identical(w$method, "taylor")) {
     f <- function(x, id) {
       x <- pm_clamp(x, dom)
-      e <- 1e-4*pmax(1, abs(x))
+      e <- pmin(1e-4*pmax(1, abs(x)), 1e-4*pm_fd_room(w$h)(x))
       h(x) + v[id]/2*(h(x + e) - 2*h(x) + h(x - e))/e^2
     }
     return(list(quick = f, exact = f))

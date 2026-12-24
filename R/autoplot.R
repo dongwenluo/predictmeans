@@ -665,7 +665,7 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     }
     if (ne + nb < nrow(p)) {
       se <- range(p$std.error, na.rm = TRUE)
-      if (diff(se) <= 1e-8 * max(abs(se), 1)) cat("SED: ", fmt(se[1]), " (equal for all pairs)\n", sep = "") else
+      if (diff(se) <= 1e-8 * max(abs(se))) cat("SED: ", fmt(se[1]), " (equal for all pairs)\n", sep = "") else
         cat("SED: min ", fmt(se[1]), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)), ", max ", fmt(se[2]), "\n", sep = "")
     }
     # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
@@ -673,7 +673,9 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     lab <- pm_publish_lsd_label(s, list(adjusted = isTRUE(attr(lsd, "adjusted"))))     # (R/publish.R)
     lsd <- as.numeric(lsd)
     r <- suppressWarnings(range(lsd, na.rm = TRUE))
-    if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r), 1)) cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "") else
+    if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r))) {
+      cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "")
+    } else
       cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(mean(lsd, na.rm = TRUE)), ", max ", fmt(r[2]),
           if (asked) " (they differ: use each pair's p-value or LSD)", "\n", sep = "")
     if (!asked) cat("No comparisons asked for: adj = \"none\" (or a method, e.g. \"tukey\") compares the ",

@@ -99,13 +99,16 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   # known, as SAS PROC MIXED); their near-singular information otherwise gave
   # nonsense df (e.g. 0.04 or 485371)
   vc <- lme4::VarCorr(model)
+  # (each variance by its share of the variance of an observation, relative to
+  # sigma^2, pm_re_ms(): the same in any unit of the response or a covariate)
+  ms <- pm_re_ms(model)
+  cnms <- lme4::getME(model, "cnms")
   boundary <- logical(0)
   for (ss in seq_along(n_comp)) {
-    S_ss <- as.matrix(vc[[ss]])
-    tol_ss <- 1e-8 * max(1, max(abs(diag(S_ss))), s2)
+    share <- diag(as.matrix(vc[[ss]])) * pm_re_ms_of(ms, paste(names(cnms)[ss], cnms[[ss]], sep = "."))/s2
     for (rr in seq_len((n_comp[ss] + 1) * n_comp[ss]/2)) {
       ij <- unique(upper_entry(rr, n_comp[ss]))
-      boundary <- c(boundary, any(diag(S_ss)[ij] <= tol_ss))
+      boundary <- c(boundary, any(pm_var_zero(share[ij], 1)))
     }
   }
   for (ss in seq_along(n_comp)) {
@@ -185,9 +188,8 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
     information_used <- "expected"
   }
   IOk <- IO[keep, keep, drop = FALSE]
-  condi <- min(abs(eigen(IOk, symmetric = TRUE, only.values = TRUE)$values))
   WW <- matrix(0, n_g, n_g)
-  WW[keep, keep] <- pm_upper_sym(if (condi > 1e-10) solve(IOk) else MASS::ginv(IOk))
+  WW[keep, keep] <- pm_upper_sym(pm_vc_inv(IOk, 1e-10))
   UU <- matrix(0, ncol(X), ncol(X))
   if (n_g > 1) {
     for (ii in 1:(n_g - 1)) for (jj in (ii + 1):n_g) {
@@ -207,7 +209,6 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   attr(PhiA, "P") <- PP
   if (!is.null(basis)) attr(PhiA, "D") <- D
   attr(PhiA, "W") <- WW
-  attr(PhiA, "condi") <- condi
   attr(PhiA, "information") <- information_used
   attr(PhiA, "boundary") <- boundary
   PhiA
@@ -290,12 +291,13 @@ pm_kr_D <- function(Phi, PhiA) {
 ## Is the observed (or average) information of the variance parameters
 ## positive definite? The one check for lmer (pm_vcov_kr()) and nlme
 ## (pm_vcov_kr_nlme()) models. FALSE, with a message, when an eigenvalue is
-## not positive (relative to the largest): the fit is not at a clear maximum
+## not positive (of the information with a unit diagonal, pm_info_unit(): the
+## parameters have different units): the fit is not at a clear maximum
 ## in some direction of the variance parameters (a flat or poorly identified
 ## likelihood), and its inverse is no covariance. The caller then uses the
 ## expected information, which is positive definite.
 pm_kr_info_check <- function(I, information, tol = 1e-8) {
-  ev <- eigen((I + t(I))/2, symmetric = TRUE, only.values = TRUE)$values
+  ev <- if (length(I)) eigen(pm_info_unit(I)$I, symmetric = TRUE, only.values = TRUE)$values
   if (length(ev) && min(ev) > tol * max(abs(ev), 1e-300)) return(TRUE)
   message("Kenward-Roger: the ", information, " information of the variance parameters is not positive definite ",
           "(smallest eigenvalue ", format(min(ev), digits = 3), "); using the expected information (as \"KR-expected\").")

@@ -213,10 +213,13 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
   if (is.null(terms)) terms <- stats::delete.response(stats::terms(model))
   m <- tryCatch(stats::model.frame(terms, newdata, na.action = stats::na.pass, xlev = xlev),
                 error = function(e) pm_grid_stop(e, terms, newdata, xlev))
-  # (only the fixed part's factors: lme keeps contrasts for the random factors too, which model.matrix()
-  # would ignore with a warning each)
-  if (length(contrasts)) contrasts <- contrasts[names(contrasts) %in% names(m)]
-  stats::model.matrix(terms, m, contrasts.arg = if (length(contrasts)) contrasts)
+  stats::model.matrix(terms, m, contrasts.arg = pm_contrasts_in(contrasts, m))
+}
+## The stored contrasts of the variables of a model frame: lme keeps those of the random factors too, which
+## model.matrix() would ignore with a warning each. NULL when none.
+pm_contrasts_in <- function(contrasts, frame) {
+  contrasts <- contrasts[names(contrasts) %in% names(frame)]
+  if (length(contrasts)) contrasts
 }
 #' @exportS3Method pm_basis gam
 pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), ...) {

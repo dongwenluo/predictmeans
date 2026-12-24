@@ -277,7 +277,7 @@ pm_stepwise_note <- function(s, adjusted) {
 }
 
 ## Equal up to rounding error.
-pm_all_equal <- function(v) length(v) > 0 && diff(range(v)) <= 1e-8 * max(1, abs(v))
+pm_all_equal <- function(v) length(v) > 0 && diff(range(v)) <= 1e-8 * max(abs(v))
 
 ## ----- predictmeans() results -------------------------------------------------------------------------------
 

@@ -458,7 +458,7 @@ pm_h2_tnames <- function(t) if (length(t)) paste0(t, ".(Intercept)") else charac
 pm_h2_delta <- function(model, f) {
   fun <- pm_vc_mer_fun(model, residual = TRUE)
   vp <- pm_lmer_varpar(model)
-  J <- numDeriv::jacobian(function(x) f(fun(x)), vp$varpar)
+  J <- pm_num_jacobian(function(x) f(fun(x)), vp$varpar, vp$size)
   sqrt(drop(J %*% vp$vcov_varpar %*% t(J)))
 }
 

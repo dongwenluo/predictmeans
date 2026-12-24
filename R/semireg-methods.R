@@ -26,7 +26,7 @@ pm_sr_smooth_table <- function(fit) {
     if (is.null(s$bs.dim)) NA_real_ else as.numeric(s$bs.dim)
   }, numeric(1), USE.NAMES = FALSE)
   var <- if (is.null(v)) rep(NA_real_, length(blocks)) else unname(v[blocks])
-  flat <- !is.na(var) & var < 1e-8 * max(1, abs(var), na.rm = TRUE)
+  flat <- pm_sr_flat(fit, var, blocks)
   # the covariates of each block: what semipred(covariate = ) takes, and what
   # sm_term = "<covariate>" selects (every smooth of that covariate)
   covs <- vapply(blocks, function(b) {

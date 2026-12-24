@@ -276,6 +276,13 @@ pm_estimate <- function(opt) {
   out
 }
 
+## Decimals of the legacy tables (rounded, as in 1.x): 'ndecimal', or more when the smallest value (an SE) is below
+## 0.001, so that a response in small units is not rounded away (its LSD of 8e-6 to 1e-5).
+pm_table_decimals <- function(x, ndecimal) {
+  x <- abs(x[is.finite(x) & x != 0])
+  if (!length(x)) ndecimal else as.integer(max(ndecimal, 1 - floor(log10(min(x)))))
+}
+
 ## Predicted means, their SEs and the legacy mean/SE tables (pure function).
 ## KK: K matrix of all cells; fctnames: their labels; cells with no data are
 ## dropped. Returns list(K, label, pm, ses, mt, ndf (cell counts), mean.table,
@@ -320,6 +327,7 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal, health = NU
   pm <- sa$est
   ses <- sa$se
   mt <- data.frame(pm, ses, label, check.names = FALSE)     # (a term written factor(trt) keeps its name)
+  ndecimal <- pm_table_decimals(ses, ndecimal)
 
   # xtabs() drops NA rows and then fails when levels go unused: give it 0s
   # for the non-estimable means, which are set back to NA below
@@ -485,7 +493,7 @@ pm_compare <- function(opt, est) {
   if (!perm && is.numeric(LSD) && all(c("Max.LSD", "Min.LSD") %in% names(LSD))) {
     rng <- unname(LSD[c("Min.LSD", "Max.LSD")])
     if (all(is.finite(rng))) {
-      equal <- abs(diff(rng)) <= 1e-8 * max(abs(rng), 1) + 10^-(opt$ndecimal + 1)
+      equal <- abs(diff(rng)) <= 1e-8 * max(abs(rng)) + 10^-(opt$ndecimal + 1)
       attr(LSD, "equal") <- equal
       if (!equal) {
         attr(LSD, "Note") <- paste(c(attr(LSD, "Note"), paste0(
@@ -1004,7 +1012,7 @@ pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, cmp = NULL, c
 
   bkmt$pm <- bkmt$ses <- bkmt$Df <- NULL
   nc <- ncol(bkmt)
-  bkmt[, (nc - 2):nc] <- round(bkmt[, (nc - 2):nc], ndecimal)
+  bkmt[, (nc - 2):nc] <- round(bkmt[, (nc - 2):nc], pm_table_decimals(bkmt$Mean, ndecimal))
 
   rownames(bkmt) <- NULL
   bkmt$Trt <- NULL
@@ -1043,7 +1051,7 @@ pm_final_mean_table <- function(meanTable, bkmt, vars, atvar, resvar, pairwise, 
     # its rows are in the order of the means)
     bk <- if (all(vars %in% names(bkmt))) bkmt[match(k(meanTable), k(bkmt)), cols] else
       bkmt[match(rownames(meanTable), rownames(bkmt)), cols]
-    meanTable <- cbind(meanTable, round(bk, ndecimal))
+    meanTable <- cbind(meanTable, round(bk, pm_table_decimals(bk$Mean, ndecimal)))
     colnames(meanTable)[(ncol(meanTable)-2):ncol(meanTable)] <-  c("Bk_Mean", paste("Bk_LL(", (1 - ci_level) * 100, "%)", sep = ""),
                                                                    paste("Bk_UL(", (1 - ci_level) * 100, "%)", sep = ""))
   }
@@ -1130,6 +1138,7 @@ pm_mean_table_bias <- function(mt, means, s, vars, ndecimal) {
       (all(is.na(s$bias_adjust)) && !identical(s$average, "response"))) return(mt)
   key <- function(d) do.call(paste, c(lapply(d[vars], as.character), sep = "\r"))
   i <- match(key(tab), key(means))
+  ndecimal <- pm_table_decimals(means$response, ndecimal)
   lim <- grep("^Bk_(LL|UL)", names(tab))
   tab$Bk_Mean <- round(means$response[i], ndecimal)
   cmp <- !identical(names(tab)[lim[1]], paste0("Bk_LL(", (1 - s$level) * 100, "%)"))   # (comparison intervals)

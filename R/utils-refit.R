@@ -238,7 +238,13 @@ pm_same_matrix <- function(x, y) {
   if (is.null(x) || is.null(y)) return(TRUE)
   if (!identical(dim(x), dim(y))) return(FALSE)
   if (!length(x) || !nrow(x) || !ncol(x)) return(TRUE)
-  max(abs(x - y)) <= 1e-8*max(1, max(abs(x)))
+  pm_same_cols(y, x)
+}
+
+## The columns of x equal those of 'ref', each to 1e-8 of its own size (a covariate in small units is a small column).
+pm_same_cols <- function(x, ref) {
+  s <- Matrix::colSums(abs(ref))
+  isTRUE(all(Matrix::colSums(abs(x - ref)) <= 1e-8*s + 1e-13*max(s)))
 }
 
 ## Stop unless a refit has the design of the fit: the same fixed-effects columns (of every part of a glmmTMB fit), or,
@@ -370,13 +376,13 @@ pm_check_refit_frame <- function(fr, model) {
   glm <- inherits(model, "glm")
   b <- stats::coef(model)
   eta <- tryCatch({
-    X <- stats::model.matrix(stats::terms(model), fr, contrasts.arg = model$contrasts)
+    X <- stats::model.matrix(stats::terms(model), fr, contrasts.arg = pm_contrasts_in(model$contrasts, fr))
     ok <- if (is.matrix(b)) !is.na(b[, 1]) else !is.na(b)
     e <- X[, ok, drop = FALSE] %*% (if (is.matrix(b)) b[ok, , drop = FALSE] else b[ok])
     e + if (is.null(model$offset)) 0 else model$offset
   }, error = function(e) NULL)
   fit <- if (glm) model$linear.predictors else model$fitted.values
-  same <- function(a, b) length(a) == length(b) && isTRUE(max(abs(a - b)) <= 1e-8*max(1, abs(b)))
+  same <- function(a, b, size = 1) length(a) == length(b) && isTRUE(max(abs(a - b)) <= 1e-8*max(size, abs(b)))
   # the response and the weights of the fit; a binomial response as a proportion with its total
   y <- as.vector(model$fitted.values) + as.vector(model$residuals)*(if (glm) model$family$mu.eta(fit) else 1)
   w <- if (glm) model$prior.weights else model$weights
@@ -391,9 +397,12 @@ pm_check_refit_frame <- function(fr, model) {
     y[N == 0] <- 0
   }
   o1 <- stats::model.offset(fr)
-  if (is.null(eta) || !same(as.vector(eta), as.vector(fit)) || !same(as.vector(y1), y) ||
-      !same(as.vector(w1), if (is.null(w)) rep(1, nrow(fr)) else as.vector(w)) ||
-      !same(if (is.null(o1)) 0 else as.vector(o1), if (is.null(o1) && is.null(model$offset)) 0 else model$offset)) {
+  # (to 1e-8 of the response's size, whatever its units; the linear predictor of a glm: of 1)
+  sy <- max(abs(y))
+  sl <- if (glm) 1 else sy
+  if (is.null(eta) || !same(as.vector(eta), as.vector(fit), sl) || !same(as.vector(y1), y, sy) ||
+      !same(as.vector(w1), if (is.null(w)) rep(1, nrow(fr)) else as.vector(w), 0) ||
+      !same(if (is.null(o1)) 0 else as.vector(o1), if (is.null(o1) && is.null(model$offset)) 0 else model$offset, sl)) {
     stop("The data of the fit have changed since it was made. Refit the model.", call. = FALSE)
   }
 }
@@ -709,19 +718,19 @@ pm_check_nlme_data <- function(d, model) {
   } else {
     X <- tryCatch({
       mf <- stats::model.frame(stats::delete.response(tt), d, na.action = stats::na.pass)
-      stats::model.matrix(stats::delete.response(tt), mf, contrasts.arg = model$contrasts)
+      stats::model.matrix(stats::delete.response(tt), mf, contrasts.arg = pm_contrasts_in(model$contrasts, mf))
     }, error = function(e) NULL)
     y <- tryCatch(eval(attr(tt, "variables")[[attr(tt, "response") + 1]], d, env), error = function(e) NULL)
-    tol <- function(v) 1e-8 * max(1, abs(v), na.rm = TRUE)
+    tol <- 1e-8 * max(abs(f0), abs(f0 + r0), na.rm = TRUE)              # (of the response's size, whatever its units)
     if (!is.null(X)) {
       if (!all(names(b) %in% colnames(X))) {
         why <- "the fixed-effects columns rebuilt from them are not those of the fit"
       } else {
         xb <- as.numeric(X[, names(b), drop = FALSE] %*% b)
-        if (anyNA(xb) || max(abs(xb - f0)) > tol(f0)) why <- "the fixed part rebuilt from them differs from the fit's"
+        if (anyNA(xb) || max(abs(xb - f0)) > tol) why <- "the fixed part rebuilt from them differs from the fit's"
       }
     }
-    if (is.null(why) && is.numeric(y) && length(y) == length(f0) && (anyNA(y) || max(abs(y - f0 - r0)) > tol(y))) {
+    if (is.null(why) && is.numeric(y) && length(y) == length(f0) && (anyNA(y) || max(abs(y - f0 - r0)) > tol)) {
       why <- "their response differs from the fit's"
     }
   }

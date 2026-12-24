@@ -66,7 +66,7 @@ pm_misread_means <- function(pair_tab, est, affected) {
   if (is.null(pair_tab) || !nrow(pair_tab) || !any(affected)) return(affected & FALSE)
   within <- if (any(!is.na(pair_tab$by))) !is.na(pair_tab$by) else rep(TRUE, nrow(pair_tab))
   shown <- est[pair_tab$j] - est[pair_tab$i]
-  tol <- 1e-8 * max(1, abs(est), na.rm = TRUE)
+  tol <- 1e-8 * max(abs(est), pair_tab$ci_se, 0, na.rm = TRUE)
   differs <- within & (affected[pair_tab$i] | affected[pair_tab$j]) &
     (is.na(pair_tab$estimate) | !is.finite(shown) |
        pmin(abs(pair_tab$estimate - shown), abs(pair_tab$estimate + shown)) > tol)

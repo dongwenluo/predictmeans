@@ -438,7 +438,11 @@ pm_back_deriv <- function(trans, eta, model, link_scale) {
     if (is.list(fam) && is.function(fam$mu.eta)) return(fam$mu.eta(eta))
   }
   if (identical(trans, exp) || identical(trans, stats::make.link("log")$linkinv)) return(exp(eta))
-  d <- pm_fd_fun(function(x) as.numeric(trans(x)))
+  # (a 'trans' without known edges or pole, and small means: the step on the scale of the means)
+  own <- is.null(attr(trans, "domain")) && is.null(attr(trans, "pole"))
+  big <- suppressWarnings(max(abs(eta[is.finite(eta)])))
+  d <- pm_fd_fun(function(x) as.numeric(trans(x)), scale = if (own && is.finite(big)) max(min(big, 1), 1e-6) else 1,
+                 room = pm_fd_room(trans))
   vapply(eta, function(e) if (is.na(e)) NA_real_ else d(e), numeric(1))
 }
 

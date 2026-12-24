@@ -29,6 +29,92 @@ pm_re_terms <- function(model) {
   out
 }
 
+## The mean square of the Z column(s) of each random-effect component, named "group.component" as in varcomp(): the
+## variance of a slope has the units y^2/x^2, so it is compared with the other variances as variance x mean square,
+## its share of the variance of an observation (1 for intercepts). 'terms' of pm_re_terms(); NULL when unknown.
+## Attribute "ref": the residual variance, what pm_var_zero() measures a share against (linear mixed models).
+pm_re_ms <- function(model, terms = NULL) {
+  ms <- pm_re_ms_cols(model, terms)
+  if (is.null(ms)) return(NULL)
+  linear <- inherits(model, "lme") || methods::is(model, "lmerMod") ||
+    (inherits(model, "glmmTMB") && stats::family(model)$family == "gaussian" &&
+       stats::family(model)$link == "identity")
+  structure(ms, ref = if (linear) tryCatch(stats::sigma(model)^2, error = function(e) NULL))
+}
+
+pm_re_ms_cols <- function(model, terms) {
+  tryCatch({
+    if (inherits(model, "lme")) {
+      dat <- pm_get_data(model)
+      rs <- model$modelStruct$reStruct
+      return(unlist(lapply(names(rs), function(g) {
+        Z <- pm_nlme_re_design(rs[[g]], dat)
+        stats::setNames(colMeans(Z^2), paste(g, colnames(Z), sep = "."))
+      })))
+    }
+    if (is.null(terms)) terms <- pm_re_terms(model)
+    Z <- lme4::getME(model, "Z")
+    ss <- Matrix::colSums(Z^2) / nrow(Z)
+    unlist(lapply(terms, function(tm) {
+      nc <- length(tm$comps)
+      stats::setNames(rowSums(matrix(ss[tm$cols], nrow = nc)), paste(tm$group, tm$comps, sep = "."))
+    }))
+  }, error = function(e) NULL)
+}
+
+## The mean squares of the components 'nm' ("group.component"), 1 where not known.
+pm_re_ms_of <- function(ms, nm) {
+  out <- if (is.null(ms)) rep(NA_real_, length(nm)) else unname(ms[match(nm, names(ms))])
+  replace(out, !is.finite(out) | out <= 0, 1)
+}
+
+## Is a variance zero? The one rule: its share of the variance of an observation (variance x pm_re_ms()) is at most
+## 1e-6 of the residual variance 'ref'. An optimiser stops a little above a bound (nlme never reaches it), and so small
+## a variance cannot be told from 0 (with 10 groups of 10,000 rows its SE is 45 times larger). Never against the largest
+## variance where 'ref' is known: animals of SD 1500 would make a residual SD of 1 zero. No 'ref' (generalised
+## models): the largest, on the link scale.
+pm_var_zero <- function(share, ref = NULL) {
+  if (!(length(ref) == 1 && is.finite(ref) && ref > 0)) ref <- max(c(share, 1e-300), na.rm = TRUE)
+  is.finite(share) & share >= 0 & share <= 1e-6 * ref
+}
+
+## lme4's theta on the diagonal of T (SDs relative to the residual SD, given the components before) as SDs of an
+## observation: x root mean square of the Z column. NA for the elements off the diagonal.
+pm_theta_sd <- function(model) {
+  th <- unname(lme4::getME(model, "theta"))
+  diagonal <- lme4::getME(model, "lower") == 0
+  cnms <- lme4::getME(model, "cnms")
+  nm <- paste(rep(names(cnms), lengths(cnms)), unlist(cnms), sep = ".")
+  out <- replace(th, !diagonal, NA_real_)
+  # (another parameterisation, e.g. a structured term: theta as it is)
+  if (sum(diagonal) == length(nm)) out[diagonal] <- th[diagonal] * sqrt(pm_re_ms_of(pm_re_ms(model), nm))
+  out
+}
+
+## The size of each of lme4's theta (the lower triangle of the relative factor T of each term, by column): the
+## relative SD of its component, sqrt((T T')_ii), or for an SD at 0 one that would add the residual SD to an
+## observation. For steps and for comparisons that do not depend on the units of the response or of a covariate.
+pm_theta_size <- function(model) {
+  theta <- unname(lme4::getME(model, "theta"))
+  tryCatch({
+    cnms <- lme4::getME(model, "cnms")
+    ms <- pm_re_ms(model)
+    pos <- 0
+    out <- lapply(seq_along(cnms), function(k) {
+      nc <- length(cnms[[k]])
+      Tk <- matrix(0, nc, nc)
+      low <- lower.tri(Tk, diag = TRUE)
+      Tk[low] <- theta[pos + seq_len(sum(low))]
+      pos <<- pos + sum(low)
+      one <- 1 / sqrt(pm_re_ms_of(ms, paste(names(cnms)[k], cnms[[k]], sep = ".")))
+      sd <- sqrt(rowSums(Tk^2))
+      ifelse(sd > 1e-4 * one, sd, one)[row(Tk)[low]]
+    })
+    out <- unlist(out)
+    if (length(out) == length(theta) && all(is.finite(out))) out else rep(1, length(theta))
+  }, error = function(e) rep(1, length(theta)))
+}
+
 ## Lower-triangular L with L L' = v, for a covariance matrix v that may be
 ## singular (a zero variance, or a correlation of +-1): a column with no
 ## variance left is set to zero instead of failing as chol() does.

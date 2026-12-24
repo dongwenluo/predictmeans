@@ -497,7 +497,7 @@ pm_type3_map <- function(model, coef_names, cells = FALSE) {
     return(pm_type3_map_cells(model, coef_names, tt, mf, facs, ctr, Xf))
   }
   B <- qr.coef(qs, X)
-  if (max(abs(Xs %*% B - X)) > 1e-8 * max(1, abs(X))) stop("cannot map the model's coefficients to sum-to-zero contrasts")
+  if (!pm_same_cols(Xs %*% B, X)) stop("cannot map the model's coefficients to sum-to-zero contrasts")
   dimnames(B) <- list(colnames(Xs), coef_names)
   list(B = B, assign = attr(Xs, "assign"), Xs = Xs)
 }
@@ -586,7 +586,7 @@ pm_type3_numeric <- function(tt, mf, facs, ctr, Xf, coef_names) {
     as <- as[as %in% block]
     qs <- qr(Gs)
     B <- qr.coef(qs, G[, cols, drop = FALSE])
-    if (qs$rank < ncol(Gs) || max(abs(Gs %*% B - G[, cols])) > 1e-8 * max(1, abs(G[, cols]))) next
+    if (qs$rank < ncol(Gs) || !pm_same_cols(Gs %*% B, G[, cols, drop = FALSE])) next
     for (j in block) {
       L <- matrix(0, sum(as == j), ncol(Xf), dimnames = list(NULL, colnames(Xf)))
       L[, cols] <- B[as == j, , drop = FALSE]

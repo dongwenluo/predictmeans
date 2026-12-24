@@ -169,7 +169,11 @@ effective**. Check every change against all four before it is done:
   `pm_bias_setup()` / `pm_bias_sigma2()` (`R/response-scale.R`), used by
   `R/tidy.R` (predictmeans) and `pm_cov_back()` (covariatemeans). aov with
   Error(): unrounded sum of stratum components from `pm_vc_aov_est()`
-  (`R/varcomp.R`; `varcomp()` rounds its table to 4 decimals).
+  (`R/varcomp.R`).
+- Units (2026-12-24): no absolute tolerance on anything in the units of y or x. Information matrices go through
+  `pm_info_unit()`/`pm_vc_inv()`, variances are compared as variance x mean square of their covariate (`pm_re_ms()`),
+  numDeriv through `pm_num_hessian()`/`pm_num_jacobian()`; `test-invariance.R` refits in other units.
+  A variance is zero only beside the residual variance (`pm_var_zero()`; nlme: `pm_nlme_keep()`), not the largest.
 - semireg refits (`pm_sr_refit()`, `R/semireg-anova.R`) take weights and
   offset from `fit$refit` for both engines. For glmmTMB the offset comes from
   `tmbf$data.tmb$offset` (glmmTMB's model frame holds the call's offset twice);

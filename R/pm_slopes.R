@@ -211,7 +211,7 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
   # interaction): their differences are 0 by assumption, not estimates
   rL <- if (n > 1) pm_pair_matrix(n) %*% L
   rC <- if (n > 1) pm_pair_matrix(n) %*% C
-  if (n > 1 && any(abs(rL) > 1e-10 * max(1, abs(L)))) {
+  if (n > 1 && any(abs(rL) > 1e-10 * max(abs(L)))) {
     pp <- pm_pair_index(n)
     pe <- drop(pm_pair_matrix(n) %*% (if (is.null(rs)) slope0 else rs$est))
     pse <- sqrt(rowSums((rC %*% V) * rC))              # (the diagonal of rC V rC' only)

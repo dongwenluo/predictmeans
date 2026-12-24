@@ -12,7 +12,7 @@ pm_satt_parts <- function(model) {
   # (exact when pm_lmer_varpar() could compute it, R/varpar-exact.R)
   Jac <- vp$Jac
   if (is.null(Jac)) {
-    Jac <- numDeriv::jacobian(func = get_covbeta, x = vp$varpar, devfun = vp$devfun)
+    Jac <- pm_num_jacobian(function(x) get_covbeta(x, vp$devfun), vp$varpar, vp$size)
     vp$devfun(vp$varpar[-length(vp$varpar)])  # leave the deviance function at the optimum
     if (!is.null(vp$basis)) Jac <- apply(Jac, 2, function(v) vp$basis$back(matrix(v, p)))
   }
