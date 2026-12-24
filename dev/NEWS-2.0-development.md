@@ -6114,3 +6114,17 @@ branch.
   (`CookD()` was 0).
   Checked against the same models with plain variables and refits written out: `contrasts` (list, function, matrix,
   options), some 35 kinds of fit for false stops of the guard.
+- 2026-12-24: Rule 1 review of `c16007e` (8 findings) and the older items left open, all fixed.
+  Type III of Freedman-Lane permutations: the reduced model dropped the term's own columns, so with treatment contrasts
+  a main effect was tested at the first level of the others (in 2.0.2 too); `pm_fl_type3()` takes the hypotheses of
+  `pm_type3_map()`, reduced model X N with N the null space of L. gam: `pm_fl_design.gam()`, V = phi (W^-1 + B S^- B'),
+  checked against the fit's estimates and SEs. Type III with aliased coefficients: `pm_type3_map_cells()` works on the
+  design only (an `lm` of the factor terms on the cells with data, plain column names), covariates by
+  `pm_type3_numeric()` on a full grid, estimability from the null space of the design. `(A | g)`: `|| ` replaced by the
+  columns of Z (`pm_vc_columns()`). Refits: `pm_family_copy()` (mgcv families keep theta in an environment),
+  `pm_lme_random()`, `pm_hidden_contrasts()` (contrasts lme4 and glmmTMB do not store, found by trying), `.pm_a_id`
+  columns for arguments with a value per row, `pm_nlme_codings()`, `pm_check_nlme_refit()`. GEE and survey fits:
+  `pm_gee_dispersion()`, `pm_sigma2()` (`sigma()` of a svyglm is a variance), `pm_anova_gee()`.
+  New systematic check (`test-contrast-coding-1.R`, `-2.R`): every class and function gives the same results with
+  treatment and sum-to-zero contrasts, read after `options(contrasts = )` has changed; it found the Type III, multinom,
+  polr, lme/gls and aov errors above. A stop of both fits counts as a failure unless its message is a known one.
