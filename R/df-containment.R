@@ -66,7 +66,16 @@ pm_containment_df.default <- function(model) {
 ## coding the plot as trt:rep gave 8, as the span rule now does for either coding).
 pm_containment_core <- function(X, Z, re, tt, assign = attr(X, "assign")) {
   # rank(M) = rank(M'M): a (p+q) x (p+q) problem instead of n x (p+q)
-  rk <- function(M) qr(as.matrix(Matrix::crossprod(M)), tol = 1e-10)$rank
+  # (in the scale of the columns; a year and its square, not centred: the orthonormal basis of X, R/kr.R)
+  rk <- function(M) {
+    C <- as.matrix(Matrix::crossprod(M))
+    s <- sqrt(diag(C))
+    s[s == 0] <- 1
+    qr(C / outer(s, s), tol = 1e-10)$rank
+  }
+  X0 <- X
+  basis <- pm_x_basis(X)
+  if (!is.null(basis)) X <- basis$Q
   r_full <- rk(cbind(X, Z))
   res_df <- nrow(X) - r_full
   re <- re[order(vapply(re, function(e) length(e$vars), integer(1)),
@@ -102,7 +111,7 @@ pm_containment_core <- function(X, Z, re, tt, assign = attr(X, "assign")) {
     if (is.null(cols_of) || !length(cols_of[[j]]) || !length(re[[k]]$cols)) return(FALSE)
     Zk <- Z[, re[[k]]$cols, drop = FALSE]
     if (is.null(rk_Z[[k]])) rk_Z[[k]] <<- rk(Zk)
-    rk(cbind(Zk, X[, cols_of[[j]], drop = FALSE])) == rk_Z[[k]]
+    rk(cbind(Zk, X0[, cols_of[[j]], drop = FALSE])) == rk_Z[[k]]
   }
   df <- vapply(seq_along(term_vars), function(j) {
     v <- term_vars[[j]]

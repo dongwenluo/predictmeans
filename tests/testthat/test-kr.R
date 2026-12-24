@@ -162,3 +162,48 @@ test_that("a quadratic of the year gives the SEs and df of the centred year", {
   expect_equal(b$Q %*% b$R, X, ignore_attr = TRUE, tolerance = 1e-10)
   expect_equal(crossprod(b$Q), diag(5), ignore_attr = TRUE, tolerance = 1e-10)
 })
+
+test_that("semireg() with a quadratic of the year: SEs and df of the centred year; the advice says to centre", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(r = 1:8, t = 1:10)
+  d$A <- gl(2, 1, 80)
+  d$g <- factor(d$r)
+  d$x <- runif(80)
+  d$z <- rnorm(80)
+  d$y <- sin(6 * d$x) + rnorm(80) + rnorm(8)[d$g]
+  d$n <- rpois(80, exp(1 + 0.8 * sin(6 * d$x) + 0.4 * rnorm(8)[d$g]))
+  d$cen <- d$t - 5.5
+  d$year <- d$t + 2000
+  d$day <- d$t + 195
+  num <- function(m, ...) {
+    p <- quiet(predictmeans(m, "A"))$means
+    s <- tidy(quiet(semipred(m, "A", "x", at = c(0.3, 0.7), plot = FALSE, ...)))
+    list(se = c(p$std.error, s$std.error), df = c(p$df, s$df))
+  }
+  # gaussian: the df were 63 instead of 12 (exact derivatives), or 0.01 instead of 7 (numerical ones)
+  for (re in c("(1 | g)", "(1 + z | g)")) {
+    a <- quiet(semireg(as.formula(paste("y ~ A + year + I(year^2) + s(x) +", re)), data = d))
+    b <- quiet(semireg(as.formula(paste("y ~ A + cen + I(cen^2) + s(x) +", re)), data = d))
+    expect_equal(num(a), num(b), tolerance = 0.02, label = re)
+    expect_equal(num(a, unconditional = TRUE), num(b, unconditional = TRUE), tolerance = 0.02, label = re)
+  }
+  expect_true("collinear_covariate" %in% ids_of(quiet(predictmeans(a, "A"))))
+  expect_false("collinear_covariate" %in% ids_of(quiet(predictmeans(b, "A"))))
+  # poisson: the smoothing-parameter correction gave SEs of 1.0 instead of 0.13
+  a <- quiet(semireg(n ~ A + day + I(day^2) + s(x) + (1 | g), data = d, family = poisson))
+  b <- quiet(semireg(n ~ A + cen + I(cen^2) + s(x) + (1 | g), data = d, family = poisson))
+  expect_equal(num(a), num(b), tolerance = 5e-3)
+})
+
+test_that("pm_x_basis(): the quick test of the pivots agrees with the QR, sparse designs too", {
+  d <- expand.grid(f = factor(1:30), t = 1:6)
+  for (shift in c(0, 20, 100, 2000)) {
+    d$v <- d$t + shift
+    for (f in list(~ v + I(v^2), ~ f + v + I(v^2))) {
+      X <- model.matrix(f, d)
+      r <- abs(diag(qr.R(qr(sweep(X, 2, sqrt(colSums(X^2)), "/"), tol = 1e-11))))
+      expect_identical(is.null(pm_x_basis(X)), min(r) > 1e-3 * max(r))
+    }
+  }
+})

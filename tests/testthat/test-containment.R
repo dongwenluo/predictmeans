@@ -62,3 +62,15 @@ test_that("terms are taken in formula order, not lme4's order", {
   # Block first: rank 5 beyond the intercept; WP then adds 18 - 6 = 12
   expect_equal(unname(predictmeans:::pm_containment_df(m)["(Intercept)"]), 5)
 })
+
+test_that("containment df do not depend on the origin of a covariate and its square", {
+  skip_on_cran()
+  set.seed(2)
+  d <- expand.grid(yr0 = 1:6, A = gl(3, 1), B = gl(2, 1), g = gl(3, 1))
+  d$y <- rnorm(nrow(d)) + rnorm(9)[interaction(d$A, d$g)]
+  for (shift in c(0, 100, 500, 2000)) {                                    # (500 gave 8: a rank one too low)
+    d$yr <- d$yr0 + shift
+    m <- quiet(lme4::lmer(y ~ A * yr + B:A + I(yr^2) + (1 | A:g), d))
+    expect_equal(quiet(predictmeans(m, "A", df_method = "containment"))$means$df, rep(6, 3), label = paste(shift))
+  }
+})

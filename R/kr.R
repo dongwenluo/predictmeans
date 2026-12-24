@@ -214,20 +214,24 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
 }
 
 ## Nearly collinear columns of X: list(Q (orthonormal), R (X = Q R), Rinv, back()), 'back' taking a covariance of the
-## coefficients of Q to those of X; NULL when the columns are far enough apart for the usual formulas (errors below
-## 1e-6).
+## coefficients of Q to those of X; NULL when the columns are far enough apart for the usual formulas (errors of the KR
+## results below 1e-6, of the numerical derivatives below 1e-4).
 pm_x_basis <- function(X, tol = 1e-3) {
   X <- as.matrix(X)
   p <- ncol(X)
   if (p < 2L) return(NULL)
   scale <- sqrt(colSums(X^2))
   if (any(!is.finite(scale) | scale == 0)) return(NULL)
+  # the pivots from the p x p cross-product first (fast; exact enough down to 1e-6), the QR only when they are small
+  M <- if (p > 20L && mean(X[seq_len(min(nrow(X), 200L)), ] == 0) > 0.7) Matrix::Matrix(X, sparse = TRUE) else X
+  r <- tryCatch(diag(chol(as.matrix(Matrix::crossprod(M)) / outer(scale, scale))), error = function(e) 0)
+  if (min(r) > tol * max(r)) return(NULL)
   q <- qr(sweep(X, 2, scale, "/"), tol = 1e-11)
   r <- abs(diag(qr.R(q)))
   if (q$rank < p || min(r) > tol * max(r)) return(NULL)
   R <- qr.R(q)[, order(q$pivot), drop = FALSE]
   Rinv <- backsolve(qr.R(q), diag(p))[order(q$pivot), , drop = FALSE] / scale
-  list(Q = qr.Q(q), R = sweep(R, 2, scale, "*"), Rinv = Rinv,
+  list(Q = qr.Q(q), R = sweep(R, 2, scale, "*"), Rinv = Rinv, columns = colnames(X)[q$pivot[r <= tol * max(r)]],
        back = function(V) pm_sym(Rinv %*% tcrossprod(as.matrix(V), Rinv)))
 }
 

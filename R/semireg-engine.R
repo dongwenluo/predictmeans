@@ -239,7 +239,10 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   # GLMMs: a builder of the stage-1 deviance (a function of theta, with beta
   # and u by PIRLS) for the smoothing-parameter correction (pm_sr_uncond())
   if (!gaus) return(list(semer = glmm_fit(family), devfun = NULL,
-                         devfun0 = function() do.call(lme4::mkGlmerDevfun, c(dfl, list(family = family)))))
+                         devfun0 = function(X = dfl$X) {          # (X: another basis of the fixed effects)
+                           dfl$X <- X
+                           do.call(lme4::mkGlmerDevfun, c(dfl, list(family = family)))
+                         }))
   dfl$REML <- lf$REML
   devfun <- do.call(lme4::mkLmerDevfun, dfl)
   run <- function(st) lme4::optimizeLmer(devfun, start = st, verbose = verbose, optimizer = control$optimizer,
@@ -496,12 +499,16 @@ pm_sr_uncond <- function(semireg) {
     return((Vj - as.matrix(semireg$CovMat) * s2)/s2)
   }
   th0 <- lme4::getME(semer, "theta")
+  # (nearly collinear fixed effects: the coefficients of their orthonormal basis, pm_x_basis(), R/kr.R)
+  basis <- pm_x_basis(lme4::getME(semer, "X"))
   if (methods::is(semer, "semerMod")) {
-    devfun <- pm_sr_devfun(semer)
+    devfun <- pm_sr_devfun(semer, X = basis$Q)
     vp <- pm_lmer_varpar(semer)
     Vth <- vp$vcov_varpar[seq_along(th0), seq_along(th0), drop = FALSE]
   } else if (!is.null(semireg$devfun0)) {
-    devfun <- semireg$devfun0()
+    # (fits made before 2026-12-24: no other basis)
+    if (!length(formals(semireg$devfun0))) basis <- NULL
+    devfun <- if (is.null(basis)) semireg$devfun0() else semireg$devfun0(basis$Q)
     devfun(th0)
     h <- numDeriv::hessian(devfun, th0)
     Vth <- 2 * pm_vc_inv(h)
@@ -516,6 +523,10 @@ pm_sr_uncond <- function(semireg) {
   }
   J <- numDeriv::jacobian(coefs, th0)
   devfun(th0)                                   # leave the deviance function at the optimum
+  if (!is.null(basis)) {
+    b <- seq_len(ncol(basis$Q))
+    J[b, ] <- basis$Rinv %*% J[b, , drop = FALSE]
+  }
   (J %*% Vth %*% t(J))/s2
 }
 
@@ -658,6 +669,11 @@ pm_sr_satt_ddf <- function(semireg, L, idx, hold = names(semireg$refit$smoothZ))
   q <- ncol(Z)
   Lf <- matrix(0, nrow(L), p + q)
   Lf[, idx] <- L
+  basis <- pm_x_basis(X)                        # (nearly collinear fixed effects: R/kr.R)
+  if (!is.null(basis)) {
+    X <- basis$Q
+    Lf[, seq_len(p)] <- Lf[, seq_len(p), drop = FALSE] %*% basis$Rinv
+  }
   k <- length(vp$varpar)
   v <- function(psi) {
     Lt@x <- psi[-k][Lind]
@@ -725,7 +741,7 @@ pm_tmb_psi_vcov <- function(m, extra = c("betad", "betadisp")) {
   pn <- names(pf)[keep]
   vp <- c("theta", "thetazi", extra)
   use <- pn %in% vp
-  V <- tryCatch(stats::vcov(m, full = TRUE), error = function(e) NULL)
+  V <- tryCatch(pm_tmb_vcov_full(m), error = function(e) NULL)
   Vu <- if (!is.null(V) && nrow(V) == length(pn)) V[use, use, drop = FALSE] else {
     cf <- m$sdr$cov.fixed
     fp <- unname(names(m$fit$par))

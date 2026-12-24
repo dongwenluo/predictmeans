@@ -336,7 +336,10 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
         if (!is.finite(e) || !is.finite(s)) next
         if (type[i] == "var" && ci != "Wald") {
           nu <- if (s > 0) 2 * (e/s)^2 else Inf
-          lower[i] <- if (e > 0) nu * e / stats::qchisq(1 - (1 - level)/2, nu) else 0
+          # (df near 0, an SE far above the estimate: the quantile falls below the df, or to 0, and the formula gives
+          # a lower limit above the estimate; there is no lower limit but 0)
+          q1 <- stats::qchisq(1 - (1 - level)/2, nu)
+          lower[i] <- if (e > 0 && q1 >= nu) nu * e / q1 else 0
           upper[i] <- if (e > 0) nu * e / stats::qchisq((1 - level)/2, nu) else NA_real_
           if (!is.finite(nu)) lower[i] <- upper[i] <- e
         } else if (type[i] %in% c("var", "pos")) {
