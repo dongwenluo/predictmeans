@@ -18,7 +18,7 @@ test_that("Type III tests with a logical in an interaction do not depend on the 
   expect_equal(pm_anova(g, type = "III")["A", "Chisq"]/2, ref[1], tolerance = 1e-6)
 })
 
-test_that("every class and function: a logical gives the results of the factor (an empty cell)", {
+test_that("every class and function: a logical gives the results of the factor (unequal cells)", {
   skip_on_cran()
   bad <- unlist(lapply(setdiff(pm_messy_installed(), pm_coding_no_class), pm_logical_run))
   expect_identical(as.character(bad), character(0))

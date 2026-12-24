@@ -741,8 +741,39 @@ pm_fixef <- function(model) {
 ## response that has none ("replacement has 58 rows, data has 59"), unless
 ## the response carries an "na.action" attribute: so mark it as subset. All
 ## refits of lme4 fits with a new response go through here.
+##
+## The search starts where the fit's own did, at relative standard deviations of 1, so that the observed statistic and
+## those of the resamples come from the same search. lme4::refit() starts at the fit's variances: one estimated at 1e-9
+## instead of 0 (rounding of the machine decides) makes a first step of 1e-9, and the search ends there, up to 5 units
+## of log-likelihood short (CI on R-devel, 2026-12-24: a permutation p-value of 0.475 instead of 0.500).
+## semireg() fits: with the restarts of the fit (pm_sr_restart()).
 pm_mer_refit <- function(model, y, ...) {
   na <- attr(model@frame, "na.action")
   if (!is.null(na) && is.null(dim(y)) && is.null(attr(y, "na.action"))) attr(y, "na.action") <- na
-  lme4::refit(model, newresp = y, ...)
+  from <- function(theta) {
+    m <- model
+    m@pp <- model@pp$copy()                                            # (not in the user's fit)
+    m@pp$setTheta(theta)
+    lme4::refit(m, newresp = y, ...)
+  }
+  fit <- from(pm_mer_start(model))
+  if (methods::is(model, "semerMod") && lme4::isLMM(model)) {
+    th <- lme4::getME(fit, "theta")
+    sd <- lme4::getME(fit, "lower") == 0
+    zero <- sd & th < 1e-4
+    if (any(zero) && !all(zero[sd])) for (v in c(1, 0.1)) {
+      other <- tryCatch(from(replace(th, zero, v)), error = function(e) NULL)
+      if (!is.null(other) && stats::logLik(other) > stats::logLik(fit) + 1e-4) fit <- other
+    }
+  }
+  fit
+}
+
+## lme4's start: the relative covariance factor is the identity.
+pm_mer_start <- function(model) {
+  L <- lme4::getME(model, "Lambdat")                                   # (Lind: the parameter of each of its entries)
+  on_diagonal <- L@i + 1L == rep(seq_len(ncol(L)), diff(L@p))
+  theta <- numeric(length(lme4::getME(model, "theta")))
+  theta[lme4::getME(model, "Lind")[on_diagonal]] <- 1
+  theta
 }

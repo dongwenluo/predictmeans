@@ -125,3 +125,38 @@ test_that("polr and multinom fits read after options(contrasts = ) has changed: 
   set_contrasts("contr.treatment")
   expect_equal(lapply(f, function(m) quiet(predictmeans(m, "A"))$means), a)
 })
+
+test_that("refits of singular lmer fits reach the optimum whatever the variance the fit stopped at", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(A = factor(1:3), B = factor(1:2), r = 1:6)[-c(1, 2, 7, 20), ]
+  d$x <- rnorm(nrow(d))
+  d$b <- factor(d$r)
+  d$c <- factor(rep(1:8, 4))
+  d$y <- rnorm(nrow(d))
+  for (f in list(y ~ A*B + x + (1 | b), y ~ A*B + (x | b) + (1 | c))) {
+    m <- quiet(lme4::lmer(f, d))
+    start <- pm_mer_start(m)
+    expect_identical(start, as.numeric(lme4::getME(m, "lower") == 0))
+    # the fit as it can come out on another machine: 1e-9 for a variance at 0
+    near <- m
+    near@pp <- m@pp$copy()
+    near@pp$setTheta(start*1e-9)
+    before <- lme4::getME(near, "theta")
+    short <- 0
+    for (i in 1:12) {
+      d$y2 <- sample(d$y)
+      new <- as.numeric(logLik(quiet(lme4::lmer(update(f, y2 ~ .), d))))
+      expect_equal(as.numeric(logLik(quiet(pm_mer_refit(near, d$y2)))), new, tolerance = 1e-5)
+      short <- short + (as.numeric(logLik(quiet(lme4::refit(near, d$y2)))) < new - 1e-3)
+    }
+    expect_gt(short, 0)                                                # (lme4::refit() itself stops short)
+    expect_identical(lme4::getME(near, "theta"), before)
+  }
+  # a GLMM
+  d$n <- rpois(nrow(d), exp(1 + rnorm(6, 0, 0.4)[d$b]))
+  g <- quiet(lme4::glmer(n ~ A + x + (1 | b), d, family = poisson))
+  d$n2 <- sample(d$n)
+  expect_equal(as.numeric(logLik(quiet(pm_mer_refit(g, d$n2)))),
+               as.numeric(logLik(quiet(lme4::glmer(n2 ~ A + x + (1 | b), d, family = poisson)))), tolerance = 1e-5)
+})

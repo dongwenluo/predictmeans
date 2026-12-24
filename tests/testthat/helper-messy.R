@@ -287,14 +287,19 @@ pm_coding_not_for <- paste(sep = "|",
   "^robust = TRUE (is for|needs)", "^For (gam|glmer and glmmTMB) models use method", "^An MCMCglmm fit keeps no data",
   "^No main-effect term of this clmm", "need a glmmTMB model without zero inflation", "^For class 'scam'",
   "^svyglm fits can't be refitted", "have a vector of means: predictmeans\\(\\) gives their class prob",
-  "gam.vcomp\\(\\) failed")
+  "gam.vcomp\\(\\) failed", "^For class 'mmes'")
+
+## coxme and sommer fits do not store the contrasts of their factors, nor lme, gls and coxme fits those of a logical:
+## read under other options(contrasts = ) they stop and say so
+pm_coding_not_stored <- paste(sep = "|", "does not store the contrasts", "does not keep them for the logical",
+                              "coefficients of the sommer fit .* were other contrasts set when it was fitted")
 
 ## Not in the coding checks: sampled fits (a prior on the coefficients is another model in another coding; an MCMCglmm
 ## fit keeps no data, so nothing would be compared).
 pm_coding_no_class <- c("stanreg", "MCMCglmm")
 
-## A logical variable gives the results of the factor made of it: one class, with an empty cell or, with sum-to-zero
-## contrasts for the logical fit only, unequal cells.
+## A logical variable gives the results of the factor made of it: one class, unequal cells: A * B + x ("cell"), or
+## A * x with sum-to-zero contrasts for the logical fit only ("coding").
 pm_logical_run <- function(cls, kind = c("cell", "coding")) {
   kind <- match.arg(kind)
   d <- pm_conf_data()[-c(1, 2, 3, 30, 47, 48, 90), ]
@@ -320,8 +325,7 @@ pm_logical_run <- function(cls, kind = c("cell", "coding")) {
     if (inherits(ra, "error") && inherits(rb, "error")) next
     msg <- if (inherits(rb, "error")) paste("logical stops:", conditionMessage(rb)) else
       if (inherits(ra, "error")) paste("factor stops:", conditionMessage(ra)) else pm_messy_diff(ra, rb, tol = 1e-2)
-    # (nlme and coxme do not store the contrasts of a logical, and say so)
-    if (grepl("does not (keep them for the logical|store the contrasts)", msg)) next
+    if (kind == "coding" && grepl(pm_coding_not_stored, msg)) next
     if (nzchar(msg)) bad <- c(bad, paste0(cls, ", ", fn, ": ", msg))
   }
   bad
@@ -398,8 +402,7 @@ pm_coding_run <- function(cls, functions = names(pm_coding_functions)) {
     } else if (inherits(rb, "error")) {
       paste("stops:", conditionMessage(rb))
     } else if (inherits(ra, "error")) paste("stops:", conditionMessage(ra)) else pm_messy_diff(ra, rb, tol = 1e-2)
-    # (coxme does not store its contrasts, and says so)
-    if (cls == "coxme" && grepl("does not store the contrasts", msg)) next
+    if (cls %in% c("coxme", "sommer") && grepl(pm_coding_not_stored, msg)) next
     # (its x is in the offset only)
     if (cls == "tmb_outside" && fn %in% c("covariatemeans", "pm_slopes") && grepl("has no covariates", msg)) next
     if (nzchar(msg)) bad <- c(bad, paste0(cls, ", ", fn, ": ", msg))

@@ -6153,3 +6153,12 @@ branch.
   `drop.terms()` keeps the saved bases by position. The sweep also ran other reference levels: the only difference is
   the Satterthwaite df of tests with several df in `mmrm` fits (63.7 or 70.7, the same F), a property of the method
   (Fai and Cornelius; `?pm_joint`), and names in backticks in every class that can be fitted with them.
+- 2026-12-24: CI on `e3fadd3` failed in two tests. (1) `sommer` fits do not store their contrasts and stop when
+  `options(contrasts = )` has changed: listed in the coding check (`sommer` was not installed in the cloud session).
+  (2) R-devel only: a Type III permutation p-value of an `lmer` fit was 0.475 with one coding and 0.500 with the other.
+  A real bug: `lme4::refit()` starts at the variances of the fit, and nloptr's first step is the size of the start, so
+  a variance that the machine's rounding left at 1e-9 instead of 0 ends the search at once (0.475 is the p-value with
+  every refit held at 0). Measured: from 1e-10 to 1e-5, 12 to 15 of 40 refits with one variance and 21 to 25 of 25 with
+  four parameters stopped short, by up to 2.5 and 5.1 units of log-likelihood; from exactly 0, 0 and 8. `pm_mer_refit()`
+  now starts where the fit did (`pm_mer_start()`), and repeats the restarts of `semireg()` fits. All resampling of
+  `lme4` fits goes through it. p-values of a regular design (Oats) unchanged; about 25% more time per refit.

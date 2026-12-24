@@ -135,6 +135,9 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     gives the same results whatever the contrasts of the fit and the options of the session.
   - Messy-data test (2026-12-24, in PR #97): `helper-messy.R`, `test-messy-*.R`; every class and function on data with
     missing values, an empty level or cell. A new class or function goes into its lists. Fixes in the dev log.
+  - Refits of `lme4` fits with a new response only through `pm_mer_refit()` (2026-12-24): never `lme4::refit()` itself,
+    which can stop at once from a variance of 1e-9.
+  - Model-form check (2026-12-24): `test-model-forms.R`: the same model written in another way gives the same results.
   - Logical check (2026-12-24): `test-logical-factor.R`: a logical variable gives the results of the factor made of it.
   - Tag `v2.0.2` is on `9748609`, the commit CRAN accepted (moved by the maintainer, 2026-12-23). A cloud session may not
     push tags (HTTP 403): the maintainer runs tag commands in the local copy.

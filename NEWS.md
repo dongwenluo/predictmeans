@@ -113,6 +113,9 @@
       zero-inflation terms. When a refit does not have the design of the fit (`lme` and `gls`: its likelihood, when
       `correlation` or `weights` came from a variable), it stops. `permmodels()` and `bootmodels()` of `lme()` fits
       with `contrasts` in the call work.
+    * Refits of `lmer()` fits with a variance estimated at (nearly) 0 could stop at once at that value, depending on the
+      machine's rounding, so p-values of `permmodels()`, `permlmer()`, `bootmodels()` and `varcomp(test = TRUE)` could
+      be wrong (0.475 instead of 0.500 in an example). They now start where the fit itself did.
     * `CookD()` of `gam` fits with an estimated family parameter (`nb`, `tw`, `scat`, `betar`) given as a function or a
       variable changed the parameter inside the user's fit, and with it later residuals and predictions.
     * `CookD()` of `geeglm()` fits and of `bam()` fits with `AR.start` works again.
