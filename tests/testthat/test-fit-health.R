@@ -2,7 +2,7 @@
 ## front end. Simulated data of the maintainer's Nematodirus design (dev/sim-advice-health.R); the references are
 ## the engines' own estimates and SEs.
 health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
-                "aliased_fixed")
+                "aliased_fixed", "gam_reml_aliased")
 text_of <- function(x, id) advice(x)$text[advice(x)$id == id]
 
 nem_data <- function(seed = 1, nanimal = 40, mu0 = -1.2) {
@@ -947,4 +947,29 @@ test_that("review 5 of 2026-12-08: free directions, the fallback against the mom
   r <- quiet(predictmeans(quiet(glmmTMB::glmmTMB(y ~ A, ziformula = ~x, family = poisson, data = dz)), "A"))
   expect_true(is.na(r$means$estimate[3]))
   expect_match(advice(r)$text[advice(r)$id == "component_at_boundary"], "explains their zeros")
+})
+
+test_that("gam by REML with an empty cell: mgcv's smoothing parameter is not lmer's, and the advice says so", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(A = letters[1:3], B = c("u", "v"), r = 1:5, k = 1:2, stringsAsFactors = TRUE)
+  d <- d[!(d$A == "b" & d$B == "u"), ]
+  d$g <- factor(d$r)
+  d$y <- rnorm(nrow(d)) + rnorm(5)[d$g]
+  d$n <- rpois(nrow(d), 5)
+  d$AB <- droplevels(interaction(d$A, d$B))
+  g <- function(f, ...) mgcv::gam(update(f, . ~ . + s(g, bs = "re")), data = d, ...)
+  has <- function(m) {
+    "gam_reml_aliased" %in% ids_of(quiet(predictmeans(m, intersect(c("A", "AB"), all.vars(formula(m))))))
+  }
+  lm4 <- lme4::lmer(y ~ AB + (1 | g), d)
+  ratio <- stats::sigma(lm4)^2 / lme4::VarCorr(lm4)$g[1]
+  expect_equal(unname(g(y ~ AB, method = "REML")$sp), ratio, tolerance = 1e-3)
+  expect_gt(abs(g(y ~ A * B, method = "REML")$sp - ratio), 0.01 * ratio)      # (if mgcv changes this: drop the advice)
+  expect_true(has(g(y ~ A * B, method = "REML")))
+  expect_false(has(g(y ~ AB, method = "REML")))
+  expect_false(has(g(y ~ A * B, method = "ML")))
+  expect_equal(unname(g(y ~ A * B, method = "ML")$sp), unname(g(y ~ AB, method = "ML")$sp), tolerance = 1e-4)
+  expect_false(has(g(n ~ A * B, method = "REML", family = poisson)))          # (known scale)
+  expect_false(has(mgcv::bam(y ~ A * B + s(g, bs = "re"), data = d)))         # (fREML)
 })

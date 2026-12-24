@@ -75,6 +75,13 @@
   field where the REML restart was needed, three smooth blocks estimated at variance 0 had LRT 0.21 (p = 0.32);
   now 0. The tests of smooth variances take up to 40% longer when a second refit is needed.
 
+* Covariates that are nearly collinear, such as `year + I(year^2)` with years around 2000: the Kenward-Roger and
+  Satterthwaite results of `lmer()` and `semireg()` fits lost all accuracy to rounding (a mean with SE 34 instead of
+  0.39 and 0.004 df instead of 4.8), and `lme()` and `gls()` fits fell back to other df. They now agree with the fit
+  that has the year centred (to 1e-4 for `lme()` and `gls()`; to about 0.5% for `lmer()`, whose own estimates are less
+  accurate then: it warns of the scales, and centring the covariate is still best).
+  `CookD()` gives the distances (it stopped).
+
 * `covariatemeans()` no longer stops when the data hold missing responses: with `data =` given (any model), for `lme`
   fits also without it ("arguments imply differing number of rows"), and for `lmer` fits with a combination of
   factor levels without data. Which combinations have data is now read from the rows the fit used.
@@ -120,7 +127,8 @@
     * Random slopes of a factor, character or logical variable (`(treat | block)`) after `options(contrasts = )` had
       changed since the fit: `varcomp()` SEs and limits, raw permutations and `R2_model()` (`lme()` fits) could use the
       new contrasts without a word, and `bias_adjust` stopped. The contrasts of the fit are now found again.
-    * `survmeans()` takes a logical variable as a factor (it stopped); `CookD()` of `gam` fits works with empty cells.
+    * `survmeans()` takes a logical variable as a factor (it stopped); `CookD()` of `gam` and `bam` fits works with
+      empty cells (the distances of the `lm()` or `glm()` fit).
     * `CookD()` of `gam` fits with an estimated family parameter (`nb`, `tw`, `scat`, `betar`) given as a function or a
       variable changed the parameter inside the user's fit, and with it later residuals and predictions.
     * `CookD()` of `geeglm()` fits and of `bam()` fits with `AR.start` works again.
@@ -265,6 +273,9 @@
   keeps the ratio.
 
 ## New features
+
+* Advice for `gam()` fits by REML with empty cells or collinear terms: `mgcv` then counts the coefficients it cannot
+  estimate, so its smoothing parameters and SEs are slightly off. The advice (`gam_reml_aliased`) says how to refit.
 
 * `predictmeans()` takes a factor that is in the formula only inside another call, such as `relevel(trt, ref = "b")`
   or `interaction(trt, site)`, by its own name ("object 'trt' not found" before). Where the call cannot be evaluated

@@ -6189,3 +6189,24 @@ branch.
 - 2026-12-24: CI on `2c62c97`: `test-messy-refits.R` replaced the internal `pm_refit()` to make refits fail, which
   `permmodels(method = "raw")` no longer calls (`pm_refitter()`). The test now makes every refit fail for real (`start`
   changed since the fit); no package code changed.
+- 2026-12-24: Rule 1 review of `f8109f2..71447e5`, 6 findings, all fixed. (1, 2) `pm_cookd_inverse()`: no rank from the
+  eigenvalues of V. A gam with `rank < p` compares the estimable functions C'b (C = complement of the null space of the
+  design and penalties, `pm_alias_null()`; several linear predictors by block), = `lm`/`glm` for GCV, REML, poisson,
+  `bam`, a smooth, gaulss; other fits a scaled `solve()` (`pm_scaled_inverse()`), = the centred year to 1e-4; no finite
+  SE or too collinear: a clear stop. (3) `pm_mer_inside()`: refits of `glmer` fits with cs()/ar1() terms at a bound (SD
+  0, rho at -1/(p - 1)) start 0.001 inside it when the usual start stops (15 of 40 failures, now 0). (4)
+  `pm_mer_refit(check = TRUE)` keeps the derivatives for `permlmer()`, which counts lme4's convergence warnings. (5)
+  `pm_nlme_re_data()`:
+  tolerance relative to the random part. (6) Tests: both messages of a double stop are read; "no covariates" only for
+  `tmb_outside`.
+- 2026-12-24: found while fixing (2), on `main` and CRAN too: `year + I(year^2)` in `lmer`/`semireg` fits gave KR SE 34
+  for 0.39, df 0.004 for 4.83 (products of covariances: the error grows with the fourth power of the condition number).
+  `pm_x_basis()` (`R/kr.R`): columns with a relative QR pivot below 1e-3 are replaced by their orthonormal basis in
+  `pm_vcov_kr()`, `pm_lmer_varpar_exact()`, the numerical deviance (`pm_lmer_varpar()`), `pm_nlme_reml()` (KR,
+  Satterthwaite, `se_ranef()`), and transformed back; the df pieces are attribute "D". Other fits keep the formulas and
+  their numbers. Not changed: lme4's own estimates with such columns (0.5% off, it warns), glmmTMB (no finite SE, advice
+  says to centre), mgcv.
+- 2026-12-24: found with the CookD checks: `gam(y ~ A*B + s(g, bs = "re"), method = "REML")` with an empty cell gives sp
+  6.11, the cell-factor form and `lmer` 4.97. mgcv counts the aliased coefficient when the scale is estimated (REML,
+  P-REML, P-ML; not ML, GCV, NCV, fREML or a known scale). `CookD()` is right (equal at a fixed sp). New advice
+  `gam_reml_aliased` (`pm_health_gam_reml()`, `R/fit-health.R`).

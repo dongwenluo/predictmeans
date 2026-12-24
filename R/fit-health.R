@@ -268,7 +268,7 @@ pm_fit_health_ <- function(model) {
   ll <- if (pm_health_family(fit) %in% c("quasi", "quasibinomial", "quasipoisson") || inherits(fit, "glmmPQL")) NULL else
     tryCatch(suppressWarnings(as.numeric(stats::logLik(fit))), error = function(e) NULL)
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
-       few_levels = if (length(few)) few, kind = kind,
+       few_levels = if (length(few)) few, kind = kind, gam_reml = pm_health_gam_reml(fit),
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
        sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = coxc),               # (pm_separated_rows())
@@ -277,6 +277,14 @@ pm_fit_health_ <- function(model) {
                                                                pm_health_gam_penalty(fit, colnames(cond$X)[colnames(cond$X) %in% names(cond$est)]),
                                                                cox = coxc), error = function(e) NULL),
        zi_explains = any(zi_one), loglik_na = length(ll) == 1 && is.na(ll))
+}
+
+## The method of a gam whose smoothing parameters depend on the aliased coefficients, or NULL: with an estimated scale
+## mgcv's REML (P-REML, P-ML) counts them (an empty cell, 21 rows: variance ratio 6.11, lmer 4.97); ML, GCV, NCV and
+## bam's fREML do not.
+pm_health_gam_reml <- function(fit) {
+  if (inherits(fit, "gam") && length(fit$sp) && isTRUE(fit$scale.estimated) &&
+      isTRUE(fit$rank < length(fit$coefficients)) && isTRUE(fit$method %in% c("REML", "P-REML", "P-ML"))) fit$method
 }
 
 ## Aliased coefficients and the confounded factor pairs that explain them

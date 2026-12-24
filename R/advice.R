@@ -18,7 +18,7 @@ pm_advice <- function(id, text, level = c("note", "caution")) {
 ## are ignored). Rows with an id already present replace the old one.
 ## (the ids of pm_health_advice(), in its order)
 pm_health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
-                   "few_re_levels", "aliased_fixed")
+                   "few_re_levels", "aliased_fixed", "gam_reml_aliased")
 
 pm_add_advice <- function(x, ...) {
   rows <- Filter(function(r) !is.null(r) && NROW(r) > 0, list(...))
@@ -132,6 +132,7 @@ pm_advice_get <- function(x) {
 #'   \code{vcov_not_usable} \tab every front end of a fit \tab the covariance used has no finite SE for some estimated coefficients \cr
 #'   \code{vcov_engine_nan} \tab semireg, semipred, predictmeans of semireg fits \tab glmmTMB's own SEs are NaN (variances at 0, and any parameters at the boundary) while the covariance predictmeans uses, given the variance estimates, is finite (reliable only for coefficients not at the boundary) \cr
 #'   \code{aliased_fixed} \tab every front end of a fit \tab coefficients the fit could not estimate, with the factor pairs confounded in the data \cr
+#'   \code{gam_reml_aliased} \tab every front end of a fit \tab a \code{gam()} fitted by REML with empty cells or collinear terms: \pkg{mgcv} counts the coefficients it cannot estimate in the scale, so the smoothing parameters and SEs are slightly off \cr
 #'   \code{inference_fallback} \tab semipred \tab the smoothing-parameter correction or Satterthwaite df were not available (what was used instead) \cr
 #'   \code{extrapolation} \tab semipred, covariatemeans, pm_slopes \tab predictions beyond the range of the data \cr
 #'   \code{extrapolation_cell} \tab semipred, covariatemeans \tab curves beyond the data of their cells: their own factor level, the cells of factors in a term with the covariate that they average over, or for a surface the region of \code{semiboundary()}; at least 10\% of the points more than 10\% of the covariate's range outside \cr
@@ -581,6 +582,12 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
         "Some combinations of the fixed terms are not separated by the data. ",
       "Means and pairs that need them are NA or compared on common cells (column 'over')."), "note")
   }
+  if (!is.null(h$gam_reml)) {
+    rows$gam_reml <- pm_advice("gam_reml_aliased", paste0(
+      "The design has empty cells or collinear terms, and mgcv's method = \"", h$gam_reml, "\" counts the ",
+      "coefficients it cannot estimate: the smoothing parameters and SEs are slightly off (more in small data). ",
+      "Refit with one factor for the cells, droplevels(interaction(A, B)), or without the collinear term."), "note")
+  }
   rows
 }
 
@@ -656,7 +663,8 @@ pm_few_levels_text <- function(few, extra = NULL) {
 pm_vcov_bad_text <- function(terms) {
   paste0("The covariance of the coefficients has no finite SE for ", paste(utils::head(terms, 4), collapse = ", "),
          if (length(terms) > 4) ", ...", " (no residual df, or the fit's Hessian is not positive definite): the SEs, ",
-         "limits and tests that use them are NaN. Simplify the model (fewer terms, random part, rare levels) and refit.")
+         "limits and tests that use them are NaN. Simplify the model (fewer terms, random part, rare levels), or ",
+         "centre covariates with large values (year - 2000), and refit.")
 }
 
 ## A plot of a result whose fit has a fit-health caution says so in its caption (plots carry no other advice): the
