@@ -127,11 +127,14 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4` into it); read AGENTS.md, CLAUDE.md and
   this file; start with `git fetch`, `git merge origin/main`. State: 2.0.2 accepted by CRAN on 2026-12-23,
   DESCRIPTION 2.0.2.9000 (shared state above). PRs to `main` are possible again.
-  - PR #97 (all work since `90f156e`) is open and watched (2026-12-24): reviewed to `a3543ec` (6 findings, all
-    fixed in the commit after it, with the glmmTMB SEs of fits without overdispersion, see the dev log). Merge on "all
-    green, merge"; next Rule 1 review from `a3543ec`. Older problems found from now on go into the next, small PR.
+  - PR #97 (all work since `90f156e`) merged as `0fa2df0` (2026-12-24, all 9 checks green on `c8080be`, macOS after a
+    re-run started by the maintainer); `local-dev` and the cloud branch fast-forwarded to it. Reviewed to `a3543ec`;
+    the next Rule 1 review starts there, so it also covers the fixes after it (`a302cef`..`c8080be`: glmmTMB SEs
+    without overdispersion, `semireg()` with raw years). Older problems found from now on go into a new, small PR.
+  - CRAN release of `main` (suggested as 2.1.0: wrong numbers of 2.0.2 are fixed in PR #97): not yet (the maintainer,
+    2026-12-24); prepare it only when asked.
   - Type III of `permmodels()` (Freedman-Lane, treatment contrasts) gave wrong permutation p-values for main effects in
-    an interaction, also in 2.0.2 on CRAN: fixed in PR #97; a patch release is the maintainer's decision.
+    an interaction, also in 2.0.2 on CRAN: fixed in PR #97.
   - Coding check (2026-12-24): `test-contrast-coding-1.R`, `-2.R` (lists in `helper-messy.R`): every class and function
     gives the same results whatever the contrasts of the fit and the options of the session.
   - Messy-data test (2026-12-24, in PR #97): `helper-messy.R`, `test-messy-*.R`; every class and function on data with
@@ -483,7 +486,7 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
    never values typed into chat; never commit the maintainer's research data.
 
 **Last reviewed commit (Rule no. 1):** `a3543ec` (2026-12-24, cloud: review of `71447e5..a3543ec`; 6 findings, fixed in
-the next commit); before it `71447e5` (review of `f8109f2..71447e5`; 6 findings, fixed to `a3543ec`); before it `f8109f2` (review of `e3fadd3..f8109f2`; 7 findings, fixed in `74db603`); before it `e3fadd3` (review of `c16007e..e3fadd3`; 8 findings, fixed to `f8109f2`); before it `c16007e` (review of `478465f..c16007e`; 8 findings, fixed to `e3fadd3`); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
+`a302cef`..`1741be5`); before it `71447e5` (review of `f8109f2..71447e5`; 6 findings, fixed to `a3543ec`); before it `f8109f2` (review of `e3fadd3..f8109f2`; 7 findings, fixed in `74db603`); before it `e3fadd3` (review of `c16007e..e3fadd3`; 8 findings, fixed to `f8109f2`); before it `c16007e` (review of `478465f..c16007e`; 8 findings, fixed to `e3fadd3`); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
 review before; 8 findings, fixed in `49bed1b`); before it `dbd6582` (review of `d9da4d2..dbd6582`, messy-data
 test and refits; 9 findings, fixed in `63e8ee1`); before it `d9da4d2` (review of `684aa02..d9da4d2`, the fixes of the limit
 search; 10 findings, no wrong number for ordinary fits; 1-7 fixed in `c5d601e` with tests, 8 answered by a simulation
