@@ -114,7 +114,8 @@ Phi - sum W_ij d2Phi / (d theta_i d theta_j) (Slate Hall: 59.596 by hand and by 
 
 **Time** (evaluations: 1 + 4 k for k parameters): AR1 x AR1, 150 plots, about 0.5 s; 3 sites, 12 parameters, about 2 s;
 6 sites, 1188 plots,
-24 parameters, 23 s (17 for Sigma^-1, 6 for the information), 90% of it inside dwreml. Once per fit, then kept.
+24 parameters, 23 s (17 for Sigma^-1, 6 for the information), 90% of it inside dwreml. With few parameters size matters
+little: AR1 x AR1 with 200 varieties, 2000 plots 3.4 s, 5000 plots 11.5 s and 560 MB. Once per fit, then kept.
 
 ## A trial adapter, end to end (2026-12-24)
 

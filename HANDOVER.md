@@ -137,6 +137,10 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     `vcov()` (`Cinv` is a partial inverse, the rest 0): `snp = TRUE`. dwreml 1.0.95 ignores `weights`, `offset()` and
     `family` without a word: the adapter must stop. Waits for the maintainer's yes to first-order Kenward-Roger
     (= SAS `KR(FIRSTORDER)`, the `gls` rule) as the default, and for another AI's adapter to compare numbers with.
+  - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
+    one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
+    2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Needs a Rule 1 review (from
+    `a3543ec`) and R CMD check before a pull request.
   - CRAN release of `main` (suggested as 2.1.0: wrong numbers of 2.0.2 are fixed in PR #97): not yet (the maintainer,
     2026-12-24); prepare it only when asked.
   - Type III of `permmodels()` (Freedman-Lane, treatment contrasts) gave wrong permutation p-values for main effects in
