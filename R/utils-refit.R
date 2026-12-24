@@ -21,6 +21,16 @@ pm_refit <- function(model, data = NULL, ..., check = FALSE) {
   fit
 }
 
+## pm_refit() for many data sets with the columns of 'data' (resampled responses): the call is built once.
+pm_refitter <- function(model, data, ...) {
+  cl <- pm_refit_call(model, data, list(...))
+  env <- pm_fit_env(model)
+  function(data) {
+    cl$data <- data
+    eval(cl, env)
+  }
+}
+
 ## lme and gls: a correlation or variance structure taken from a variable (correlation = cs[[i]], in a loop) is
 ## evaluated again in a refit, and may be another one now: the refit to all rows must have the likelihood of the fit.
 pm_check_nlme_refit <- function(model, data) {

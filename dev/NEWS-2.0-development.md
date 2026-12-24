@@ -6183,4 +6183,6 @@ branch.
   0.37 s: no change.
 - 2026-12-24: the timings job on `adb1dcc` failed (`permmodels()` of an `lmer` fit 1.51 times the time on `main`; limit 1.5):
   `pm_mer_refit()` leaves out lme4's derivatives at the optimum for `lmer` refits (same log-likelihood and `vcov()`,
-  difference 0 in 40 refits): 1.32 to 1.15 times `main` here.
+  difference 0 in 40 refits): 1.32 to 1.15 times `main` here. `pm_refitter()` (`R/utils-refit.R`) builds the call of
+  a refit once for all resampled data sets (`permmodels(method = "raw")` of lm/glm, `bootmodels()`): about 1.35 to 1.15 times `main`; same
+  tables at tolerance 0.

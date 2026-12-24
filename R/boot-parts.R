@@ -107,12 +107,12 @@ pm_boot_fit.lm <- function(model, null_f, new_lhs, quiet) {
   d <- pm_refit_data_checked(model)
   null_fit <- if (is.null(null_f)) model else
     pm_refit_same_rows(model, function(data) quiet(pm_refit(model, data = data, formula = null_f)))
-  f_full <- new_lhs(stats::formula(model))
+  refit <- pm_refitter(model, d, formula = new_lhs(stats::formula(model)))
   return(list(null_fit = null_fit, simulate = function(nsim) as.list(stats::simulate(null_fit, nsim = nsim)),
               refit = function(y) {
                 dd <- d
                 dd$.pm_y <- y
-                quiet(pm_refit(model, data = dd, formula = f_full))
+                quiet(refit(dd))
               },
               packages = if (inherits(model, "glmmTMB")) "glmmTMB" else "stats"))
 }

@@ -395,10 +395,11 @@ pm_perm_raw.lm <- function(model, data, seed, perms, nperm, type, test_statistic
     yname <- c(yname, intersect(".pm_w", names(mod_df)))
   }
   idx <- pm_perm_source(nrow(mod_df), seed, perms)(nperm)
+  refit <- pm_refitter(model, mod_df)
   one <- function(k, map3) {
     d <- mod_df
     d[yname] <- mod_df[idx[, k], yname, drop = FALSE]
-    rfitmodel <- pm_refit(model, data = d)
+    rfitmodel <- refit(d)
     if (class(rfitmodel)[1] == class(model)[1]) pm_perm_stats(rfitmodel, type, test_statistic, map3 = map3)
   }
   packages <- character()
