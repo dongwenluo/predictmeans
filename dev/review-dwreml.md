@@ -12,7 +12,9 @@ One evaluation of the fit at given variance parameters gives everything: `fixgam
 equations, which is inverted here (sparse, `Matrix`): covariance of the fixed effects = sigma2 x its fixed block. The
 same call at slightly moved parameters gives the derivatives for Satterthwaite df. dwreml does the variance model.
 
-**Not `CinvFull`** (dwreml's option for the same inverse), nor `vcov(fit)`, which reads it and fills one triangle only.
+**Never `vcov(fit)`, `Cinv` or `CinvFull`.** `vcov()` fills one triangle only, and with `Cinv = Cij(TRUE) ~ ...` it
+holds
+only part of the inverse, the rest silently 0 (see "Findings of another AI").
 With `CinvFull` repeated calls crash R or hang after 28 to 135 calls (segfault, "double free or corruption"), and with
 `maxit = 0` at once. With `snp` or `Cmat`: 300 calls on each of 4 models, no crash (`dev/dwreml-probe/crash-loop.R`).
 
@@ -52,28 +54,97 @@ Also found:
 - `cbind(y1, y2) ~ trait` failed in my one try, so multivariate fits are not covered yet. The same model with the data
   stacked and `us(trait)` in the residual works.
 
-## Kenward-Roger: possible for linear structures only
+## Kenward-Roger for every structure, AR1 included
 
-For a covariance linear in its parameters (variance components, `us()`, `diag()`, `str()` with `us()`) the adjusted
-covariance is Phi - sum W_ij d2Phi / (d theta_i d theta_j), from the same evaluation. Tried: blocks 62.3380 = by hand
-(unadjusted 62.0193); `us(Site)` 0.491323 against 0.491324 (unadjusted 0.483853).
+**Decision proposed: first-order Kenward-Roger, the rule predictmeans has for `gls` / `lme`** (`R/satt-nlme.R`; = SAS
+`DDFM=KR(FIRSTORDER)`, and = SAS `DDFM=KR` for variance components and `us()`). SAS's default `KR` adds a term in the
+second derivatives of Sigma, which depends on how AR1 is parameterised, and which is too large in small trials (below).
 
-For AR1 and other correlations a term (second derivatives of Sigma) is missing. That matters: on Slate Hall the hand
-calculation gives SEs of differences 2.7-2.9% larger than unadjusted, with a nugget about 7%. So for these
-models the first version has Satterthwaite df and unadjusted SEs, says so, and step 5 measures what that costs.
+**How, without knowing the structure.** The evaluation gets one more random term with one level per row and a known
+variance g. Its block of C, less I/g, with the other random effects and the missing plots (`mv_`) absorbed, is
+Sigma^-1 of the observed data: exact to 5e-14 against Sigma built by hand. With V_i = (d Sigma^-1 / d theta_i) X, by
+differences of two evaluations:
+
+    P_i = X'V_i,  Q_ij = V_i' Sigma V_j,  Phi_A = Phi + 2 Phi {sum W_ij (Q_ij - P_i Phi P_j)} Phi
+
+Phi, P, Q and W are what `R/kr.R` works with, so its F test and df serve unchanged. Only sparse solves: no n x n matrix.
+Sigma does not depend on the fixed effects, so these evaluations are made with an intercept only (18 s -> 7 s for
+1188 plots and 64 varieties). No list of variance models, no kernels: `ar1`, `us`, `rr`, `ante`, `vm`, `dsum` alike.
+
+**W, the covariance of the variance parameters:** the observed information, as SAS and as predictmeans for `lmer` and
+`gls`; dwreml's `ai` is the average information. dwreml's score, differenced, gives it in 2 evaluations per parameter.
+If it is not positive definite: the average information, with a message (the rule of `pm_kr_info_check()`).
+A trap found here: one iteration reports the score *after* its step (0.3 of the full one), so the differences were
+0.7 of the truth for `us` and multi-site models, but right for one AR1 x AR1 field. With `step.size = 1e-10` they equal
+the second differences of the log-likelihood to 4e-4 on three models, off the diagonal too (`info-check.R`).
+
+**Checked** (`kr1.R`, 16 of the models above): adjusted SEs = the hand calculation to 5e-7 for the 10 with a hand Sigma;
+steps 1e-2 and 1e-3 agree to 5e-5 for all 16. `us` = `corgh` (multi-site SEs 1.2-3.6% larger than unadjusted in both).
+Against the real SAS run of AR(1) with 5 of 48 values missing (`sas-ar1.R`), every printed digit:
+
+| SAS `KR(FIRSTORDER)` | Group A | Group B | Time 1 | Time 2 | Time 3 | Time 4 |
+|---|---|---|---|---|---|---|
+| SE, SAS | 0.3538 | 0.3493 | 0.3257 | 0.3228 | 0.3228 | 0.3355 |
+| SE, dwreml by this route | 0.3538 | 0.3493 | 0.3257 | 0.3228 | 0.3228 | 0.3355 |
+| df, SAS | 12.9 | 12.3 | 25.0 | 25.1 | 25.1 | 26.2 |
+| df, by this route | 12.9 | 12.3 | 25.0 | 25.1 | 25.1 | 26.2 |
+| df with dwreml's `ai` instead | 11.9 | 11.3 | 24.0 | 24.2 | 24.2 | 25.3 |
+
+**Which adjustment is right** (`sim-ar1.R`): simulated AR1 x AR1 trials, all pairwise differences, observed information.
+SE ratio = mean estimated SE / true SE (1 is right; Monte Carlo error 0.4-0.6%); coverage of 95% limits.
+
+| Trial (data sets) | | Unadjusted, z | Unadjusted, t | First order | SAS `KR` | SAS `KR2` |
+|---|---|---|---|---|---|---|
+| 10 x 15, 25 varieties (1095) | SE ratio | 0.986 | 0.986 | 1.000 | 1.018 | 0.997 |
+| | coverage | 94.4 | 94.7 | 95.0 | 95.4 | 95.0 |
+| the same + nugget (727) | SE ratio | 0.966 | 0.966 | 0.994 | 0.996 | 0.995 |
+| | coverage | 93.9 | 94.3 | 94.9 | 95.0 | 94.9 |
+| 6 x 8, 16 varieties (3399) | SE ratio | 0.933 | 0.933 | **1.001** | **1.065** | 0.990 |
+| | coverage | 92.0 | 93.5 | 94.9 | 96.3 | 94.7 |
+| the same + nugget (1730) | SE ratio | 0.892 | 0.892 | 0.986 | 1.022 | 0.986 |
+| | coverage | 90.4 | 92.1 | 94.3 | 95.1 | 94.1 |
+
+- Unadjusted SEs (the first plan for AR1) are 7 to 11% too small in small trials: not good enough as the default.
+- First order is right in three of the four, and 1.4% low in the hardest one, where `KR` is 2.2% high.
+- That last row is weaker evidence: 36% of its data sets were left out (not converged, a correlation near 1, or an
+  information matrix that is not positive definite), as 48 plots cannot carry four variance parameters.
+- `KR2` is no better than first order, and needs more second derivatives.
+
+SAS's `KR` itself is not planned. If a user must match it: it is the mean of the first-order covariance and
+Phi - sum W_ij d2Phi / (d theta_i d theta_j) (Slate Hall: 59.596 by hand and by this), about 2 k^2 evaluations.
+
+**Time** (evaluations: 1 + 4 k for k parameters): AR1 x AR1, 150 plots, about 0.5 s; 3 sites, 12 parameters, about 2 s;
+6 sites, 1188
+plots, 24 parameters, 23 s (17 for Sigma^-1, 6 for the information), 90% of it inside dwreml. Once per fit, then kept.
+
+## Findings of another AI (2026-12-24), tested here
+
+| Claim | Here | In the plan |
+|---|---|---|
+| `Cinv = Cij(TRUE)` gives a partial inverse; `vcov()` the rest as 0 | **True.** Oats: 41 of 78 entries, SEs of pairs wrong by up to 4.02. A 6-site factor-analytic fit: 10 of 15 entries 0, C2 - C3 5.53 instead of 3.74 (my model, so not the figures quoted) | `vcov()` and `Cinv` never read; C from `snp`. A test compares the pairs' SEs with `lmer` |
+| Default `icntl4 = 2` ends R on Windows | Not testable here (Linux). `icntl4 = 0` also stops `mumps_log.txt` being written into the user's folder | Evaluations run with `icntl4 = 0`, put back after |
+| `formula()`, `terms()`, `coef()` return lists | **True** (3, 3 and 2 elements); `model.frame()` is a data frame here | Read `fit$formulae`, `fit$coefficients`, `fit$mf`, never the generics |
+| `pol()` returns NULL | **True**; `model.frame()` cannot find it either | Columns from the fit; a stop that names the term if they do not map |
+| `update()` fails on list elements and in wrappers | **True.** The stored call fails likewise: `dwreml(fixed = f, random = r)` fitted in a function, "object 'r' not found" | The call is rebuilt from `fit$formulae` and `fit$mf` (works: same covariance, difference 0) |
+
+predictmeans today stops on a dwreml fit ("write pm_coef(), pm_vcov() and pm_basis() methods"), also with `Cinv` on: it
+does not use the partial covariance.
 
 ## Rules
 
 - **One evaluation function**, `pm_dwreml_eval(fit, par)`: data = `fit$mf`, dwreml's options put back to the old values
-  (NULL does not reset a formula option), console output caught, MUMPS log files in `tempdir()`. After it the variance
+  (NULL does not reset a formula option), console output caught, `icntl4 = 0` (no log file). After it the variance
   parameters, sigma2, `vcoeff` and the coefficients (C^-1 rhs) must equal the fit's, otherwise stop: never means with
   the covariance of another fit. Results of the last fit are kept.
 - **Parameters** are moved by their name in `G.param` / `R.param`, each found exactly once; those fixed or at a bound
   are left out, as in `R/kr.R`.
 - **Coefficients**: dwreml has one column per level, the aliased ones with `vcoeff` 0. They are mapped to
   `model.matrix()` of the fixed formula by solving X T = X_dwreml; the residual must be 0, otherwise stop.
-- **df**: Satterthwaite by default for every structure; `"containment"` only when all random terms are factors and the
-  residuals independent; `"asymptotic"` on request.
+- **SEs and df**: first-order Kenward-Roger by default for every structure, as for `lmer`, `gls` and `lme`;
+  Satterthwaite
+  with unadjusted SEs on request, or when the adjustment fails (a message, `pm_try_vcov_kr()`). `"containment"` only
+  when all random
+  terms are factors and the residuals independent; `"asymptotic"` on request.
 - **Fixed terms**: plain R terms first; `lin()`, `pol()` and `at()` through their columns if the mapping holds,
   otherwise a stop that names the term.
 - **Stops clearly**: non-gaussian families, multivariate responses, likelihood not converged, a relationship matrix no
@@ -86,22 +157,21 @@ models the first version has Satterthwaite df and unadjusted SEs, says so, and s
 ## Steps (one commit each)
 
 1. `R/adapter-dwreml.R`: evaluation, coefficients, covariance, data, stops; the table above as tests (1e-8).
-2. Satterthwaite df; the hand calculation as reference (1e-3), `us` = `chol` = `corgh`, correlations near their bounds.
-3. Kenward-Roger for linear structures, against the hand calculation and `pm_vcov_kr(information = "average")` (1e-3).
-4. Advice (`dwreml_df`: SEs not adjusted, parameters not converged), help, article section with a spatial trial and a
+2. Observed information (`W`), Satterthwaite df; references: the hand calculation, second differences of the
+   log-likelihood (1e-3), `us` = `chol` = `corgh`, correlations near their bounds.
+3. First-order Kenward-Roger by the row term, any structure; references: the SAS AR(1) run (printed digits),
+   `pm_vcov_kr_nlme()` for the same `gls` fit, `lmer` for variance components, the hand calculation.
+4. Advice (`dwreml_df`: adjustment not made, parameters not converged), help, article section with a spatial trial and a
    multi-site trial, `_pkgdown.yml`, NEWS, dev log, O16, CLAUDE.md line, the lists of `helper-messy.R`.
-5. Coverage simulation (AR1 x AR1 with and without nugget, small and medium trial): unadjusted SEs with Satterthwaite
-   df against z and against the full Kenward-Roger by hand. If the limits are clearly too short, the AR1 case is
-   decided again before release (see the open question).
+5. Coverage simulation: AR1 x AR1 is done (above); one multi-site case (`us` + `dsum`) to add.
 6. Block checks and the Rule 1 review, then a small PR when asked.
 
 Later, each its own plan: means of random terms (BLUPs, e.g. varieties random, with prediction-error SEs), multivariate
 responses, `se_ranef()`, `varcomp()`, equations.
 
-## Open question for the maintainer
+## Question for the maintainer
 
-- AR1 models: is "Satterthwaite df, unadjusted SEs, with advice" enough for the first version? The alternative is to
-  build the second derivatives of the correlation models ourselves (`ar1` first), which is exact for those models only.
+- First-order Kenward-Roger as the default for all dwreml fits (it is not SAS's default `DDFM=KR` for AR1): agreed?
 
 ## Risks
 
@@ -109,8 +179,9 @@ responses, `se_ranef()`, `varcomp()`, equations.
   number; the tested version is named in the help.
 - A crash inside dwreml ends the R session and cannot be caught. 1200 calls without one is evidence, not proof; the
   binary tried was built for R 4.5.2 and run on 4.6.2. The crash is worth reporting to dwreml's maintainer.
-- Large trials: C is as large as fixed plus random effects, and each parameter needs 2 evaluations. Timed in step 2 with
-  some thousand effects; above a size found there, a message says why it is slow.
+- Large trials: each parameter needs 4 evaluations (about 0.35 s for two of them and 0.12 s for the others at 1188
+  plots). Above a size found in step 3, a message says why it is slow and that Satterthwaite is faster.
+- The row term must stay out of the user's sight and clear of a user's column of the same name.
 - Real ASReml-R fits (class `asreml`) are not in the plan: no licence here, so nothing could be checked.
 
 ## Questions for an outside check
@@ -119,7 +190,9 @@ responses, `se_ranef()`, `varcomp()`, equations.
   of the fixed effects for any G and R structure, reduced rank included?
 - Check: is the inverse of the average information a valid covariance of the REML variance parameters for Satterthwaite
   df, as the observed information is?
-- Check: with a covariance matrix linear in its parameters, is the Kenward-Roger adjusted covariance Phi minus the sum
-  of W_ij times the second derivative of Phi?
-- Check: for AR1 residuals, does that identity fail because of the second derivatives of Sigma (the R_ij term)?
+- Check: with an extra independent random term of known variance g for every row, is its block of C (other random
+  effects
+  absorbed) minus I/g equal to the inverse of the covariance matrix of the data?
+- Check: is first-order Kenward-Roger (without the second derivatives of Sigma) free of the parameterisation of an AR1
+  covariance, and SAS's `DDFM=KR` not?
 - Check: is it right to leave a variance parameter estimated at its bound out of the Satterthwaite df?

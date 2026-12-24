@@ -1,7 +1,7 @@
 ## Probe helpers for dev/review-dwreml.md: the evaluation of a dwreml fit at given variance parameters through its
 ## coefficient matrix (snp = TRUE), Satterthwaite df by differences, and the same by hand from Sigma(theta).
 ## Run from this folder: Rscript --vanilla cases.R <case> [kr]   (one R process per case)
-suppressMessages({library(dwreml);library(nlme)}); q<-function(e){capture.output(r<-e);r}; OP<-dwreml.options()
+suppressMessages({library(dwreml);library(nlme)}); q<-function(e){capture.output(r<-e);r}; dwreml.options(icntl4=0); OP<-dwreml.options()   # icntl4 = 0: no mumps_log.txt in the working directory
 Xof<-function(m,d){ b<-coef(m)$fixed; k<-drop(m$vcoeff$fixed)!=0; sapply(rownames(b)[k],function(n) Reduce(`*`,lapply(strsplit(n,":")[[1]],function(s){ if(s=="(Intercept)") return(rep(1,nrow(d))); if(s%in%names(d)) return(d[[s]]); v<-names(d)[vapply(names(d),function(z) startsWith(s,paste0(z,"_")),NA)]; v<-v[which.max(nchar(v))]; as.numeric(as.character(d[[v]])==substring(s,nchar(v)+2))}))) }
 ar<-function(r,n) r^abs(outer(1:n,1:n,"-")); ind<-function(f) model.matrix(~f-1)
 get<-function(m){ on.exit(dwreml.options(snp=FALSE,fixgammas=FALSE,maxit=OP$maxit)); dwreml.options(maxit=1,fixgammas=TRUE,snp=TRUE); cl<-m$call; cl$G.param<-m$G.param; cl$R.param<-m$R.param; cl$data<-as.name("d"); q(eval(cl,globalenv())) }
