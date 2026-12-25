@@ -18,3 +18,4 @@
 ^vignettes/.*\.Rmd\.orig$
 ^\.claude$
 ^Rplots\.pdf$
+^tests/testthat/mumps_log\.txt$
