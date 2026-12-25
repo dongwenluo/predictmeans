@@ -78,7 +78,7 @@ one_struct <- function(s) {
     ok <- v != 0
     p <- q(pm_coef(m))
     # se_ranef() against dwreml's own effects and prediction error SEs (not those at a bound, shown as 0)
-    re <- q(se_ranef(m))
+    re <- q(se_ranef(m, vcov_adjust = FALSE))
     e <- c(NA, NA)
     if (!bad(re) && nrow(re) == length(m$coefficients$random)) {
       at <- re$std.error > 0

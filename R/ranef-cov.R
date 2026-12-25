@@ -18,7 +18,8 @@
 ## Returns list(beta, u, V (p + q square), cond (q), tab (group, level, term,
 ## variance: the term's variance component), rows (per group: the factor of
 ## the data rows) or cells (per effect: the levels of the data's factors), data,
-## fixed (fixed-effect factors), family; optional X and ms (pm_re_ms())).
+## fixed (fixed-effect factors), family; optional X and ms (pm_re_ms()); moves (lmer, lme): a function that gives what
+## pm_ranef_mse() needs for SEs that allow for the estimated variance parameters (dwreml: blup)).
 ## (One method per class: merMod, glmmTMB, lme, dwreml; semireg passes on its fit.)
 pm_ranef_cov <- function(model) UseMethod("pm_ranef_cov")
 #' @exportS3Method NULL
@@ -70,7 +71,8 @@ pm_ranef_cov.merMod <- function(model) {
   list(beta = lme4::fixef(model)[colnames(X)], u = as.vector(b), V = V, cond = as.vector(cond), tab = tab,
        rows = as.list(flist)[unique(names(flist)[attr(flist, "assign")])], data = mf,
        fixed = pm_ranef_fixed_factors(stats::formula(model, fixed.only = TRUE), mf),
-       family = stats::family(model), cond_label = "lme4 condVar: Var(u | y), fixed effects known")
+       family = stats::family(model), cond_label = "lme4 condVar: Var(u | y), fixed effects known",
+       moves = function() pm_ranef_moves_mer(model, lme4::fixef(model), as.vector(b)))
 }
 
 #' @exportS3Method NULL
@@ -132,6 +134,10 @@ pm_ranef_cov.lme <- function(model) {
   C12 <- -C11 %*% XViZG
   Cc <- as.matrix(G - Matrix::crossprod(ZG, ViZG))         # Var(u | y), beta known
   C22 <- Cc + crossprod(XViZG, C11 %*% XViZG)
+  moves <- local({
+    now <- list(C11 = C11, C12 = C12)                      # (in the basis of R; changed below)
+    function() pm_ranef_moves_lme(model, R, Z, ViX, ViZG, now$C11, now$C12)
+  })
   if (!is.null(R$basis)) {
     C11 <- R$back(C11)
     C12 <- R$basis$Rinv %*% C12
@@ -141,7 +147,7 @@ pm_ranef_cov.lme <- function(model) {
   u <- as.vector(Matrix::crossprod(ViZG, R$y - R$X %*% beta))
   list(beta = beta, u = u, V = V, cond = diag(Cc) * s2, tab = do.call(rbind, unname(tab)), rows = rows, data = dat,
        fixed = pm_ranef_fixed_factors(stats::formula(model), dat), family = NULL,
-       cond_label = "Var(u | y), fixed effects known (as lme4 condVar)")
+       cond_label = "Var(u | y), fixed effects known (as lme4 condVar)", moves = moves)
 }
 
 ## The factors of the fixed-effect formula (variables that are factors or

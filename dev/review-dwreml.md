@@ -505,8 +505,8 @@ evaluated again. No words yet, so a stop: `pol`, `lin`, `own`, `mvar1`, `mbf`, `
 
 The rule of `pm_fa()` (`pm_dw_mse()`) for every row of `se_ranef()` and its predicted values: prediction-error variance
 plus 2 x the variance the estimated parameters add, t limits with Satterthwaite df. Loadings of `rr()` are parameters
-too: the weights move with the fit. The default stays SAS's Std Err Pred, the same as for the other classes; a choice for
-the maintainer (HANDOVER, known problems).
+too: the weights move with the fit. Since the same day (the maintainer: "Make it the default") it is the default, for
+REML fits of `lmer`, `lme` and gaussian `semireg()` too (`R/ranef-mse.R`, `dev/sim-ranef/results.md`).
 
 | Check | Agreement |
 |---|---|

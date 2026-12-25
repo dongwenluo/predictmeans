@@ -10,6 +10,14 @@
   sum-to-zero contrasts, Type I and II tests, interactions of the highest order and pairs of means were right.
   Rerun such analyses.
 
+* **`se_ranef()`: the SEs and limits of random effects (BLUPs) and of their predicted values now allow for the
+  estimated variance parameters** in REML fits of `lmer`, `lme`, gaussian `semireg()` and `dwreml`: the first-order
+  Kenward-Roger rule of the means, with t limits (new columns `df`, `prediction.df`). The effects do not change. Until
+  now the variances were taken as known, and the 95% limits were too short: in simulated trials they covered 86 to 89%
+  with 4 or 6 blocks and 82 to 85% with random slopes of 10 subjects, now 95 to 98%. With many levels little changes
+  (100 genotypes: 3% wider). `vcov_adjust = FALSE` gives the earlier numbers (SAS `Std Err Pred` without `DDFM=KR`),
+  `type = "conditional"` those of 1.x. ML fits, `glmer` and `glmmTMB` fits are as before.
+
 * `permmodels()` of `gam` and `bam` fits treated the smooth's coefficients as fixed effects, so tests of the parametric
   terms were far too conservative or without any meaning. The smooths are now random effects with the fit's smoothing
   parameters: with `s(g, bs = "re")` the results are those of `lmer(... + (1 | g), refit = FALSE)`. Fits that cannot be
@@ -466,9 +474,10 @@
   calculation by hand for field and multi-site trials. `us()`, `chol()`, `ante()` and `rr()` are given as the variances
   and covariances they imply; `information = "average"` gives the SEs of dwreml's `summary()`.
 * `se_ranef()` for `dwreml` fits: the random effects (BLUPs, e.g. of random varieties) of any variance structure with
-  prediction-error or conditional SEs, and their predicted values (`predict = TRUE`). They equal `lmer`, SAS's
-  `Std Err Pred` for a split plot, and a calculation by hand for `us()`, `rr() + diag()`, a relationship matrix and
-  AR1 x AR1 fields. For `rr(Site, k):Geno` the genotype effects by site are given, not the scores.
+  prediction-error or conditional SEs, and their predicted values (`predict = TRUE`). They equal `lmer`, SAS's `Std
+  Err Pred` for a split plot (`vcov_adjust = FALSE`), and a calculation by hand for `us()`, `rr() + diag()`, a
+  relationship matrix and AR1 x AR1 fields. For `rr(Site, k):Geno` the genotype effects by site are given, not the
+  scores.
 * `heritability()` for `dwreml` fits, with any residual structure and with related genotypes (`vm(Geno, K)`: the forms
   then compare the mean variance of a difference of two genotypes). Every form but the simulated one has a standard
   error by the delta method, without a bootstrap.
@@ -486,9 +495,8 @@
   performance against stability and the best genotypes; `pm_publish()` gives the tables for a paper. SEs and
   t limits allow for the estimated loadings and variances: in simulated trials the 95% limits covered 94 to 96%, against
   85 to 93% with these taken as known (`vcov_adjust = FALSE`).
-* `se_ranef(vcov_adjust = TRUE)` for `dwreml` fits: SEs and t limits of BLUPs and of predicted values that allow for the
-  estimated variance parameters. The default, as in SAS and ASReml-R, takes these as known, and its 95% limits covered
-  87 to 92% in simulated trials with 4 to 10 blocks or genotypes, against 95 to 99% with the option.
+* Kenward-Roger SEs and df of `lmer` fits with many levels in nested terms are much faster: 0.03 s instead of 29 s for
+  1,500 subjects (every function that uses them; the same numbers).
 * `pm_equation()` for `dwreml` fits writes any variance structure as a direct product of one matrix per factor, e.g.
   AR(1) x AR(1) errors with a nugget, a section per site, `us(Site):Geno`, reduced rank terms and relationship matrices,
   with a sentence on each matrix and the estimates of `varcomp()`.

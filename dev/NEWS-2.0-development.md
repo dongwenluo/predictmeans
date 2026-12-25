@@ -6520,3 +6520,19 @@ branch.
 - 2026-12-25: last check before the pull request. Timings against `main` (`dev/benchmarks-ci.R`): none clearly slower.
   The four articles that now show the new tables render. README, the main vignette and the agent skill name `dwreml`,
   `scam`, `sommer` and several responses (the skill still said that scam fits stop; `design.md` has two new sections).
+- 2026-12-25: `se_ranef()`: `vcov_adjust = TRUE` is the default for REML fits of `lmer`, `lme`, gaussian `semireg()`
+  and `dwreml` (the maintainer: "Make it the default"). New `R/ranef-mse.R`: the rule in one place, `pm_mse_rule()`
+  (also `pm_dw_mse()`: `pm_fa()` and `dwreml` numbers are unchanged), when it applies (`pm_ranef_known()`), and the
+  derivatives for `lmer` and `lme` in closed form (dC = B dG B' + A dR A'; `pm_ranef_moves_mer()`,
+  `pm_ranef_moves_lme()`), with the covariance of the variance parameters of Kenward-Roger (`pm_vcov_kr()`,
+  `pm_vcov_kr_nlme()`), so a variance at zero is left out as for the means. Checks: numerical derivatives of dense
+  matrices for `lmer` with weights, an offset, slopes and a crossed term, and `lme` with slopes, AR(1) and `varIdent`
+  (1e-8); the balanced one-way design in closed form; `lme` = `lmer` = `dwreml` for the split plot. Coverage of the
+  95% limits in 8 cases (`dev/sim-ranef/`): 95 to 98%, against 82 to 94%. The added variance is taken at the observed
+  data, as for `dwreml`; its expected value (SAS's `DDFM=KR` by its manual) covers as well but less for extreme
+  effects; `dev/sas/se-ranef-kr.sas` is for a run by the maintainer. ML fits keep the plug-in SEs with the advice
+  `blup_se_unadjusted`; GLMMs and `glmmTMB` keep them, and the header says "variance parameters taken as known". Found
+  on the way and fixed: `se_ranef(vcov_adjust = TRUE)` of a `dwreml` fit stopped for `rand_term =` or `predict = TRUE`
+  with several terms (a column `df` too short); `pm_vcov_kr()` used dense q x q matrices for nested terms with many
+  levels: sparse since (`pm_kr_woodbury()`, above 200 columns; 1500 subjects 0.03 s, before 29 s; equal to 1e-9, below
+  200 columns bit by bit).

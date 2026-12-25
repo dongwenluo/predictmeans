@@ -82,7 +82,7 @@ With \eqn{\sigma^2_g} the genotypic variance:
   \eqn{\sigma^2_g/(\sigma^2_g + \sigma^2_{ge}/e + \sigma^2_e/(re))}. Exact for balanced data only.}
   \item{\code{"cullis"}}{\eqn{1 - \bar v_{BLUP}/(2\sigma^2_g)}, \eqn{\bar v_{BLUP}} the mean variance of a
   difference of two genotype BLUPs (prediction error variance, from the inverse of the mixed model
-  equations, as \code{se_ranef(type = "prediction")}).}
+  equations, as \code{se_ranef(vcov_adjust = FALSE)}).}
   \item{\code{"piepho"}}{\eqn{\sigma^2_g / (\sigma^2_g + \bar v_{BLUE}/2)}, \eqn{\bar v_{BLUE}} the mean
   variance of a difference of two genotype BLUEs from the same model with genotype as a fixed effect (other
   random terms kept). By default (\code{piepho = "fixed"}) its variance components are those of the

@@ -75,8 +75,7 @@ get one treatment or several?).
   (`residual = ~ ar1(Row):ar1(Column)`, with `random = ~ units` for plot error), one variance per site, factor analytic
   models (`rr(Site, 2):Geno + diag(Site):Geno`), relationship matrices (`vm(Geno, K)`). Means have Kenward-Roger df.
 - Check the spatial model with `residvariogram(fit, row = "Row", col = "Column", data = d)`: values near 1.
-- Genotypes as random: `se_ranef(fit, vcov_adjust = TRUE)` (limits that allow for the estimated variances),
-  `heritability(fit, "Geno")`; a factor analytic fit: `pm_fa(fit)`.
+- Genotypes as random: `se_ranef(fit)`, `heritability(fit, "Geno")`; a factor analytic fit: `pm_fa(fit)`.
 - `permmodels()`, `bootmodels()` and `CookD()` stop for these fits.
 
 ## Skewed positive responses

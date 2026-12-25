@@ -395,12 +395,11 @@ pm_satt_parts_nlme <- function(model) {
 ## "observed"), or average (Genstat; y'P G_i P G_j P y / 2, which transforms
 ## with the parameterisation as the expected information does). Checked: lme = lmer's KR (pbkrtest); unstructured repeated
 ## measures (gls) = SAS's KR F tests.
-pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "average")) {
+pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "average"),
+                            R = pm_nlme_reml(model, reml = TRUE), pt = pm_nlme_parts(R)) {
   information <- match.arg(information)
-  R <- pm_nlme_reml(model, reml = TRUE)
   X <- R$Xb
   k <- R$k
-  pt <- pm_nlme_parts(R)
   Phi <- pt$Phi
   Q <- pt$Q
   PP <- lapply(pt$A, function(a) -a)

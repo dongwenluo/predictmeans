@@ -231,10 +231,7 @@ pm_dw_colsums <- function(E, Y) {
 
 ## Predictions L (beta, u) of dwreml's effects (e: pm_dw_blup()), L a function of the fit when its weights depend on the
 ## variance parameters. var: their prediction-error variances, the parameters taken as known (C = M^-1 sigma^2: L C L').
-## With adjust, mse = var + 2 g: g is the variance the estimated parameters add to the predictions, D W D' with D their
-## derivatives and W the covariance of the parameters (Kackar and Harville 1984), and var, at the estimates, is too
-## small by g on average (Prasad and Rao 1990; the first-order Kenward-Roger rule, as for the means). df: Satterthwaite,
-## 2 mse^2/Var(mse), its variance that of var, at least 1 (a specific variance near 0). Simulated coverage:
+## With adjust, also mse and df, which allow for them: pm_mse_rule() (R/ranef-mse.R). Simulated coverage:
 ## dev/dwreml-probe/sim-fa.R. A block of rows at a time: with Y = M^-1 L' the derivative of t = L b is
 ## dL b + Y' (dr - dM b), that of L M^-1 L' is 2 dL Y - Y' dM Y, and dM is 0 but for the rows of one site or term.
 pm_dw_mse <- function(m, e, L, adjust = TRUE) {
@@ -276,10 +273,7 @@ pm_dw_mse <- function(m, e, L, adjust = TRUE) {
     dt <- cbind(dt, 0)
     dv <- cbind(dv, var/e$s2)
   }
-  g <- rowSums((dt %*% W) * dt)
-  mse <- var + 2 * g
-  v <- rowSums((dv %*% W) * dv)
-  list(var = var, mse = mse, df = ifelse(v > 0, pmax(2 * mse^2/v, 1), Inf))
+  pm_mse_rule(var, dt, dv, W)                                                               # (R/ranef-mse.R)
 }
 
 ## SEs and df of L (beta, u), with the estimated variance parameters allowed for (pm_dw_mse()) or, when that is not

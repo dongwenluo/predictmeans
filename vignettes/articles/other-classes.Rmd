@@ -240,12 +240,13 @@ and multi-site trials (`test-dwreml-varcomp.R`). The SEs are from the observed i
 `summary()` are from the average information (`information = "average"`; here 0.083 for the row correlation). `us()`,
 `chol()`, `ante()` and `rr()` are shown as the variances and covariances they imply.
 
-With random varieties, `se_ranef()` gives their effects (BLUPs) with prediction-error SEs, `predict = TRUE` their
-predicted values, and `heritability()` the line-mean heritabilities with SEs:
+With random varieties, `se_ranef()` gives their effects (BLUPs) with prediction-error SEs and t limits that allow for
+the estimated variance parameters, `predict = TRUE` their predicted values, and `heritability()` the line-mean
+heritabilities with SEs:
 
 ```r
 ran <- dwreml(yield ~ 1, random = ~ Variety, residual = ~ ar1(Row):ar1(Column), data = shf)
-se_ranef(ran, "Variety", predict = TRUE)          # variety 1: effect -180.3 (SE 47.5), predicted value 1277 (62.4)
+se_ranef(ran, "Variety", predict = TRUE)          # variety 1: effect -180.3 (SE 48.3), predicted value 1277 (63.2)
 heritability(ran, "Variety", method = "all", seed = 1)
 #>       method estimate std.error conf.low conf.high
 #>       cullis   0.9060   0.03041   0.8272    0.9510
@@ -255,10 +256,10 @@ heritability(ran, "Variety", method = "all", seed = 1)
 #>    simulated   0.9030        NA       NA        NA
 ```
 
-Both take any structure: = `lmer` for variance components, = SAS's `Std Err Pred` for a split plot, = a calculation by
-hand for `us()`, `rr() + diag()`, a relationship matrix and AR1 x AR1 fields (`test-dwreml-ranef.R`). For
-`rr(Site, k):Geno` the effects by site are shown, not the scores. With a relationship matrix, `vm(Geno, K)`, the
-heritabilities compare differences between the related lines (see `?heritability`).
+Both take any structure: = `lmer` for variance components, = SAS's `Std Err Pred` for a split plot
+(`vcov_adjust = FALSE`), = a calculation by hand for `us()`, `rr() + diag()`, a relationship matrix and AR1 x AR1 fields
+(`test-dwreml-ranef.R`). For `rr(Site, k):Geno` the effects by site are shown, not the scores. With a relationship
+matrix, `vm(Geno, K)`, the heritabilities compare differences between the related lines (see `?heritability`).
 
 `R2_model()` gives Piepho's adjusted R2 (fixed, random and each random term) or Nakagawa's for these fits: = `lmer`,
 `lme` and `gls` for the models those can fit, = the formulas written out for the others (`test-dwreml-r2.R`). A `units`
@@ -328,7 +329,7 @@ ggplot2::autoplot(fa, "pve")
 The loadings are on their principal axes, so they do not depend on how the fit was rotated. `fa$effects` has the total
 effect of each hybrid in each county (factors and specific), `fa$correlation` the genetic correlations. The numbers are
 those of a calculation by hand from the fitted parameters (`test-dwreml-fa.R`). The SEs and t limits allow for the
-estimated loadings and variances (`vcov_adjust = FALSE` takes them as known, as `se_ranef()` does): in simulated trials
+estimated loadings and variances (`vcov_adjust = FALSE` takes them as known): in simulated trials
 the 95% limits covered 94 to 96%, against 85 to 93% with the loadings taken as known.
 
 In a multi-site trial the df matter most for what is tested between sites or blocks:

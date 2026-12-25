@@ -231,7 +231,8 @@ test_that("se_ranef() tables: blocks by term, the SE type in the notes, predicte
   expect_identical(t1$head, c("Term", "Level"))
   expect_identical(prd_cell(t1, "est"), rd$estimate[o])
   expect_identical(prd_cell(t1, "se"), rd$std.error[o])
-  expect_match(t1$notes$text[2], "prediction error")
+  expect_match(t1$notes$text[2], "prediction error.*allowing for the estimated variance parameters")
+  expect_match(t1$notes$text[2], paste0("(Satterthwaite df), df ", round(min(rd$df), 2)), fixed = TRUE)
   p <- se_ranef(lme4::lmer(Reaction ~ Days + (1 | Subject), lme4::sleepstudy), predict = TRUE,
                 type = "conditional")
   t2 <- pm_publish(p)

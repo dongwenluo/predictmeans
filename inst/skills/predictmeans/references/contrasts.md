@@ -47,5 +47,5 @@ sl$slopes; sl$pairs
 - Dunnett (each treatment against one control): `contrast_family(Kmatrix(fm, "trt"), "trt.vs.ctrl")` with
   `adj = "mvt"`, as above.
 - `R2_model(fm)`, `R2_model(fm, method = "nakagawa")`; non-gaussian models: R2 on the link scale.
-- Also: `se_ranef()` (SEs of random effects), `heritability()`, `pm_fa()` (factor analytic summary
-  of a multi-site `dwreml` fit), `residvariogram()` (spatial checks), `CookD()`, `df_term()`.
+- Also: `se_ranef()` (random effects, BLUPs, with SEs and t limits that allow for the estimated variances),
+  `heritability()`, `pm_fa()` (factor analytic summary of a multi-site `dwreml` fit), `residvariogram()` (spatial checks), `CookD()`, `df_term()`.

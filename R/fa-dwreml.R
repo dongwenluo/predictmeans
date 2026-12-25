@@ -40,7 +40,7 @@
 #' variance parameters, the loadings too: to the prediction-error variance of the mixed model equations is added twice
 #' the variance that the estimated parameters bring into the prediction (Kackar and Harville 1984; Prasad and Rao 1990;
 #' the first-order Kenward-Roger rule, as for the means of these fits). Limits are t limits with Satterthwaite df.
-#' \code{vcov_adjust = FALSE} takes the parameters as known, as \code{\link{se_ranef}} and ASReml-R do, with normal
+#' \code{vcov_adjust = FALSE} takes the parameters as known, as ASReml-R does, with normal
 #' limits: quicker, but too short. Coverage of the 95\% limits in simulated trials (\code{dev/dwreml-probe/sim-fa.R}):
 #' \tabular{lcccc}{
 #'   \tab effects \tab parameters known \tab OP \tab parameters known \cr

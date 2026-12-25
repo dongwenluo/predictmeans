@@ -30,7 +30,7 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
 |---|---|
 | `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()`, `Kmatrix()` | work, any variance structure, Kenward-Roger (first order) or Satterthwaite df |
 | `varcomp()` | works, any variance structure (2026-12-25, `R/varcomp-dwreml.R`); no `test = TRUE`, no SEs with `vcm` |
-| `se_ranef()`, predicted values of random terms (BLUPs) | work, any variance structure (2026-12-25, `R/ranef-dwreml.R`); `vcov_adjust = TRUE`: SEs that allow for the estimated parameters; the total of `rr()` + `diag()`: `pm_fa()` |
+| `se_ranef()`, predicted values of random terms (BLUPs) | work, any variance structure (2026-12-25, `R/ranef-dwreml.R`); SEs allow for the estimated parameters (default since 2026-12-25, as `lmer` and `lme`: `R/ranef-mse.R`); the total of `rr()` + `diag()`: `pm_fa()` |
 | `heritability()` | works (2026-12-25, `R/heritability-dwreml.R`), also with `vm()` and AR1 x AR1; delta-method SEs, no `nboot` |
 | `R2_model()` | works, both methods, any structure (2026-12-25, `pm_r2_parts.dwreml()`); a `units` term counts as residual |
 | `anova()`, `df_term()` | work, types I, II, III, Kenward-Roger or Satterthwaite df (2026-12-25, `R/anova-dwreml.R`) |
@@ -46,7 +46,7 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
 1. dwreml, second part, one commit each: (a) `varcomp()`: done; (b) `se_ranef()`, BLUPs, `heritability()`: done;
    (c) `R2_model()`: done; (d) `df_term()`, `anova()`, `pm_check()`, `residplot()`: done;
    (e) factor analytic summary `pm_fa()`: done; (f) `pm_equation()`: done;
-   (g) `se_ranef(vcov_adjust = TRUE)`: done;
+   (g) `se_ranef(vcov_adjust = TRUE)`: done, the default since 2026-12-25, for `lmer`, `lme` and `semireg()` too;
    (h) several responses: done, one rule for `lm(cbind())`, `vglm` and stacked `dwreml` (`dev/review-vglm.md`, part B5);
    (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
@@ -54,6 +54,7 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
    `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.
+5. `dev/sas/se-ranef-kr.sas`: waits for the maintainer's run (SAS's SEs of BLUPs with `DDFM=KR`); then a test.
 
 **Reviews (the maintainer, 2026-12-25: keep the necessary ones):** one Rule 1 review per finished block, before its PR.
 Its findings get the smallest fix and a test; the fixes are covered by the next block's review, not by a review of
@@ -63,10 +64,8 @@ their own, unless the maintainer asks. A problem found on the way that is not pa
 - `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE`: when the data were changed after the fit, the means are
   of the changed data, without a word (also in `main`). A trial check stopped 4 right calls of 116 (`survreg()` with
   `cluster()`), so it was not kept (dev log, 2026-12-25).
-- Prediction-error SEs of `se_ranef()` (every class) take the variance parameters as known, as SAS and ASReml-R, so its
-  limits are too short in small trials (factor analytic terms: 86 to 92% for 95%). `pm_fa()` allows for them since
-  2026-12-25 (`pm_dw_mse()`, coverage 94 to 96%), and so does `se_ranef(vcov_adjust = TRUE)` of dwreml fits (95 to 99%).
-  Open, for the maintainer: should that be the default, and should `lmer` and `lme` fits get it too?
+- Prediction-error SEs of `se_ranef()` for ML fits, GLMMs and `glmmTMB` take the variance parameters as known, so their
+  limits are too short in small trials (REML fits allow for them since 2026-12-25). Not tried for GLMMs.
 - `semireg()` with a random slope: 2 of 396 simulated fits stop at a local optimum of their own (0.013 and 0.017 in the
   deviance).
 

@@ -27,7 +27,8 @@ another R package are compared to 1e-6 or tighter.
 | Empty cells | SAS, Genstat | 1e-6 | `test-anova-empty.R` |
 | Spatial models (AR1 x AR1, variogram) | Genstat | 1e-4 | `test-genstat-spatial.R`, `test-cor-ar1xar1.R`, `test-variogram.R` |
 | Agricultural field trials (agridat) | SAS PROC MIXED | 1e-3 | `test-sas-agridat.R` |
-| Random-effect predictions and their SEs | SAS (Std Err Pred) | 1e-6 | `test-se-ranef.R` |
+| Random-effect predictions and their SEs, variances taken as known (`vcov_adjust = FALSE`) | SAS (Std Err Pred) | 1e-6 | `test-se-ranef.R` |
+| The same with the estimated variances allowed for (default): SEs, df | closed form for a balanced trial; dense matrices with numerical derivatives (`lmer`, `lme` with AR(1)) | 1e-4 | `test-se-ranef.R` |
 | Variance components and their tests | SAS, Genstat | 1e-4 | `test-varcomp.R`, `test-vc-test.R` |
 | Heritability | Genstat REML; Henderson's equations by hand; emmeans (Piepho's form) | 1e-6 | `test-heritability.R` |
 | Multiplicity adjustments (Tukey, Dunnett, Bonferroni, ...) | SAS `ADJUST=`, emmeans | 1e-4, 1e-8 | `test-sas-adjust.R`, `test-p-adjust.R` |

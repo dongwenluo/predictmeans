@@ -56,7 +56,7 @@ spatial <- function(seeds) {
     utils::capture.output(m <- tryCatch(suppressWarnings(dwreml::dwreml(
       y ~ 1, random = ~ Geno, residual = ~ ar1(Row):ar1(Col), data = d)), error = function(e) NULL))
     if (is.null(m) || !isTRUE(m$converge[[1]] == 1)) return(c(NA, NA))
-    r <- tryCatch(suppressMessages(list(se_ranef(m), se_ranef(m, vcov_adjust = TRUE))), error = function(e) NULL)
+    r <- tryCatch(suppressMessages(list(se_ranef(m, vcov_adjust = FALSE), se_ranef(m))), error = function(e) NULL)
     if (is.null(r) || r[[1]]$std.error[1] == 0) return(c(NA, NA))
     vapply(r, function(z) mean(z$conf.low <= g[as.integer(z$level)] & g[as.integer(z$level)] <= z$conf.high), 1)
   }

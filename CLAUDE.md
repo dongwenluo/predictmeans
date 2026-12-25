@@ -77,10 +77,14 @@ effective**. Check every change against all four before it is done:
   call's `plot_args` as defaults (`attr(x, "plot_args")`).
 - Plots are clean (maintainer, 2026-11-24): no unnecessary legends or colour
   bars; `residplot()` has none; many points as open transparent circles.
-- `se_ranef()` (2026-11-23): default `type = "prediction"` (prediction-error SE,
-  SAS Std Err Pred; checked against a real SAS run); `"conditional"` = 1.x;
+- `se_ranef()` (2026-11-23): default `type = "prediction"` (prediction-error SE); `"conditional"` = 1.x;
   data-frame output, `as.list()` for the 1.x list. Joint covariance of
   (beta, u - u_hat) in one place: `pm_ranef_cov()` (`R/ranef-cov.R`).
+  Default `vcov_adjust = TRUE` (maintainer, 2026-12-25): SEs and t limits of REML fits (`lmer`, `lme`, gaussian
+  `semireg()`, `dwreml`) allow for the estimated variance parameters by one rule, `pm_mse_rule()` (`R/ranef-mse.R`; also
+  `pm_fa()`), the added variance at the observed data, not its expected value; which fits: `pm_ranef_known()` only
+  (coverage 95-98%, against 82-94% with them taken as known; `dev/sim-ranef/`). `vcov_adjust = FALSE` = SAS Std Err Pred
+  without `DDFM=KR` (checked against a real SAS run); ML fits, GLMMs and glmmTMB: parameters taken as known.
 - `semipred(contr = )` test of equal curves is max-|t| over the covariate
   (simulated); never a Wald F test of the shrunken smooth coefficients.
 - Back-transformation of curves: one rule for `covariatemeans()` and
@@ -115,6 +119,8 @@ effective**. Check every change against all four before it is done:
   hierarchy or gives NA.
 - `R/inference.R` (`pm_inference()`) decides covariance, df and their labels
   for every front end; change a df or covariance rule there only.
+- Kenward-Roger of lmer fits: its q x q matrices are sparse for nested terms with many levels, decided only by
+  `pm_kr_woodbury()` (`R/kr.R`, 2026-12-25); never `as.matrix()` one of them outside its dense branch.
 - Kenward-Roger (2026-11-21): `pm_vcov_kr()` (`R/kr.R`) handles lmer prior
   weights (Sigma = sigma^2 (W^-1 + U U'), whitened by sqrt(w)) and offsets.
   pbkrtest and lmerTest ignore lmer weights, so the references for weights
@@ -221,8 +227,7 @@ effective**. Check every change against all four before it is done:
   `pm_fa()` (2026-12-25, `R/fa-dwreml.R`, plots `R/autoplot-fa.R`): loadings on principal axes, sign by
   `pm_fa_rotate()` only; SEs, df and t limits only from `pm_dw_mse()` (`R/ranef-dwreml.R`): prediction-error variance
   plus 2 x the variance the estimated parameters add, the first-order Kenward-Roger rule (coverage 94-96%; parameters as
-  known, `vcov_adjust = FALSE`: 85-93%). `se_ranef()` stays SAS's Std Err Pred
-  by default; `vcov_adjust = TRUE` (dwreml only) uses the same rule (`pm_dw_ranef_se()`).
+  known, `vcov_adjust = FALSE`: 85-93%); the rule of `se_ranef()` (`pm_mse_rule()`, `R/ranef-mse.R`).
   Labels of plots are placed when drawn (`pm_geom_labels()`), no ggrepel.
   `pm_equation()` (2026-12-25, `R/equation-dwreml.R`): one matrix per factor from `G.param`/`R.param`; a new variance
   model gets its words in `pm_dw_eq_models`, else it stops.

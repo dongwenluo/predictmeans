@@ -9,16 +9,17 @@
 #' \item{\code{type = "prediction"}}{(the default) the prediction error SE, \eqn{\sqrt{Var(\hat u - u)}}, from
 #'   the inverse of the mixed model equations (Henderson's \eqn{C_{22}}; SAS PROC MIXED \code{RANDOM / SOLUTION},
 #'   "Std Err Pred"). It includes the uncertainty of the estimated fixed effects, which matters most for a term
-#'   that contains a fixed factor (e.g. \code{Block:Variety} with \code{Variety} fixed).}
+#'   that contains a fixed factor (e.g. \code{Block:Variety} with \code{Variety} fixed). For REML fits of \code{lmer},
+#'   \code{lme}, \code{dwreml} and gaussian \code{\link{semireg}} it also allows for the estimated variance
+#'   parameters, see below.}
 #' \item{\code{type = "conditional"}}{the conditional SE, \eqn{\sqrt{Var(u \mid y)}} with the fixed effects
 #'   treated as known: lme4's \code{ranef(condVar = TRUE)}, the numbers of \code{se_ranef()} in predictmeans 1.x.
 #'   It is smaller.}
 #' }
-#' Both treat the variance parameters as known (the usual plug-in), except for \code{glmmTMB}: there
-#' \code{"conditional"} is \code{ranef(condVar = TRUE)} of glmmTMB, which is TMB's \code{sdreport()} and
-#' includes the uncertainty of the fixed effects \emph{and} of the variance parameters (so it can exceed
-#' \code{"prediction"}, which inverts the \eqn{(\beta, b)} block of TMB's joint precision, variance parameters
-#' known). Correlated terms, nested and crossed terms, glmmTMB structures (\code{us}, \code{cs}, \code{ar1},
+#' In \code{glmmTMB} fits \code{"conditional"} is \code{ranef(condVar = TRUE)} of glmmTMB, which is TMB's
+#' \code{sdreport()} and includes the uncertainty of the fixed effects \emph{and} of the variance parameters (so it
+#' can exceed \code{"prediction"}, which inverts the \eqn{(\beta, b)} block of TMB's joint precision, variance
+#' parameters known). Correlated terms, nested and crossed terms, glmmTMB structures (\code{us}, \code{cs}, \code{ar1},
 #' ...) and \code{lme} correlation and variance structures are all covered, as the SEs come from the joint
 #' covariance of all random effects. For GLMMs, all values are on the link scale.
 #'
@@ -29,6 +30,22 @@
 #' covariance of \eqn{(\hat\beta, \hat u - u)}, \eqn{L C L'} with \eqn{L = [k', e_i]} (\code{"prediction"}
 #' always). Only intercept rows get a prediction (random slopes: \code{NA}). For GLMMs the response scale is added
 #' by the inverse link (SE by the delta method).
+#' @section The estimated variance parameters:
+#' The SEs of mixed model equations take the variance parameters as known. They are estimated, often from few levels, so
+#' limits from these SEs are too short: in simulated trials the 95\% limits covered 86 to 89\% with 4 or 6 blocks, 82 to
+#' 85\% with random slopes of 10 subjects, 92\% with 30 genotypes and 94\% with 100.
+#'
+#' For REML fits of \code{lmer}, \code{lme}, \code{dwreml} and gaussian \code{semireg} (lme4) the default,
+#' \code{vcov_adjust = TRUE}, adds twice the variance that the estimated parameters give the predictions (Kackar and
+#' Harville, 1984; Prasad and Rao, 1990: the first-order Kenward-Roger rule, as for the means of
+#' \code{\link{predictmeans}}) and uses t limits with Satterthwaite df (columns \code{df} and \code{prediction.df}). In
+#' the same trials these covered 95 to 98\%. The effects themselves do not change. The added variance is that at the
+#' observed data, so it is larger for extreme effects, whose shrinkage matters most; its average is what SAS describes
+#' for the random effects with \code{DDFM=KR}.
+#'
+#' \code{vcov_adjust = FALSE} takes the parameters as known, with normal limits: SAS PROC MIXED "Std Err Pred" without
+#' \code{DDFM=KR}, and ASReml-R. So do all other fits: ML fits (an advice line says so), GLMMs and \code{glmmTMB}.
+#' A variance estimated as zero gives effects and SEs of 0 either way.
 #' @section dwreml fits:
 #' Every variance structure is covered, as the covariance of all effects comes from dwreml's own mixed model equations
 #' at the fitted parameters. A level is named by the factors of its term, \code{"S1:g1"} in \code{us(Site):Geno}.
@@ -40,13 +57,7 @@
 #'   \item A variance at its lower bound counts as 0: its effects and SEs are 0, as for \code{lmer} (dwreml keeps a
 #'     variance of about 1e-6 there).
 #' }
-#' The SEs take the variance parameters as known, as for the other classes (and in SAS and ASReml-R), so the limits
-#' are too short when these are poorly estimated: with 4 to 10 blocks the 95\% limits covered 87 to 92\% in simulated
-#' trials.
-#' \code{vcov_adjust = TRUE} adds twice the variance that the estimated parameters give the predictions (Kackar and
-#' Harville, 1984; Prasad and Rao, 1990; the first-order Kenward-Roger rule of the means) and uses t limits with
-#' Satterthwaite df (columns \code{df} and \code{prediction.df}); they covered 95 to 99\%. It needs two evaluations of
-#' the fit per variance parameter, once per fit.
+#' The SEs that allow for the variance parameters need two evaluations of the fit per parameter, once per fit.
 #' @param object An \code{lmer}, \code{glmer}, \code{glmmTMB} (conditional model), \code{lme},
 #'   \code{\link{semireg}} or \code{dwreml} fit.
 #' @param rand_term Optional name of one grouping factor, e.g. \code{"Block"} or \code{"Variety:Block"}
@@ -55,22 +66,23 @@
 #' @param type \code{"prediction"} (default) or \code{"conditional"} (1.x); see Description.
 #' @param predict Add the predicted value of each level (see Description)?
 #' @param conf_level Confidence level of the limits.
-#' @param vcov_adjust \code{TRUE} (\code{dwreml} fits, \code{type = "prediction"}): SEs and limits that allow for the
-#'   estimated variance parameters; see the section on dwreml fits.
+#' @param vcov_adjust \code{TRUE} (the default): SEs and limits of \code{type = "prediction"} allow for the estimated
+#'   variance parameters, where that is possible; \code{FALSE}: they are taken as known. See the section on them.
 #' @param x A \code{pm_ranef} result.
 #' @param n Rows printed per group.
 #' @param digits Digits printed.
 #' @param ... Not used.
 #' @return
 #' A data frame of class \code{pm_ranef}: \code{group}, \code{level}, \code{term}, \code{estimate} (the BLUP),
-#' \code{std.error}, \code{conf.low}, \code{conf.high} (normal limits \eqn{\hat u \pm z\,SE}: for
-#' \code{"prediction"} a prediction interval of \eqn{u}; with \code{vcov_adjust = TRUE} t limits with
-#' \code{df}); with \code{predict = TRUE} also \code{prediction},
+#' \code{std.error}, \code{df} (when the SEs allow for the variance parameters), \code{conf.low}, \code{conf.high} (t
+#' limits with \code{df}, else normal limits \eqn{\hat u \pm z\,SE}: for \code{"prediction"} a prediction interval of
+#' \eqn{u}); with \code{predict = TRUE} also \code{prediction},
 #' \code{prediction.std.error}, \code{prediction.conf.low}, \code{prediction.conf.high}, and for GLMMs
 #' \code{response}, \code{response.std.error}, \code{response.conf.low}, \code{response.conf.high}.
-#' \code{attr(, "settings")} records \code{type}, \code{conf_level}, \code{limits}, \code{model_class},
-#' \code{scale} and \code{conditional} (what the conditional SE is for this class). \code{as.list()} gives the 1.x
-#' result: one matrix of SEs (levels x terms) per group, or that matrix only when \code{rand_term} was given.
+#' \code{attr(, "settings")} records \code{type}, \code{conf_level}, \code{limits}, \code{vcov_adjust},
+#' \code{model_class}, \code{scale} and \code{conditional} (what the conditional SE is for this class).
+#' \code{as.list()} gives the 1.x result: one matrix of SEs (levels x terms) per group, or that matrix only when
+#' \code{rand_term} was given.
 #' @references
 #' Henderson, C. R. (1975). Best linear unbiased estimation and prediction under a selection model.
 #' \emph{Biometrics}, 31, 423-447.
@@ -88,22 +100,25 @@
 #' Oats$nitro <- factor(Oats$nitro)
 #' fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
 #' se_ranef(fm, "Block")
+#' se_ranef(fm, "Block", vcov_adjust = FALSE)      # variances taken as known
 #' se_ranef(fm, "Block", type = "conditional")     # 1.x numbers
 #' se_ranef(fm, "Variety:Block", predict = TRUE)   # cell values
 #' as.list(se_ranef(fm, type = "conditional"))     # 1.x list of matrices
 #' @aliases print.pm_ranef tidy.pm_ranef as.data.frame.pm_ranef as.list.pm_ranef
 #' @export
 se_ranef <- function(object, rand_term = NULL, type = c("prediction", "conditional"), predict = FALSE,
-                     conf_level = 0.95, vcov_adjust = FALSE) {
+                     conf_level = 0.95, vcov_adjust = TRUE) {
   object <- pm_unpad(object)
   pm_bayes_refuse(object, "se_ranef()")                  # (Bayesian fits: R/bayes-core.R)
   type <- match.arg(type)
   stopifnot(is.numeric(conf_level), length(conf_level) == 1, conf_level > 0, conf_level < 1)
   if (!isTRUE(vcov_adjust) && !isFALSE(vcov_adjust)) stop("'vcov_adjust' must be TRUE or FALSE.", call. = FALSE)
-  if (vcov_adjust && !(inherits(object, "dwreml") && type == "prediction")) {
-    stop("vcov_adjust = TRUE is for the prediction-error SEs (type = \"prediction\") of dwreml fits; the SEs here ",
-         "take the variance parameters as known.", call. = FALSE)
+  known <- pm_ranef_known(object, type)                      # (why vcov_adjust does not apply; R/ranef-mse.R)
+  if (vcov_adjust && !missing(vcov_adjust) && !is.null(known)) {
+    stop("vcov_adjust = TRUE needs ", known, ". Without it the SEs take the variance parameters as known.",
+         call. = FALSE)
   }
+  adjust <- vcov_adjust && is.null(known)
   rc <- pm_ranef_cov(object)
   tab <- rc$tab
   groups <- unique(tab$group)
@@ -121,10 +136,13 @@ se_ranef <- function(object, rand_term = NULL, type = c("prediction", "condition
   out <- data.frame(group = tab$group, level = tab$level, term = tab$term, estimate = rc$u,
                     std.error = sqrt(pmax(vu, 0)), stringsAsFactors = FALSE)
   se_of <- NULL                                              # (SEs and df that allow for the variance parameters)
-  if (vcov_adjust) {
-    se_of <- function(rows, K = NULL) pm_dw_ranef_se(object, rc$blup, rows, K)       # (R/ranef-dwreml.R)
+  why <- if (vcov_adjust && isTRUE(attr(known, "ml"))) "the fit is by ML: fit it by REML"
+  if (adjust) {
+    se_of <- pm_ranef_adjuster(object, rc)
     a <- se_of(which(keep))
+    why <- a$why
     if (a$adjusted) {
+      out$df <- NA_real_
       out$std.error[keep] <- a$se
       out$df[keep] <- a$df
     } else se_of <- NULL
@@ -142,11 +160,11 @@ se_ranef <- function(object, rand_term = NULL, type = c("prediction", "condition
     type = type, conf_level = conf_level, rand_term = rand_term, predict = predict,
     limits = if (!is.null(se_of)) "t prediction intervals of u (Satterthwaite df)" else
       paste0("normal ", if (type == "prediction") "prediction intervals of u" else "intervals from the conditional SE"),
-    vcov_adjust = !is.null(se_of), not_adjusted = if (vcov_adjust) a$why,
+    vcov_adjust = !is.null(se_of), not_adjusted = why,
     model_class = class(pm_fit(object))[1],
     scale = if (!resp) "identity" else paste0("link (", link$link, ")"),
     conditional = rc$cond_label)
-  pm_add_advice(out, pm_ranef_advice(object, rc, out, type, if (vcov_adjust) a$why))
+  pm_add_advice(out, pm_ranef_advice(object, rc, out, type, why))
 }
 
 ## The predicted value of each level (intercept rows): k'beta + u, SE from the
@@ -156,6 +174,7 @@ pm_ranef_predict <- function(object, rc, out, keep, crit, resp, se_of = NULL) {
   p <- length(rc$beta)
   V <- rc$V
   out$prediction <- out$prediction.std.error <- NA_real_
+  if (!is.null(se_of)) out$prediction.df <- NA_real_
   for (g in unique(out$group[keep])) {
     rows_g <- which(out$group == g & out$term == "(Intercept)")
     if (!length(rows_g)) next
@@ -279,7 +298,8 @@ print.pm_ranef <- function(x, n = 10, digits = getOption("predictmeans.digits", 
     return(invisible(x))
   }
   cat("Predicted random effects (BLUPs), ", if (s$type == "prediction") "prediction error SE" else
-    "conditional SE", if (isTRUE(s$vcov_adjust)) " that allows for the estimated variance parameters", "; ",
+    "conditional SE", if (isTRUE(s$vcov_adjust)) " that allows for the estimated variance parameters" else
+      if (s$type == "prediction") ", variance parameters taken as known", "; ",
     format(100*s$conf_level), "% ", s$limits,
     if (s$scale != "identity") paste0("; ", s$scale, " scale"), "\n", sep = "")
   tab <- as.data.frame(x)

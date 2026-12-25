@@ -322,11 +322,12 @@ pm_publish.pm_ranef <- function(x, digits = 2, caption = NULL, ...) {
   single <- c(one(d$group, "of"), one(d$term, "for"))
   se <- if (s$type != "prediction") paste0("conditional, ", s$conditional) else
     paste0("prediction error, sqrt(Var(u_hat - u))", if (isTRUE(s$vcov_adjust))
-      ", allowing for the estimated variance parameters" else " (SAS Std Err Pred)")
+      ", allowing for the estimated variance parameters" else ", variance parameters taken as known (SAS Std Err Pred)")
   notes <- pm_publish_notes(
     method = paste0("Predicted random effects (BLUPs)", if (length(single)) paste0(" ", paste(single, collapse = " ")),
                     if (s$scale != "identity") paste0(", on the ", s$scale, " scale"), "."),
-    se = paste0("SE: ", se, "; limits: ", pct, " ", s$limits, "."),
+    se = paste0("SE: ", se, "; limits: ", pct, " ", s$limits, if (any(is.finite(d$df)))
+      paste0(", df ", paste(pm_df_range(d$df[is.finite(d$df)]), collapse = " to ")), "."),
     prediction = if (pred) paste0("Predicted value: the fixed part (other factors averaged as in predictmeans()) ",
                                   "plus the random effect; intercept rows only", if (!is.null(d$response))
                                     "; response scale by the inverse link (SE by the delta method)", "."))
