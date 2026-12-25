@@ -138,6 +138,9 @@ test_that("se_ranef() of complex dwreml structures equals the hand calculation",
   expect_message(h <- heritability(m, "Geno", method = "all", nsim = 200, seed = 1), "Left out: the \"standard\" form")
   expect_equal(h$estimate[-5], c(1 - re_vdiff(C)/re_vdiff(G), re_vdiff(G)/(re_vdiff(G) + blue), mean(ev[ev > 1e-8]),
                                  mean(1 - diag(C)/diag(G))), tolerance = 1e-6)
+  tb <- pm_publish(h)
+  expect_identical(tb$cells$value[tb$cells$col == "est"], h$estimate)
+  expect_match(tb$notes$text[tb$notes$kind == "variances"], "half the mean variance of a difference of two genotypes")
   expect_equal(heritability(m, "vm(Geno,K)")$estimate, h$estimate[1], tolerance = 1e-12)
   expect_output(print(h), "half the mean variance of a difference")
   expect_error(heritability(m, "Geno", method = "family", relationship = 0.5), "related")

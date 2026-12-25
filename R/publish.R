@@ -24,7 +24,8 @@
 #' \code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
-#'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, \code{\link{pm_fa}},
+#'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}},
+#'   \code{\link{heritability}}, \code{\link{R2_model}} (in percent, as printed), \code{\link{pm_fa}},
 #'   \code{\link{pm_equation}}
 #'   (\code{type = "fitted"} or \code{"by"}), or an \code{anova()} table (of a model fitted with lme4: the
 #'   package's own table; of a \code{\link{semireg}} fit).
@@ -81,8 +82,8 @@ pm_publish <- function(x, ...) UseMethod("pm_publish")
 #' @export
 pm_publish.default <- function(x, ...) {
   stop("pm_publish() takes a result of predictmeans(), contrastmeans(), semipred(), covariatemeans(), pm_slopes(), ",
-       "pm_joint(), se_ranef(), permmodels(), pm_equation(), varcomp(), pm_fa() or an anova table; not an object of ",
-       "class '", class(x)[1], "'.", call. = FALSE)
+       "pm_joint(), se_ranef(), permmodels(), pm_equation(), varcomp(), heritability(), R2_model(), pm_fa() or an ",
+       "anova table; not an object of class '", class(x)[1], "'.", call. = FALSE)
 }
 
 ## The decimals of each role: 'digits' a number (estimates) or a named vector (roles); p-values 3, df 1.

@@ -56,10 +56,14 @@ pm_bayes_r2 <- function(model, conf_level = 0.95) {
   do.call(pm_add_advice, c(list(out), pm_bayes_advice(model, nrow(R))))
 }
 
+pm_bayes_r2_title <- function(x) {
+  paste0("Nakagawa R2 of each posterior draw (", nrow(attr(x, "draws")), " draws): median, posterior SD and ",
+         attr(x, "conf_level") * 100, "% equal-tailed interval")
+}
+
 #' @exportS3Method print pm_bayes_r2
 print.pm_bayes_r2 <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
-  cat("Nakagawa R2 of each posterior draw (", nrow(attr(x, "draws")), " draws): median, posterior SD and ",
-      attr(x, "conf_level") * 100, "% equal-tailed interval\n", sep = "")
+  cat(pm_bayes_r2_title(x), "\n", sep = "")
   y <- as.data.frame(unclass(x))
   y[-1] <- lapply(y[-1], function(z) signif(z, digits))
   print(y, row.names = FALSE)

@@ -290,11 +290,15 @@ pm_r2_nakagawa <- function(var_fixed, var_random, var_obs) {
             method = "nakagawa", variances = c(fixed = var_fixed, random = var_random, observation = var_obs))
 }
 
+## What the numbers of an R2_model() result are (print() and pm_publish())
+pm_r2_title <- function(x) {
+  if (identical(attr(x, "method"), "nakagawa")) return("R2 for mixed models (Nakagawa and Schielzeth)")
+  if (length(x) == 3 && x[["Random"]] == 0) "Adjusted R2 (Piepho)" else "Adjusted R2 for mixed models (Piepho)"
+}
+
 #' @exportS3Method print pm_r2
 print.pm_r2 <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
-  m <- attr(x, "method")
-  cat(if (identical(m, "nakagawa")) "# R2 for mixed models (Nakagawa and Schielzeth)\n" else
-    if (length(x) == 3 && x[["Random"]] == 0) "# Adjusted R2 (Piepho)\n" else "# Adjusted R2 for mixed models (Piepho)\n")
+  cat("# ", pm_r2_title(x), "\n", sep = "")
   print(stats::setNames(paste0(as.character(signif(100*unclass(x), digits)), "%"), names(x)), quote = FALSE)
   pm_print_advice(x)
   invisible(x)

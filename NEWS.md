@@ -418,6 +418,10 @@
   `contrastmeans(pm, "trt.vs.ctrl")`. Results with class probabilities (multinomial fits) are compared within each
   class.
 
+* `pm_publish()` (and so R Markdown) makes tables of `heritability()` (the forms with their definition, the variances
+  behind them, SEs and limits where there are some) and `R2_model()` results (percent, as printed), for every class of
+  fit that has them.
+
 * `pm_publish()` (and so R Markdown) sets the means, pairs, class probabilities and contrasts of Bayesian fits:
   posterior median, SD, credible limits, pd, and the probability within the margins.
 

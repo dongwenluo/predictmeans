@@ -539,6 +539,28 @@ pm_h2_limits <- function(est, se, alpha, scale = 1) {
   stats::plogis(l) / scale
 }
 
+## What the numbers of a heritability() result are, and the variances behind them (print() and pm_publish()).
+pm_h2_kind <- function(x) {
+  m <- x$method
+  kind <- paste(c(if (any(m %in% c("standard", "cullis", "piepho", "oakey", "reliability", "simulated")))
+                    "heritability on a line-mean basis",
+                  if ("family" %in% m) paste0("narrow-sense heritability of a single plant (relationship ",
+                                              format(attr(x, "relationship"), digits = 3), ")"),
+                  if ("repeatability" %in% m) "repeatability of a single record"), collapse = "; ")
+  paste0(toupper(substring(kind, 1, 1)), substring(kind, 2))
+}
+
+pm_h2_variances <- function(x, digits) {
+  cmp <- attr(x, "components")
+  num <- function(v, d = digits) format(v, digits = d)
+  paste0("Variance of ", attr(x, "genotype"), " ", num(cmp$s2g),
+         if (isTRUE(cmp$related)) " (half the mean variance of a difference of two genotypes)",
+         "; residual ", num(cmp$s2e), if (isTRUE(cmp$n_res > 1)) paste0(" (mean of ", cmp$n_res, " variances)"),
+         if (!is.null(cmp$within) && any(x$method %in% c("family", "repeatability")))
+           paste0("; within plots ", num(cmp$within$s2w), " (", num(cmp$within$n, 3), " plants per plot)"),
+         if (length(cmp$terms)) paste0("; ", paste(names(cmp$terms), num(cmp$terms), collapse = ", ")))
+}
+
 #' @exportS3Method print pm_heritability
 print.pm_heritability <- function(x, digits = getOption("predictmeans.digits", 4), ...) {
   cmp <- attr(x, "components")
@@ -546,21 +568,8 @@ print.pm_heritability <- function(x, digits = getOption("predictmeans.digits", 4
     print(structure(x, class = "data.frame"), digits = digits, row.names = FALSE)
     return(invisible(x))
   }
-  m <- x$method
-  kind <- c(if (any(m %in% c("standard", "cullis", "piepho", "oakey", "reliability", "simulated"))) "heritability on a line-mean basis",
-            if ("family" %in% m) paste0("narrow-sense heritability of a single plant (relationship ",
-                                        format(attr(x, "relationship"), digits = 3), ")"),
-            if ("repeatability" %in% m) "repeatability of a single record")
-  cat(toupper(substring(kind[1], 1, 1)), substring(paste(kind, collapse = "; "), 2), " (",
-      format(100 * attr(x, "conf_level")), "% limits)\n", sep = "")
-  cat("Variance of ", attr(x, "genotype"), " ", format(cmp$s2g, digits = digits),
-      if (isTRUE(cmp$related)) " (half the mean variance of a difference of two genotypes)", "; residual ",
-      format(cmp$s2e, digits = digits), if (isTRUE(cmp$n_res > 1)) paste0(" (mean of ", cmp$n_res, " variances)"),
-      if (!is.null(cmp$within) && any(m %in% c("family", "repeatability")))
-        paste0("; within plots ", format(cmp$within$s2w, digits = digits), " (", format(cmp$within$n, digits = 3),
-               " plants per plot)"),
-      if (length(cmp$terms)) paste0("; ", paste(names(cmp$terms), format(cmp$terms, digits = digits), sep = " ",
-                                                 collapse = ", ")), "\n\n", sep = "")
+  cat(pm_h2_kind(x), " (", format(100 * attr(x, "conf_level")), "% limits)\n", sep = "")
+  cat(pm_h2_variances(x, digits), "\n\n", sep = "")
   y <- x
   class(y) <- "data.frame"
   attr(y, "components") <- attr(y, "conf_level") <- NULL

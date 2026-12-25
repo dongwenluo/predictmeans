@@ -6510,3 +6510,10 @@ branch.
   `pm_same_by_model()` (`R/predictmeans-stages.R`): estimate and SE 0, no test (NA), in no family, one letter, with
   advice `pairs_equal_by_model`; `contrastmeans()` likewise. The 52 reference calls and the dwreml means are unchanged
   (tolerance 0 and 1e-12).
+- 2026-12-25: `pm_publish()` and the knit view of `heritability()`, `R2_model()` and the R2 of Bayesian fits
+  (`R/publish-shares.R`; the maintainer: "Add both tables"), any class. The table of heritability names each form with
+  its definition, gives SE and limits only for the forms that have them (and by which method: delta or bootstrap), the
+  variances and the advice; R2 is in percent, as printed. What the numbers are is worded once for `print()` and the
+  table (`pm_h2_kind()`, `pm_h2_variances()`, `pm_r2_title()`, `pm_bayes_r2_title()`; the printed output is
+  unchanged). Shares have no units, so an estimate or limit near 0 takes no more decimals than the others; an SE does.
+  The articles `variance-structures` and `bayesian` were rebuilt: they show the tables.

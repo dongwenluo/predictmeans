@@ -15,7 +15,7 @@ pm_inline(pm_publish(predictmeans(fm, "nitro", adj = "tukey")), "0.2",
 
 - `pm_publish()` takes results of `predictmeans()`, `contrastmeans()`, `covariatemeans()`/`semipred()` (give
   `at` covariate values), `pm_slopes()`, `pm_joint()`, `se_ranef()`, `permmodels()`/`bootmodels()`, `varcomp()`,
-  `anova()` of lme4 and semireg fits, and `pm_equation()`. It recomputes nothing: numbers are the
+  `heritability()`, `R2_model()` (percent), `anova()` of lme4 and semireg fits, and `pm_equation()`. It recomputes nothing: numbers are the
   result's, stored unrounded.
 - Arguments: `table` (`"means"`, `"pairs"`, `"probs"`, `"slopes"`, ...), `layout` (`"auto"`, `"long"`,
   `"wide"`), `digits` (one number or by role, e.g. `c(estimate = 1, p.value = 4)`), `caption`.

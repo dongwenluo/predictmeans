@@ -788,13 +788,15 @@ terms), and the five best lines by the marker part, with their predicted yields:
 heritability(gs$both, "gen", method = "cullis")
 ```
 
-```
-#> Heritability on a line-mean basis (95% limits)
-#> Variance of vm(gen, K) + ide(gen) 0.15 (half the mean variance of a difference of two genotypes); residual 0.6197
-#> 
-#>  method estimate std.error conf.low conf.high
-#>  cullis   0.8272   0.03482   0.7481    0.8853
-```
+
+| Form | Heritability | SE | Lower 95% | Upper 95% |
+| :-- | --: | --: | --: | --: |
+| Cullis | 0.83 | 0.03 | 0.75 | 0.89 |
+
+Heritability on a line-mean basis.\
+Cullis: 1 - mean variance of a difference of two BLUPs / (2 x genotypic variance).\
+Variance of vm(gen, K) + ide(gen) 0.15 (half the mean variance of a difference of two genotypes); residual 0.6197.\
+SE and limits: delta method on the variance parameters (limits on the logit scale).
 
 ``` r
 u <- se_ranef(gs$both, predict = TRUE)

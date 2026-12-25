@@ -37,7 +37,7 @@ tests without a failure.
 | `pm_equation()` | works (2026-12-25, `R/equation-dwreml.R`): any structure of `varcomp()`; `pol()`, `lin()`, `own()`, ... stop |
 | Factor analytic summary, `pm_fa()` | works (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`): loadings, variance explained, OP, RMSD, effects by site, SEs that allow for the estimated parameters; biplot, PVE, stability and performance plots; `rr()` only, not `fa()` of ASReml-R |
 | Several responses | stacked in one column with `us(trait)`: every function works (closed form, `test-dwreml.R`), means and tests by trait as for `lm(cbind())` and `vglm` (2026-12-25, `R/multi-response.R`); `cbind()` stops inside dwreml 1.0.95 |
-| `pm_publish()`, `pm_inline()`, `autoplot()`, `pm_figure()`, `pm_save()`, `tidy()`, `glance()` | work on every result above (run on an AR1 x AR1 and a factor analytic fit, 2026-12-25); `heritability()` and `R2_model()` results have no `pm_publish()` table in any class |
+| `pm_publish()`, `pm_inline()`, `autoplot()`, `pm_figure()`, `pm_save()`, `tidy()`, `glance()` | work on every result above (run on an AR1 x AR1 and a factor analytic fit, 2026-12-25), since 2026-12-25 also of `heritability()` and `R2_model()` in every class (`R/publish-shares.R`) |
 | `permmodels()`, `bootmodels()`, `CookD()` | stop on purpose: they refit the model many times |
 
 **Next, in order** (the order of 1 is a proposal; the maintainer decides):

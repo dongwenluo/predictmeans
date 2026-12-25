@@ -111,4 +111,10 @@ knit_print.pm_permmodels <- pm_knit_publish
 #' @exportS3Method knitr::knit_print
 knit_print.pm_varcomp <- pm_knit_publish
 #' @exportS3Method knitr::knit_print
+knit_print.pm_heritability <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_r2 <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_bayes_r2 <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
 knit_print.pm_semi_anova <- pm_knit_publish
