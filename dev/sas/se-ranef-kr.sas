@@ -2,6 +2,8 @@
    DDFM=KR, for se_ranef() of predictmeans (default since 2026-12-25). The same data and model as se-ranef.sas (Oats
    without 7 plots), where DDFM=KR was not used.
 
+   Run 2026-12-25: agrees (README.md, output se-ranef-kr-sas-output.pdf).
+
    How to run: SAS OnDemand for Academics, SAS Studio. Paste this program, run it, save the Results window
    (not the log) and send it. Nothing is written to the server.
 

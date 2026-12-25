@@ -269,3 +269,40 @@ test_that("prediction SEs equal SAS PROC MIXED Std Err Pred (unbalanced oats, de
   m2 <- merge(sas, data.frame(group = rr$group, level = rr$level, R_se = rr$std.error), by = c("group", "level"))
   expect_lt(max(abs(m2$R_se / m2$se - 1)), 2e-4)
 })
+
+test_that("the variance the estimated parameters add equals SAS DDFM=KR (dev/sas/se-ranef-kr.sas)", {
+  sas <- readRDS(test_path("_data", "se-ranef-kr-sas.rds"))
+  O <- data.frame(nlme::Oats)
+  O$V <- sub("Golden Rain", "GoldenRain", as.character(O$Variety))
+  id <- paste(O$Block, O$V, format(O$nitro, nsmall = 1))
+  D <- O[!(startsWith(id, "I Marvellous") | id %in% c("III Victory 0.4", "V GoldenRain 0.0", "VI Victory 0.6")), ]
+  D <- data.frame(Block = factor(as.character(D$Block)), Variety = factor(D$V), nitro = factor(D$nitro), yield = D$yield)
+  v <- c(110.974914171556, 284.803880655899, 171.541088470726)                     # SAS's REML estimates
+  fm <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = D,
+                   start = list(theta = sqrt(v[1:2]/v[3])), control = lme4::lmerControl(optimizer = NULL))
+  r <- se_ranef(fm)
+  i <- match(paste(r$group, r$level), paste(sas$group, sas$level))
+  expect_false(anyNA(i))
+  expect_equal(r$estimate, sas$est[i], tolerance = 1e-6)
+  # SAS adds the expected value of the variance, with df = 2 var^2/Var(var): from the derivatives and W of se_ranef()
+  rc <- pm_ranef_cov(fm)
+  mv <- pm_ranef_moves_mer(fm, rc$beta, rc$u)
+  X <- lme4::getME(fm, "X")
+  A <- cbind(X, as.matrix(lme4::getME(fm, "Z")))
+  z <- ncol(X) + seq_along(rc$u)
+  s2 <- stats::sigma(fm)^2
+  H <- crossprod(A)/s2
+  M <- H - H %*% rc$V %*% H                                                        # Var(T'P y)
+  LC <- rc$V[z, ]
+  B <- diag(ncol(A))[z, z] - LC %*% H[, z]
+  d <- lapply(mv$par, function(a) if (a$on == "G") B %*% as.matrix(a$S) %*% diag(ncol(A))[z, ] else -LC/s2)
+  dv <- vapply(mv$par, function(a) {
+    f <- if (a$on == "G") B else LC
+    rowSums((f %*% as.matrix(a$S)) * f)
+  }, numeric(length(z)))
+  g <- 0
+  for (j in seq_along(d)) for (k in seq_along(d)) g <- g + mv$W[j, k] * rowSums((d[[j]] %*% M) * d[[k]])
+  var <- diag(rc$V)[z]
+  expect_equal(unname(sqrt(var + 2 * g)), sas$se[i], tolerance = 1e-5)
+  expect_equal(unname(2 * var^2/rowSums((dv %*% mv$W) * dv)), sas$df[i], tolerance = 1e-5)
+})

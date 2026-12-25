@@ -35,7 +35,22 @@ the same fits (a prototype, 837 to 1215 fits per case):
 | Width | 1 to 9% wider | |
 
 Both are sound. At the data, extreme effects, which are the ones selected, keep their coverage. The mean over data sets
-of the first is the second, with the same derivatives and the same W: `dev/sas/se-ranef-kr.sas` checks these.
+of the first is the second, with the same derivatives and the same W: a SAS run (`dev/sas/se-ranef-kr.sas`) equals them
+to 1.3e-6.
+
+## SAS's rule in the same fits
+
+SAS `DDFM=KR` differs in two choices: the expected value, and df = 2 var^2/Var(var), var without the added variance
+(here: 2 mse^2/Var(var)). Coverage (largest effect in brackets) and mean half-width of the 95% limits, random intercepts
+of variance 1, 747 to 773 fits a case, Monte Carlo SE at most 0.4 (the largest effect about 0.5 to 1.0):
+
+| Case | `se_ranef()` | half-width | SAS `DDFM=KR` | half-width |
+|---|---|---|---|---|
+| 4 blocks | 98.3 (98.3) | 1.97 | 99.5 (99.5) | 2.97 |
+| 6 blocks | 97.3 (97.8) | 1.46 | 98.4 (97.9) | 1.87 |
+| 30 genotypes | 95.2 (96.4) | 1.21 | 95.3 (92.6) | 1.23 |
+
+SAS's limits are too wide with few blocks, and too short for the best of many genotypes.
 
 ## Questions for an outside check
 

@@ -6536,3 +6536,8 @@ branch.
   with several terms (a column `df` too short); `pm_vcov_kr()` used dense q x q matrices for nested terms with many
   levels: sparse since (`pm_kr_woodbury()`, above 200 columns; 1500 subjects 0.03 s, before 29 s; equal to 1e-9, below
   200 columns bit by bit).
+- 2026-12-25: the maintainer ran `dev/sas/se-ranef-kr.sas`: SAS's SEs and df of the 23 BLUPs with `DDFM=KR` equal the
+  derivatives and the covariance of the variance components behind `se_ranef()` to 1.3e-6 (new test in
+  `test-se-ranef.R`). SAS takes the expected value of the added variance and df = 2 var^2/Var(var); in simulated
+  trials its limits were 28 to 51% wider with 4 or 6 blocks (coverage 98 to 99.5%) and covered the largest of 30
+  genotypes in 92.6%, `se_ranef()` in 96.4% (`dev/sim-ranef/results.md`): the rule stays.

@@ -60,8 +60,13 @@ inline). At SAS's variance estimates (Block 284.80, Block:Variety 110.97, residu
 `se_ranef(type = "prediction")` equals Std Err Pred for all 23 levels to 1e-4 (SAS's 4
 decimals), and the BLUPs to 2e-4. At lme4's own REML fit (284.96, 110.97, 171.53) the SEs
 agree to 1.7e-4 relative. Test: `test-se-ranef.R`.
-`se-ranef-kr.sas` (not run yet, 2026-12-25): the same data with `DDFM=KR`, whose SEs of the BLUPs allow for the
-estimated variance components (default of `se_ranef()` since 2026-12-25). The expected values are in the program.
+`se-ranef-kr.sas` (run 2026-12-25, SAS OnDemand; output `se-ranef-kr-sas-output.pdf`, values in
+`se-ranef-kr-results.csv` and `tests/testthat/_data/se-ranef-kr-sas.rds`): the same data with `DDFM=KR`, whose SEs of the
+BLUPs allow for the estimated variance components. `DDFM=KR(FIRSTORDER)` gives the same. At SAS's variance estimates all
+23 SEs and df equal SAS's to 1.3e-6, computed with the derivatives and the covariance of the variance components that
+`se_ranef()` uses, but SAS's two choices: the expected value of the added variance, and df = 2 var^2/Var(var).
+`se_ranef()` takes the variance at the observed data and df = 2 mse^2/Var(var): `dev/sim-ranef/results.md`. Test:
+`test-se-ranef.R`.
 `type1-exam8.2.sas` (runs 1-3 2026-11-25, `type1-exam8.2-sas-output.pdf`; test in `test-tree-examples.R`): Type 1 tests of the Exam 8.2 clone trial (data inline), to see whether
 PROC MIXED builds sequential hypotheses from X'V^-1X (as Genstat) or from X'X (as lmerTest): X'X. `anova(type = "I")`
 equals SAS with DDFM=KR and SATTERTHWAITE; Type 3 too, the nested term contcompf*std included.

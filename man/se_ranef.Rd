@@ -98,8 +98,8 @@ For REML fits of \code{lmer}, \code{lme}, \code{dwreml} and gaussian \code{semir
 Harville, 1984; Prasad and Rao, 1990: the first-order Kenward-Roger rule, as for the means of
 \code{\link{predictmeans}}) and uses t limits with Satterthwaite df (columns \code{df} and \code{prediction.df}). In
 the same trials these covered 95 to 98\%. The effects themselves do not change. The added variance is that at the
-observed data, so it is larger for extreme effects, whose shrinkage matters most; its average is what SAS describes
-for the random effects with \code{DDFM=KR}.
+observed data, so it is larger for extreme effects, whose shrinkage matters most; SAS PROC
+MIXED with \code{DDFM=KR} adds its average over data sets and has smaller df, so its SEs and limits differ by level.
 
 \code{vcov_adjust = FALSE} takes the parameters as known, with normal limits: SAS PROC MIXED "Std Err Pred" without
 \code{DDFM=KR}, and ASReml-R. So do all other fits: ML fits (an advice line says so), GLMMs and \code{glmmTMB}.

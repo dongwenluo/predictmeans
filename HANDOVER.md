@@ -54,7 +54,6 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
    `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.
-5. `dev/sas/se-ranef-kr.sas`: waits for the maintainer's run (SAS's SEs of BLUPs with `DDFM=KR`); then a test.
 
 **Reviews (the maintainer, 2026-12-25: keep the necessary ones):** one Rule 1 review per finished block, before its PR.
 Its findings get the smallest fix and a test; the fixes are covered by the next block's review, not by a review of
