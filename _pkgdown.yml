@@ -77,6 +77,8 @@ navbar:
         href: articles/ordinal.html
       - text: Spatial analysis of a field trial
         href: articles/spatial.html
+      - text: "Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures"
+        href: articles/variance-structures.html
       - text: "Other model classes: mmrm, betareg, emmeans and marginaleffects"
         href: articles/other-classes.html
       - text: "Bayesian fits: brms, rstanarm and MCMCglmm"
@@ -120,6 +122,7 @@ articles:
   - articles/R2-GLMM
   - articles/ordinal
   - articles/spatial
+  - articles/variance-structures
   - articles/other-classes
   - articles/bayesian
   - articles/survival

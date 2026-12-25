@@ -532,6 +532,10 @@
 
 ## Documentation
 
+* New article "Variance structures with dwreml": AR1 x AR1 field trends with plot error, sowing and spraying patterns,
+  several sites with their own fields and correlated genotype effects, repeated measures and random slopes, two traits
+  and related lines, each with the choice of the structure and the means, tests and plots of the fit.
+
 * New articles on the website: "A designed experiment, from the plan to the report" (a split plot from its questions
   and design to the table, figure, equation and sentences of the report, and the precision of the next trial) and
   "Plots by question" (every plot, with the call and how to read it).

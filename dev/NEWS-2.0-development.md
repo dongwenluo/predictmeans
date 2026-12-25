@@ -6485,3 +6485,9 @@ branch.
   `dsum(~ id(Subject):corv(Age) | Sex)` (also `ar1v`, `ar1h`, `us`, `ante`, ...): variances and correlations by group
   instead of dwreml's raw parameters and a residual variance of 1 (which the rule for a zero variance also read); =
   `gls()` of each group, SEs and limits included. `pm_equation()` of such a fit gives the matrix the index of the group.
+- 2026-12-25: article "Variance structures with dwreml" (`vignettes/articles/variance-structures.Rmd.orig`, knitted by
+  `dev/precompute-vignettes.R variance-structures`, about a minute; needs dwreml and agridat; an error now stops the
+  script). Found while writing: dwreml's default start for Slate Hall with blocks, `units` and AR1 x AR1 stops at a
+  REML log-likelihood of -676.07, below the smaller model's -671.93, and `update()` stays there; starting values give
+  -670.42.
+  Fixed on the way: `str()` of a `se_ranef()` result stopped (it reads `as.list()`, the 1.x list): `str.pm_ranef()`.

@@ -72,6 +72,7 @@ test_that("predict adds the fixed part: overall mean for Block, the Variety mean
   expect_equal(bv$prediction - bv$estimate, pm$estimate[match(v, pm$Variety)], tolerance = 1e-8)
   expect_true(all(bv$prediction.std.error > 0))
   expect_error(se_ranef(fm, "Plot"), "\"Variety:Block\", \"Block\"")
+  expect_output(str(se_ranef(fm)), "'data.frame'")                  # (str() reads as.list(x), here the 1.x list)
   expect_equal(dim(as.list(se_ranef(fm, "Block"))), c(6L, 1L))
 })
 

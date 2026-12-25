@@ -199,7 +199,9 @@ The other functions (`residplot()`, `varcomp()`, `permmodels()`, ...) take `lm` 
 ## dwreml (ASReml-R syntax): field trials, multi-site trials, any variance structure
 
 `dwreml` (Butler, Welham and others; not on CRAN) fits gaussian mixed models written as in ASReml-R: AR1 x AR1 fields,
-`us()`, `corgh()`, factor analytic, `dsum()` over sites, relationship matrices. It gives no predicted means yet, no
+`us()`, `corgh()`, factor analytic, `dsum()` over sites, relationship matrices. How to choose and use these structures is
+shown on real trials in [Variance structures with dwreml](variance-structures.html); this section says how predictmeans
+computes with them. dwreml gives no predicted means yet, no
 denominator df, and its `vcov()` can hold only part of the covariance. predictmeans takes any of these structures the
 same way: it asks dwreml for the mixed model equations at the fitted variance parameters and at slightly moved ones,
 and computes means, SEs and df from them.

@@ -292,6 +292,10 @@ as.data.frame.pm_ranef <- function(x, row.names = NULL, optional = FALSE, ...) {
 #' @exportS3Method generics::tidy pm_ranef
 tidy.pm_ranef <- function(x, ...) as.data.frame.pm_ranef(x)
 
+## (str() and the RStudio environment pane take as.list(x), here the 1.x list: they get the plain table)
+#' @exportS3Method utils::str pm_ranef
+str.pm_ranef <- function(object, ...) utils::str(as.data.frame.pm_ranef(object), ...)
+
 #' @exportS3Method as.list pm_ranef
 as.list.pm_ranef <- function(x, ...) {
   tab <- as.data.frame.pm_ranef(x)

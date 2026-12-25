@@ -349,7 +349,8 @@ effective**. Check every change against all four before it is done:
   `.Rmd` and `vignettes/<name>-*.png`. The articles `bayesian` and `survival` (Stan models, which the website build
   does not install; maintainer, 2026-12-04) are generated the same way: edit `vignettes/articles/<name>.Rmd.orig`, run
   the script (needs rstanarm, brms and cmdstanr or rstan; about 7 minutes), commit the `.Rmd` and
-  `vignettes/articles/figures/<name>-*.png`. Tests run on CRAN only when under
+  `vignettes/articles/figures/<name>-*.png`; `variance-structures` likewise (needs dwreml, not on CRAN, and agridat;
+  one minute). Tests run on CRAN only when under
   0.5 s; slower ones start with `skip_on_cran()` (CRAN-mode suite about 60 s).
 - Small change blocks are committed one by one (related tests only); the Rule 1 review waits until several
   blocks have accumulated (maintainer, 2026-12-04). Before the pull request to `main`, and always before a release,

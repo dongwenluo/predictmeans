@@ -22,7 +22,7 @@ lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits sho
 R CMD check of `43703cf`: 0 errors, 0 warnings, 0 notes, 12,408
 tests without a failure.
 
-**dwreml adapter: the first part is done, the second is under way.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
+**dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)
 
 | Function | dwreml fits |
@@ -46,7 +46,8 @@ tests without a failure.
    (e) factor analytic summary `pm_fa()`: done; (f) `pm_equation()`: done;
    (g) `se_ranef(vcov_adjust = TRUE)`: done;
    (h) several responses: done, one rule for `lm(cbind())`, `vglm` and stacked `dwreml` (`dev/review-vglm.md`, part B5);
-   (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: in progress.
+   (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
+   (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
 2. One Rule 1 review of `9e94946..HEAD`, R CMD check, then the PR to `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.
@@ -496,7 +497,7 @@ Design note `dev/review-plot-style.md` (decisions, audit table, Rule 1 review fi
 ## The Bayesian block (2026-11-30 to 2026-12-01): where things are
 
 Design note `dev/review-bayes.md`; user docs `?pm_draws` (sections "What is done", "What is not done", "Accuracy
-and checks") and the articles `vignettes/articles/bayesian.Rmd` and `survival.Rmd`.
+and checks") and the articles `vignettes/articles/bayesian.Rmd`, `survival.Rmd` and `variance-structures.Rmd`.
 
 - **Code**: `R/bayes-*.R` (core, fits, means, families, checks, survival, curves; split 2026-12-23). The fit is wrapped once by `pm_bayes_wrap()` (brmsfit,
   stanreg, MCMCglmm -> class `pm_bayesfit`: fixed formula, rows used, fit-time predvars, draws named as design
