@@ -416,3 +416,25 @@ test_that("se_ranef(vcov_adjust = TRUE): random slopes, AR(1) errors and predict
   expect_identical(attr(a, "settings")$limits, attr(b, "settings")$limits)
   expect_match(advice(a)$text[advice(a)$id == "blup_se_unadjusted"], "too small.*tied by 'vcm'")
 })
+
+test_that("stacked responses: no predicted value, R2 or residual count over the responses", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  set.seed(3)
+  d <- expand.grid(trait = factor(c("y1", "y2")), A = factor(c("a", "b", "c")), Geno = factor(1:12))
+  d$plot <- factor(rep(1:36, each = 2))
+  d$y <- 5 + 100 * (d$trait == "y2") + rnorm(12, 0, 2)[d$Geno] + rnorm(72)
+  # effects common to the responses: a mean over them is no mean of anything
+  m <- dw_fit(y ~ trait + trait:A, random = ~ Geno, residual = ~ id(plot):us(trait), data = d)
+  expect_message(u <- se_ranef(m, predict = TRUE),
+                 "No predicted values for 'Geno': .*common to the responses \\(y1, y2\\)")
+  expect_true(all(is.na(u$prediction)) && all(is.finite(u$estimate)))
+  expect_error(R2_model(m), "one response: this fit has several \\('trait': y1, y2\\)")
+  h <- suppressWarnings(quiet(heritability(m, "Geno")))
+  expect_match(paste(capture.output(print(h)), collapse = " "), "mean of 2 variances")            # (not the covariance)
+  # effects by response have them
+  m <- dw_fit(y ~ trait + trait:A, random = ~ diag(trait):Geno, residual = ~ id(plot):us(trait), data = d)
+  u <- quiet(se_ranef(m, predict = TRUE))
+  k <- tapply(u$prediction, grepl("y2", u$level) | grepl("y2", u$term), mean)
+  expect_equal(as.vector(k), as.vector(tapply(d$y, d$trait, mean)), tolerance = 1e-4)
+})

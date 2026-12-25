@@ -497,6 +497,11 @@ pm_compare <- function(opt, est) {
       if (!no_atvar) attr(LSD, "Within levels of atvar") <- pm_family_lsd(cl)
     }
   }
+  # several responses compared within each: no SED or LSD over their units, only those by response (R/multi-response.R)
+  if (isTRUE(pm_response_factor(opt$model)$var %in% atvar)) {
+    SED.out <- pm_mv_no_pool(SED.out)
+    LSD <- pm_mv_no_pool(LSD)
+  }
   # one LSD only when all the LSDs compared are equal (to 1e-8, relative);
   # otherwise the range is the result, and a note says to read the pairs
   if (!perm && is.numeric(LSD) && all(c("Max.LSD", "Min.LSD") %in% names(LSD))) {
@@ -838,6 +843,13 @@ pm_pair_by <- function(label, pp, atvar) {
   by
 }
 
+## Differences the model fixes at 0 (its constraint, a hand-made contrast): estimate and SE 0 to rounding error beside
+## the largest SE. There is nothing to test: NA statistic and p-values, in no family; the means share a letter.
+pm_same_by_model <- function(est, se) {
+  top <- suppressWarnings(max(se, na.rm = TRUE))
+  !is.na(est) & !is.na(se) & se <= 1e-8 * top & abs(est) <= 1e-8 * top
+}
+
 ## Every statistic of the pairs, computed once (pure function): the pairs
 ## table, the printed p-value and LSD matrices and the letter groups all
 ## read it. One row per pair in pm_pair_index() order (mean j minus mean i):
@@ -845,23 +857,28 @@ pm_pair_by <- function(label, pp, atvar) {
 ## statistic, p.value, p.adj (within all the pairs, or within each level of
 ## 'atvar'; R/p-adjust.R), crit (critical value of each pair's limits at
 ## 'level': t, or the permutation quantile of |t|), crit_adj (of the
-## simultaneous limits; only for methods that have them) and ci_se (the SEs
-## of the limits: HC3 with a robust permlist).
+## simultaneous limits; only for methods that have them), ci_se (the SEs
+## of the limits: HC3 with a robust permlist) and p_letters (the p-values
+## the letters read: p.adj, 1 for means equal by the model).
 pm_pair_table <- function(label, atvar, rK, cm, dses, Df_diff, p, adj, perm, level, pair_cor = NULL,
                           perm_T = NULL) {
   pp <- pm_pair_index(nrow(label))
   cm <- as.vector(cm)
   dses <- as.vector(dses)
+  same <- pm_same_by_model(cm, dses)
+  cm[same] <- dses[same] <- 0
   n <- length(cm)
   pdf <- if (perm) rep(NA_real_, n) else rep_len(as.numeric(Df_diff), n)
   pdf[is.na(cm)] <- NA
   stat <- cm/dses
+  stat[same] <- p[same] <- NA
   by <- pm_pair_by(label, pp, atvar)
-  fams <- pm_families(if (is.null(atvar)) rep("all", n) else by, est = !is.na(cm) & !is.na(dses), ij = cbind(pp$j, pp$i),
-                      L = rK, need_rank = adj == "scheffe")
+  fams <- pm_families(if (is.null(atvar)) rep("all", n) else by, est = !is.na(cm) & !is.na(dses) & !same,
+                      ij = cbind(pp$j, pp$i), L = rK, need_rank = adj == "scheffe")
   out <- data.frame(j = pp$j, i = pp$i, by = by, estimate = cm, std.error = dses, df = pdf, statistic = stat,
                     p.value = as.vector(p), stringsAsFactors = FALSE)
   out$p.adj <- pm_adjust_p(adj, stat, out$p.value, pdf, fams, R = pair_cor, perm_T = perm_T)
+  out$p_letters <- replace(out$p.adj, same, 1)
   ex <- isTRUE(perm_T$exact)
   # (permutation limits of each pair from the statistics its p-value counts: Tp, one reduced model per pair)
   Tp <- if (!is.null(perm_T$Tp)) perm_T$Tp else perm_T$T
@@ -883,7 +900,7 @@ pm_pairs_overall <- function(model, rnK, mt, pair_tab, pairDf, adj, perm, nsim, 
   up <- upper.tri(matrix(0, nK, nK))
   tv <- p <- matrix(0, nK, nK, dimnames = list(rnK, rnK))
   tv[up] <- pair_tab$statistic
-  p[up] <- pair_tab$p.adj
+  p[up] <- pair_tab$p_letters
   shown <- t(p) + tv
   diag(shown) <- 1
   if (!perm && !inherits(model, "lmerMod")) attr(shown, "Degree of freedom") <- pairDf
@@ -925,7 +942,7 @@ pm_pairs_atvar <- function(fctnames, label, mt, mdf, vars, atvar, pair_tab, slev
   one <- function(lev) {
     idx <- which(pair_tab$by == lev)
     S <- matrix(NA_real_, length(res_levels), length(res_levels), dimnames = list(res_levels, res_levels))
-    S[cbind(a[idx], b[idx])] <- S[cbind(b[idx], a[idx])] <- pair_tab$p.adj[idx]
+    S[cbind(a[idx], b[idx])] <- S[cbind(b[idx], a[idx])] <- pair_tab$p_letters[idx]
     diag(S) <- 0
     low <- S
     low[upper.tri(low)] <- 0

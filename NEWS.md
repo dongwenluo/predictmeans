@@ -349,6 +349,10 @@
   dates as `x` it equals the fit of the centred covariate (it could stop over 100 log-likelihood units short); advice
   `reml_restart` says when this changed the fit.
 
+* Two means that the model sets equal (a constraint of the fit, hand-made contrasts; also in 2.0.2): one of them had no
+  letter, and `adj = "mvt"` stopped. Their difference is now 0 with SE 0 and no test (p-value NA, not counted in the
+  adjustment), and they share a letter; advice `pairs_equal_by_model`.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios
@@ -379,7 +383,8 @@
   in `predictmeans()`, `contrastmeans()`, `pm_joint()`, `covariatemeans()`, `pm_slopes()` and `Kmatrix()`. The
   responses are the levels of a factor `trait`; `predictmeans(fit, "A")` gives the means, tests and letters of each
   response, `"trait:A"` also compares responses with the right covariance. One contrast tested over several responses
-  jointly is Hotelling's T². See the section *Several responses* of `?predictmeans`.
+  jointly is Hotelling's T². See the section *Several responses* of `?predictmeans`. Nothing is averaged or pooled over
+  the responses: SEDs and LSDs are given for each. Reduced-rank fits (`rrvglm()`) stop.
 
 * `lmer()` fits that stopped short of their REML (or ML) optimum are now reported (advice `optimum_not_reached`) with
   the means, contrasts, slopes, tests, permutation and bootstrap tests, `varcomp()`, `heritability()`, `R2_model()`
@@ -466,8 +471,9 @@
 * `R2_model()` for `dwreml` fits, by both methods and for any structure: equal to `lmer`, `lme` and `gls` where those
   fit the same model. A random term of `units` (the nugget of a spatial model) and the trend of correlated residuals
   count as residual, with a note.
-* `anova()` and `df_term()` for `dwreml` fits: F tests of types I, II and III with Kenward-Roger or Satterthwaite df, in
-  the layout of `lmer` fits and equal to them for the same model (dwreml's own `Wald()` has no denominator df).
+* `anova()` and `df_term()` for `dwreml` fits: F tests of types I, II and III with Kenward-Roger or Satterthwaite df,
+  equal to those of `lmer` fits for the same model (types II and III in the same layout; dwreml's own `Wald()` has no
+  denominator df).
 * `residplot()`, `pm_check()` and `residvariogram()` for `dwreml` fits, any variance structure: normalized residuals as
   for `gls` and `lme`, with the nugget (`units`) as part of the residual.
 * `pm_fa()`: the factor analytic summary of `rr(Site, k):Geno + diag(Site):Geno` in a `dwreml` fit: loadings, percentage

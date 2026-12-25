@@ -452,12 +452,13 @@ pm_median_label <- function(model, trans = NULL) {
     return(paste0("given 'trans' of the model-scale mean (not the inverse of ", lab, ", so not a median of the response)"))
   }
   e <- if (is.null(lab)) NULL else tryCatch(str2lang(lab), error = function(err) NULL)
-  y <- if (is.null(e)) "the response" else all.vars(e)[1]
+  several <- !is.null(pm_response_factor(model))                               # (R/multi-response.R)
+  y <- if (several) "each response" else if (is.null(e)) "the response" else all.vars(e)[1]
   geo <- !is.null(lab) && grepl("^log(10|2)?\\([A-Za-z._][A-Za-z0-9._]*\\)$", lab)
   pole <- !is.null(rt) && !is.null(attr(rt$fun, "pole")) && is.null(attr(rt$fun, "domain"))   # (both signs allowed)
   paste0("median of ", y, " for one observation", if (geo) " (also the geometric mean)",
          if (pole) paste0(" while ", lab, " keeps one sign (a reciprocal is monotone only on each side of 0)"),
-         "; bias_adjust = TRUE gives the mean")
+         if (!several) "; bias_adjust = TRUE gives the mean")
 }
 
 ## A 'trans' given for a response transformed in the model formula: used as given, with a warning when it is not the

@@ -139,6 +139,7 @@ pm_advice_get <- function(x) {
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
+#'   \code{pairs_equal_by_model} \tab predictmeans, contrastmeans \tab a difference the model fixes at 0 (equal means by its constraints): no test; the means share a letter \cr
 #'   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names sparse levels (fewer than 5 responses of one kind), a sparse reference level and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further; agrees with detectseparation on binomial glm fits): results that use those rows have no SE, limits or p-value and show their limit, -Inf/+Inf on the link scale and the boundary (such as 0 or 1) on the response scale, or NA where its sign is not determined (two separated levels, a slope, a point outside the level's data or, with a polynomial in x, between its data values, a level a zero-inflation part can explain); the sign does not depend on the units of a covariate. Quasi-separation: the Wald numbers are kept with this caution \cr
 #'   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part, or the dispersion of a negative binomial or beta-binomial fit, at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify \code{ziformula} \cr
 #'   \code{loglik_na} \tab every front end of a fit \tab the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it \cr
@@ -682,11 +683,13 @@ pm_pointwise_text <- function(what = "the curves differ", over = "curve") {
 }
 
 ## bias_adjust; 'subject': what is back-transformed; 'typical': a typical cluster (else a median); 'sigma': the
-## model's random terms cannot be averaged over by the package
-pm_bias_text <- function(subject, typical, sigma = FALSE) {
+## model's random terms cannot be averaged over by the package; 'several': several responses, each with its variance
+pm_bias_text <- function(subject, typical, sigma = FALSE, several = FALSE) {
   paste0(subject, " the ", if (typical) "response of a typical cluster (random effects at zero)" else
-    "median of the response for one observation (also the geometric mean for a log)", ", not the mean. If the mean on the original ",
-    "scale is wanted (totals, averages to report), use bias_adjust = TRUE",
+    paste("median of", if (several) "each" else "the",
+          "response for one observation (also the geometric mean for a log)"),
+    ", not the mean. If the mean on the original scale is wanted (totals, averages to report), ",
+    if (several) "fit each response on its own and ", "use bias_adjust = TRUE",
     if (sigma) " with 'sigma' (its random terms cannot be averaged over by the package)", ".")
 }
 
@@ -1172,7 +1175,8 @@ pm_means_advice <- function(v, parts) {
     glmm <- grepl("typical cluster", bt$estimate)
     med <- grepl("^median", bt$estimate)
     if (glmm || med) {
-      rows$bias <- pm_advice("bias_adjust", pm_bias_text("'response' is", glmm, pm_advice_slopes(model)), "note")
+      rows$bias <- pm_advice("bias_adjust", pm_bias_text("'response' is", glmm, pm_advice_slopes(model),
+                                                         !is.null(s$response_factor)), "note")
     }
   }
   # LSDs that differ between the pairs compared: advice only when the one
@@ -1202,6 +1206,7 @@ pm_means_advice <- function(v, parts) {
   pairs <- parts$pairs
   if (isTRUE(v$compare) && !is.null(s$response_factor) && !s$response_factor %in% s$atvar)
     rows$across <- pm_advice_responses(s)                       # (R/multi-response.R)
+  if (isTRUE(v$compare) && is.data.frame(pairs)) rows$same <- pm_advice_same(pairs, "pair(s)")
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
   rows$rmat <- pm_advice_matrix_random(model, "means")
@@ -1218,10 +1223,20 @@ pm_contrast_advice <- function(model, tab, adj, df_cases = NULL, vcov = "model",
   if (!is.null(tab$over) && any(!is.na(tab$over))) {
     rows$over <- pm_common_cells_advice(tab$contrast[!is.na(tab$over)])
   }
+  rows$same <- pm_advice_same(tab, "contrast(s)")
   rows <- c(rows, pm_advice_common(model, tab$df, if (nrow(tab) > 1) sum(!is.na(tab$p.value)) else 0, adj, "contrasts",
                                    df_cases, vcov = vcov, health = health))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
+}
+
+## pairs_equal_by_model: rows of a pairs or contrasts table whose difference the model fixes at 0 (pm_same_by_model())
+pm_advice_same <- function(tab, what) {
+  k <- sum(tab$estimate == 0 & tab$std.error == 0, na.rm = TRUE)
+  if (k == 0) return(NULL)
+  pm_advice("pairs_equal_by_model", paste0(
+    k, " ", what, " of means that the model sets equal (difference 0, SE 0): there is nothing to test (p-value NA)."),
+    "note")
 }
 
 ## Labels of the rows of a means table (the factor columns of 'modelterm').
@@ -1652,7 +1667,8 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE, s
   if (!is.null(bt) && is.null(pm_scale_name(model)) &&
       (grepl("typical cluster", bt$estimate) || grepl("^median", bt$estimate))) {
     rows$bias <- pm_advice("bias_adjust", pm_bias_text("The back-transformed lines are",
-                                                       grepl("typical cluster", bt$estimate), pm_advice_slopes(model)),
+                                                       grepl("typical cluster", bt$estimate), pm_advice_slopes(model),
+                                                       !is.null(s$response_factor)),
                            "note")
   }
   s <- x$settings

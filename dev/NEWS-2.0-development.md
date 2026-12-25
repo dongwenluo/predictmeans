@@ -6491,3 +6491,22 @@ branch.
   REML log-likelihood of -676.07, below the smaller model's -671.93, and `update()` stays there; starting values give
   -670.42.
   Fixed on the way: `str()` of a `se_ranef()` result stopped (it reads `as.list()`, the 1.x list): `str.pm_ranef()`.
+- 2026-12-25: Rule 1 review of `9e94946..ae1b8f5` (dwreml, second part; several responses): 10 findings, all fixed.
+  (1) `VGAM::rrvglm()` fits (class vglm too) gave SEs up to 6 times too large: they stop (`pm_vglm_stop()`), and any
+  vglm covariance whose rows are not exactly the coefficients is refused. (2) Lost advice of `lm(cbind())` fits:
+  `family()` of the carrier gave a function as its link (`lk$link` matched `linkinv`), so the fit-health check stopped
+  silently; aliased terms are named without the response, and curves and slopes read the stacked data (extrapolation).
+  (3) `se_ranef(predict = TRUE)` and `pm_fa(predict = TRUE)` of effects common to stacked responses averaged the
+  responses: NA with a message (`pm_ranef_one_response()`). (4) `R2_model()` of stacked responses stops. (5)
+  Back-transformed means are "the median of each response", and `bias_adjust` is no longer recommended where it stops.
+  (6) `r$LSD` and the SED table are NA for several responses (`pm_mv_no_pool()`; by response in the attribute "Within
+  levels of atvar"); wide tables give SE, SED and LSD by response in the notes. (7) Help and messages: no other
+  function takes vglm fits. (8) `pm_slopes(scale = "response")` works for vglm fits with a mean (= glm). (9)
+  `heritability()` counted a residual covariance among the variances (`pm_dw_resvars()`). (10) Wording of NEWS and the
+  article; the variogram simulation is now `dev/dwreml-probe/sim-variogram.R`. Also: ":" in a response's name becomes
+  "."; responses inside `log(cbind(...))` keep the names the user wrote.
+- 2026-12-25: means that the model sets equal (a constraint such as `binormal(eq.mean = TRUE)`, or hand-made
+  contrasts; any class): the pair had p = NaN and one of the two means lost its letter, and `adj = "mvt"` stopped. Now
+  `pm_same_by_model()` (`R/predictmeans-stages.R`): estimate and SE 0, no test (NA), in no family, one letter, with
+  advice `pairs_equal_by_model`; `contrastmeans()` likewise. The 52 reference calls and the dwreml means are unchanged
+  (tolerance 0 and 1e-12).

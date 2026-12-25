@@ -330,3 +330,101 @@ test_that("vglm fits of binomial counts, cbind(successes, failures), equal glm()
   expect_equal(a$means[v], b$means[v], ignore_attr = TRUE, tolerance = 1e-6)
   expect_equal(a$pairs$p.value, b$pairs$p.value, tolerance = 1e-6)
 })
+
+test_that("reduced-rank vglm fits stop: their covariance is not that of the coefficients", {
+  skip_on_cran()
+  skip_if_not_installed("VGAM")
+  d <- mr_data()
+  d$n3 <- rpois(30, 5)
+  m <- suppressWarnings(VGAM::rrvglm(cbind(n1, n2, n3) ~ g + x, VGAM::poissonff, d))
+  expect_error(predictmeans(m, "g"), "Reduced-rank fits.*Use vglm")
+  m <- suppressWarnings(VGAM::rrvglm(g ~ x + n1 + n2, VGAM::multinomial, d))
+  expect_error(predictmeans(m, "x"), "Reduced-rank fits.*Use vglm")
+})
+
+test_that("several responses: the advice of each response's own fit (aliased, beyond the data, separated)", {
+  d <- mr_data()
+  d$x2 <- 2 * d$x
+  ids <- function(r) advice(r)$id
+  same_text <- function(m, one) {
+    a <- advice(predictmeans(m, "g"))
+    b <- advice(predictmeans(one, "g"))
+    expect_true("aliased_fixed" %in% b$id)
+    expect_equal(a$text[a$id == "aliased_fixed"], b$text[b$id == "aliased_fixed"])
+  }
+  same_text(lm(cbind(y1, y2) ~ g + x + x2, d), lm(y1 ~ g + x + x2, d))
+  m <- lm(cbind(y1, y2) ~ g * x, d)
+  far <- covariatemeans(m, "g", "x", at = c(0, 9), plot = FALSE)
+  one <- covariatemeans(lm(y1 ~ g * x, d), "g", "x", at = c(0, 9), plot = FALSE)
+  expect_true("extrapolation" %in% ids(far))
+  expect_setequal(ids(far), ids(one))
+  expect_true("extrapolation" %in% ids(pm_slopes(m, "x", "g", at = 9)))
+  skip_on_cran()
+  skip_if_not_installed("VGAM")
+  d$n2[d$g == "b"] <- 0
+  v <- predictmeans(VGAM::vglm(cbind(n1, n2) ~ g, VGAM::poissonff, d), "g")
+  expect_true("param_at_boundary" %in% ids(v))
+  i <- v$means$trait == "n2" & v$means$g == "b"
+  expect_equal(c(v$means$estimate[i], v$means$std.error[i]), c(-Inf, NA))
+  expect_true(all(is.finite(v$means$std.error[!i])))
+})
+
+test_that("slopes on the response scale of vglm fits equal glm(); other functions name what vglm fits have", {
+  skip_on_cran()
+  skip_if_not_installed("VGAM")
+  d <- mr_data()
+  v <- quiet(VGAM::vglm(cbind(n1, n2) ~ g * x, VGAM::poissonff, d, epsilon = 1e-10))         # (half steps at the end)
+  a <- pm_slopes(v, "x", "g", scale = "response", at = 0.3)$slopes
+  b <- pm_slopes(glm(n2 ~ g * x, poisson, d, epsilon = 1e-12), "x", "g", scale = "response", at = 0.3)$slopes
+  expect_equal(a[a$trait == "n2", cols], b[cols], ignore_attr = TRUE, tolerance = 1e-6)
+  expect_error(residplot(v), "no vglm fits of the family poissonff: .*pm_joint")
+})
+
+test_that("no summary pools the units of the responses; back-transformed medians are those of each response", {
+  d <- mr_data()
+  r <- predictmeans(lm(cbind(y1, y2) ~ g, d), "g", adj = "tukey")
+  expect_true(all(is.na(r$LSD)) && all(is.na(r[["Standard Error of Differences"]])))
+  w <- attr(r$LSD, "Within levels of atvar")
+  expect_equal(w$by, c("y1", "y2"))
+  one <- predictmeans(lm(y2 ~ g, d), "g", adj = "tukey")
+  expect_equal(w$max.LSD[2], max(pm_pairs_lsd(one$pairs)))
+  p <- pm_publish(r, layout = "wide")
+  expect_false(any(p$rows$kind == "summary"))
+  out <- paste(capture.output(print(p)), collapse = " ")
+  expect_match(out, "SE of the means: y1 [0-9.]+; y2 [0-9.]+")
+  expect_match(out, "y1: SED .*y2: SED ")
+  expect_false(grepl("in the rows under the means", out))
+  d$y2 <- d$y2 - min(d$y2) + 1
+  l <- quiet(predictmeans(lm(log(cbind(y1, y2 + 1)) ~ g, d), "g"))
+  expect_equal(l$settings$responses, c("y1", "y2 + 1"))
+  expect_equal(l$settings$back_transform$estimate, "median of each response for one observation")
+  a <- advice(l)
+  expect_match(a$text[a$id == "bias_adjust"], "median of each response.*fit each response on its own")
+})
+
+test_that("means the model sets equal: no test, no place in the family, one letter", {
+  y <- c(4.1, 5.0, 4.4, 4.9, 5.3, 4.2, 9.1, 8.7, 9.9)
+  A <- gl(3, 3, labels = c("a", "b", "c"))
+  contrasts(A, 1) <- cbind(c(0, 0, 1))
+  m <- lm(y ~ A)
+  for (adj in c("none", "holm", "tukey")) {
+    r <- predictmeans(m, "A", adj = adj)
+    p <- r$pairs
+    expect_equal(unlist(p[1, c("estimate", "std.error")], use.names = FALSE), c(0, 0))
+    expect_true(all(is.na(unlist(p[1, c("statistic", "p.value", "p.adj")]))))
+    expect_equal(trimws(r$means$group), c("a", "a", "b"))
+    expect_true("pairs_equal_by_model" %in% advice(r)$id)
+  }
+  expect_equal(predictmeans(m, "A", adj = "holm")$pairs$p.adj[2:3], 2 * p$p.value[2:3])      # (a family of two)
+  k <- contrastmeans(m, "A", "pairwise", adj = "holm")$contrasts
+  expect_equal(k$p.adj, c(NA, 2 * p$p.value[2:3]))
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  expect_equal(trimws(predictmeans(m, "A", adj = "mvt")$means$group), c("a", "a", "b"))
+  skip_if_not_installed("VGAM")
+  d <- mr_data()
+  d$y2 <- d$y1 + d$x
+  v <- VGAM::vglm(cbind(y1, y2) ~ g, VGAM::binormal(eq.mean = TRUE), d)
+  r <- predictmeans(v, "trait:g", adj = "none")
+  expect_equal(r$means$group[1:3], r$means$group[4:6])
+})

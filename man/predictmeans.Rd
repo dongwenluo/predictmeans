@@ -286,7 +286,8 @@ The tables of predictmeans 1.x, rounded, for scripts that read them (\code{print
     Kenward-Roger or Satterthwaite; without a pairs table, more than 100 means and no comparison asked for, t at the
     mean df of the pairs); \code{"Note"} says when they are adjusted, or why not; \code{"For the Same Level of
     Factor"} the same over the pairs that share a level of each factor, and with \code{atvar}
-    \code{"Within levels of atvar"} instead, by level.}
+    \code{"Within levels of atvar"} instead, by level (with the SEDs). For several responses, compared within each,
+    the overall SED and LSD are \code{NA}: they would pool units; read the table by level.}
   \item{\code{`Pairwise p-value`}}{Only when comparisons are asked for: a matrix with t values above the diagonal and
     p-values (adjusted by \code{adj}) below it; with \code{atvar} one matrix per level of \code{atvar}, named by the
     level.}
@@ -530,7 +531,8 @@ two of them (as \code{lm(y1 - y2 ~ ...)}), with Satterthwaite df otherwise. \cod
 over several responses is Hotelling's \eqn{T^2} (exact); for several contrasts over several responses use the
 multivariate tests of \code{anova(fit)}. \code{vglm} fits have z tests, \pkg{dwreml} fits their Kenward-Roger df
 for every comparison. The other functions (\code{residplot()}, \code{varcomp()}, \code{permmodels()}, ...) take
-\code{lm} and \code{vglm} fits of one response; those that handle \pkg{dwreml} fits also take stacked responses.
+\code{lm} fits of one response and no \code{vglm} fits; those that handle \pkg{dwreml} fits also take stacked
+responses, except \code{R2_model()}.
 }
 
 \section{Class probabilities}{

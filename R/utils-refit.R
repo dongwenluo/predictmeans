@@ -677,6 +677,7 @@ pm_fit_env <- function(model) {
 ## to compare with, and data changed after the fit gave other means without a
 ## word (outside review 2026-12-21, item 2).
 pm_get_data <- function(model, data = NULL) {
+  if (inherits(model, "pm_mvfit")) return(pm_mv_recover(list(model = model, data = data))$data)   # (by response)
   nlme_fit <- inherits(model, c("lme", "gls"))
   if (nlme_fit) {
     pd <- attr(model, "pm_data")

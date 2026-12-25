@@ -296,6 +296,7 @@ pm_health_gam_reml <- function(fit) {
 pm_health_aliased <- function(model, fit) {
   b <- tryCatch(pm_coef(if (inherits(model, "semireg")) fit else model), error = function(e) NULL)
   drop <- names(b)[is.na(b)]
+  if (inherits(model, "pm_mvfit")) drop <- unique(model$parts$xnames[model$parts$col[is.na(b)]])   # (in each response)
   if (inherits(fit, "merMod")) drop <- union(drop, names(attr(lme4::getME(fit, "X"), "col.dropped")))
   if (inherits(fit, "glmmTMB")) {
     z <- glmmTMB::fixef(fit)$zi

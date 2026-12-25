@@ -118,7 +118,8 @@ varcomp(fits[["AR1xAR1 + plot error"]])
 Limits of the variances by the Satterthwaite method.
 
 AIC takes the model with both. The variogram of its normalized residuals should stay near 1 at every lag. With 150 plots,
-values between 0.8 and 1.2 are chance (simulated from this model), so nothing here speaks against it:
+values between 0.8 and 1.2 are chance (585 data sets simulated from this model, `dev/dwreml-probe/sim-variogram.R`), so
+nothing here speaks against it:
 
 
 ``` r
@@ -819,7 +820,8 @@ head(u[order(-u$prediction), c("level", "estimate", "std.error", "prediction", "
 * **The residuals**: `residvariogram()` for a field, `pm_check()` and `residplot()` for the rest.
 * **The structure**: AIC or a likelihood-ratio test between fits with the same fixed effects.
 * **Standard errors** of means and differences allow for the estimated variance parameters (Kenward-Roger). Those of
-  predicted random effects do so on request: `se_ranef(fit, vcov_adjust = TRUE)`; `pm_fa()` always does.
+  predicted random effects do so on request: `se_ranef(fit, vcov_adjust = TRUE)`; `pm_fa()` does so by
+  default.
 
 ## References
 

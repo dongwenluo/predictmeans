@@ -37,6 +37,7 @@ tests without a failure.
 | `pm_equation()` | works (2026-12-25, `R/equation-dwreml.R`): any structure of `varcomp()`; `pol()`, `lin()`, `own()`, ... stop |
 | Factor analytic summary, `pm_fa()` | works (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`): loadings, variance explained, OP, RMSD, effects by site, SEs that allow for the estimated parameters; biplot, PVE, stability and performance plots; `rr()` only, not `fa()` of ASReml-R |
 | Several responses | stacked in one column with `us(trait)`: every function works (closed form, `test-dwreml.R`), means and tests by trait as for `lm(cbind())` and `vglm` (2026-12-25, `R/multi-response.R`); `cbind()` stops inside dwreml 1.0.95 |
+| `pm_publish()`, `pm_inline()`, `autoplot()`, `pm_figure()`, `pm_save()`, `tidy()`, `glance()` | work on every result above (run on an AR1 x AR1 and a factor analytic fit, 2026-12-25); `heritability()` and `R2_model()` results have no `pm_publish()` table in any class |
 | `permmodels()`, `bootmodels()`, `CookD()` | stop on purpose: they refit the model many times |
 
 **Next, in order** (the order of 1 is a proposal; the maintainer decides):
@@ -48,7 +49,8 @@ tests without a failure.
    (h) several responses: done, one rule for `lm(cbind())`, `vglm` and stacked `dwreml` (`dev/review-vglm.md`, part B5);
    (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
-2. One Rule 1 review of `9e94946..HEAD`, R CMD check, then the PR to `main` when the maintainer says "open PR".
+2. Rule 1 review of `9e94946..ae1b8f5`: done, 10 findings, all fixed with tests (dev log, 2026-12-25). Left: the PR to
+   `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.
 
@@ -573,7 +575,9 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `9e94946` (2026-12-25, cloud: review of `418e693..9e94946`, the fixes of the review
+**Last reviewed commit (Rule no. 1):** `ae1b8f5` (2026-12-25, cloud: review of `9e94946..ae1b8f5`, dwreml second part and
+several responses; 10 findings, all fixed in the commit after `a51882f`, which the review of the next block covers); before
+it `9e94946` (2026-12-25, cloud: review of `418e693..9e94946`, the fixes of the review
 before; 7 findings, all fixed in the commit after it, which the review of the next block covers); before it `418e693` (2026-12-25, cloud: review of `40c2069..418e693`, structured lme4 terms,
 rescaled columns, short `lmer()` fits; 6 findings, all fixed in the commit after `357d9bc`); before it `40c2069`
 (2026-12-24, cloud: review of `48448a8..40c2069`, those fixes; 11 findings, fixed in `6f51e42`); before it `48448a8` (review of `a3543ec..48448a8`, the dwreml adapter and

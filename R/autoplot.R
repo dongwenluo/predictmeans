@@ -655,8 +655,12 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
     # no comparisons asked for: the summaries over all pairs of means
     n <- nrow(x$table)
     cat(n*(n - 1)/2, " pairs of means, not tabulated (adj = \"none\" compares them).\n", sep = "")
-    cat("SED: min ", fmt(x$sed[["Min.SED"]]), ", mean ", fmt(x$sed[["Aveg.SED"]]), ", max ", fmt(x$sed[["Max.SED"]]), "\n", sep = "")
-    if (is.numeric(x$lsd) && "Aveg.LSD" %in% names(x$lsd)) {
+    # (NA: several responses, no summary over their units)
+    if (is.finite(x$sed[["Aveg.SED"]])) {
+      cat("SED: min ", fmt(x$sed[["Min.SED"]]), ", mean ", fmt(x$sed[["Aveg.SED"]]), ", max ", fmt(x$sed[["Max.SED"]]),
+          "\n", sep = "")
+    }
+    if (is.numeric(x$lsd) && "Aveg.LSD" %in% names(x$lsd) && is.finite(x$lsd[["Aveg.LSD"]])) {
       ddf <- attr(x$lsd, "Degree of freedom")
       r <- unname(x$lsd[c("Min.LSD", "Max.LSD")])
       lab <- paste0("LSD (", s$level * 100, "%", if (!is.null(ddf)) paste0(", ", paste(fmt(ddf), collapse = " to "), " df"), ")")

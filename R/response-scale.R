@@ -40,7 +40,7 @@ pm_bias_setup <- function(bias_adjust, sigma, model, link_scale, need = TRUE, ex
   s2 <- 0
   terms <- NULL
   if (on && need) {
-    if (inherits(model, "pm_mvfit") && !is.null(model$var)) {
+    if (!is.null(pm_response_factor(model))) {
       stop("bias_adjust is not available for a fit of several responses (each has its own variance); fit each ",
            "response on its own.", call. = FALSE)
     }

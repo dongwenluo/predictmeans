@@ -103,7 +103,7 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
          "semipred(fit, modelterm, covariate, deriv = 1) for the slope curves with their bands.", call. = FALSE)
   }
   scale <- match.arg(scale)
-  if (scale == "response" && (inherits(model, pm_ord_classes) || pm_cat_is(model) ||
+  if (scale == "response" && ((inherits(model, pm_ord_classes) && !pm_mv_is(model)) || pm_cat_is(model) ||
                               (is.character(mean_type) && grepl("^lp([2-9]|[1-9][0-9]+)$", mean_type[1])))) {
     stop("scale = \"response\" needs one response scale with a mean h(eta): not for ordinal or multinomial fits or ",
          "a gam's second or later linear predictor; use scale = \"link\".", call. = FALSE)

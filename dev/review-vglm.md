@@ -119,6 +119,14 @@ rep.meas`. `glm()` for `poissonff` and `binomialff` (1e-6), `glm()` of the stack
 `lm(cbind())` of the same data: means, SEs, df, letters, slopes, curves, contrasts and joint F of each response
 (1e-5); between responses the same estimates and SEs (1e-4), df within 5% (REML information against the Wishart).
 
+**After the Rule 1 review (2026-12-25).** Reduced-rank fits (`rrvglm()`, of class vglm too) stop: the rows of their
+`vcov()` are loadings and slopes, not the coefficients (`pm_vglm_stop()`; a covariance whose rows are not exactly the
+coefficients is refused for every vglm fit). The advice of each response's own fit is given again (aliased terms,
+extrapolation, separated levels). `r$LSD` and the SED table of 1.x are NA over responses; wide tables, the
+back-transformation label and `R2_model()`, `se_ranef(predict = TRUE)` and `pm_fa(predict = TRUE)` of stacked `dwreml`
+fits no longer pool, average or count over them. `pm_slopes(scale = "response")` works for `vglm` fits (= `glm()`).
+Responses constrained to equal means: their pair is no test and they share a letter (`pm_same_by_model()`).
+
 **Not covered.** `aov()` with `Error()` and `cbind()`; brms multivariate formulas and mgcv's `mvn` (one predictor at a
 time, `mean_type = "lp2"`); sommer and MCMCglmm fits of several responses; dwreml `cbind()` (stops inside dwreml: stack
 the responses).

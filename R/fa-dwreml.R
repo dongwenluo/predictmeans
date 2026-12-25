@@ -145,6 +145,7 @@ pm_fa <- function(model, term = NULL, predict = FALSE, conf_level = 0.95, vcov_a
   G <- nrow(a$own)
   at <- data.frame(rep(a$site, each = G), rep(a$geno, p))
   names(at) <- c(a$site_name, a$geno_name)
+  predict <- predict && pm_ranef_one_response(model, a$site_name, a$name)                        # (R/se_ranef.R)
   if (predict) {
     fixed <- list(beta = e$p$coef[colnames(e$p$X)], X = e$p$X, data = e$base$data,
                   fixed = pm_ranef_fixed_factors(e$base$terms, e$base$data))

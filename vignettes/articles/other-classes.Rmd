@@ -193,8 +193,8 @@ fit <- dwreml(y ~ trait + trait:Variety, random = ~ us(trait):Block, residual = 
 predictmeans(fit, "Variety", adj = "tukey")
 ```
 
-The other functions (`residplot()`, `varcomp()`, `permmodels()`, ...) take `lm` and `vglm` fits of one response; for
-`dwreml` fits they work with stacked responses too. Tests: `test-multi-response.R`.
+The other functions (`residplot()`, `varcomp()`, `permmodels()`, ...) take `lm` fits of one response and no `vglm`
+fits; those that handle `dwreml` fits also take stacked responses, except `R2_model()`. Tests: `test-multi-response.R`.
 
 ## dwreml (ASReml-R syntax): field trials, multi-site trials, any variance structure
 

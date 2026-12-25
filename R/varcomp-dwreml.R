@@ -142,11 +142,12 @@ pm_dw_vc_blocks <- function(tm, m, residual = FALSE) {
 }
 
 ## The residual variance (the mean of several): beside it a variance is zero (pm_var_zero())
-pm_dw_resvar <- function(m) {
+pm_dw_resvar <- function(m) mean(pm_dw_resvars(m))
+pm_dw_resvars <- function(m) {
   b <- suppressMessages(c(unlist(lapply(pm_dw_vc_terms(m)$R, pm_dw_vc_blocks, m = m, residual = TRUE), FALSE),
                           pm_dw_vc_sigma2(m)))
   v <- do.call(pm_vc_c, lapply(b, function(b) b$value(c(unname(m$vparameters), pm_dw_s2(m)))))
-  mean(v[attr(v, "type") == "var"])
+  v[attr(v, "type") == "var"]
 }
 
 ## The residual variance when it is no parameter of its own: sigma^2, estimated or given (dispersion =)

@@ -50,8 +50,9 @@ pm_dw_h2 <- function(m, genotype, methods, n_env = NULL, n_rep = NULL, user_vars
   fx <- pm_h2_fixed_groups(attr(base$terms, "term.labels"), dat)
   usable <- if (is.null(user_vars)) names(dat) else intersect(names(dat), user_vars)
   mats <- if (length(g)) matrices(p$omega)
+  s2e <- pm_dw_resvars(m)
   c(list(s2g = if (length(g)) pm_h2_vdiff(mats$G)/2 else 0, terms = if (is.null(why)) v[with] else numeric(0),
-         s2e = pm_dw_resvar(m), n_res = sum(res & !grepl("^(cor|par)", names(v))), related = !tm$independent[hit[1]],
+         s2e = mean(s2e), n_res = length(s2e), related = !tm$independent[hit[1]],
          label = paste(tm$name[hit], collapse = " + "), methods = setdiff(methods, lost)),
     pm_h2_counts(dat, gcol, gname, with, n_env, n_rep), mats,
     list(incomplete = pm_h2_incomplete(dat, c(vapply(tm$vars, paste, "", collapse = ":"), fx), gname, usable),

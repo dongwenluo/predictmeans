@@ -532,10 +532,12 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
 pm_contrast_t <- function(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec, equivalence, cr, kind,
                           vcov_label = NULL, rsp = NULL) {
   nr <- nrow(ctrmatrix)
-  t.v <- as.vector(cm)/ses
+  same <- pm_same_by_model(as.vector(cm), ses)                 # (nothing to test: R/predictmeans-stages.R)
+  cm[same] <- ses[same] <- 0
+  t.v <- replace(as.vector(cm)/ses, same, NA)
   Df <- rep_len(as.numeric(Df), nr)
   p_raw <- 2*stats::pt(-abs(t.v), Df)
-  ok_c <- !is.na(as.vector(cm)) & !is.na(ses)
+  ok_c <- !is.na(as.vector(cm)) & !is.na(ses) & !same
   fams <- pm_families(fam_vec, est = ok_c, need_rank = adj == "scheffe", L = ctrmatrix)
   p_adj <- pm_adjust_p(adj, t.v, p_raw, Df, fams, R = cor.contr)
   crit <- stats::qt(1 - level/2, Df)

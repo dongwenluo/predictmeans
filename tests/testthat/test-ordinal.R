@@ -301,7 +301,7 @@ test_that("vglm: probability SEs for a covariate with large values (analytic del
   expect_error(predictmeans(ms, "temp"), "smart terms")
   expect_error(residplot(m), "do not yet handle models of a class response")
   mpo <- VGAM::vglm(as.numeric(rating) ~ temp, VGAM::poissonff, data = wine)
-  expect_error(residplot(mpo), "not poissonff")
+  expect_error(residplot(mpo), "no vglm fits of the family poissonff")
 })
 
 test_that("clmm population-average class probabilities (bias_adjust = TRUE): quadrature, probit, SEs, both routes", {

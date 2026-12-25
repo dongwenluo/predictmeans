@@ -150,7 +150,8 @@ se_ranef <- function(object, rand_term = NULL, type = c("prediction", "condition
 }
 
 ## The predicted value of each level (intercept rows): k'beta + u, SE from the
-## joint covariance with L = [k', e_i], or from se_of(rows, k') with df.
+## joint covariance with L = [k', e_i], or from se_of(rows, k') with df. NA for effects common to several responses
+## (a term without their factor): k'beta would average the responses.
 pm_ranef_predict <- function(object, rc, out, keep, crit, resp, se_of = NULL) {
   p <- length(rc$beta)
   V <- rc$V
@@ -159,6 +160,7 @@ pm_ranef_predict <- function(object, rc, out, keep, crit, resp, se_of = NULL) {
     rows_g <- which(out$group == g & out$term == "(Intercept)")
     if (!length(rows_g)) next
     fx <- intersect(pm_ranef_vars(object, rc, g), rc$fixed)
+    if (!pm_ranef_one_response(object, fx, g)) next
     if (length(fx)) {
       key <- do.call(paste, c(lapply(fx, function(v) as.character(if (is.null(rc$cells)) rc$data[[v]] else
         rc$cells[rows_g, v])), sep = ":"))
@@ -189,6 +191,16 @@ pm_ranef_predict <- function(object, rc, out, keep, crit, resp, se_of = NULL) {
     out$response.conf.high <- ci$high
   }
   out
+}
+
+## FALSE, with a message, when the effects of the term 'g' (fixed factors 'fx' in it) are common to several responses
+pm_ranef_one_response <- function(object, fx, g) {
+  rf <- pm_response_factor(object)                                             # (R/multi-response.R)
+  if (is.null(rf) || rf$var %in% fx) return(TRUE)
+  message("No predicted values for '", g, "': its effects are common to the responses (", paste(
+    utils::head(rf$responses, 4), collapse = ", "), if (length(rf$responses) > 4) ", ...", "), whose means are not ",
+    "averaged. Effects by response (", rf$var, " in the term) have them.")
+  FALSE
 }
 
 ## The fixed part of the predicted values, a row per element of 'key': the mean of its level of the fixed factors 'fx'

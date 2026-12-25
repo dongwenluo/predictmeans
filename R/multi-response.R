@@ -63,13 +63,15 @@ pm_mv_stack <- function(d, responses, var) {
 ## Names of the responses: the columns' names, else what the user wrote inside cbind()
 pm_mv_names <- function(nm, q, tt) {
   if (length(nm) != q) nm <- rep("", q)
-  e <- attr(tt, "variables")[[attr(tt, "response") + 1L]]
-  if (is.call(e) && identical(e[[1]], as.name("cbind")) && length(e) == q + 1L) {
+  first <- function(a, b) if (is.null(a)) b else a
+  cb <- function(x) if (is.call(x)) if (identical(x[[1]], as.name("cbind"))) x else Reduce(first, lapply(x, cb))
+  e <- cb(attr(tt, "variables")[[attr(tt, "response") + 1L]])                          # (also in log(cbind(...)))
+  if (length(e) == q + 1L) {
     given <- vapply(as.list(e)[-1], function(a) paste(deparse(a), collapse = ""), "")
     nm[!nzchar(nm)] <- given[!nzchar(nm)]
   }
   nm[!nzchar(nm)] <- paste0("y", seq_len(q))[!nzchar(nm)]
-  make.unique(nm)
+  make.unique(gsub(":", ".", nm, fixed = TRUE))                    # (":" separates the factor levels of the labels)
 }
 
 ## lm(cbind(y1, y2, ...) ~ ...)
@@ -116,13 +118,14 @@ pm_vglm_parts <- function(model) {
   if (!is.null(model@control$xij)) {
     stop("vglm fits with 'xij' (covariates that differ between predictors) are not supported.", call. = FALSE)
   }
-  pm_vglm_smart_stop(model)
+  pm_vglm_stop(model)
   cm <- VGAM::constraints(model)
   theta <- VGAM::coef(model)
   H <- do.call(cbind, unname(cm))
   if (ncol(H) != length(theta)) stop("internal: the vglm constraints do not match its coefficients.", call. = FALSE)
   V <- tryCatch(as.matrix(VGAM::vcov(model)), error = function(e) NULL)
-  if (is.null(V) || !all(is.finite(V)) || !all(names(theta) %in% rownames(V))) V <- NULL else
+  # (rows that are not the coefficients: other parameters, whose errors the block of the coefficients would miss)
+  if (is.null(V) || !all(is.finite(V)) || !setequal(names(theta), rownames(V))) V <- NULL else
     V <- V[names(theta), names(theta), drop = FALSE]
   list(theta = theta, V = V, H = H, col = rep(seq_along(cm), vapply(cm, ncol, integer(1))), xnames = names(cm))
 }
@@ -242,7 +245,8 @@ nobs.pm_mvfit <- function(object, ...) nrow(object$frame)
 family.pm_mvfit <- function(object, ...) {
   lk <- object$parts$link
   if (is.null(lk)) lk <- stats::make.link("identity")[c("linkinv", "mu.eta")]
-  structure(list(family = object$parts$family, link = if (is.null(lk$link)) "identity" else lk$link,
+  # (lk[["link"]], not lk$link: that is lk$linkinv when there is no name)
+  structure(list(family = object$parts$family, link = if (is.null(lk[["link"]])) "identity" else lk[["link"]],
                  linkinv = lk$linkinv, mu.eta = lk$mu.eta), class = "family")
 }
 #' @exportS3Method
@@ -526,6 +530,14 @@ pm_mv_plot_data <- function(d, s) {
   d <- pm_mv_stack(d, s$responses, s$response_factor)
   d$.y <- y
   d
+}
+
+## The 1.x summaries of the SEDs and LSDs (maximum, minimum, average) are NA over several responses: they would pool
+## their units. The LSD keeps its table by response (attr "Within levels of atvar"), which has the SEDs too.
+pm_mv_no_pool <- function(x) {
+  x[] <- NA_real_
+  attr(x, "For the Same Level of Factor") <- NULL
+  x
 }
 
 ## glance(): no SED or LSD over the units of several responses

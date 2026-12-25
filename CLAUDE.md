@@ -253,6 +253,8 @@ effective**. Check every change against all four before it is done:
 - Letter groups lowercase (a, b, c) by default everywhere (maintainer, 2026-12-09); `options(predictmeans.letters =
   "upper")` keeps 1.x; one helper `pm_letter_set()` (`R/letters.R`). `pm$LSD` comes from the pairs' own df and family
   (`pm_lsd_from_pairs()`), never one df for all pairs.
+- A difference the model fixes at 0 (equal means by its constraints; 2026-12-25) is no test: NA p-value, in no family,
+  one letter; decided only by `pm_same_by_model()` (`R/predictmeans-stages.R`), advice `pairs_equal_by_model`.
 - `R/p-adjust.R` decides multiplicity for every front end: families and their
   sizes (`pm_families()`), adjusted p-values (`pm_adjust_p()`) and the
   simultaneous limits that go with them (`pm_adjust_crit()`). In

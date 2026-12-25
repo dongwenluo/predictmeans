@@ -436,9 +436,10 @@ pm_publish_wide <- function(x, vars, digits, caption) {
                                      role = NA_character_, stringsAsFactors = FALSE))
   }
   # the rows under the means: the SE of the means, the SED and LSD of the pairs (in the first column)
-  sl <- if (is.null(s$response_factor)) pm_pairs_sed_lsd(x$pairs)      # (several responses: no SED over their units)
+  one <- is.null(s$response_factor)        # (several responses: SE, SED and LSD by response, in the notes)
+  sl <- if (one) pm_pairs_sed_lsd(x$pairs)
   lsd_lab <- pm_publish_lsd_label(s, sl)
-  extra <- list(SE = list(v = m$std.error[is.finite(m$std.error)], role = "std.error"),
+  extra <- list(SE = list(v = m$std.error[one & is.finite(m$std.error)], role = "std.error"),
                 SED = list(v = sl$sed, role = "sed"))
   extra[[lsd_lab]] <- list(v = sl$lsd, role = "lsd")
   n0 <- nrow(rows)
@@ -455,10 +456,16 @@ pm_publish_wide <- function(x, vars, digits, caption) {
                                        letters = NA_character_, role = extra[[lab]]$role, stringsAsFactors = FALSE))
     }
   }
-  notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), sedlsd_note = FALSE),
+  se_by <- if (!one) vapply(split(m$std.error, m[[s$response_factor]]), function(v) {
+    v <- v[is.finite(v)]
+    if (length(v)) paste(unique(format(signif(range(v), 3), trim = TRUE)), collapse = " to ") else "\u2013"
+  }, "")
+  notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), sedlsd_note = !one),
                               c(if (nrow(gone)) c(not_estimable = "\u2013 : no data for this combination."),
                                 c(limits = paste0("Confidence limits of the means: layout = \"long\"",
                                                   if (!is.null(m$response)) ", with the back-transformed means", ".")),
+                                if (!one) c(sed_lsd = paste0("SE of the means: ", paste(names(se_by), se_by,
+                                                                                        collapse = "; "), ".")),
                                 if (nrow(rows) > n0) c(sed_lsd = paste0(
                                 "SE, SED and LSD in the rows under the means",
                                 if (any(rows$kind == "summary" & grepl(" (min|max)$", rows[[a]])))

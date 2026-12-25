@@ -179,6 +179,11 @@ pm_r2_parts.aovlist <- function(model) {
 ## mean_random, mean_resid: the mean variances for the Nakagawa form; notes: for pm_r2_advice().
 #' @exportS3Method NULL
 pm_r2_parts.dwreml <- function(model) {
+  if (!is.null(rf <- pm_response_factor(model))) {                             # (R/multi-response.R)
+    stop("R2_model() takes one response: this fit has several ('", rf$var, "': ", paste(utils::head(rf$responses, 4),
+         collapse = ", "), if (length(rf$responses) > 4) ", ...", "), and the difference between their means would ",
+         "count as explained. Fit each response on its own.", call. = FALSE)
+  }
   p <- pm_dw_parts(model)
   s2 <- pm_dw_s2(model)
   n <- nrow(p$X)

@@ -98,7 +98,7 @@ test_that("regression notation and fitted equations: coefficients, aliasing, dig
   expect_match(eq_latex(f)[2], "= 79.4 ")
   expect_match(f$notes, "3 significant digits", all = FALSE)
   expect_match(format(pm_equation(lm(yield ~ nitro, data = d), type = "fitted"), "markdown")[1], "^\\$\\$$")
-  expect_error(pm_equation(lm(cbind(yield, yield) ~ nitro, data = d)), "one response")
+  expect_error(pm_equation(lm(cbind(yield, yield) ~ nitro, data = d)), "several responses")
   expect_error(pm_equation(MASS::rlm(yield ~ nitro, data = d)), "class 'rlm'")
   expect_equal(format(pm_equation(mgcv::gam(yield ~ nitro, data = d), type = "fitted"))[1],
                format(pm_equation(lm(yield ~ nitro, data = d), type = "fitted"))[1])
