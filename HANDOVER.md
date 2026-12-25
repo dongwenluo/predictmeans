@@ -35,7 +35,7 @@ tests without a failure.
 | `anova()`, `df_term()` | work, types I, II, III, Kenward-Roger or Satterthwaite df (2026-12-25, `R/anova-dwreml.R`) |
 | `pm_check()`, `residplot()`, `residvariogram()` | work, any structure (2026-12-25, `R/diag-dwreml.R`); the variogram has no envelope |
 | `pm_equation()` | not yet |
-| Factor analytic summary, `pm_fa()` | works (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`): loadings, variance explained, OP, RMSD, effects by site; biplot, PVE, stability and performance plots; `rr()` only, not `fa()` of ASReml-R |
+| Factor analytic summary, `pm_fa()` | works (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`): loadings, variance explained, OP, RMSD, effects by site, SEs that allow for the estimated parameters; biplot, PVE, stability and performance plots; `rr()` only, not `fa()` of ASReml-R |
 | Several responses (`cbind()`) | not yet |
 | `permmodels()`, `bootmodels()`, `CookD()` | stop on purpose: they refit the model many times |
 
@@ -56,9 +56,9 @@ their own, unless the maintainer asks. A problem found on the way that is not pa
 - `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE`: when the data were changed after the fit, the means are
   of the changed data, without a word (also in `main`). A trial check stopped 4 right calls of 116 (`survreg()` with
   `cluster()`), so it was not kept (dev log, 2026-12-25).
-- Prediction-error SEs of random effects (`se_ranef()`, `pm_fa()`, every class) take the variance parameters as known, as
-  SAS and ASReml-R: in small factor analytic trials the 95% limits cover 87 to 92% (said in the output of `pm_fa()`). A
-  correction for the estimated parameters (Kackar and Harville; Prasad and Rao) would need a decision of the maintainer.
+- Prediction-error SEs of `se_ranef()` (every class) take the variance parameters as known, as SAS and ASReml-R, so its
+  limits are too short in small trials (factor analytic terms: 86 to 92% for 95%). `pm_fa()` allows for them since
+  2026-12-25 (`pm_dw_mse()`, coverage 94 to 96%). The same for `se_ranef()` needs a decision of the maintainer.
 - `semireg()` with a random slope: 2 of 396 simulated fits stop at a local optimum of their own (0.013 and 0.017 in the
   deviance).
 

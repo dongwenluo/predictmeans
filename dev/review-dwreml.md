@@ -445,10 +445,30 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
   named (advice `fa_other_terms`).
 - **Rotation**: principal axes (singular value decomposition of the loadings), the sum of each column of loadings
   positive. Percentages, OP and RMSD as Smith and Cullis (2018); overall percentages are ratios of sums over the sites.
-- **SEs**: OP and the effects by site are linear in dwreml's effects, so their prediction-error variances are rows of
-  the inverse mixed model equations, solved in blocks without the whole inverse (10 sites x 300 genotypes: 1.6 s).
-- **Coverage** (`dev/dwreml-probe/sim-fa.R`): the loadings are taken as known, so the 95% limits are too short: effects by
-  site 87 to 92%, OP 91 to 95%. Said in the output and help. A correction for estimated variance parameters is open.
+- **SEs** (`pm_dw_mse()`): OP and the effects by site are L(theta) b, b the solution of the mixed model equations M b
+  = r. With the parameters theta known their prediction-error variance is v = L M^-1 L' sigma^2. The estimated
+  parameters add g = d W d', d = dt/dtheta = (dL) b + L M^-1 (dr - dM b), W the inverse observed information (Kackar
+  and Harville 1984), and v at the estimates is too small by about g on average, so SE^2 = v + 2 g (Prasad and Rao
+  1990): the first-order Kenward-Roger rule used for the means. df: Satterthwaite, 2 SE^4/Var(v), at least 1; t
+  limits.
+- **Derivatives**: dM and dr from central differences of the fit's own equations (2 evaluations per parameter), those of
+  the loadings' rotation included in dL. 6 sites x 30 genotypes: 1 to 2 s; 10 sites x 300 genotypes, 30 parameters: 52 s
+  once per fit (a message says so), then 3.5 s. `vcov_adjust = FALSE`: 1.6 s, the parameters taken as known.
+- **Coverage of 95% limits** (`dev/dwreml-probe/sim-fa.R`, 241 trials; MC SE 0.3 to 1.3): below, with the parameters
+  taken as known in brackets. Tried on the same designs and not better (scratch runs): v + g (OP covered 1% less), v +
+  2 g with normal limits (90 to 95%), the second-order correction with the curvature of v (within 1% of v + 2 g,
+  dearer).
+
+| Design (sites x genotypes x replicates) | Effects by site | OP |
+|---|---|---|
+| 6 x 30 x 2 | 95.0 (90.6) | 94.6 (91.2) |
+| 12 x 60 x 2 | 95.3 (92.2) | 94.7 (93.2) |
+| 5 x 15 x 2 | 95.4 (88.4) | 95.3 (92.5) |
+| 8 x 40 x 1, no specific variances | 95.7 (86.3) | 93.9 (90.9) |
+| 6 x 30 x 2, two factors | 95.0 (91.5) | 94.6 (84.9) |
+
+- **When it cannot** (parameters tied by `vcm`): the SEs with the parameters as known, said in the advice
+  (`fa_se_unadjusted`) and the print. Variances at 0 are taken as known, as in the Kenward-Roger df.
 - **dwreml 1.0.95** stops ("average information matrix is singular") for two or more factors with the default residual;
   `residual = ~ idv(units)` fits. In the help.
 - The reference code sent by the maintainer (biplot, variance explained, OP against RMSD) set the three plots; `type =`
@@ -457,7 +477,8 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
 | Check (`test-dwreml-fa.R`, or by hand *) | Agreement |
 |---|---|
 | Dense G, V and P by hand: loadings, percentages, OP, RMSD, scores, effects by site and their SEs; missing plots, genotypes absent at a site, relationship matrix, one specific variance | 1e-6; stored run 1e-5 |
-| Rows of `se_ranef()` (the effects), `varcomp()` (covariance), `predictmeans()` (site means) | 1e-8 |
+| SEs and df that allow for the parameters: REML likelihood, its Hessian and the derivatives of dense matrices by numDeriv; one factor with sigma^2 estimated, two factors with missing plots (stored run) | SEs 1e-3, df 5e-3 |
+| Rows of `se_ranef()` (the effects), `varcomp()` (covariance), `predictmeans()` (site means), `vcov_adjust = FALSE` | 1e-8 |
 | 288 random fits with 1 to 3 factors, 6 to 8 sites, 15 missing plots (*): 277 converged; effects and SEs against the joint covariance of `se_ranef()` | 1e-14 |
 | `agridat::besag.met`, two factors: 62.5% and 11.4%, as another AI's code from the same model | as printed |
 
@@ -498,3 +519,5 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
 - Check: in a factor analytic mixed model, are prediction-error variances from the mixed model equations at the REML
   estimates too small, because the loadings and specific variances are estimated, and does the Kackar-Harville term
   (doubled, Prasad and Rao) correct them to first order?
+- Check: when a prediction is L(theta) b(theta) with the weights L (loadings, their rotation) also depending on the
+  estimated parameters, must the derivative in the Kackar-Harville term include that of L?

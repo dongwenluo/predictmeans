@@ -6446,3 +6446,11 @@ branch.
   over 277 random fits (1e-14). Simulated coverage of the 95% limits 87 to 95%, because the loadings are taken as
   known: said in the output (`dev/dwreml-probe/sim-fa.R`). `pm_dw_mme()` split so that variances of combinations need
   no whole inverse (`pm_dw_mme_var()`).
+- 2026-12-25: the SEs of `pm_fa()` allow for the estimated variance parameters, loadings and their rotation included:
+  prediction-error variance + 2 x the variance the estimated parameters add (Kackar and Harville 1984; Prasad and Rao
+  1990; the first-order Kenward-Roger rule), t limits with Satterthwaite df (new column `df`), `vcov_adjust = FALSE` for
+  the former SEs. `pm_dw_mse()` and `pm_dw_mme_diff()` (`R/ranef-dwreml.R`): derivatives of the fit's own mixed model
+  equations, once per fit. Checked against numerical derivatives of dense matrices and of the REML likelihood (SEs 1e-3,
+  df 5e-3). Coverage of the 95% limits over 241 simulated trials of 5 designs 94 to 96%, before 85 to 93%
+  (`dev/dwreml-probe/sim-fa.R`). Advice `fa_se_unadjusted` when the correction cannot be computed. `se_ranef()` is
+  unchanged (SAS's Std Err Pred).

@@ -128,6 +128,7 @@ pm_advice_get <- function(x) {
 #'   \code{fa_mixed_signs} \tab pm_fa \tab FA1 loadings of both signs: no overall performance over all sites \cr
 #'   \code{fa_no_specific} \tab pm_fa \tab an \code{rr()} term without specific variances beside it \cr
 #'   \code{fa_specific_zero} \tab pm_fa \tab a specific variance estimated as 0 (100\% explained) \cr
+#'   \code{fa_se_unadjusted} \tab pm_fa \tab the uncertainty of the variance parameters could not be computed: SEs and limits too small \cr
 #'   \code{fa_other_terms} \tab pm_fa \tab another random term of the genotypes, not in the summary \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr

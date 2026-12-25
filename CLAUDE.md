@@ -219,8 +219,10 @@ effective**. Check every change against all four before it is done:
   (`R/ranef-dwreml.R`); a `units` term is plot error, counted as residual (advice `r2_plot_error`,
   `r2_correlated_residuals`).
   `pm_fa()` (2026-12-25, `R/fa-dwreml.R`, plots `R/autoplot-fa.R`): loadings on principal axes, sign by
-  `pm_fa_rotate()` only; SEs from the mixed model equations (`pm_dw_mme_var()`), loadings as known (95% limits cover
-  87-95%, said in the output). Labels of plots are placed when drawn (`pm_geom_labels()`), no ggrepel.
+  `pm_fa_rotate()` only; SEs, df and t limits only from `pm_dw_mse()` (`R/ranef-dwreml.R`): prediction-error variance
+  plus 2 x the variance the estimated parameters add, the first-order Kenward-Roger rule (coverage 94-96%; parameters as
+  known, `vcov_adjust = FALSE`: 85-93%). `se_ranef()` stays SAS's Std Err Pred. Labels of plots are placed when drawn
+  (`pm_geom_labels()`), no ggrepel.
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.

@@ -35,6 +35,7 @@ pm_dw_ranef_factors <- function(G, tm, m, x) {
     n <- length(z$levels)
     if (f$model == "rr") {
       out$scores <- z$levels
+      out$par <- f$par
       out$levels <- pm_dw_vc_levels(tm, f, nm)
       out$load <- matrix(x[f$par], length(out$levels))
       out$v <- rowSums(out$load^2)
@@ -151,9 +152,9 @@ pm_dw_ranef_part <- function(term, F, own, frame) {
 }
 
 ## The mixed model equations of beta, the random effects and the missing plots: the precision A of pm_dw_omega() with
-## the plot effects = X beta. chol: their Cholesky factor; col: the rows of beta and dwreml's effects 'own'; b: (beta,
-## u) for the response y.
-pm_dw_mme_chol <- function(omega, X, own, y = NULL) {
+## the plot effects = X beta. M: their matrix; rhs: their right-hand side for the response y; col: the rows of beta and
+## dwreml's effects 'own'.
+pm_dw_mme_eq <- function(omega, X, own, y = NULL) {
   A <- omega$A
   i <- seq_len(nrow(X))
   col <- c(seq_len(ncol(X)), ncol(X) + match(own, omega$other))
@@ -161,12 +162,19 @@ pm_dw_mme_chol <- function(omega, X, own, y = NULL) {
   AX <- A[, i, drop = FALSE] %*% X
   M <- rbind(cbind(Matrix::crossprod(X, AX[i, , drop = FALSE]), Matrix::t(AX[-i, , drop = FALSE])),
              cbind(AX[-i, , drop = FALSE], A[-i, -i, drop = FALSE]))
-  M <- Matrix::Cholesky(Matrix::forceSymmetric(M), LDL = FALSE)
   if (!is.null(y)) {
     Ay <- A[, i, drop = FALSE] %*% y
-    y <- as.vector(Matrix::solve(M, rbind(Matrix::crossprod(X, Ay[i, , drop = FALSE]), Ay[-i, , drop = FALSE])))[col]
+    y <- as.matrix(rbind(Matrix::crossprod(X, Ay[i, , drop = FALSE]), Ay[-i, , drop = FALSE]))
   }
-  list(chol = M, col = col, size = nrow(AX) - nrow(X) + ncol(X), b = y)
+  list(M = Matrix::forceSymmetric(M), rhs = y, col = col, size = nrow(M))
+}
+
+## Their Cholesky factor 'chol' and, with y, all effects ('all') and those of beta and 'own' ('b')
+pm_dw_mme_chol <- function(omega, X, own, y = NULL) {
+  e <- pm_dw_mme_eq(omega, X, own, y)
+  M <- Matrix::Cholesky(e$M, LDL = FALSE)
+  all <- if (!is.null(y)) as.vector(Matrix::solve(M, e$rhs))
+  list(chol = M, col = e$col, size = e$size, all = all, b = all[e$col])
 }
 
 ## V: the joint covariance of beta_hat and u_hat - u for dwreml's effects 'own' (e: pm_dw_mme_chol())
@@ -185,6 +193,93 @@ pm_dw_mme_var <- function(e, L, s2) {
     v <- E@x * as.matrix(Matrix::solve(e$chol, E))[cbind(E@i + 1, col)]        # (E * M^-1 E where E is not 0)
     vapply(split(v, factor(col, seq_along(r))), sum, 0, USE.NAMES = FALSE)
   })) * s2
+}
+
+## The derivatives of the mixed model equations of e (pm_dw_blup()) by each free variance parameter, matrix (dM) and
+## right-hand side (dr), from two evaluations of the fit each; once per fit
+pm_dw_mme_diff <- function(m, e) {
+  store <- pm_dw_entry(m)
+  if (!is.null(store$dmme)) return(store$dmme)
+  free <- pm_dw_free(m)
+  W <- is.null(store$W[["observed"]])
+  secs <- 2 * length(free) * (2 + W) * e$p$time                  # (the equations take about twice the mean of the runs)
+  if (secs > 30) {
+    message("SEs that allow for the estimated variance parameters: ", 2 * length(free) * (1 + W), " evaluations of ",
+            "the dwreml fit, about ", signif(secs, 1), " s, once per fit (vcov_adjust = FALSE skips them: SEs too ",
+            "small).")
+  }
+  ready <- pm_dw_ready(m, e$base)
+  store$dmme <- lapply(free, function(i) {
+    d <- pm_dw_diff(ready, i, function(x) {
+      q <- pm_dw_mme_eq(pm_dw_omega(x, e$p$row_term, e$p$obs), e$p$X, e$re$own, e$base$y)
+      cbind(methods::as(q$M, "generalMatrix"), Matrix::Matrix(q$rhs, sparse = TRUE))
+    })
+    n <- nrow(d)
+    d <- Matrix::drop0(d)
+    dM <- d[, seq_len(n), drop = FALSE]
+    list(rows = which(Matrix::colSums(dM != 0) > 0), dM = dM, dr = as.vector(d[, n + 1]))
+  })
+  store$dmme
+}
+
+## colSums(E * Y) for sparse E, from its non-zeros only
+pm_dw_colsums <- function(E, Y) {
+  E <- methods::as(methods::as(E, "generalMatrix"), "CsparseMatrix")
+  E@x <- E@x * Y[cbind(E@i + 1L, rep(seq_len(ncol(E)), diff(E@p)))]
+  Matrix::colSums(E)
+}
+
+## Predictions L (beta, u) of dwreml's effects (e: pm_dw_blup()), L a function of the fit when its weights depend on the
+## variance parameters. var: their prediction-error variances, the parameters taken as known (C = M^-1 sigma^2: L C L').
+## With adjust, mse = var + 2 g: g is the variance the estimated parameters add to the predictions, D W D' with D their
+## derivatives and W the covariance of the parameters (Kackar and Harville 1984), and var, at the estimates, is too
+## small by g on average (Prasad and Rao 1990; the first-order Kenward-Roger rule, as for the means). df: Satterthwaite,
+## 2 mse^2/Var(mse), its variance that of var, at least 1 (a specific variance near 0). Simulated coverage:
+## dev/dwreml-probe/sim-fa.R. A block of rows at a time: with Y = M^-1 L' the derivative of t = L b is
+## dL b + Y' (dr - dM b), that of L M^-1 L' is 2 dL Y - Y' dM Y, and dM is 0 but for the rows of one site or term.
+pm_dw_mse <- function(m, e, L, adjust = TRUE) {
+  weights <- if (is.function(L)) L
+  if (!is.null(weights)) L <- weights(m)
+  if (!adjust) return(list(var = pmax(pm_dw_mme_var(e$mme, L, e$s2), 0)))
+  W <- unclass(pm_dw_varpar_vcov(m))
+  free <- pm_dw_free(m)
+  D <- pm_dw_mme_diff(m, e)
+  moves <- if (!is.null(weights)) lapply(free, function(i) {
+    d <- Matrix::drop0(pm_dw_diff(m, i, weights))
+    if (length(d@x)) d
+  })
+  to <- Matrix::sparseMatrix(i = e$mme$col, j = seq_along(e$mme$col), x = 1, dims = c(e$mme$size, length(e$mme$col)))
+  db <- vapply(D, function(d) d$dr - as.vector(d$dM %*% e$mme$all), numeric(e$mme$size))
+  part <- lapply(pm_dw_columns(nrow(L)), function(r) {
+    E <- Matrix::tcrossprod(to, L[r, , drop = FALSE])
+    Y <- as.matrix(Matrix::solve(e$mme$chol, E))
+    var <- pm_dw_colsums(E, Y)
+    dt <- crossprod(Y, db)
+    dv <- matrix(0, length(r), length(free))
+    for (i in seq_along(free)) {                                        # (a product per parameter)
+      k <- D[[i]]$rows
+      Yk <- Y[k, , drop = FALSE]
+      dv[, i] <- -colSums(Yk * as.matrix(D[[i]]$dM[k, k, drop = FALSE] %*% Yk))
+      if (!is.null(moves[[i]])) {
+        dE <- Matrix::tcrossprod(to, moves[[i]][r, , drop = FALSE])
+        dt[, i] <- dt[, i] + as.vector(Matrix::crossprod(dE, e$mme$all))
+        dv[, i] <- dv[, i] + 2 * pm_dw_colsums(dE, Y)
+      }
+    }
+    list(var = var, dt = dt, dv = dv)
+  })
+  bind <- function(what) do.call(rbind, lapply(part, `[[`, what))
+  var <- pmax(unlist(lapply(part, `[[`, "var")), 0) * e$s2
+  dt <- bind("dt")
+  dv <- bind("dv") * e$s2
+  if (pm_dw_has_s2(m)) {                                                  # (sigma^2 multiplies the variances only)
+    dt <- cbind(dt, 0)
+    dv <- cbind(dv, var/e$s2)
+  }
+  g <- rowSums((dt %*% W) * dt)
+  mse <- var + 2 * g
+  v <- rowSums((dv %*% W) * dv)
+  list(var = var, mse = mse, df = ifelse(v > 0, pmax(2 * mse^2/v, 1), Inf))
 }
 
 ## What the equations say of the design and the covariances, relative to sigma^2: in A (pm_dw_omega()) the block of the

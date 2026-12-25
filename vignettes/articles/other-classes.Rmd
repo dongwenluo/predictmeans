@@ -270,12 +270,12 @@ print(fa, n = 5)
 #>      C6 3.046  5.6486   18.243    59.43       15.62     53.6877   69.30
 #> ...
 #> Overall performance (estimate: OP, with prediction error SE and 95% limits) and stability (rmsd), the 5 highest:
-#>  gen estimate std.error conf.low conf.high   rmsd   FA1     FA2
-#>  G05   10.344     2.368    5.702     14.99 1.1531 1.706 -0.4114
-#>  G30    9.063     2.387    4.384     13.74 1.8816 1.495 -0.6714
-#>  G08    8.061     2.363    3.429     12.69 0.7056 1.329  0.2518
-#>  G45    7.391     2.377    2.731     12.05 2.8844 1.219 -1.0292
-#>  G20    7.040     2.368    2.398     11.68 1.7959 1.161 -0.6408
+#>  gen estimate std.error    df conf.low conf.high   rmsd   FA1     FA2
+#>  G05   10.344     3.535 35.97   3.1738     17.51 1.1531 1.706 -0.4114
+#>  G30    9.063     3.186 26.40   2.5197     15.61 1.8816 1.495 -0.6714
+#>  G08    8.061     2.746 13.69   2.1591     13.96 0.7056 1.329  0.2518
+#>  G45    7.391     3.157 22.20   0.8472     13.93 2.8844 1.219 -1.0292
+#>  G20    7.040     2.688 11.31   1.1438     12.94 1.7959 1.161 -0.6408
 ggplot2::autoplot(fa)                             # also "pve", "stability", "performance"
 ggplot2::autoplot(fa, "pve")
 ```
@@ -285,8 +285,9 @@ ggplot2::autoplot(fa, "pve")
 
 The loadings are on their principal axes, so they do not depend on how the fit was rotated. `fa$effects` has the total
 effect of each hybrid in each county (factors and specific), `fa$correlation` the genetic correlations. The numbers are
-those of a calculation by hand from the fitted parameters (`test-dwreml-fa.R`). The SEs take the loadings as known, as
-`se_ranef()` does: in simulated trials the 95% limits of the effects covered 87 to 92%, those of OP 91 to 95%.
+those of a calculation by hand from the fitted parameters (`test-dwreml-fa.R`). The SEs and t limits allow for the
+estimated loadings and variances (`vcov_adjust = FALSE` takes them as known, as `se_ranef()` does): in simulated trials
+the 95% limits covered 94 to 96%, against 85 to 93% with the loadings taken as known.
 
 In a multi-site trial the df matter most for what is tested between sites or blocks:
 

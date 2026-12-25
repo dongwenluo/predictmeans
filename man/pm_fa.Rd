@@ -6,7 +6,13 @@
 \alias{tidy.pm_fa}
 \title{Factor Analytic Summary of a Genotype by Environment Model}
 \usage{
-pm_fa(model, term = NULL, predict = FALSE, conf_level = 0.95)
+pm_fa(
+  model,
+  term = NULL,
+  predict = FALSE,
+  conf_level = 0.95,
+  vcov_adjust = TRUE
+)
 
 \method{print}{pm_fa}(x, n = 10, digits = getOption("predictmeans.digits", 4), ...)
 
@@ -26,6 +32,8 @@ pm_fa(model, term = NULL, predict = FALSE, conf_level = 0.95)
 
 \item{conf_level}{Confidence level of the limits.}
 
+\item{vcov_adjust}{Allow for the estimated variance parameters in the SEs and limits? \code{FALSE}: taken as known.}
+
 \item{x}{A \code{pm_fa} result.}
 
 \item{n}{Genotypes printed, those of the highest OP.}
@@ -39,16 +47,19 @@ pm_fa(model, term = NULL, predict = FALSE, conf_level = 0.95)
 \value{
 A list of class \code{pm_fa}:
 \describe{
-\item{\code{genotypes}}{a row per genotype: \code{estimate} (OP), \code{std.error}, \code{conf.low},
-  \code{conf.high}, \code{rmsd}, the scores \code{FA1}, ... and \code{sites}, the number of sites with data of it}
+\item{\code{genotypes}}{a row per genotype: \code{estimate} (OP), \code{std.error}, \code{df} (with
+  \code{vcov_adjust}), \code{conf.low}, \code{conf.high}, \code{rmsd}, the scores \code{FA1}, ... and
+  \code{sites}, the number of sites with data of it}
 \item{\code{sites}}{a row per site: the loadings \code{FA1}, ..., \code{specific} and \code{variance} (specific and
   whole genetic variance), \code{percent.FA1}, ... and \code{percent} (of the genetic variance explained)}
 \item{\code{factors}}{\code{percent} and \code{cumulative} percentage explained by each factor, over the sites}
 \item{\code{effects}}{a row per site and genotype: \code{estimate}, the total effect (factors and specific),
-  \code{std.error}, limits, \code{common}, its part from the factors, and \code{n}, the plots of the genotype there
-  (0: predicted from the other sites); with \code{predict = TRUE} also \code{prediction} with its SE and limits}
+  \code{std.error}, \code{df}, limits, \code{common}, its part from the factors, and \code{n}, the plots of the
+  genotype there (0: predicted from the other sites); with \code{predict = TRUE} also \code{prediction} with its
+  SE, df and limits}
 \item{\code{covariance}, \code{correlation}}{of the genotype effects between sites}
-\item{\code{settings}}{the terms, factors and \code{conf_level}}
+\item{\code{settings}}{the terms, factors, \code{conf_level} and \code{vcov_adjust}: \code{FALSE} also when the
+  uncertainty of the parameters could not be computed (parameters tied by \code{vcm}), which the advice says}
 }
 \code{tidy()} gives one of the first four tables, or the correlations as a table with a row per pair of sites.
 }
@@ -78,11 +89,22 @@ the part of its effects that comes from the other factors: small for a genotype 
 factor it is not defined (\code{NA}). OP is an overall performance only when the FA1 loadings of all sites have the
 same sign; the result says when they have not.
 
-\strong{Standard errors} are prediction-error SEs, \eqn{\sqrt{Var(\hat u - u)}}, from the mixed model equations, as
-in \code{\link{se_ranef}}. They take the variance parameters, the loadings too, as known, so they are too small when
-these are poorly estimated. In simulated trials with one factor the 95\% limits of the effects by site covered 92\%
-(12 sites, 60 genotypes, 2 replicates), 90\% (6 sites, 30 genotypes) and 87\% (8 sites, 40 genotypes, one
-replicate); those of OP 95\%, 92\% and 92\%. Percentages and correlations are given without SEs;
+\strong{Standard errors} are prediction-error SEs, \eqn{\sqrt{Var(\hat u - u)}}, that allow for the estimated
+variance parameters, the loadings too: to the prediction-error variance of the mixed model equations is added twice
+the variance that the estimated parameters bring into the prediction (Kackar and Harville 1984; Prasad and Rao 1990;
+the first-order Kenward-Roger rule, as for the means of these fits). Limits are t limits with Satterthwaite df.
+\code{vcov_adjust = FALSE} takes the parameters as known, as \code{\link{se_ranef}} and ASReml-R do, with normal
+limits: quicker, but too short. Coverage of the 95\% limits in simulated trials (\code{dev/dwreml-probe/sim-fa.R}):
+\tabular{lcccc}{
+  \tab effects \tab parameters known \tab OP \tab parameters known \cr
+  6 sites, 30 genotypes, 2 replicates \tab 95 \tab 91 \tab 95 \tab 91 \cr
+  12 sites, 60 genotypes, 2 replicates \tab 95 \tab 92 \tab 95 \tab 93 \cr
+  5 sites, 15 genotypes, 2 replicates \tab 95 \tab 88 \tab 95 \tab 93 \cr
+  8 sites, 40 genotypes, 1 replicate \tab 96 \tab 86 \tab 94 \tab 91 \cr
+  6 sites, 30 genotypes, 2 replicates, two factors \tab 95 \tab 92 \tab 95 \tab 85
+}
+Variances estimated as 0 are taken as known. The fit is evaluated four times per variance parameter, once per fit; a
+message gives the time when it is long. Percentages and correlations are given without SEs;
 \code{\link{varcomp}} has those of the variances and covariances of the \code{rr()} term.
 
 \strong{Which terms.} The specific term is found by its factors and need not be named: \code{diag(Site):Geno},
@@ -113,6 +135,12 @@ ggplot2::autoplot(fa, "pve")
 }
 }
 \references{
+Kackar, R. N. and Harville, D. A. (1984). Approximations for standard errors of estimators of fixed and random
+effects in mixed linear models. \emph{Journal of the American Statistical Association}, 79, 853-862.
+
+Prasad, N. G. N. and Rao, J. N. K. (1990). The estimation of the mean squared error of small-area estimators.
+\emph{Journal of the American Statistical Association}, 85, 163-171.
+
 Smith, A. B. and Cullis, B. R. (2018). Plant breeding selection tools built on factor analytic mixed models for
 multi-environment trial data. \emph{Euphytica}, 214, 143.
 }

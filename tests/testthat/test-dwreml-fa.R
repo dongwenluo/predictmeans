@@ -62,6 +62,48 @@ fa_same <- function(a, h, psi, tolerance = 1e-6) {
   expect_equal(a$effects$common, h$common, tolerance = tolerance)
 }
 
+# The SEs that allow for the estimated parameters: with t(theta) the effects and v(theta) their prediction-error
+# variances (fa_hand()), W the inverse of the observed information of the REML likelihood, all by numerical derivatives
+# of dense matrices: mse = v + 2 t' W t'', df = 2 mse^2 / (v' W v'')
+fa_hand_mse <- function(d, m, k) {
+  q <- fa_pars(m, k, nlevels(d$Site))
+  p <- nlevels(d$Site)
+  fixed <- m$vparameters.con[grepl("!rr[0-9]+$", names(m$vparameters))] == "F"
+  free <- c(!fixed, q$psi > 0, TRUE)
+  th0 <- c(q$L, q$psi, q$s2)
+  size <- pmax(abs(th0), mean(abs(q$L)))[free]
+  at <- function(z) {
+    th <- replace(th0, which(free), z * size)
+    list(L = matrix(th[seq_len(p * k)], p), psi = th[p * k + seq_len(p)], s2 = th[length(th)])
+  }
+  e <- d[!is.na(d$y), ]
+  X <- re_dummy(e$Site)
+  Zg <- re_dummy(e$Geno)
+  same <- list(site = tcrossprod(X), geno = tcrossprod(Zg))
+  i <- as.integer(e$Site)
+  reml <- function(z) {
+    a <- at(z)
+    V <- (tcrossprod(a$L) + diag(a$psi))[i, i] * same$geno + a$s2 * diag(nrow(e))
+    R <- chol(V)
+    Xt <- backsolve(R, X, transpose = TRUE)
+    yt <- backsolve(R, e$y, transpose = TRUE)
+    f <- qr(Xt)
+    -sum(log(diag(R))) - sum(log(abs(diag(qr.R(f))))) - sum(qr.resid(f, yt)^2)/2
+  }
+  point <- function(z) {
+    a <- at(z)
+    h <- fa_hand(d, a$L, a$psi, a$s2)
+    c(h$op$u, h$total$u, h$op$se^2, h$total$se^2)
+  }
+  z0 <- (th0/replace(rep(1, length(th0)), which(free), size))[free]
+  W <- solve(-numDeriv::hessian(reml, z0, method.args = list(r = 3)))
+  J <- numDeriv::jacobian(point, z0, method = "simple", method.args = list(eps = 1e-5))
+  n <- seq_len(nrow(J)/2)
+  v <- point(z0)[-n]
+  mse <- v + 2 * rowSums((J[n, ] %*% W) * J[n, ])
+  list(se = sqrt(mse), df = pmax(2 * mse^2/rowSums((J[-n, ] %*% W) * J[-n, ]), 1))
+}
+
 test_that("pm_fa() equals the hand calculation: two factors, missing plots, genotypes absent at a site", {
   skip_on_cran()
   skip_if_not_installed("dwreml")
@@ -70,7 +112,7 @@ test_that("pm_fa() equals the hand calculation: two factors, missing plots, geno
   d$y[d$Geno %in% c("g3", "g9") & d$Site == "S2"] <- NA
   m <- dw_fit(y ~ Site, random = ~ rr(Site, 2):Geno + diag(Site):Geno, residual = ~ idv(units), data = d,
               na.action = dw_na())
-  a <- pm_fa(m)
+  a <- pm_fa(m, vcov_adjust = FALSE)
   q <- fa_pars(m, 2, 6)
   fa_same(a, fa_hand(d, q$L, q$psi, q$s2), q$psi)
   # the loadings turned by any rotation give the same summary
@@ -89,10 +131,31 @@ test_that("pm_fa() equals the hand calculation: two factors, missing plots, geno
   v <- varcomp(m, ci = FALSE)
   expect_equal(a$covariance["S3", "S1"], v["rr(Site, 2):Geno.S3.S1", "vcov"], tolerance = 1e-8)
   # predicted values: site means plus the effects
-  b <- pm_fa(m, predict = TRUE, conf_level = 0.9)$effects
+  b <- pm_fa(m, predict = TRUE, conf_level = 0.9, vcov_adjust = FALSE)$effects
   pm <- predictmeans(m, "Site", adj = NULL)$means
   expect_equal(b$prediction, pm$estimate[match(b$Site, pm$Site)] + a$effects$estimate, tolerance = 1e-8)
   expect_equal(b$prediction.conf.high - b$prediction, qnorm(0.95) * b$prediction.std.error)
+  b <- pm_fa(m, predict = TRUE, conf_level = 0.9)$effects
+  expect_equal(b$prediction.conf.high - b$prediction, qt(0.95, b$prediction.df) * b$prediction.std.error)
+  expect_true(all(b$std.error >= a$effects$std.error & b$df >= 1))
+})
+
+test_that("pm_fa(): SEs that allow for the estimated variance parameters, sigma^2 estimated; when they cannot", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  d <- fa_sites(p = 4, n = 14, seed = 7)
+  d$y[c(3, 40)] <- NA
+  m <- dw_fit(y ~ Site, random = ~ rr(Site, 1):Geno + diag(Site):Geno, data = d, na.action = dw_na())
+  a <- pm_fa(m)
+  h <- fa_hand_mse(d, m, 1)
+  expect_equal(c(a$genotypes$std.error, a$effects$std.error), h$se, tolerance = 1e-3)
+  expect_equal(c(a$genotypes$df, a$effects$df), h$df, tolerance = 5e-3)
+  # tied parameters: their covariance is not known, so the SEs are those with known parameters, and it says so
+  local_mocked_bindings(pm_dw_no_ties = function(m) stop("its variance parameters are tied by 'vcm'", call. = FALSE),
+                        .package = "predictmeans")
+  b <- pm_fa(m)
+  expect_equal(b$effects, pm_fa(m, vcov_adjust = FALSE)$effects)
+  expect_match(advice(b)$text[advice(b)$id == "fa_se_unadjusted"], "too small.*tied by 'vcm'")
 })
 
 test_that("pm_fa(): the specific term in other forms, relationships, sites random", {
@@ -100,14 +163,14 @@ test_that("pm_fa(): the specific term in other forms, relationships, sites rando
   skip_if_not_installed("dwreml")
   d <- fa_sites()
   m <- dw_fit(y ~ Site, random = ~ rr(Site, 1):Geno + diag(Site):Geno, data = d)
-  a <- pm_fa(m)
+  a <- pm_fa(m, vcov_adjust = FALSE)
   q <- fa_pars(m, 1, 6)
   fa_same(a, fa_hand(d, q$L, q$psi, q$s2), q$psi)
   expect_true(all(is.na(a$genotypes$rmsd)))
   other <- list(dw_fit(y ~ Site, random = ~ Geno:diag(Site) + rr(Site, 1):Geno, data = d),
                 dw_fit(y ~ Site, random = ~ rr(Site, 1):Geno + at(Site):Geno, data = d))
   for (o in other) {
-    b <- pm_fa(o)
+    b <- pm_fa(o, vcov_adjust = FALSE)
     expect_equal(b$sites, a$sites, tolerance = 1e-4)
     i <- match(paste(a$effects$Site, a$effects$Geno), paste(b$effects$Site, b$effects$Geno))
     expect_equal(b$effects[i, -(1:2)], a$effects[-(1:2)], tolerance = 1e-4, ignore_attr = TRUE)
@@ -115,7 +178,7 @@ test_that("pm_fa(): the specific term in other forms, relationships, sites rando
   }
   m <- dw_fit(y ~ Site, random = ~ rr(Site, 1):Geno + Site:Geno, residual = ~ idv(units), data = d)       # one variance
   q <- fa_pars(m, 1, 6, "^Site:Geno$")
-  fa_same(pm_fa(m), fa_hand(d, q$L, rep(q$psi, 6), q$s2), rep(q$psi, 6))
+  fa_same(pm_fa(m, vcov_adjust = FALSE), fa_hand(d, q$L, rep(q$psi, 6), q$s2), rep(q$psi, 6))
   # related genotypes, five of them without data
   d <- fa_sites(n = 30)
   K <- re_K(d$Geno)
@@ -123,7 +186,7 @@ test_that("pm_fa(): the specific term in other forms, relationships, sites rando
   on.exit(rm("K", envir = globalenv()))
   m <- dw_fit(y ~ Site, random = ~ rr(Site, 1):vm(Geno, K) + diag(Site):vm(Geno, K),
               residual = ~ idv(units), data = d)
-  a <- pm_fa(m)
+  a <- pm_fa(m, vcov_adjust = FALSE)
   q <- fa_pars(m, 1, 6)
   i <- match(a$genotypes$Geno, rownames(K))
   fa_same(a, fa_hand(d, q$L, q$psi, q$s2, K[i, i]), q$psi)
@@ -131,7 +194,7 @@ test_that("pm_fa(): the specific term in other forms, relationships, sites rando
   # specific effects that are not related: another genetic effect, left out and named
   assign("K", K[levels(d$Geno), levels(d$Geno)], envir = globalenv())
   m <- dw_fit(y ~ Site, random = ~ rr(Site, 1):vm(Geno, K) + diag(Site):Geno, residual = ~ idv(units), data = d)
-  a <- pm_fa(m)
+  a <- pm_fa(m, vcov_adjust = FALSE)
   expect_identical(a$settings$left_out, "Site:Geno")
   expect_setequal(advice(a)$id, c("fa_no_specific", "fa_other_terms"))
 })
@@ -142,7 +205,8 @@ test_that("pm_fa(): advice, print, tidy, plots and tables", {
   d <- fa_sites()
   m <- dw_fit(y ~ Site, random = ~ rr(Site, 2):Geno + diag(Site):Geno, residual = ~ idv(units), data = d)
   a <- pm_fa(m)
-  expect_output(print(a, n = 3), "explained: FA1 [0-9.]+%, FA2 .*Genetic correlations.*the 3 highest.*too small \\(\\?pm_fa\\)")
+  expect_output(print(a, n = 3), "explained: FA1 [0-9.]+%, FA2 .*Genetic correlations.*the 3 highest.*SEs allow for")
+  expect_output(print(pm_fa(m, vcov_adjust = FALSE)), "too small \\(\\?pm_fa\\)")
   expect_identical(tidy(a), a$genotypes)
   expect_identical(tidy(a, "effects"), a$effects)
   co <- tidy(a, "correlation")
@@ -174,14 +238,16 @@ test_that("pm_fa(): advice, print, tidy, plots and tables", {
   # a site that ranks the genotypes in the opposite order
   o <- d
   o$y[o$Site == "S4"] <- 90 - o$y[o$Site == "S4"]
-  b <- pm_fa(dw_fit(y ~ Site, random = ~ rr(Site, 1):Geno + diag(Site):Geno, residual = ~ idv(units), data = o))
+  b <- pm_fa(dw_fit(y ~ Site, random = ~ rr(Site, 1):Geno + diag(Site):Geno, residual = ~ idv(units), data = o),
+             vcov_adjust = FALSE)
   expect_match(advice(b)$text[advice(b)$id == "fa_mixed_signs"], "negative: S4")
   expect_match(ggplot2::autoplot(b, "performance")$labels$caption, "both signs")
   expect_error(ggplot2::autoplot(b, "stability"), "needs two or more factors")
   expect_identical(ggplot2::autoplot(b)$labels$x, "genetic variance explained (%)")
   expect_output(print(b), "Overall performance \\(estimate: OP, with prediction error SE and 95% limits\\), the")
   # other terms of the genotypes; no specific variances; which term
-  b <- pm_fa(dw_fit(y ~ Site, random = ~ Geno + rr(Site, 1):Geno, residual = ~ idv(units), data = d))
+  b <- pm_fa(dw_fit(y ~ Site, random = ~ Geno + rr(Site, 1):Geno, residual = ~ idv(units), data = d),
+             vcov_adjust = FALSE)
   expect_setequal(intersect(advice(b)$id, c("fa_no_specific", "fa_other_terms")), c("fa_no_specific", "fa_other_terms"))
   expect_equal(b$sites$percent, rep(100, 6))
   expect_error(pm_fa(m, "rr(Site, 3):Geno"), "'term' must be an rr\\(\\) term of the fit: \"rr\\(Site, 2\\):Geno\"")
@@ -194,13 +260,28 @@ test_that("a stored dwreml run (two factors, missing plots) equals the hand calc
   r <- readRDS(test_path("_data", "dwreml-fa.rds"))
   dw_replay(r)
   d <- r$data
-  a <- pm_fa(r$fit)
+  a <- pm_fa(r$fit, vcov_adjust = FALSE)
   q <- fa_pars(r$fit, 2, 5)
   expect_equal(sum(q$psi == 0), 2)
   fa_same(a, fa_hand(d, q$L, q$psi, q$s2), q$psi, tolerance = 1e-5)
   expect_identical(advice(a)$id, "fa_specific_zero")
   expect_equal(a$effects$n[a$effects$Geno == "g5"], as.vector(table(d$Site[d$Geno == "g5" & !is.na(d$y)])))
   expect_s3_class(ggplot2::autoplot(a), "ggplot")
+})
+
+test_that("the stored dwreml run: SEs that allow for the estimated variance parameters equal the hand calculation", {
+  skip_on_cran()
+  r <- readRDS(test_path("_data", "dwreml-fa.rds"))
+  dw_replay(r)
+  a <- pm_fa(r$fit, vcov_adjust = FALSE)
+  b <- pm_fa(r$fit)
+  h <- fa_hand_mse(r$data, r$fit, 2)
+  expect_equal(c(b$genotypes$std.error, b$effects$std.error), h$se, tolerance = 1e-3)
+  expect_equal(c(b$genotypes$df, b$effects$df), h$df, tolerance = 5e-3)
+  expect_equal(b$genotypes$conf.high, b$genotypes$estimate + qt(0.975, b$genotypes$df) * b$genotypes$std.error)
+  same <- setdiff(names(a$effects), c("std.error", "conf.low", "conf.high"))
+  expect_equal(b$effects[same], a$effects[same])
+  expect_match(pm_publish(b)$notes$text[pm_publish(b)$notes$kind == "se"], "allowing for the estimated .* 95% t pred")
 })
 
 test_that("labels of the plots do not overlap each other or the named points, and stay in the panel", {

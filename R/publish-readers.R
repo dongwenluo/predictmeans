@@ -361,7 +361,8 @@ pm_publish.pm_fa <- function(x, table = c("genotypes", "sites", "correlation"), 
                       if (s$k > 1) paste0("; RMSD: root mean square of the effects by ", s$site,
                                           " from the other factors"),
                       ". Genetic variance explained: ", explained, "."),
-      se = paste0("SE: prediction error, loadings and variances taken as known; limits: ", pct, " ", s$limits, "."))
+      se = paste0("SE: prediction error, ", if (s$vcov_adjust) "allowing for the estimated loadings and variances" else
+        "loadings and variances taken as known", "; limits: ", pct, " ", s$limits, "."))
   } else {
     d <- x$sites
     lev <- as.character(d[[1]])
