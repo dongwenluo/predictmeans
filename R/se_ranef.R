@@ -29,10 +29,22 @@
 #' covariance of \eqn{(\hat\beta, \hat u - u)}, \eqn{L C L'} with \eqn{L = [k', e_i]} (\code{"prediction"}
 #' always). Only intercept rows get a prediction (random slopes: \code{NA}). For GLMMs the response scale is added
 #' by the inverse link (SE by the delta method).
-#' @param object An \code{lmer}, \code{glmer}, \code{glmmTMB} (conditional model), \code{lme} or
-#'   \code{\link{semireg}} fit.
+#' @section dwreml fits:
+#' Every variance structure is covered, as the covariance of all effects comes from dwreml's own mixed model equations
+#' at the fitted parameters. A level is named by the factors of its term, \code{"S1:g1"} in \code{us(Site):Geno}.
+#' \itemize{
+#'   \item \code{vm(Geno, K)}: every genotype of \code{K} has a row, also one without data.
+#'   \item \code{rr(Site, k):Geno}: the rows are the genotype effects by site that the factors imply (loadings times
+#'     scores), not the scores. A term \code{diag(Site):Geno} beside it has its own rows: the total effect is their sum.
+#'   \item \code{at(Site, "S1"):Geno} with \code{predict = TRUE}: the predicted values are those at that site.
+#'   \item A variance at its lower bound counts as 0: its effects and SEs are 0, as for \code{lmer} (dwreml keeps a
+#'     variance of about 1e-6 there).
+#' }
+#' @param object An \code{lmer}, \code{glmer}, \code{glmmTMB} (conditional model), \code{lme},
+#'   \code{\link{semireg}} or \code{dwreml} fit.
 #' @param rand_term Optional name of one grouping factor, e.g. \code{"Block"} or \code{"Variety:Block"}
-#'   (\code{lme}: the level name, e.g. \code{"Variety"} for \code{~ 1 | Block/Variety}).
+#'   (\code{lme}: the level name, e.g. \code{"Variety"} for \code{~ 1 | Block/Variety}; \code{dwreml}: the term as
+#'   the result shows it).
 #' @param type \code{"prediction"} (default) or \code{"conditional"} (1.x); see Description.
 #' @param predict Add the predicted value of each level (see Description)?
 #' @param conf_level Confidence level of the limits.
@@ -115,24 +127,20 @@ pm_ranef_predict <- function(object, rc, out, keep, z, resp) {
   for (g in unique(out$group[keep])) {
     rows_g <- which(out$group == g & out$term == "(Intercept)")
     if (!length(rows_g)) next
-    gf <- rc$rows[[g]]
-    vars <- intersect(all.vars(str2lang(paste0("~", gsub("/", ":", g)))), names(rc$data))
-    if (inherits(pm_fit(object), "lme")) {
-      vars <- intersect(all.vars(nlme::getGroupsFormula(object)), names(rc$data))
-      vars <- vars[seq_len(match(g, vars))]
-    }
-    fx <- intersect(vars, rc$fixed)
+    fx <- intersect(pm_ranef_vars(object, rc, g), rc$fixed)
     if (length(fx)) {
       km <- Kmatrix(object, paste(fx, collapse = ":"))
       K <- km$K
-      key <- do.call(paste, c(lapply(fx, function(v) as.character(rc$data[[v]])), sep = ":"))
-      key <- key[match(out$level[rows_g], as.character(gf))]
+      key <- do.call(paste, c(lapply(fx, function(v) as.character(if (is.null(rc$cells)) rc$data[[v]] else
+        rc$cells[rows_g, v])), sep = ":"))
+      if (is.null(rc$cells)) key <- key[match(out$level[rows_g], as.character(rc$rows[[g]]))]
       rn <- do.call(paste, c(lapply(fx, function(v) as.character(km$fctnames[[v]])), sep = ":"))
       Kr <- K[match(key, rn), names(rc$beta), drop = FALSE]
     } else {
       K <- if (length(rc$fixed)) colMeans(Kmatrix(object, rc$fixed[1])$K[, names(rc$beta), drop = FALSE]) else {
-        X <- if (inherits(object, "lme")) stats::model.matrix(stats::formula(object), rc$data) else
-          lme4::getME(pm_fit(object), "X")
+        X <- if (!is.null(rc$X)) rc$X else if (inherits(object, "lme")) {
+          stats::model.matrix(stats::formula(object), rc$data)
+        } else lme4::getME(pm_fit(object), "X")
         colMeans(as.matrix(X))[names(rc$beta)]
       }
       Kr <- matrix(K, length(rows_g), p, byrow = TRUE)
@@ -157,21 +165,35 @@ pm_ranef_predict <- function(object, rc, out, keep, z, resp) {
   out
 }
 
+## The variables of the data in a grouping term
+pm_ranef_vars <- function(object, rc, g) {
+  if (!is.null(rc$cells)) {
+    return(names(rc$cells)[!vapply(rc$cells[rc$tab$group == g, , drop = FALSE], function(v) all(is.na(v)), NA)])
+  }
+  if (inherits(pm_fit(object), "lme")) {
+    v <- intersect(all.vars(nlme::getGroupsFormula(object)), names(rc$data))
+    return(v[seq_len(match(g, v))])
+  }
+  intersect(all.vars(str2lang(paste0("~", gsub("/", ":", g)))), names(rc$data))
+}
+
 ## Advice: a variance at zero, few levels, the conditional SE of a term that
 ## contains a fixed factor.
 pm_ranef_advice <- function(object, rc, out, type) {
   rows <- list()
   tab <- rc$tab[rc$tab$group %in% out$group, , drop = FALSE]
   # (each variance by its share of the variance of an observation, pm_re_ms(): slopes have other units)
-  ms <- pm_re_ms(pm_fit(object))
+  ms <- if (!is.null(rc$ms)) rc$ms else pm_re_ms(pm_fit(object))
   share <- function(d) d$variance * pm_re_ms_of(ms, paste(d$group, d$term, sep = "."))
   zero <- if (methods::is(pm_fit(object), "lmerMod")) names(which(pm_re_zero(pm_fit(object))))
   vz <- unique(tab$group[pm_var_zero(share(tab), attr(ms, "ref")) | paste(tab$group, tab$term, sep = ".") %in% zero])
   if (length(vz)) {
     rows$zero <- pm_advice("variance_at_zero", pm_zero_var_text(vz, paste(
-      "its predicted effects are all 0 with SE 0, which does not show that the levels are equal")), "caution")
+      "its predicted effects are all 0 with SE 0, which does not show that the levels are equal"),
+      test = !inherits(pm_fit(object), "dwreml")), "caution")
   }
   rows$short <- pm_short_advice(pm_lmm_short(pm_fit(object)))
+  rows$conv <- pm_advice_dwreml(pm_fit(object), NULL)$dwreml_conv    # (both SEs take every parameter as known)
   nl <- vapply(split(tab$level, tab$group), function(l) length(unique(l)), 1L)
   few <- nl[nl < pm_advice_limits$min_re_levels]
   if (length(few)) {
@@ -180,9 +202,7 @@ pm_ranef_advice <- function(object, rc, out, type) {
   }
   if (type == "conditional") {
     conf <- unique(out$group)[vapply(unique(out$group), function(g) {
-      length(intersect(all.vars(str2lang(paste0("~", gsub("/", ":", g)))), rc$fixed)) > 0 ||
-        (inherits(object, "lme") && length(intersect(all.vars(nlme::getGroupsFormula(object))[
-          seq_len(match(g, all.vars(nlme::getGroupsFormula(object)), nomatch = 0))], rc$fixed)) > 0)
+      length(intersect(pm_ranef_vars(object, rc, g), rc$fixed)) > 0
     }, logical(1))]
     if (length(conf)) {
       rows$cond <- pm_advice("ranef_conditional_fixed", paste0(
@@ -198,6 +218,10 @@ pm_ranef_advice <- function(object, rc, out, type) {
 #' @exportS3Method print pm_ranef
 print.pm_ranef <- function(x, n = 10, digits = getOption("predictmeans.digits", 4), ...) {
   s <- attr(x, "settings")
+  if (is.null(s)) {                          # a subset ([ drops the attributes): a plain table
+    print(as.data.frame(x), digits = digits, row.names = FALSE)
+    return(invisible(x))
+  }
   cat("Predicted random effects (BLUPs), ", if (s$type == "prediction") "prediction error SE" else
     "conditional SE", "; ", format(100*s$conf_level), "% ", s$limits, if (s$scale != "identity") paste0("; ", s$scale, " scale"), "\n", sep = "")
   tab <- as.data.frame(x)

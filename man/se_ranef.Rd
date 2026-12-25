@@ -19,11 +19,12 @@ se_ranef(
 \method{print}{pm_ranef}(x, n = 10, digits = getOption("predictmeans.digits", 4), ...)
 }
 \arguments{
-\item{object}{An \code{lmer}, \code{glmer}, \code{glmmTMB} (conditional model), \code{lme} or
-\code{\link{semireg}} fit.}
+\item{object}{An \code{lmer}, \code{glmer}, \code{glmmTMB} (conditional model), \code{lme},
+\code{\link{semireg}} or \code{dwreml} fit.}
 
 \item{rand_term}{Optional name of one grouping factor, e.g. \code{"Block"} or \code{"Variety:Block"}
-(\code{lme}: the level name, e.g. \code{"Variety"} for \code{~ 1 | Block/Variety}).}
+(\code{lme}: the level name, e.g. \code{"Variety"} for \code{~ 1 | Block/Variety}; \code{dwreml}: the term as
+the result shows it).}
 
 \item{type}{\code{"prediction"} (default) or \code{"conditional"} (1.x); see Description.}
 
@@ -79,6 +80,20 @@ covariance of \eqn{(\hat\beta, \hat u - u)}, \eqn{L C L'} with \eqn{L = [k', e_i
 always). Only intercept rows get a prediction (random slopes: \code{NA}). For GLMMs the response scale is added
 by the inverse link (SE by the delta method).
 }
+\section{dwreml fits}{
+
+Every variance structure is covered, as the covariance of all effects comes from dwreml's own mixed model equations
+at the fitted parameters. A level is named by the factors of its term, \code{"S1:g1"} in \code{us(Site):Geno}.
+\itemize{
+  \item \code{vm(Geno, K)}: every genotype of \code{K} has a row, also one without data.
+  \item \code{rr(Site, k):Geno}: the rows are the genotype effects by site that the factors imply (loadings times
+    scores), not the scores. A term \code{diag(Site):Geno} beside it has its own rows: the total effect is their sum.
+  \item \code{at(Site, "S1"):Geno} with \code{predict = TRUE}: the predicted values are those at that site.
+  \item A variance at its lower bound counts as 0: its effects and SEs are 0, as for \code{lmer} (dwreml keeps a
+    variance of about 1e-6 there).
+}
+}
+
 \examples{
 library(predictmeans)
 Oats$nitro <- factor(Oats$nitro)

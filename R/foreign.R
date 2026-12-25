@@ -47,7 +47,7 @@ pm_means_only <- list(scam = c("shape-constrained smooths (scam)",
                       dwreml = c("a dwreml mixed model", "dwreml's own summary(), residuals() and lrt()"))
 
 ## Functions beyond the means that have code for one of these classes
-pm_means_also <- list(dwreml = "varcomp")
+pm_means_also <- list(dwreml = c("varcomp", "se_ranef", "heritability"))
 
 pm_unsupported_stop <- function(model, means = FALSE, fun = "") {
   pm_class_ns(model)                              # (a glmmTMB fit: glmmTMB loaded, R/refgrid.R)

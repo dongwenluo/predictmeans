@@ -198,6 +198,26 @@ and multi-site trials (`test-dwreml-varcomp.R`). The SEs are from the observed i
 `summary()` are from the average information (`information = "average"`; here 0.083 for the row correlation). `us()`,
 `chol()`, `ante()` and `rr()` are shown as the variances and covariances they imply.
 
+With random varieties, `se_ranef()` gives their effects (BLUPs) with prediction-error SEs, `predict = TRUE` their
+predicted values, and `heritability()` the line-mean heritabilities with SEs:
+
+```r
+ran <- dwreml(yield ~ 1, random = ~ Variety, residual = ~ ar1(Row):ar1(Column), data = shf)
+se_ranef(ran, "Variety", predict = TRUE)          # variety 1: effect -180.3 (SE 47.5), predicted value 1277 (62.4)
+heritability(ran, "Variety", method = "all", seed = 1)
+#>       method estimate std.error conf.low conf.high
+#>       cullis   0.9060   0.03041   0.8272    0.9510
+#>       piepho   0.9053   0.03084   0.8253    0.9508
+#>        oakey   0.9060   0.03041   0.8272    0.9510
+#>  reliability   0.8698   0.02919   0.8012    0.9172
+#>    simulated   0.9030        NA       NA        NA
+```
+
+Both take any structure: = `lmer` for variance components, = SAS's `Std Err Pred` for a split plot, = a calculation by
+hand for `us()`, `rr() + diag()`, a relationship matrix and AR1 x AR1 fields (`test-dwreml-ranef.R`). For
+`rr(Site, k):Geno` the effects by site are shown, not the scores. With a relationship matrix, `vm(Geno, K)`, the
+heritabilities compare differences between the related lines (see `?heritability`).
+
 In a multi-site trial the df matter most for what is tested between sites or blocks:
 
 ```r
@@ -212,8 +232,7 @@ unadjusted SEs.
 dwreml takes `weights`, `offset()` and `family` without a word and ignores them, so predictmeans stops for such fits. It
 also stops when a fixed term cannot be rebuilt in R (`pol()` crossed with a factor: write `poly()`), and for several
 responses. A transformed response must be a column of the data: give `trans =` for back-transformed means. The other
-functions (those that refit the model or use its residuals, `R2_model()`, `se_ranef()`) stop, as for `scam` and
-`sommer`.
+functions (those that refit the model or use its residuals, `R2_model()`) stop, as for `scam` and `sommer`.
 
 ## predictmeans' spline bases in other classes
 

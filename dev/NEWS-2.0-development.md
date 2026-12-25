@@ -6405,3 +6405,13 @@ branch.
   Advice: `correlation_at_bound` speaks of SEs and limits in `varcomp()`, not of df, and leaves out the weights of
   `hm()`; `variance_at_zero` suggests `test = TRUE` only where there is a test. Test helpers `dw_*()` moved to
   `helper-dwreml.R`.
+- 2026-12-25: `se_ranef()` and `heritability()` for dwreml fits (`pm_ranef_cov.dwreml()`, `R/ranef-dwreml.R`;
+  `pm_dw_h2()`, `R/heritability-dwreml.R`). Henderson's equations of (beta, u) come from the evaluation the means
+  already use (`pm_dw_omega()`), on R's X: no new evaluation. Rows per level of the term; `rr()` as loadings x scores;
+  a variance at its bound gives effects and SEs of 0. Heritability of related genotypes (`vm()`) by G and C of the
+  genotypes with data; the BLUE variances from C^-1 - G^-1; delta-method SEs of every form but the simulated one.
+  Checks: `lmer` (1e-6), the stored SAS Std Err Pred, by hand for `us`, `chol`, `rr` + `diag`, `vm` with untested
+  lines and AR1 x AR1 with missing plots, dwreml's own effects and SEs in 400 random fits
+  (`dev/dwreml-probe/random-fits.R`), `lme` for a stored run (`_data/dwreml-ranef.rds`), published heritabilities. The
+  random fits showed a wrong stop: with `rr() + diag()` the fit's stored effects of a variance at its bound can be a
+  step behind; they are now left out of the check.

@@ -1,7 +1,8 @@
 ## Random data sets, dwreml's default stopping rule or maxit = 60. Used after every change of R/adapter-dwreml.R.
 ##  lmer:       y ~ trt with random bl + Row + Col, variances often 0: estimates, SEs and df against lmer()
 ##  structures: us, corgh, corv, rr + diag, AR1 x AR1 by site: does predictmeans refuse a good fit, and how far do the
-##              coefficients' variances the fit stores lag behind an evaluation at its parameters?
+##              coefficients' variances the fit stores lag behind an evaluation at its parameters? se_ranef() against
+##              the effects (in SEs) and prediction error SEs the fit stores (which lag in the same way)
 ## Rscript --vanilla random-fits.R <lmer|structures> <first seed> <step> <seconds>   (prints a summary)
 a <- commandArgs(TRUE)
 s <- as.integer(a[2])
@@ -56,14 +57,24 @@ one_struct <- function(s) {
                "blocks + ar1:ar1" = quote(dw(z ~ gen, random = ~ site + site:bl, residual = field, data = g)))
   do.call(rbind, lapply(names(fits), function(k) {
     m <- q(eval(fits[[k]]))
-    row <- function(result, lag = NA) data.frame(s, model = k, result = result, lag = lag)
+    row <- function(result, lag = NA, u = NA, se = NA) data.frame(s, model = k, result, lag, u, se)
     if (bad(m)) return(row("no fit"))
     if (m$converge[[1]] != 1) return(row("not converged"))
     f <- q(getFromNamespace("pm_dw_eval", "predictmeans")(m))
     v <- drop(m$vcoeff$fixed)
     ok <- v != 0
     p <- q(pm_coef(m))
-    row(if (bad(p)) substr(p[1], 1, 160) else "ok", max(abs(drop(f$vcoeff$fixed) - v)[ok]/v[ok]))
+    # se_ranef() against dwreml's own effects and prediction error SEs (not those at a bound, shown as 0)
+    re <- q(se_ranef(m))
+    e <- c(NA, NA)
+    if (!bad(re) && nrow(re) == length(m$coefficients$random)) {
+      at <- re$std.error > 0
+      own <- sqrt(drop(m$vcoeff$random)[at] * getFromNamespace("pm_dw_s2", "predictmeans")(m))
+      e <- c(max(abs(re$estimate - drop(m$coefficients$random))[at]/own), max(abs(re$std.error[at]/own - 1)))
+    }
+    bad_re <- if (bad(re)) paste("se_ranef:", substr(re[1], 1, 140))
+    row(if (bad(p)) substr(p[1], 1, 160) else if (bad(re)) bad_re else "ok",
+        max(abs(drop(f$vcoeff$fixed) - v)[ok]/v[ok]), e[1], e[2])
   }))
 }
 one <- if (a[1] == "lmer") one_lmer else one_struct
@@ -77,4 +88,7 @@ print(table(out$model, out$result))
 if (a[1] == "lmer") {
   print(summary(out[c("est", "se", "df")]))
   print(utils::head(out[order(-out$se), ], 5), digits = 3)
-} else print(stats::aggregate(lag ~ model, out, max))
+} else {
+  print(stats::aggregate(lag ~ model, out, max))
+  print(stats::aggregate(cbind(u, se) ~ model, out, max))            # (rr(): no effects of its own to compare with)
+}

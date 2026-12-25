@@ -138,6 +138,14 @@ pm_dw_vc_blocks <- function(tm, m, residual = FALSE) {
   if (residual) out[order(vapply(out, function(b) all(is.na(b$cor)), NA))] else out
 }
 
+## The residual variance (the mean of several): beside it a variance is zero (pm_var_zero())
+pm_dw_resvar <- function(m) {
+  b <- suppressMessages(c(unlist(lapply(pm_dw_vc_terms(m)$R, pm_dw_vc_blocks, m = m, residual = TRUE), FALSE),
+                          pm_dw_vc_sigma2(m)))
+  v <- do.call(pm_vc_c, lapply(b, function(b) b$value(c(unname(m$vparameters), pm_dw_s2(m)))))
+  mean(v[attr(v, "type") == "var"])
+}
+
 ## The residual variance when it is no parameter of its own: sigma^2, estimated or given (dispersion =)
 pm_dw_vc_sigma2 <- function(m) {
   if (!pm_dw_has_s2(m) && !pm_dw_known_s2(m)) return(NULL)
@@ -147,15 +155,32 @@ pm_dw_vc_sigma2 <- function(m) {
             par = integer(0), cor = NA))
 }
 
-pm_vc_dwreml <- function(m, ci, level, information) {
-  base <- pm_dw_base(m)
-  p <- pm_dw_parts(m)                               # (a fit that cannot be evaluated again, or ignored weights: stops)
+## The components as a function 'fun' of the parameters (the last one sigma^2, or 1), its value at the fit's own 'x0'
+pm_dw_vc_fun <- function(m) {
   tm <- pm_dw_vc_terms(m)
   blocks <- c(unlist(lapply(tm$G, pm_dw_vc_blocks, m = m), FALSE),
               unlist(lapply(tm$R, pm_dw_vc_blocks, m = m, residual = TRUE), FALSE), pm_dw_vc_sigma2(m))
-  fun <- function(x) do.call(pm_vc_c, lapply(blocks, function(b) b$value(x)))
+  list(tm = tm, blocks = blocks, x0 = c(unname(m$vparameters), pm_dw_s2(m)),
+       fun = function(x) do.call(pm_vc_c, lapply(blocks, function(b) b$value(x))))
+}
+
+## Covariance of those parameters from W (pm_dw_varpar_vcov(); NULL: not known), 0 for the ones not estimated
+pm_dw_vc_vcov <- function(m, W) {
   k <- length(m$vparameters)
-  x0 <- c(unname(m$vparameters), pm_dw_s2(m))
+  est <- c(pm_dw_free(m), if (pm_dw_has_s2(m)) k + 1)
+  Vx <- matrix(if (is.null(W)) NA_real_ else 0, k + 1, k + 1)
+  if (!is.null(W)) Vx[est, est] <- unclass(W)
+  Vx
+}
+
+pm_vc_dwreml <- function(m, ci, level, information) {
+  base <- pm_dw_base(m)
+  p <- pm_dw_parts(m)                               # (a fit that cannot be evaluated again, or ignored weights: stops)
+  vf <- pm_dw_vc_fun(m)
+  tm <- vf$tm
+  blocks <- vf$blocks
+  fun <- vf$fun
+  x0 <- vf$x0
   runs <- 2 * length(pm_dw_free(m)) * (information == "observed" && is.null(pm_dw_entry(m)$W[[information]]))
   if (runs * p$time > 30) {
     message("SEs of the variance components: ", runs, " evaluations of the dwreml fit, about ",
@@ -165,9 +190,7 @@ pm_vc_dwreml <- function(m, ci, level, information) {
     message("No SEs: ", conditionMessage(e), ".")
     NULL
   })
-  est <- c(pm_dw_free(m), if (pm_dw_has_s2(m)) k + 1)
-  Vx <- matrix(if (is.null(W)) NA_real_ else 0, k + 1, k + 1)
-  if (!is.null(W)) Vx[est, est] <- unclass(W)
+  Vx <- pm_dw_vc_vcov(m, W)
   bound <- c(pm_dw_at_bound(m), FALSE)
   val <- fun(x0)
   # a correlation at its bound is known; that of a term whose variances are all at theirs has no value
@@ -180,8 +203,8 @@ pm_vc_dwreml <- function(m, ci, level, information) {
   known <- ifelse(is.na(cor), FALSE, bound[cor])
   known[!is.na(cor) & of[as.character(cor)] %in% TRUE] <- NA
   size <- pmax(abs(x0), sqrt(pmax(diag(Vx), 0)), na.rm = TRUE)
-  tab <- pm_vc_delta(fun, x0, Vx, ci, level, size = size, ms = pm_dw_vc_ms(names(val), val, tm$G, base$data),
-                     out = bound, known = known)
+  tab <- pm_vc_delta(fun, x0, Vx, ci, level, size = size, out = bound, known = known,
+                     ms = pm_dw_vc_ms(names(val), tm$G, base$data, pm_dw_resvar(m)))
   # (parameters dwreml found singular: nothing is known of their precision)
   lost <- setdiff(which(!pm_dw_at_bound(m) & m$vparameters.con != "F"), pm_dw_free(m))
   gone <- rep(vapply(blocks, function(b) any(b$par %in% lost), NA), vapply(blocks, function(b) length(b$cor), 1L))
@@ -191,7 +214,7 @@ pm_vc_dwreml <- function(m, ci, level, information) {
 
 ## pm_re_ms() for a dwreml fit: the mean square of the covariate a variance multiplies (rows of random slopes), and the
 ## residual variance as 'ref', beside which a variance is zero
-pm_dw_vc_ms <- function(nm, val, G, data) {
+pm_dw_vc_ms <- function(nm, G, data, ref) {
   ms <- function(term) {
     v <- intersect(strsplit(term, ":", fixed = TRUE)[[1]], names(data))
     v <- v[vapply(data[v], function(z) is.numeric(z) && !is.factor(z), NA)]
@@ -202,5 +225,5 @@ pm_dw_vc_ms <- function(nm, val, G, data) {
     if (length(t$parts) == 1) out[nm == t$name] <- ms(t$term) else
       for (i in seq_along(t$parts)) out[nm == paste(t$name, t$labels[i], sep = ".")] <- ms(t$parts[i])
   }
-  structure(out, ref = mean(val[startsWith(nm, "residual") & attr(val, "type") == "var"]))
+  structure(out, ref = ref)
 }

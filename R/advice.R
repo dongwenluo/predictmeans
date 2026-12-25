@@ -78,7 +78,7 @@ pm_advice_get <- function(x) {
 #'   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
 #'   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
 #'   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
-#'   \code{correlation_at_bound} \tab every means function, for dwreml fits \tab a correlation stopped at dwreml's bound (0.998): it counts as known, so tests between the units it links have far too many df \cr
+#'   \code{correlation_at_bound} \tab every means function, varcomp and heritability, for dwreml fits \tab a correlation stopped at dwreml's bound (0.998): it counts as known, so tests between the units it links have far too many df \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
 #'   \code{scam_constraint} \tab pm_slopes \tab a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74\% for 95\% there in a simulation \cr
@@ -940,12 +940,13 @@ pm_advice_sommer <- function(model, df, user_vcov = FALSE) {
 ## error; a smaller one moves the SEs by about 1% at most), and tests without the Kenward-Roger adjustment (residual df
 ## asked for, or z because no df could be computed), unless the model has only sigma^2 to estimate, where the residual
 ## df are right.
-pm_advice_dwreml <- function(model, df) {              # ('df' NULL: varcomp())
+pm_advice_dwreml <- function(model, df) {              # ('df' NULL: varcomp(), se_ranef(), heritability())
   if (!inherits(model, "dwreml")) return(NULL)
   rows <- list()
   if (pm_dw_unfinished(model) > 0.02) {
     rows$dwreml_conv <- pm_advice("not_converged", paste(
-      "The likelihood of the dwreml fit had converged, its variance parameters not: SEs and df can still change.",
+      "The likelihood of the dwreml fit had converged, its variance parameters not:",
+      if (is.null(df)) "estimates and SEs" else "SEs and df", "can still change.",
       "Refit from where it stopped: fit <- update(fit)."), "caution")
   }
   cor <- names(model$vparameters)[pm_dw_at_bound(model) & model$vparameters.type == "R"]
@@ -955,7 +956,7 @@ pm_advice_dwreml <- function(model, df) {              # ('df' NULL: varcomp())
       "The correlation ", paste0("'", cor, "'", collapse = ", "), " stopped at dwreml's bound (",
       paste(signif(model$vparameters[cor], 3), collapse = ", "), ") and counts as known: ",
       if (is.null(df)) {
-        "it has no SE or interval, and the SEs of the other components do not allow for it. "
+        "it has no SE or interval, and the SEs of other results do not allow for it. "
       } else paste("tests between the units it links (e.g. between subjects, for a correlation over time) have far too",
                    "many df. "),
       "Refit with other starting values, or with a random term for the unit and a simpler residual structure."),
@@ -1732,12 +1733,13 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
 ## heritability(): the standard form on unbalanced data, forms that disagree,
 ## a family heritability above 1, mixed-model forms without SEs.
 pm_heritability_advice <- function(x, comp, nboot, model) {
-  rows <- list(short = pm_short_advice(pm_lmm_short(model)))
+  rows <- c(list(short = pm_short_advice(pm_lmm_short(model))), pm_advice_dwreml(model, NULL))
   m <- x$method
   if (comp$s2g <= 0) {
     rows$zero <- pm_advice("h2_genotype_zero", paste(
       "The genotypic variance is estimated as 0 (a boundary fit): every form is 0. The data show no genetic",
-      "differences beyond the error; varcomp(test = TRUE) tests it."), "caution")
+      if (inherits(model, "dwreml")) "differences beyond the error." else
+        "differences beyond the error; varcomp(test = TRUE) tests it."), "caution")
     return(do.call(rbind, unname(rows)))
   }
   if ("standard" %in% m && (isTRUE(comp$unequal) || isTRUE(comp$incomplete))) {

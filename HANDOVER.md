@@ -16,25 +16,27 @@ The one list of open work; the sections below give branches, background and hist
 
 **State.** 2.0.2 is on CRAN; `main` is at PR #97 (`0fa2df0`); the cloud branch `claude/wizardly-gauss-gpqwr4` is active and
 ahead of `main` (no PR open). Done on it since PR #97: results independent of units, the dwreml adapter (means part),
-lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()` for
-dwreml fits. R CMD check of `43703cf`: 0 errors, 0 warnings, 0 notes, 12,408 tests without a failure.
+lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
+`se_ranef()` and `heritability()` for dwreml fits. R CMD check of `43703cf`: 0 errors, 0 warnings, 0 notes, 12,408
+tests without a failure.
 
-**dwreml adapter: the first part is done, the second is not.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
+**dwreml adapter: the first part is done, the second is under way.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)
 
 | Function | dwreml fits |
 |---|---|
 | `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()`, `Kmatrix()` | work, any variance structure, Kenward-Roger (first order) or Satterthwaite df |
 | `varcomp()` | works, any variance structure (2026-12-25, `R/varcomp-dwreml.R`); no `test = TRUE`, no SEs with `vcm` |
+| `se_ranef()`, predicted values of random terms (BLUPs) | work, any variance structure (2026-12-25, `R/ranef-dwreml.R`); the total of `rr()` + `diag()` comes with the factor analytic summary |
+| `heritability()` | works (2026-12-25, `R/heritability-dwreml.R`), also with `vm()` and AR1 x AR1; delta-method SEs, no `nboot` |
 | `R2_model()` | not yet |
-| `se_ranef()`, means of random terms (BLUPs), `heritability()` | not yet; the joint covariance is exact (1e-15) in `dev/review-dwreml.md` |
 | `df_term()`, `anova()`, `pm_check()`, `residplot()`, `pm_equation()` | not yet |
 | Factor analytic summary (loadings, variance explained), several responses (`cbind()`) | not yet |
 | `permmodels()`, `bootmodels()`, `CookD()` | stop on purpose: they refit the model many times |
 
 **Next, in order** (the order of 1 is a proposal; the maintainer decides):
 
-1. dwreml, second part, one commit each: (a) `varcomp()`: done; (b) `se_ranef()`, BLUPs, `heritability()`;
+1. dwreml, second part, one commit each: (a) `varcomp()`: done; (b) `se_ranef()`, BLUPs, `heritability()`: done;
    (c) `R2_model()`; (d) `df_term()`, `anova()`, `pm_check()`, `residplot()`; (e) factor analytic summary; (f) `pm_equation()`.
 2. One Rule 1 review of `9e94946..HEAD`, R CMD check, then the PR to `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.

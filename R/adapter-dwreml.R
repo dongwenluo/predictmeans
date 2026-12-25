@@ -303,7 +303,9 @@ pm_dw_eval <- function(m, type = c("C", "score"), row_term = NULL, fixed = m$for
   if (!is.null(cl$group)) cl$group <- pm_dw_group(m, names(d))
   cl$data <- d
   r <- NULL
-  utils::capture.output(r <- tryCatch(suppressWarnings(eval(cl, new.env(parent = env))), error = function(e) e))
+  # (its notes were given when the user fitted the model)
+  utils::capture.output(r <- tryCatch(suppressMessages(suppressWarnings(eval(cl, new.env(parent = env)))),
+                                      error = function(e) e))
   if (inherits(r, "error")) pm_adapter_stop("dwreml could not evaluate the fit again (", conditionMessage(r), ").")
   r
 }
@@ -372,7 +374,8 @@ pm_dw_omega <- function(m, row_term, obs) {
   A <- Matrix::forceSymmetric(A - Matrix::sparseMatrix(i = i, j = i, x = 1/f$vparameters[["pmrow"]], dims = dim(A)))
   B <- A[o, i, drop = FALSE]
   s2 <- pm_dw_s2(m)
-  list(base = pm_dw_explained(C[!is_row, !is_row], f$snp$rhs[!is_row], s2),
+  # (A, 'other': the equations for the random effects, pm_ranef_cov.dwreml())
+  list(base = pm_dw_explained(C[!is_row, !is_row], f$snp$rhs[!is_row], s2), A = A, other = u[oth],
        times = function(V) {
          as.matrix(A[i, i] %*% V - if (length(o)) Matrix::crossprod(B, Matrix::solve(A[o, o], B %*% V)) else 0)/s2
        },

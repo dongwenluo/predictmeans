@@ -1,0 +1,188 @@
+## Predicted random effects of dwreml fits: the joint covariance of (beta_hat, u_hat - u) for se_ranef() and
+## heritability() (pm_ranef_cov(), R/ranef-cov.R).
+##  * The equations: pm_dw_omega() holds A, the precision of (one effect per observed plot, random effects, missing
+##    plots) given y. With the plot effects = X beta it is the mixed model equations for (beta, u) on R's own X, so beta
+##    is pm_coef()'s and nothing is evaluated again. u_hat is checked against the fit's own (coefficients$random).
+##  * The levels are read from the fit's G.param (factors, their levels and variance models) and checked against the
+##    names dwreml gave its effects.
+##  * rr(Site, k):Geno is held as scores of k factors, defined only up to rotation: the effects shown are those they
+##    imply per level, Lambda f (as varcomp() shows Lambda Lambda').
+##  * Effects of a variance at its bound are 0 with SE 0, as in lmer() (dwreml holds the variance at 1e-6, not 0).
+
+## The parts of a term between ":" outside brackets
+pm_dw_pieces <- function(term) {
+  ch <- strsplit(term, "")[[1]]
+  cut <- which(ch == ":" & cumsum((ch == "(") - (ch == ")")) == 0)
+  substring(term, c(1, cut + 1), c(cut - 1, nchar(term)))
+}
+
+## Every combination of the pieces' levels, the last one fastest (dwreml's order), as an index matrix
+pm_dw_grid <- function(n) {
+  if (!length(n)) return(matrix(1L, 1, 0))
+  g <- as.matrix(expand.grid(lapply(rev(n), seq_len)))
+  unname(g[, rev(seq_along(n)), drop = FALSE])
+}
+
+## The factors of one G.param term by the name dwreml gives them: levels, variable, variance per level ('v' at the
+## parameters x; 1 without variances) and, for rr(), the loadings (its levels are then those of the variable)
+pm_dw_ranef_factors <- function(G, tm, m, x) {
+  nm <- names(m$vparameters)
+  lapply(G[names(G) != "variance"], function(z) {
+    f <- list(model = unname(z$model), levels = z$levels, par = match(names(z$initial)[!is.na(z$initial)], nm))
+    f$par <- f$par[!is.na(f$par)]
+    V <- f$par[m$vparameters.type[f$par] == "V"]
+    out <- list(name = z$facnam, var = names(z$model), model = f$model, levels = z$levels)
+    n <- length(z$levels)
+    if (f$model == "rr") {
+      out$scores <- z$levels
+      out$levels <- pm_dw_vc_levels(tm, f, nm)
+      out$load <- matrix(x[f$par], length(out$levels))
+      out$v <- rowSums(out$load^2)
+    } else if (f$model %in% c("us", "chol", "ante")) {
+      out$v <- diag(pm_dw_vc_matrix(f$model, x[f$par], n))
+    } else out$v <- if (length(V) == n) x[V] else rep(if (length(V)) sum(x[V]) else 1, n)
+    out
+  })
+}
+
+## The random effects of the fit: tab (group, level, term, variance), cells (the levels of the data's factors in each
+## effect), ms (mean square of each component's covariate, as pm_re_ms()) and load, which turns dwreml's own effects
+## (rownames 'own') into these.
+pm_dw_ranef_terms <- function(m, data) {
+  own <- rownames(m$coefficients$random)
+  size <- attr(m$coefficients$random, "terms")
+  start <- cumsum(c(0, size))
+  x <- unname(m$vparameters)
+  x[pm_dw_at_bound(m) & m$vparameters.type == "V"] <- 0
+  s2 <- pm_dw_s2(m)
+  tms <- pm_dw_vc_terms(m)$G
+  frame <- as.data.frame(m$mf)
+  out <- list()
+  for (k in seq_along(tms)) {
+    tm <- tms[[k]]
+    F <- pm_dw_ranef_factors(m$G.param[[k]], tm, m, x)
+    v <- Reduce(function(a, b) as.vector(outer(b, a)), lapply(F, `[[`, "v"), 1) * s2 *
+      (if (length(tm$var)) sum(x[tm$var]) else 1)
+    at <- match(tm$parts, names(size))
+    if (anyNA(at)) pm_adapter_stop("The random effects of '", tm$term, "' were not found in the dwreml fit.")
+    done <- 0
+    for (j in seq_along(at)) {
+      i <- start[at[j]] + seq_len(size[[at[j]]])
+      e <- pm_dw_ranef_part(tm$parts[j], F, own[i], frame)
+      n <- length(e$level)
+      comp <- if (length(tm$parts) > 1 && length(unique(e$comp)) == 1) rep(tm$labels[j], n) else e$comp
+      ms <- if (anyNA(e$cov)) NA else if (length(e$cov)) mean(Reduce(`*`, data[e$cov])^2, na.rm = TRUE) else 1
+      out[[length(out) + 1]] <- list(
+        tab = data.frame(group = tm$name, level = e$level, term = comp, variance = v[done + seq_len(n)],
+                         stringsAsFactors = FALSE),
+        cells = e$cells, load = e$load, col = i,
+        ms = stats::setNames(rep(ms, length(unique(comp))), paste(tm$name, unique(comp), sep = ".")))
+      done <- done + n
+    }
+  }
+  vars <- unique(unlist(lapply(out, function(e) names(e$cells))))
+  cells <- lapply(out, function(e) {
+    e$cells[setdiff(vars, names(e$cells))] <- NA_character_
+    e$cells[vars]
+  })
+  L <- Matrix::bdiag(lapply(out, `[[`, "load"))
+  list(tab = do.call(rbind, lapply(out, `[[`, "tab")), cells = do.call(rbind, cells), own = own,
+       load = L[, order(unlist(lapply(out, `[[`, "col"))), drop = FALSE], ms = unlist(lapply(out, `[[`, "ms")))
+}
+
+## One term of dwreml's effects (names 'own'): level labels, component ("(Intercept)", a covariate, a column of pol()),
+## the data's factors in it and the matrix from dwreml's effects to those shown. A term whose names are not those its
+## factors give keeps dwreml's names (component "effect").
+pm_dw_ranef_part <- function(term, F, own, frame) {
+  known <- vapply(F, `[[`, "", "name")
+  P <- lapply(pm_dw_pieces(term), function(p) {
+    f <- if (p %in% known) F[[match(p, known)]] else
+      list(name = p, var = p, model = "id", levels = levels(frame[[p]]))                # (terms inside str())
+    if (is.null(f$scores)) f$scores <- f$levels
+    f$kind <- if (f$model == "at") "at" else if (f$model %in% c("grp", "mbf")) "set" else
+      if (startsWith(f$name, "pol(")) "basis" else
+        if (is.numeric(frame[[f$var]]) || f$model == "lin") "covariate" else "level"
+    f
+  })
+  kind <- vapply(P, `[[`, "", "kind")
+  open <- !kind %in% c("at", "covariate")                                               # (pieces with levels)
+  label <- function(j, of, g) if (!open[j]) P[[j]]$name else
+    paste0(P[[j]]$name, "_", P[[j]][[of]][g[, sum(open[seq_len(j)])]])
+  all_of <- function(of) pm_dw_grid(lengths(lapply(P[open], `[[`, of)))
+  join <- function(l) do.call(paste, c(unname(l), sep = ":"))
+  g <- all_of("scores")
+  if (!identical(rep_len(join(lapply(seq_along(P), label, "scores", g)), nrow(g)), own)) {
+    return(list(level = own, comp = rep("effect", length(own)), load = Matrix::Diagonal(length(own)),
+                cells = data.frame(row.names = seq_along(own)), cov = character(0)))
+  }
+  g <- all_of("levels")
+  n <- nrow(g)
+  lev <- lapply(which(kind %in% c("level", "set")), function(j) P[[j]]$levels[g[, sum(open[seq_len(j)])]])
+  names(lev) <- vapply(P[kind %in% c("level", "set")], `[[`, "", "var")
+  at <- lapply(P[kind == "at"], function(f) rep(sub("^[^,]*, *(.*)\\)$", "\\1", f$name), n))
+  names(at) <- vapply(P[kind == "at"], `[[`, "", "var")
+  slope <- lapply(which(kind %in% c("covariate", "basis")), label, "levels", g)
+  load <- lapply(P[open], function(f) {
+    if (is.null(f$load)) Matrix::Diagonal(length(f$levels)) else Matrix::Matrix(f$load)
+  })
+  list(level = if (length(lev)) join(lev) else rep(term, n),
+       comp = rep_len(if (length(slope)) join(slope) else if ("set" %in% kind) "effect" else "(Intercept)", n),
+       load = Reduce(Matrix::kronecker, load, Matrix::Diagonal(1)),
+       cells = as.data.frame(c(lev[names(lev) %in% names(frame)], at), row.names = seq_len(n), optional = TRUE),
+       cov = if ("basis" %in% kind) NA else vapply(P[kind == "covariate"], `[[`, "", "var"))
+}
+
+## The mixed model equations of beta, the random effects and the missing plots: the precision A of pm_dw_omega() with
+## the plot effects = X beta. V: the joint covariance of beta_hat and u_hat - u for dwreml's effects 'own'; b: (beta,
+## u) for the response y.
+pm_dw_mme <- function(omega, X, own, s2, y = NULL) {
+  A <- omega$A
+  i <- seq_len(nrow(X))
+  col <- c(seq_len(ncol(X)), ncol(X) + match(own, omega$other))
+  if (anyNA(col)) pm_adapter_stop("The random effects of the dwreml fit could not be read from its equations.")
+  AX <- A[, i, drop = FALSE] %*% X
+  M <- rbind(cbind(Matrix::crossprod(X, AX[i, , drop = FALSE]), Matrix::t(AX[-i, , drop = FALSE])),
+             cbind(AX[-i, , drop = FALSE], A[-i, -i, drop = FALSE]))
+  M <- Matrix::Cholesky(Matrix::forceSymmetric(M), LDL = FALSE)
+  E <- Matrix::sparseMatrix(i = col, j = seq_along(col), x = 1, dims = c(nrow(AX) - nrow(X) + ncol(X), length(col)))
+  if (!is.null(y)) {
+    Ay <- A[, i, drop = FALSE] %*% y
+    y <- as.vector(Matrix::solve(M, rbind(Matrix::crossprod(X, Ay[i, , drop = FALSE]), Ay[-i, , drop = FALSE])))[col]
+  }
+  list(V = as.matrix(Matrix::solve(M, E))[col, , drop = FALSE] * s2, b = y)
+}
+
+#' @exportS3Method NULL
+pm_ranef_cov.dwreml <- function(model) {
+  if (!length(model$coefficients$random)) {
+    stop("se_ranef() needs a model with random effects; this dwreml fit has none.", call. = FALSE)
+  }
+  base <- pm_dw_base(model)
+  p <- pm_dw_parts(model)
+  re <- pm_dw_ranef_terms(model, base$data)
+  k <- seq_len(ncol(p$X))
+  q <- nrow(re$tab)
+  size <- 8 * (length(k) + max(q, length(re$own)))^2/2^30
+  if (size > 4) {
+    stop("The covariance of the ", q, " random effects of this fit needs about ", signif(size, 2), " GB of memory.",
+         call. = FALSE)
+  }
+  e <- pm_dw_mme(p$omega, p$X, re$own, pm_dw_s2(model), base$y)
+  u <- e$b[-k]
+  load <- re$load * !(re$tab$variance %in% 0)
+  # (the fit's own effects can be one step behind its parameters, pm_dw_own(); those of a variance at its bound, shown
+  # as 0, by more of their SE)
+  off <- abs(u - model$coefficients$random[, 1]) > 0.05 * sqrt(diag(e$V)[-k]) + 1e-6 * max(abs(u))
+  if (any(off & Matrix::colSums(load != 0) > 0)) {
+    pm_adapter_stop("The random effects of the dwreml fit are not those of its equations: continue the fit with ",
+                    "fit <- update(fit).")
+  }
+  L <- Matrix::bdiag(Matrix::Diagonal(length(k)), load)
+  V <- as.matrix(L %*% e$V %*% Matrix::t(L))
+  V12 <- V[k, -k, drop = FALSE]
+  list(beta = p$coef[colnames(p$X)], u = as.vector(L[-k, -k] %*% u), V = V,
+       cond = diag(V)[-k] - colSums(V12 * solve(V[k, k, drop = FALSE], V12)), tab = re$tab, cells = re$cells,
+       data = base$data, X = p$X, fixed = pm_ranef_fixed_factors(base$terms, base$data), family = NULL,
+       ms = structure(re$ms, ref = pm_dw_resvar(model)),
+       cond_label = "Var(u | y), fixed effects known (as lme4 condVar)")
+}

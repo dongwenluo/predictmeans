@@ -442,6 +442,13 @@
   They equal SAS `PROC MIXED COVTEST CL` (variance components, random slopes, AR(1), unstructured residuals) and a
   calculation by hand for field and multi-site trials. `us()`, `chol()`, `ante()` and `rr()` are given as the variances
   and covariances they imply; `information = "average"` gives the SEs of dwreml's `summary()`.
+* `se_ranef()` for `dwreml` fits: the random effects (BLUPs, e.g. of random varieties) of any variance structure with
+  prediction-error or conditional SEs, and their predicted values (`predict = TRUE`). They equal `lmer`, SAS's
+  `Std Err Pred` for a split plot, and a calculation by hand for `us()`, `rr() + diag()`, a relationship matrix and
+  AR1 x AR1 fields. For `rr(Site, k):Geno` the genotype effects by site are given, not the scores.
+* `heritability()` for `dwreml` fits, with any residual structure and with related genotypes (`vm(Geno, K)`: the forms
+  then compare the mean variance of a difference of two genotypes). Every form but the simulated one has a standard
+  error by the delta method, without a bootstrap.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference

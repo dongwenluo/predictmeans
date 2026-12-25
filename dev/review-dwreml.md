@@ -53,7 +53,7 @@ Also found:
 - `fit$ai` is the inverse average information of the parameters as dwreml holds them, sigma2 last when it is estimated;
   parameters at a bound have rows of 0.
 - Joint covariance of fixed effects and a random term (Slate Hall, varieties random): exact too (1e-15, by `CinvFull`;
-  the same C holds it). So means of random varieties (BLUPs) are possible later.
+  the same C holds it). So means of random varieties (BLUPs) are possible (done, below).
 - With default settings several spatial fits end with "parameter convergence false" though the likelihood converged.
 - `cbind(y1, y2) ~ trait` failed in my one try, so multivariate fits are not covered yet. The same model with the data
   stacked and `us(trait)` in the residual works.
@@ -137,8 +137,8 @@ used through the real functions. Largest relative difference from the same model
 | the same, `vp.tol = 1e-9`, `ll.tol = 1e-12` | `gls` | 5e-7 | 2e-6 | 1e-5 |
 
 So what is left is where the two optimisers stop. Fits made in a wrapper function and kept in a list work too.
-Same NA pattern and warnings for empty cells as `lmer`. `varcomp()`, `CookD()`, `R2_model()`, `permmodels()` and
-`residplot()` stop with the means-only message; `se_ranef()` and `anova()` with their own.
+Same NA pattern and warnings for empty cells as `lmer`. `CookD()`, `R2_model()`, `permmodels()` and `residplot()` stop
+with the means-only message; `anova()` with its own.
 
 What it changed in this plan:
 - **Coefficients need no parsing of dwreml's names.** With Sigma^-1 at hand they are generalised least squares on R's
@@ -320,8 +320,8 @@ limits miss instead of 5%, most between sites.
 5. Coverage simulation: AR1 x AR1 and one multi-site case, both above.
 6. Block checks and the Rule 1 review, then a small PR when asked.
 
-Later, each its own plan: means of random terms (BLUPs, e.g. varieties random, with prediction-error SEs), multivariate
-responses, `se_ranef()`, Piepho's R2, factor analytic summary and plots, equations. (`varcomp()`: done, below.)
+Later, each its own plan: multivariate responses, Piepho's R2, factor analytic summary and plots (with the total
+genotype effects of `rr() + diag()`), equations. (`varcomp()`, `se_ranef()`, `heritability()`: done, below.)
 
 ## varcomp() (2026-12-25, `R/varcomp-dwreml.R`)
 
@@ -343,6 +343,38 @@ responses, `se_ranef()`, Piepho's R2, factor analytic summary and plots, equatio
   sigma^2, where the Cholesky factor of the covariance matrix is sigma times them: 5.26 is shown where the variance is
   7.12 (= `us()`). Loadings of `rr()` are multiplied by sigma, rightly.
 - Not covered: parameters tied by `vcm` (estimates without SEs, with a message); tests (`test = TRUE`).
+
+## se_ranef() and heritability() (2026-12-25, `R/ranef-dwreml.R`, `R/heritability-dwreml.R`)
+
+- **Equations.** The evaluation made for the means holds the precision of (one effect per plot, random effects, missing
+  plots). With plot effects = X beta it is Henderson's equations of (beta, u) on R's own X, so no new evaluation is
+  needed and the fixed part is predictmeans' (dwreml's parameterisation of X does not matter).
+- **What is shown.** One row per level of the term. `rr(Site, k):Geno`: the effects by site, loadings x scores. `vm()`:
+  all lines of the matrix. A variance at its bound: effects and SEs 0, as `lmer` (dwreml holds 1e-6 there). The
+  predicted value of a level is the fixed part plus that term only.
+- **Heritability** of related genotypes: G of the genotypes with data is the inverse of the equations' Schur complement
+  without the plots (right however the matrix was given); C their prediction error covariance; the information of the
+  fixed-genotype model is C^-1 - G^-1. Cullis 1 - v_BLUP/v_G, Piepho (v_G/2)/(v_G/2 + v_BLUE/2), Oakey the eigenvalues
+  of I - G^-1 C, reliability 1 - C_ii/G_ii: with G = sigma_g^2 I the usual forms.
+- **SEs** by the delta method on the variance parameters (numerical derivatives of each form, 2 evaluations each).
+
+| Check (`test-dwreml-ranef.R`, or by hand *) | Agreement |
+|---|---|
+| `lmer`: split plot, missing plots, empty cell, covariates, random slopes; both SEs, predicted values | 1e-6 |
+| SAS PROC MIXED, unbalanced split plot: Est, Std Err Pred | 2e-4 (printed digits) |
+| By hand (u = G Z' P y, C = G - G Z' P Z G): `us` = `chol`, `rr` + `diag` with missing plots, `vm` with untested lines, AR1 x AR1 with missing plots, random AR(1) | 1e-6 (1e-5 with a variance at its bound) |
+| dwreml's own effects and prediction error SEs, 400 random fits of 5 structures (*, `random-fits.R`) | 1e-13; 1e-5 where the fit's stored effects are one step behind its parameters |
+| `lme` with AR(1), stored run | 1e-3 |
+| Heritability: `lmer`, 5 designs, all forms and the SEs of the standard, family and repeatability forms | 1e-5, 1e-4 |
+| The alpha design of John and Williams: Schmidt et al. (2019) | every printed digit |
+| `vm()` with untested lines, AR1 x AR1 with missing plots: by hand | 1e-6, 1e-8 |
+| Balanced blocks: the SEs of Cullis, Piepho and Oakey are that of the standard form | 1e-5 |
+| Delta SE against 200 bootstrap samples (*) | 0.069, 0.077 |
+
+- **Faults of dwreml 1.0.95** met on the way (worth reporting): `vm(Geno, K) + Geno` stops with "list2scsc" (use
+  `ide(Geno)`); `str(~ Geno:Site + Geno:x, ~ id(5):id(30))` crashes R.
+- Not covered: the total genotype effect of `rr() + diag()` (with the factor analytic summary); effects that differ
+  between sites have no single heritability (stop).
 
 ## Risks
 
@@ -370,3 +402,7 @@ responses, `se_ranef()`, Piepho's R2, factor analytic summary and plots, equatio
 - Check: in a trial of 6 farms, 2 per region, are the df for region means about 3 and not the residual df?
 - Check: is it right to leave a variance parameter estimated at its bound out of the Satterthwaite df?
 - Check: with G = sigma^2 L L', is the Cholesky factor of G equal to sigma L (and not sigma^2 L)?
+- Check: is C^-1 - G^-1 (C the prediction error covariance of the genotype effects, G their covariance) the information
+  on the genotypes in the model with genotypes fixed, the variance parameters being the same?
+- Check: for genotypes related by G, is 1 - v_BLUP/v_G, with v_G the mean variance of a difference under G, the natural
+  extension of Cullis's heritability 1 - v_BLUP/(2 sigma_g^2)?

@@ -71,7 +71,7 @@ test_that("clear stops: no random genotype, other classes", {
   d <- h2_data()
   m <- suppressMessages(lme4::lmer(y ~ gen + (1 | blk), d))
   expect_error(heritability(m, "gen"), "random intercept")
-  expect_error(heritability(lm(y ~ gen, d), "gen"), "lmer and gaussian semireg fits")
+  expect_error(heritability(lm(y ~ gen, d), "gen"), "lmer, gaussian semireg and dwreml fits")
 })
 
 test_that("family (narrow sense, single plant) and repeatability: the formulas, delta-method SEs, advice", {

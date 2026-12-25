@@ -51,13 +51,32 @@
 #' The four line-mean forms agree for balanced data with independent genotypes; with imbalance, incomplete blocks or
 #' spatial errors they differ, and Schmidt et al. (2019) recommend the mixed-model forms. Narrow-sense
 #' heritability from a pedigree or genomic relationship matrix needs a model with that matrix, which lme4
-#' cannot fit: \pkg{heritable} computes these forms (and the per-genotype \eqn{H^2_\Delta} of Schmidt et
-#' al. 2019) from asreml fits with a relationship matrix. Its standard, Cullis and Oakey values for lmer fits
+#' cannot fit but \code{dwreml} can (next section); \pkg{heritable} computes these forms (and the per-genotype
+#' \eqn{H^2_\Delta} of Schmidt et al. 2019) from asreml fits. Its standard, Cullis and Oakey values for lmer fits
 #' are those of this function (tested); this function adds standard errors, the family and repeatability
 #' forms, and advice.
-#' @param model An \code{lmer} fit, or a gaussian \code{semireg} fit, with a random genotype term
-#'   \code{(1 | genotype)}. A genotypic variance estimated as 0 gives 0 for every form, with a note.
-#' @param genotype Name of the genotype (line, entry, family) factor.
+#' @section dwreml fits:
+#' The genotype needs a term of its own with one variance, \code{Geno} or \code{vm(Geno, K)}, beside any other terms and
+#' any residual structure (AR(1) x AR(1), a variance per site). All forms rest on two covariance matrices of the
+#' genotypes with data: \eqn{G} of their effects and \eqn{C} of their prediction errors.
+#' \itemize{
+#'   \item With a relationship matrix the genotypes are related, so \eqn{\sigma^2_g} is replaced by half the mean
+#'     variance of a difference of two genotypes under \eqn{G}: Cullis
+#'     \eqn{1 - \bar v_{BLUP}/\bar v_G}, Piepho with \eqn{\bar v_G/2}, Oakey the eigenvalues of
+#'     \eqn{I - G^{-1}C}, reliability \eqn{1 - C_{ii}/G_{ii}}. For independent genotypes these are the forms above.
+#'   \item \code{vm(Geno, K) + ide(Geno)}: \code{genotype = "Geno"} takes both (total genotypic value);
+#'     \code{genotype = "vm(Geno, K)"} the additive part alone (narrow sense).
+#'   \item The forms that count plots or add single variances (standard, family, repeatability) have no meaning for
+#'     related genotypes or correlated residuals: \code{"all"} leaves out the standard form, the others stop.
+#'   \item A genotype effect that differs between sites (\code{us(Site):Geno}) has no single heritability: the function
+#'     stops.
+#'   \item Standard errors of every form but the simulated one are by the delta method on the variance parameters (no
+#'     refit), so \code{nboot} and \code{piepho = "refit"} are not available.
+#' }
+#' @param model An \code{lmer}, gaussian \code{semireg} or \code{dwreml} fit with a random genotype term
+#'   (\code{(1 | genotype)}). A genotypic variance estimated as 0 gives 0 for every form, with a note.
+#' @param genotype Name of the genotype (line, entry, family) factor; for \code{dwreml} also of its term,
+#'   \code{"vm(Geno, K)"}.
 #' @param method \code{"cullis"} (default), \code{"piepho"}, \code{"standard"}, \code{"oakey"},
 #'   \code{"reliability"}, \code{"simulated"}, \code{"family"}, \code{"repeatability"}, or \code{"all"} (the
 #'   line-mean forms: standard to simulated).
@@ -75,7 +94,8 @@
 #'   the standard error.
 #' @param nboot For the mixed-model forms (Cullis to simulated): parametric bootstrap draws for their
 #'   standard error and percentile limits (each draw refits the model; 0, the default, gives none). The other
-#'   forms get theirs by the delta method from the covariance of the variance parameters, as \code{varcomp()}.
+#'   forms, and all of them for \code{dwreml} fits, get theirs by the delta method from the covariance of the variance
+#'   parameters, as \code{varcomp()}.
 #' @param ncore Cores for the bootstrap; results are the same for any number.
 #' @param seed Seed for the simulated and bootstrap draws.
 #' @param conf_level Confidence level of the limits (logit-normal for the delta method, so they stay in (0, 1)).
@@ -131,31 +151,41 @@ heritability <- function(model, genotype,
   user_vars <- tryCatch(names(pm_get_data(model)), error = function(e) NULL)   # (not semireg's smooth groups)
   within <- pm_h2_within(model, within_variance, within_n)
   model <- pm_fit(model)
-  if (!inherits(model, "lmerMod")) {
-    stop("heritability() handles lmer and gaussian semireg fits (random genotype effects); a ", class(model)[1],
-         " model is not yet covered.", call. = FALSE)
+  dw <- inherits(model, "dwreml")
+  if (!inherits(model, "lmerMod") && !dw) {
+    stop("heritability() handles lmer, gaussian semireg and dwreml fits (random genotype effects); a ",
+         class(model)[1], " model is not yet covered.", call. = FALSE)
+  }
+  if (dw && (nboot > 0 || (piepho == "refit" && "piepho" %in% methods))) {
+    stop(if (nboot > 0) "'nboot'" else "piepho = \"refit\"", " refits the model, which is not done for dwreml fits: ",
+         if (nboot > 0) "leave it out, their SEs are by the delta method (every form but the simulated one)." else
+           "use piepho = \"fixed\" (the variance parameters of this fit).", call. = FALSE)
   }
   need_C <- any(methods %in% c("cullis", "oakey", "reliability", "simulated"))
-  comp <- pm_h2_components(model, genotype, n_env, n_rep, need_C = need_C, user_vars = user_vars)
+  comp <- if (dw) pm_dw_h2(model, genotype, methods, n_env, n_rep, user_vars) else
+    pm_h2_components(model, genotype, n_env, n_rep, need_C = need_C, user_vars = user_vars)
+  if (dw) methods <- comp$methods
   comp$piepho <- piepho
   comp$nsim <- nsim
   comp$within <- within
   est <- pm_h2_point(model, comp, setdiff(methods, "simulated"), relationship)
   mc_se <- NULL
   if ("simulated" %in% methods) {
-    sim <- if (comp$s2g > 0) pm_h2_sim(comp$C, comp$s2g, nsim) else structure(0, mc_se = 0)
+    sim <- if (comp$s2g > 0) pm_h2_sim(comp$C, if (dw) comp$G else comp$s2g, nsim) else structure(0, mc_se = 0)
     est <- c(est, simulated = as.numeric(sim))[methods]
     mc_se <- attr(sim, "mc_se")
   }
   # SE and limits: the delta method on the variance parameters for the forms
-  # that are functions of the components; a parametric bootstrap for the
-  # forms that also depend on the prediction errors (nboot > 0)
+  # that are functions of the components (dwreml: for every form but the
+  # simulated one); a parametric bootstrap for the forms that also depend on
+  # the prediction errors (nboot > 0)
   vfun <- pm_h2_vfun(comp, relationship)
   boot_m <- intersect(methods, c("cullis", "piepho", "oakey", "reliability", "simulated"))
   bt <- if (length(boot_m) && nboot > 0) pm_h2_boot(model, comp, boot_m, nboot, ncore, seed)
+  dw_se <- if (dw) pm_dw_h2_se(model, comp, methods, vfun)
   rows <- lapply(methods, function(m) {
-    if (m %in% names(vfun)) {
-      se <- if (comp$s2g > 0) pm_h2_delta(model, vfun[[m]]) else NA_real_
+    if (m %in% names(vfun) || m %in% names(dw_se)) {
+      se <- if (dw) dw_se[[m]] else if (comp$s2g > 0) pm_h2_delta(model, vfun[[m]]) else NA_real_
       # the family form ranges over (0, 1/relationship): limits on that range
       lim <- pm_h2_limits(est[[m]], se, alpha, scale = if (m == "family") relationship else 1)
     } else if (!is.null(bt)) {
@@ -171,25 +201,28 @@ heritability <- function(model, genotype,
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
   out <- structure(out, class = c("pm_heritability", "data.frame"), conf_level = conf_level,
-                   components = comp[c("s2g", "terms", "s2e", "n_terms", "n_plots", "within")], relationship = relationship,
-                   genotype = genotype, mc_se = mc_se, nsim = nsim,
+                   components = comp[c("s2g", "terms", "s2e", "n_terms", "n_plots", "within",
+                                       if (dw) c("related", "n_res"))], relationship = relationship,
+                   genotype = if (dw) comp$label else genotype, mc_se = mc_se, nsim = nsim,
                    nboot = if (!is.null(bt)) sum(stats::complete.cases(bt)) else 0)
   pm_add_advice(out, tryCatch(pm_heritability_advice(out, comp, nboot, model), error = function(e) NULL))
 }
 
-## The estimates of the requested forms from one fit (also each bootstrap refit).
+## The estimates of the requested forms from one fit (also each bootstrap refit). comp$G: the genotypes' covariance
+## when they are not independent with one variance (dwreml, R/heritability-dwreml.R).
 pm_h2_point <- function(model, comp, methods, relationship = NULL, y = NULL) {
   # a genotypic variance estimated as 0 (a boundary fit): every form is 0
   if (comp$s2g <= 0) return(stats::setNames(rep(0, length(methods)), methods))
   vf <- pm_h2_vfun(comp, relationship)
   v <- pm_h2_vc(comp)
   vapply(methods, function(m) switch(m,
-    cullis = 1 - pm_h2_vdiff(comp$C)/(2*comp$s2g),
-    piepho = comp$s2g / (comp$s2g + (if (identical(comp$piepho, "refit")) pm_h2_vblue(model, comp$genotype, y) else
+    cullis = 1 - pm_h2_vdiff(comp$C)/(2*comp$s2g),                      # (with G, s2g is half its mean difference)
+    piepho = comp$s2g / (comp$s2g + (if (!is.null(comp$G)) pm_h2_vblue_C(comp$C, comp$G) else
+      if (identical(comp$piepho, "refit")) pm_h2_vblue(model, comp$genotype, y) else
       pm_h2_vblue_fixed(model, comp$genotype))/2),
-    reliability = mean(1 - diag(comp$C)/comp$s2g),
+    reliability = mean(1 - diag(comp$C)/(if (is.null(comp$G)) comp$s2g else diag(comp$G))),
     simulated = as.numeric(pm_h2_sim(comp$C, comp$s2g, comp$nsim)),
-    oakey = pm_h2_oakey(comp$C, comp$s2g),
+    oakey = pm_h2_oakey(comp$C, if (is.null(comp$G)) comp$s2g else comp$G),
     vf[[m]](v)), numeric(1))
 }
 
@@ -239,6 +272,24 @@ pm_h2_components <- function(model, genotype, n_env = NULL, n_rep = NULL, need_C
                                length(g) > length(strsplit(genotype, ":", fixed = TRUE)[[1]]), logical(1))]
   dat <- stats::model.frame(model)
   gcol <- pm_h2_gcol(dat, genotype)
+  n <- pm_h2_counts(dat, gcol, genotype, with_g, n_env, n_rep)
+  s2t <- vapply(with_g, function(t) vc[[t]][1, 1], numeric(1))
+  s2e <- stats::sigma(model)^2
+  C <- if (need_C) {
+    rc <- pm_ranef_cov(model)
+    i <- which(rc$tab$group == genotype & rc$tab$term == "(Intercept)")
+    rc$V[length(rc$beta) + i, length(rc$beta) + i, drop = FALSE]
+  }
+  usable <- if (is.null(user_vars)) names(dat) else intersect(names(dat), user_vars)
+  fx <- pm_h2_fixed_groups(attr(stats::terms(pm_nobars(stats::formula(model))), "term.labels"), dat)
+  c(list(s2g = s2g, terms = s2t, s2e = s2e), n, list(n_env_arg = n_env, n_rep_arg = n_rep, need_C = need_C,
+    user_vars = user_vars, incomplete = pm_h2_incomplete(dat, c(names(vc), fx), genotype, usable),
+    nested_in = pm_h2_nested_fixed(fx, dat, gcol), C = C, with_g = with_g, genotype = genotype))
+}
+
+## The numbers of the standard form: levels per genotype of the other factors of each term 'with_g' that contains it,
+## and plots per genotype (harmonic means).
+pm_h2_counts <- function(dat, gcol, genotype, with_g, n_env = NULL, n_rep = NULL) {
   per_g <- function(vars) {             # levels of 'vars' per genotype (harmonic mean)
     k <- tapply(do.call(paste, c(dat[vars], sep = "\r")), gcol, function(x) length(unique(x)))
     k <- k[!is.na(k)]
@@ -257,18 +308,7 @@ pm_h2_components <- function(model, genotype, n_env = NULL, n_rep = NULL, need_C
   }, numeric(1))
   kp <- table(gcol); kp <- kp[kp > 0]
   n_plots <- if (!is.null(n_rep)) n_rep * (if (length(n_terms)) n_terms[[1]] else 1) else length(kp) / sum(1/kp)
-  s2t <- vapply(with_g, function(t) vc[[t]][1, 1], numeric(1))
-  s2e <- stats::sigma(model)^2
-  C <- if (need_C) {
-    rc <- pm_ranef_cov(model)
-    i <- which(rc$tab$group == genotype & rc$tab$term == "(Intercept)")
-    rc$V[length(rc$beta) + i, length(rc$beta) + i, drop = FALSE]
-  }
-  usable <- if (is.null(user_vars)) names(dat) else intersect(names(dat), user_vars)
-  list(s2g = s2g, terms = s2t, s2e = s2e, n_terms = n_terms, n_plots = n_plots, n_env_arg = n_env, n_rep_arg = n_rep,
-       unequal = length(unique(as.vector(kp))) > 1, need_C = need_C, user_vars = user_vars,
-       incomplete = pm_h2_incomplete(dat, c(names(vc), pm_h2_fixed_groups(model, dat)), genotype, usable),
-       nested_in = pm_h2_nested_fixed(model, dat, gcol), C = C, with_g = with_g, genotype = genotype)
+  list(n_terms = n_terms, n_plots = n_plots, unequal = length(unique(as.vector(kp))) > 1)
 }
 
 ## The genotype factor of the model frame; a genotype written as an
@@ -280,17 +320,15 @@ pm_h2_gcol <- function(dat, genotype) {
   interaction(dat[v], drop = TRUE, sep = ":")
 }
 
-## Fixed factor terms of the model (blocks fitted as fixed effects).
-pm_h2_fixed_groups <- function(model, dat) {
-  tl <- attr(stats::terms(pm_nobars(stats::formula(model))), "term.labels")
+## Fixed factor terms of the model (blocks fitted as fixed effects), among its fixed terms 'tl'.
+pm_h2_fixed_groups <- function(tl, dat) {
   tl[vapply(strsplit(tl, ":", fixed = TRUE), function(v) all(v %in% names(dat)) &&
               all(vapply(dat[v], pm_is_factor, logical(1))), logical(1))]
 }
 
-## A fixed factor that the genotypes are nested in (provenances, each family
-## in one provenance): its name, or NULL.
-pm_h2_nested_fixed <- function(model, dat, gcol) {
-  fx <- pm_h2_fixed_groups(model, dat)
+## A fixed factor (of the terms 'fx') that the genotypes are nested in
+## (provenances, each family in one provenance): its name, or NULL.
+pm_h2_nested_fixed <- function(fx, dat, gcol) {
   fx <- fx[!grepl(":", fx, fixed = TRUE)]
   for (f in fx) {
     lv <- dat[[f]]
@@ -403,10 +441,12 @@ pm_h2_vblue <- function(model, genotype, y = NULL) {
 ## Omega = (s2g I, M; M, M), M = var(g-hat) = s2g I - C (independent genotypes).
 ## Drawn in batches of columns, from Omega's eigen decomposition (it is
 ## singular: the genotype mean is confounded with the intercept).
+## s2g: the genotypic variance, or the genotypes' covariance matrix.
 pm_h2_sim <- function(C, s2g, nsim = 10000) {
   m <- nrow(C)
-  M <- s2g * diag(m) - as.matrix(C)
-  Om <- rbind(cbind(s2g * diag(m), M), cbind(M, M))
+  Gg <- if (is.matrix(s2g)) s2g else s2g * diag(m)
+  M <- Gg - as.matrix(C)
+  Om <- rbind(cbind(Gg, M), cbind(M, M))
   e <- eigen((Om + t(Om))/2, symmetric = TRUE)
   G <- e$vectors %*% diag(sqrt(pmax(e$values, 0)), 2*m)
   r2 <- numeric(0)
@@ -421,9 +461,14 @@ pm_h2_sim <- function(C, s2g, nsim = 10000) {
 
 ## Oakey et al. (2006): the mean of the non-zero eigenvalues of I - G^-1 C
 ## (G = s2g I); the zero ones are directions confounded with fixed effects
-## (the mean of the genotypes, with the intercept).
+## (the mean of the genotypes, with the intercept). A matrix s2g is G = R'R:
+## I - R'^-1 C R^-1 has the same eigenvalues and is symmetric.
 pm_h2_oakey <- function(C, s2g) {
-  ev <- eigen(diag(nrow(C)) - as.matrix(C)/s2g, symmetric = TRUE, only.values = TRUE)$values
+  B <- if (is.matrix(s2g)) {
+    R <- chol(s2g)
+    pm_sym(backsolve(R, t(backsolve(R, as.matrix(C), transpose = TRUE)), transpose = TRUE))
+  } else as.matrix(C)/s2g
+  ev <- eigen(diag(nrow(C)) - B, symmetric = TRUE, only.values = TRUE)$values
   mean(ev[ev > 1e-8])
 }
 
@@ -508,8 +553,9 @@ print.pm_heritability <- function(x, digits = getOption("predictmeans.digits", 4
             if ("repeatability" %in% m) "repeatability of a single record")
   cat(toupper(substring(kind[1], 1, 1)), substring(paste(kind, collapse = "; "), 2), " (",
       format(100 * attr(x, "conf_level")), "% limits)\n", sep = "")
-  cat("Variance of ", attr(x, "genotype"), " ", format(cmp$s2g, digits = digits), "; residual ",
-      format(cmp$s2e, digits = digits),
+  cat("Variance of ", attr(x, "genotype"), " ", format(cmp$s2g, digits = digits),
+      if (isTRUE(cmp$related)) " (half the mean variance of a difference of two genotypes)", "; residual ",
+      format(cmp$s2e, digits = digits), if (isTRUE(cmp$n_res > 1)) paste0(" (mean of ", cmp$n_res, " variances)"),
       if (!is.null(cmp$within) && any(m %in% c("family", "repeatability")))
         paste0("; within plots ", format(cmp$within$s2w, digits = digits), " (", format(cmp$within$n, digits = 3),
                " plants per plot)"),
