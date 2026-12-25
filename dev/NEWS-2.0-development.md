@@ -6559,3 +6559,6 @@ branch.
   found. Ordinary fits: the same results (`dev/sim-lmer-optimum.R`, same seeds, old and new code: 48 of 48 found).
 - 2026-12-25: `test-se-ranef.R` on PR #98's CI (R 4.4): `nlme`'s optimiser gave up on a quadratic in years near 2000;
   the test uses years near 200 and `optim`, still with nearly collinear columns. No package code changed.
+- 2026-12-25: `test-back-transform.R` on PR #98's CI (R-devel): an SE of an `nbinom2` fit differed from emmeans by 5e-6.
+  The data were Poisson counts, so the dispersion was at its limit, where glmmTMB's `vcov()` holds rounding error that
+  `pm_tmb_vcov_full()` leaves out; the test now fits overdispersed counts. No package code changed.
