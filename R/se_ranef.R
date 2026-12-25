@@ -129,22 +129,11 @@ pm_ranef_predict <- function(object, rc, out, keep, z, resp) {
     if (!length(rows_g)) next
     fx <- intersect(pm_ranef_vars(object, rc, g), rc$fixed)
     if (length(fx)) {
-      km <- Kmatrix(object, paste(fx, collapse = ":"))
-      K <- km$K
       key <- do.call(paste, c(lapply(fx, function(v) as.character(if (is.null(rc$cells)) rc$data[[v]] else
         rc$cells[rows_g, v])), sep = ":"))
       if (is.null(rc$cells)) key <- key[match(out$level[rows_g], as.character(rc$rows[[g]]))]
-      rn <- do.call(paste, c(lapply(fx, function(v) as.character(km$fctnames[[v]])), sep = ":"))
-      Kr <- K[match(key, rn), names(rc$beta), drop = FALSE]
-    } else {
-      K <- if (length(rc$fixed)) colMeans(Kmatrix(object, rc$fixed[1])$K[, names(rc$beta), drop = FALSE]) else {
-        X <- if (!is.null(rc$X)) rc$X else if (inherits(object, "lme")) {
-          stats::model.matrix(stats::formula(object), rc$data)
-        } else lme4::getME(pm_fit(object), "X")
-        colMeans(as.matrix(X))[names(rc$beta)]
-      }
-      Kr <- matrix(K, length(rows_g), p, byrow = TRUE)
-    }
+      Kr <- pm_ranef_fixed_part(object, rc, fx, key)
+    } else Kr <- pm_ranef_fixed_part(object, rc, fx, rows_g)
     ui <- p + rows_g
     V11 <- V[seq_len(p), seq_len(p)]
     v <- rowSums((Kr %*% V11) * Kr) + 2*rowSums(Kr * t(V[seq_len(p), ui, drop = FALSE])) + diag(V)[ui]
@@ -163,6 +152,23 @@ pm_ranef_predict <- function(object, rc, out, keep, z, resp) {
     out$response.conf.high <- ci$high
   }
   out
+}
+
+## The fixed part of the predicted values, a row per element of 'key': the mean of its level of the fixed factors 'fx'
+## ("a:b", in their order), or, without any, the overall mean (the fixed factors averaged with equal weights)
+pm_ranef_fixed_part <- function(object, rc, fx, key) {
+  if (length(fx)) {
+    km <- Kmatrix(object, paste(fx, collapse = ":"))
+    rn <- do.call(paste, c(lapply(fx, function(v) as.character(km$fctnames[[v]])), sep = ":"))
+    return(km$K[match(key, rn), names(rc$beta), drop = FALSE])
+  }
+  K <- if (length(rc$fixed)) colMeans(Kmatrix(object, rc$fixed[1])$K[, names(rc$beta), drop = FALSE]) else {
+    X <- if (!is.null(rc$X)) rc$X else if (inherits(object, "lme")) {
+      stats::model.matrix(stats::formula(object), rc$data)
+    } else lme4::getME(pm_fit(object), "X")
+    colMeans(as.matrix(X))[names(rc$beta)]
+  }
+  matrix(K, length(key), length(rc$beta), byrow = TRUE)
 }
 
 ## The variables of the data in a grouping term

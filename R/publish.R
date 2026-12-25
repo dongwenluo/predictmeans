@@ -24,14 +24,16 @@
 #' \code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
-#'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, \code{\link{pm_equation}}
+#'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, \code{\link{pm_fa}},
+#'   \code{\link{pm_equation}}
 #'   (\code{type = "fitted"} or \code{"by"}), or an \code{anova()} table (of a model fitted with lme4: the
 #'   package's own table; of a \code{\link{semireg}} fit).
 #' @param table For \code{predictmeans()} results: \code{"means"} (the default), \code{"pairs"} (the pairwise
 #'   comparisons: difference, SE, df, limits, p-values) or \code{"probs"} (the class probabilities of an ordinal fit);
 #'   for curves \code{"means"}, \code{"pairs"} (with \code{contr}) or \code{"slopes"} (\code{semipred(deriv = )});
 #'   for \code{pm_slopes()} \code{"slopes"} or \code{"pairs"}; for \code{permmodels()} \code{"anova"} or
-#'   \code{"coefficients"}; for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}.
+#'   \code{"coefficients"}; for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}; for
+#'   \code{pm_fa()} \code{"genotypes"}, \code{"sites"} or \code{"correlation"}.
 #' @param layout For means: \code{"auto"} (the default): one factor long (one row per mean); two factors and no
 #'   \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows
 #'   under the means, as a Genstat table of means); with \code{atvar} nested: the \code{atvar} factors (in the
@@ -79,8 +81,8 @@ pm_publish <- function(x, ...) UseMethod("pm_publish")
 #' @export
 pm_publish.default <- function(x, ...) {
   stop("pm_publish() takes a result of predictmeans(), contrastmeans(), semipred(), covariatemeans(), pm_slopes(), ",
-       "pm_joint(), se_ranef(), permmodels(), pm_equation(), varcomp() or an anova table; not an object of class '", class(x)[1],
-       "'.", call. = FALSE)
+       "pm_joint(), se_ranef(), permmodels(), pm_equation(), varcomp(), pm_fa() or an anova table; not an object of ",
+       "class '", class(x)[1], "'.", call. = FALSE)
 }
 
 ## The decimals of each role: 'digits' a number (estimates) or a named vector (roles); p-values 3, df 1.

@@ -46,5 +46,5 @@ pm_save(pm_figure(p), "fig1.tiff")                         # type from the exten
 ```
 
 - `pm_figure(width = "single" | "onehalf" | "double" | mm)`; `theme_publish()` for other ggplots.
-- `autoplot()` also exists for `pm_slopes()`, `se_ranef()` (caterpillar), permutation/bootstrap results, curves,
-  and forest plots of pairs and contrasts.
+- `autoplot()` also exists for `pm_slopes()`, `se_ranef()` (caterpillar), `pm_fa()` (biplot, `"pve"`,
+  `"stability"`), permutation/bootstrap results, curves, and forest plots of pairs and contrasts.

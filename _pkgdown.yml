@@ -147,6 +147,7 @@ reference:
   - autoplot.predictmeans
   - autoplot_forest
   - autoplot_perm
+  - autoplot.pm_fa
   - pm_publish
   - pm_publish_views
   - pm_publish_verbs
@@ -164,6 +165,7 @@ reference:
   - varcomp
   - se_ranef
   - heritability
+  - pm_fa
   - residplot
   - residvariogram
   - corAR1xAR1

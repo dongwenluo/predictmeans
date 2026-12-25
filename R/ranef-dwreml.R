@@ -45,9 +45,16 @@ pm_dw_ranef_factors <- function(G, tm, m, x) {
   })
 }
 
+## The variances of the effects of a term (pm_dw_ranef_factors()) at the parameters x
+pm_dw_ranef_var <- function(F, tm, x, s2) {
+  Reduce(function(a, b) as.vector(outer(b, a)), lapply(F, `[[`, "v"), 1) * s2 *
+    (if (length(tm$var)) sum(x[tm$var]) else 1)
+}
+
 ## The random effects of the fit: tab (group, level, term, variance), cells (the levels of the data's factors in each
 ## effect), set (effects of one set are independent with one variance; NA: correlated by the model), ms (mean square of
-## each component's covariate, as pm_re_ms()) and load, which turns dwreml's own effects (rownames 'own') into these.
+## each component's covariate, as pm_re_ms()), load, which turns dwreml's own effects (rownames 'own') into these, and
+## terms and factors, the terms they were read from (pm_dw_vc_terms(), pm_dw_ranef_factors()).
 pm_dw_ranef_terms <- function(m, data) {
   own <- rownames(m$coefficients$random)
   size <- attr(m$coefficients$random, "terms")
@@ -58,11 +65,11 @@ pm_dw_ranef_terms <- function(m, data) {
   tms <- pm_dw_vc_terms(m)$G
   frame <- as.data.frame(m$mf)
   out <- list()
+  factors <- lapply(seq_along(tms), function(k) pm_dw_ranef_factors(m$G.param[[k]], tms[[k]], m, x))
   for (k in seq_along(tms)) {
     tm <- tms[[k]]
-    F <- pm_dw_ranef_factors(m$G.param[[k]], tm, m, x)
-    v <- Reduce(function(a, b) as.vector(outer(b, a)), lapply(F, `[[`, "v"), 1) * s2 *
-      (if (length(tm$var)) sum(x[tm$var]) else 1)
+    F <- factors[[k]]
+    v <- pm_dw_ranef_var(F, tm, x, s2)
     at <- match(tm$parts, names(size))
     if (anyNA(at)) pm_adapter_stop("The random effects of '", tm$term, "' were not found in the dwreml fit.")
     done <- 0
@@ -89,7 +96,8 @@ pm_dw_ranef_terms <- function(m, data) {
   L <- Matrix::bdiag(lapply(out, `[[`, "load"))
   list(tab = do.call(rbind, lapply(out, `[[`, "tab")), cells = do.call(rbind, cells),
        set = unlist(lapply(out, `[[`, "set")), own = own,
-       load = L[, order(unlist(lapply(out, `[[`, "col"))), drop = FALSE], ms = unlist(lapply(out, `[[`, "ms")))
+       load = L[, order(unlist(lapply(out, `[[`, "col"))), drop = FALSE], ms = unlist(lapply(out, `[[`, "ms")),
+       terms = tms, factors = factors)
 }
 
 ## One term of dwreml's effects (names 'own'): level labels, component ("(Intercept)", a covariate, a column of pol()),
@@ -143,9 +151,9 @@ pm_dw_ranef_part <- function(term, F, own, frame) {
 }
 
 ## The mixed model equations of beta, the random effects and the missing plots: the precision A of pm_dw_omega() with
-## the plot effects = X beta. V: the joint covariance of beta_hat and u_hat - u for dwreml's effects 'own'; b: (beta,
+## the plot effects = X beta. chol: their Cholesky factor; col: the rows of beta and dwreml's effects 'own'; b: (beta,
 ## u) for the response y.
-pm_dw_mme <- function(omega, X, own, s2, y = NULL) {
+pm_dw_mme_chol <- function(omega, X, own, y = NULL) {
   A <- omega$A
   i <- seq_len(nrow(X))
   col <- c(seq_len(ncol(X)), ncol(X) + match(own, omega$other))
@@ -154,12 +162,29 @@ pm_dw_mme <- function(omega, X, own, s2, y = NULL) {
   M <- rbind(cbind(Matrix::crossprod(X, AX[i, , drop = FALSE]), Matrix::t(AX[-i, , drop = FALSE])),
              cbind(AX[-i, , drop = FALSE], A[-i, -i, drop = FALSE]))
   M <- Matrix::Cholesky(Matrix::forceSymmetric(M), LDL = FALSE)
-  E <- Matrix::sparseMatrix(i = col, j = seq_along(col), x = 1, dims = c(nrow(AX) - nrow(X) + ncol(X), length(col)))
   if (!is.null(y)) {
     Ay <- A[, i, drop = FALSE] %*% y
     y <- as.vector(Matrix::solve(M, rbind(Matrix::crossprod(X, Ay[i, , drop = FALSE]), Ay[-i, , drop = FALSE])))[col]
   }
-  list(V = as.matrix(Matrix::solve(M, E))[col, , drop = FALSE] * s2, b = y)
+  list(chol = M, col = col, size = nrow(AX) - nrow(X) + ncol(X), b = y)
+}
+
+## V: the joint covariance of beta_hat and u_hat - u for dwreml's effects 'own' (e: pm_dw_mme_chol())
+pm_dw_mme_cov <- function(e, s2) {
+  E <- Matrix::sparseMatrix(i = e$col, j = seq_along(e$col), x = 1, dims = c(e$size, length(e$col)))
+  as.matrix(Matrix::solve(e$chol, E))[e$col, , drop = FALSE] * s2
+}
+pm_dw_mme <- function(omega, X, own, s2) list(V = pm_dw_mme_cov(pm_dw_mme_chol(omega, X, own), s2))
+
+## The variances of the rows of L (columns: beta, dwreml's effects), diag(L V L'), a block of rows at a time, without V
+pm_dw_mme_var <- function(e, L, s2) {
+  to <- Matrix::sparseMatrix(i = e$col, j = seq_along(e$col), x = 1, dims = c(e$size, length(e$col)))
+  unlist(lapply(pm_dw_columns(nrow(L)), function(r) {
+    E <- methods::as(methods::as(Matrix::tcrossprod(to, L[r, , drop = FALSE]), "generalMatrix"), "CsparseMatrix")
+    col <- rep(seq_along(r), diff(E@p))
+    v <- E@x * as.matrix(Matrix::solve(e$chol, E))[cbind(E@i + 1, col)]        # (E * M^-1 E where E is not 0)
+    vapply(split(v, factor(col, seq_along(r))), sum, 0, USE.NAMES = FALSE)
+  })) * s2
 }
 
 ## What the equations say of the design and the covariances, relative to sigma^2: in A (pm_dw_omega()) the block of the
@@ -200,14 +225,35 @@ pm_dw_trace <- function(chol, W) {
   }, 0))
 }
 
-#' @exportS3Method NULL
-pm_ranef_cov.dwreml <- function(model) {
+## The effects shown (pm_dw_ranef_terms()) and the equations they come from: 'load' turns dwreml's effects into them,
+## those of a variance at its bound into 0. Used by se_ranef() and pm_fa(), 'fun'.
+pm_dw_blup <- function(model, fun = "se_ranef()") {
   if (!length(model$coefficients$random)) {
-    stop("se_ranef() needs a model with random effects; this dwreml fit has none.", call. = FALSE)
+    stop(fun, " needs a model with random effects; this dwreml fit has none.", call. = FALSE)
   }
   base <- pm_dw_base(model)
   p <- pm_dw_parts(model)
   re <- pm_dw_ranef_terms(model, base$data)
+  list(base = base, p = p, re = re, load = re$load * !(re$tab$variance %in% 0), s2 = pm_dw_s2(model),
+       mme = pm_dw_mme_chol(p$omega, p$X, re$own, base$y))
+}
+
+## The fit's own effects must be those of the equations ('u', with SEs 'se'). They can be one step behind its parameters
+## (pm_dw_own()); those of a variance at its bound, shown as 0, by more of their SE
+pm_dw_check_blup <- function(model, u, se, load) {
+  off <- abs(u - model$coefficients$random[, 1]) > 0.05 * se + 1e-6 * max(abs(u))
+  if (any(off & Matrix::colSums(load != 0) > 0)) {
+    pm_adapter_stop("The random effects of the dwreml fit are not those of its equations: continue the fit with ",
+                    "fit <- update(fit).")
+  }
+}
+
+#' @exportS3Method NULL
+pm_ranef_cov.dwreml <- function(model) {
+  e <- pm_dw_blup(model)
+  base <- e$base
+  p <- e$p
+  re <- e$re
   k <- seq_len(ncol(p$X))
   q <- nrow(re$tab)
   size <- 8 * (length(k) + max(q, length(re$own)))^2/2^30
@@ -215,18 +261,11 @@ pm_ranef_cov.dwreml <- function(model) {
     stop("The covariance of the ", q, " random effects of this fit needs about ", signif(size, 2), " GB of memory.",
          call. = FALSE)
   }
-  e <- pm_dw_mme(p$omega, p$X, re$own, pm_dw_s2(model), base$y)
-  u <- e$b[-k]
-  load <- re$load * !(re$tab$variance %in% 0)
-  # (the fit's own effects can be one step behind its parameters, pm_dw_own(); those of a variance at its bound, shown
-  # as 0, by more of their SE)
-  off <- abs(u - model$coefficients$random[, 1]) > 0.05 * sqrt(diag(e$V)[-k]) + 1e-6 * max(abs(u))
-  if (any(off & Matrix::colSums(load != 0) > 0)) {
-    pm_adapter_stop("The random effects of the dwreml fit are not those of its equations: continue the fit with ",
-                    "fit <- update(fit).")
-  }
-  L <- Matrix::bdiag(Matrix::Diagonal(length(k)), load)
-  V <- as.matrix(L %*% e$V %*% Matrix::t(L))
+  V <- pm_dw_mme_cov(e$mme, e$s2)
+  u <- e$mme$b[-k]
+  pm_dw_check_blup(model, u, sqrt(diag(V)[-k]), e$load)
+  L <- Matrix::bdiag(Matrix::Diagonal(length(k)), e$load)
+  V <- as.matrix(L %*% V %*% Matrix::t(L))
   V12 <- V[k, -k, drop = FALSE]
   list(beta = p$coef[colnames(p$X)], u = as.vector(L[-k, -k] %*% u), V = V,
        cond = diag(V)[-k] - colSums(V12 * solve(V[k, k, drop = FALSE], V12)), tab = re$tab, cells = re$cells,

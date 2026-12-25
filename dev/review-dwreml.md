@@ -438,6 +438,29 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
 | dwreml's own plot residuals and effects | 1e-6 |
 | `lmer`, the 88 random fits (*); dwreml's stored residuals, 35 random fits of 6 structures (*) | 2e-4 SD; 3e-14 |
 
+## pm_fa(): factor analytic summary (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`)
+
+- **Model**: g_ij = sum_r l_ir f_jr + d_ij, `rr(Site, k):Geno` with the specific variances of `diag(Site):Geno`,
+  `Site:Geno` or `at(Site):Geno`, found by their factors and relationship; other terms of the genotypes are left out and
+  named (advice `fa_other_terms`).
+- **Rotation**: principal axes (singular value decomposition of the loadings), the sum of each column of loadings
+  positive. Percentages, OP and RMSD as Smith and Cullis (2018); overall percentages are ratios of sums over the sites.
+- **SEs**: OP and the effects by site are linear in dwreml's effects, so their prediction-error variances are rows of
+  the inverse mixed model equations, solved in blocks without the whole inverse (10 sites x 300 genotypes: 1.6 s).
+- **Coverage** (`dev/dwreml-probe/sim-fa.R`): the loadings are taken as known, so the 95% limits are too short: effects by
+  site 87 to 92%, OP 91 to 95%. Said in the output and help. A correction for estimated variance parameters is open.
+- **dwreml 1.0.95** stops ("average information matrix is singular") for two or more factors with the default residual;
+  `residual = ~ idv(units)` fits. In the help.
+- The reference code sent by the maintainer (biplot, variance explained, OP against RMSD) set the three plots; `type =`
+  picks one, so no package for combining plots is needed.
+
+| Check (`test-dwreml-fa.R`, or by hand *) | Agreement |
+|---|---|
+| Dense G, V and P by hand: loadings, percentages, OP, RMSD, scores, effects by site and their SEs; missing plots, genotypes absent at a site, relationship matrix, one specific variance | 1e-6; stored run 1e-5 |
+| Rows of `se_ranef()` (the effects), `varcomp()` (covariance), `predictmeans()` (site means) | 1e-8 |
+| 288 random fits with 1 to 3 factors, 6 to 8 sites, 15 missing plots (*): 277 converged; effects and SEs against the joint covariance of `se_ranef()` | 1e-14 |
+| `agridat::besag.met`, two factors: 62.5% and 11.4%, as another AI's code from the same model | as printed |
+
 ## Risks
 
 - dwreml is young: names and behaviour may change. The check after the evaluation turns that into a stop, not a wrong
@@ -472,3 +495,6 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
   plots, so that an R2 should not count it as explained?
 - Check: is the joint Satterthwaite df of a hypothesis L b = 0 (Fai and Cornelius) changed when L is replaced by A L with
   A square and nonsingular, while the F value and the Kenward-Roger df are not?
+- Check: in a factor analytic mixed model, are prediction-error variances from the mixed model equations at the REML
+  estimates too small, because the loadings and specific variances are estimated, and does the Kackar-Harville term
+  (doubled, Prasad and Rao) correct them to first order?

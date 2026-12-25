@@ -336,6 +336,73 @@ pm_publish.pm_ranef <- function(x, digits = 2, caption = NULL, ...) {
 
 #' @rdname pm_publish
 #' @export
+pm_publish.pm_fa <- function(x, table = c("genotypes", "sites", "correlation"), digits = 2, caption = NULL, ...) {
+  table <- match.arg(table)
+  s <- x$settings
+  FA <- x$factors$factor
+  pct <- paste0(format(100 * s$conf_level), "%")
+  explained <- paste0(paste0(FA, " ", pm_fa_pct(x$factors$percent), collapse = ", "),
+                      if (s$k > 1) paste0(", together ", pm_fa_pct(x$factors$cumulative[s$k])))
+  model <- paste0("Factor analytic summary of ", s$term,
+                  if (length(s$specific)) paste0(" with ", paste(s$specific, collapse = " + ")), ".")
+  if (table == "genotypes") {
+    d <- x$genotypes[order(-x$genotypes$estimate), , drop = FALSE]
+    ec <- pm_publish_est_cols("OP", pct)
+    cols <- rbind(ec$cols, if (s$k > 1) pm_publish_cols("rmsd", "RMSD", "estimate"),
+                  pm_publish_cols(FA, FA, "estimate", span = "Scores"))
+    map <- c(ec$map, if (s$k > 1) list(rmsd = "rmsd"), stats::setNames(as.list(FA), FA))
+    # (the number of sites with data, when it differs)
+    n <- if (any(d$sites != nrow(x$sites))) list(`Sites with data` = as.character(d$sites)) else list()
+    head <- c(s$genotype, names(n))
+    rows <- pm_publish_rows(d, s$genotype, text = n)
+    notes <- pm_publish_notes(
+      method = paste0(model, " OP: overall performance, the mean FA1 loading of the levels of ", s$site,
+                      " times the FA1 score",
+                      if (s$k > 1) paste0("; RMSD: root mean square of the effects by ", s$site,
+                                          " from the other factors"),
+                      ". Genetic variance explained: ", explained, "."),
+      se = paste0("SE: prediction error, loadings and variances taken as known; limits: ", pct, " ", s$limits, "."))
+  } else {
+    d <- x$sites
+    lev <- as.character(d[[1]])
+    if (table == "sites") {
+      P <- paste0("percent.", FA)
+      cols <- rbind(pm_publish_cols(FA, FA, "estimate", span = "Loadings"),
+                    pm_publish_cols(c("specific", "variance"), c("Specific", "Total"), "vcov",
+                                    span = "Genetic variance"),
+                    pm_publish_cols(c(P, "percent"), c(FA, "Total"), "estimate", span = "% explained"))
+      map <- as.list(stats::setNames(cols$key, cols$key))
+      notes <- pm_publish_notes(method = paste0(model, " Loadings on their principal axes. Over all levels of ", s$site,
+                                                " the factors explain ", explained, "."))
+    } else {
+      r <- x$correlation
+      r[upper.tri(r, TRUE)] <- NA
+      d <- data.frame(d[1], r, check.names = FALSE)
+      k <- seq_len(ncol(r) - 1) + 1
+      names(d)[k] <- paste0("r", k)
+      cols <- pm_publish_cols(names(d)[k], lev[k - 1], "estimate")
+      map <- as.list(stats::setNames(cols$key, cols$key))
+      d <- d[-1, , drop = FALSE]
+      notes <- pm_publish_notes(method = paste0(model, " Genetic correlations between the levels of ", s$site, "."))
+    }
+    head <- s$site
+    rows <- pm_publish_rows(d, head)
+  }
+  cells <- pm_publish_cells(d, map)
+  cells <- cells[!is.na(cells$value), , drop = FALSE]
+  # (scores, percentages and correlations have no units: a value near 0 needs no more decimals)
+  unitless <- startsWith(cells$col, "percent") | (table == "genotypes" & cells$col %in% FA) | table == "correlation"
+  dec <- pm_publish_digits_of(digits)[["estimate"]]
+  cells$digits <- ifelse(unitless, dec, NA)
+  if (table == "genotypes" && s$k > 1) {                                  # (RMSD: those its largest values need)
+    cells$digits[cells$col == "rmsd"] <- min(8, max(dec, 1 - floor(log10(max(d$rmsd, 1e-8)))))
+  }
+  notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
+  pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = "long", settings = s)
+}
+
+#' @rdname pm_publish
+#' @export
 pm_publish.pm_joint <- function(x, digits = 2, caption = NULL, ...) {
   d <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
   term <- attr(x, "modelterm")

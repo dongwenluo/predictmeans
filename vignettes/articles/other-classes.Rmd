@@ -245,6 +245,49 @@ residplot(ran)
 pm_check(fit, row = "Row", col = "Column")
 ```
 
+A trial at many sites with a factor analytic model: `pm_fa()` summarises `rr(Site, k):Geno + diag(Site):Geno`. Six
+counties, 64 maize hybrids (`agridat::besag.met`):
+
+```r
+data(besag.met, package = "agridat")
+d <- transform(besag.met, Row = factor(row), Col = factor(col))
+d <- d[order(d$county, d$Row, d$Col), ]
+fit <- dwreml(yield ~ county * rep, random = ~ rr(county, 2):gen + diag(county):gen,
+              residual = ~ dsum(~ ar1v(Row):ar1(Col) | county), na.action = na.method(y = "include"), data = d)
+for (i in 1:2) fit <- update(fit)                 # until the parameters have converged: the advice says so
+fa <- pm_fa(fit)
+print(fa, n = 5)
+#> Factor analytic summary of rr(county, 2):gen with county:gen
+#> 6 levels of county, 64 of gen; explained: FA1 62.5%, FA2 11.4%, together 73.9%
+#>
+#> Loadings (principal axes), specific and genetic variance, % explained:
+#>  county   FA1     FA2 specific variance percent.FA1 percent.FA2 percent
+#>      C1 9.086  0.9125   11.476    94.87       87.03      0.8777   87.90
+#>      C2 3.525  1.9350    8.874    25.04       49.61     14.9524   64.56
+#>      C3 6.298 -2.0419   38.387    82.22       48.24      5.0714   53.31
+#>      C4 5.047  0.6952   24.749    50.71       50.24      0.9532   51.19
+#>      C5 9.382 -2.4482    5.741    99.76       88.24      6.0080   94.24
+#>      C6 3.046  5.6486   18.243    59.43       15.62     53.6877   69.30
+#> ...
+#> Overall performance (estimate: OP, with prediction error SE and 95% limits) and stability (rmsd), the 5 highest:
+#>  gen estimate std.error conf.low conf.high   rmsd   FA1     FA2
+#>  G05   10.344     2.368    5.702     14.99 1.1531 1.706 -0.4114
+#>  G30    9.063     2.387    4.384     13.74 1.8816 1.495 -0.6714
+#>  G08    8.061     2.363    3.429     12.69 0.7056 1.329  0.2518
+#>  G45    7.391     2.377    2.731     12.05 2.8844 1.219 -1.0292
+#>  G20    7.040     2.368    2.398     11.68 1.7959 1.161 -0.6408
+ggplot2::autoplot(fa)                             # also "pve", "stability", "performance"
+ggplot2::autoplot(fa, "pve")
+```
+
+<img src="figures/dwreml-fa-biplot.png" alt="Biplot of 64 hybrids and 6 counties on two factors" />
+<img src="figures/dwreml-fa-pve.png" alt="Genetic variance of each county explained by the two factors" />
+
+The loadings are on their principal axes, so they do not depend on how the fit was rotated. `fa$effects` has the total
+effect of each hybrid in each county (factors and specific), `fa$correlation` the genetic correlations. The numbers are
+those of a calculation by hand from the fitted parameters (`test-dwreml-fa.R`). The SEs take the loadings as known, as
+`se_ranef()` does: in simulated trials the 95% limits of the effects covered 87 to 92%, those of OP 91 to 95%.
+
 In a multi-site trial the df matter most for what is tested between sites or blocks:
 
 ```r

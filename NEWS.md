@@ -462,6 +462,11 @@
   the layout of `lmer` fits and equal to them for the same model (dwreml's own `Wald()` has no denominator df).
 * `residplot()`, `pm_check()` and `residvariogram()` for `dwreml` fits, any variance structure: normalized residuals as
   for `gls` and `lme`, with the nugget (`units`) as part of the residual.
+* `pm_fa()`: the factor analytic summary of `rr(Site, k):Geno + diag(Site):Geno` in a `dwreml` fit: loadings, percentage
+  of genetic variance explained at each site, genetic correlations, overall performance and stability (OP and RMSD) of
+  every genotype, and its total effect at every site with SE. `autoplot()` draws the biplot, the variance explained,
+  performance against stability and the best genotypes; `pm_publish()` gives the tables for a paper. The SEs take the
+  loadings as known: in simulated trials the 95% limits covered 87 to 95%.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference

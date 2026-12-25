@@ -6438,3 +6438,11 @@ branch.
   than 5000 random effects; `residplot()` counted fitted values that differ by rounding as different ones and drew a
   loess through 4 means. 486 stored results of 26 fits of other classes are unchanged but for rounding (1e-15).
   `dev/dwreml-probe/random-fits.R` now also compares `anova()` and the residuals.
+- 2026-12-25: `pm_fa()` (`R/fa-dwreml.R`): factor analytic summary of `rr(Site, k):Geno` with its specific variances
+  in dwreml fits (loadings on principal axes, variance explained, genetic correlations, OP and RMSD, total effects by
+  site with prediction-error SEs, `predict = TRUE` for predicted values), with `print()`, `tidy()`, `pm_publish()`,
+  `knit_print()` and four plots (`R/autoplot-fa.R`: biplot, variance explained, stability, performance; labels placed
+  at drawing time, so `pm_figure()` sizes work without ggrepel). Checks: dense matrices by hand (1e-6), `se_ranef()`
+  over 277 random fits (1e-14). Simulated coverage of the 95% limits 87 to 95%, because the loadings are taken as
+  known: said in the output (`dev/dwreml-probe/sim-fa.R`). `pm_dw_mme()` split so that variances of combinations need
+  no whole inverse (`pm_dw_mme_var()`).

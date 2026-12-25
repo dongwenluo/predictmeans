@@ -43,6 +43,7 @@ another R package are compared to 1e-6 or tighter.
 | mmrm and betareg | SAS `DDFM=KR`, emmeans | 1e-6 | `test-mmrm-betareg.R` |
 | `dwreml` | SAS `DDFM=KR(FIRSTORDER)` and `SATTERTHWAITE` for an AR(1) model with missing values; `lmer`, `gls` and `lme` for the models they can fit; several sites by hand | SAS as printed; 1e-4, df 1e-3 | `test-dwreml.R` |
 | `anova()` and residuals of `dwreml` fits | `lmer` (types I, II, III), `gls` and `lme` with AR(1); dwreml's Wald statistics; AR1 x AR1 with a nugget by hand | 1e-4; 1e-6; 1e-7 | `test-dwreml-anova.R`, `test-dwreml-diag.R` |
+| `pm_fa()`: loadings, OP, RMSD, effects by site and their SEs | dense matrices by hand (1 and 2 factors, missing plots, related genotypes); `se_ranef()` for 1 to 3 factors | 1e-6; 1e-14 | `test-dwreml-fa.R` |
 | Other classes | emmeans' basis, marginaleffects | 1e-8 | `test-foreign.R`, `test-model-classes.R` |
 | Smooth curves of `semireg()` | SAS PROC MIXED and GLIMMIX refitted from the design columns | 1e-4 | `test-semipred-sas.R` |
 | `semireg()` fits | the maintainer's `lme` scripts (golden examples); mgcv `gam(method = "REML")` | 1e-6 | `test-semireg-golden.R` |
@@ -67,6 +68,7 @@ rejection rate lies between 3.2% and 6.8% (99% interval).
 | Means over empty cells | Comparing on the cells both means have holds 5%; the 1.x default (the cells present) rejected up to 78% of true nulls | `dev/sim-empty-cells.R` |
 | Limits of differences of back-transformed means | Profile limits miss 2 to 3% on each side in nearly all cases (at most 4%); estimate ± t SE up to 8% on one side | `dev/sim-response-limits/` |
 | Kenward-Roger for spatial and multi-site models (`dwreml`) | first-order Kenward-Roger covers 94.3-95.0% in AR1 x AR1 trials and 95.2-96.0% in trials of 4 sites; residual df with unadjusted SEs 91.7-94.2% in the latter | `dev/dwreml-probe/sim-ar1.R`, `sim-multisite.R` |
+| Limits of `pm_fa()` (loadings taken as known) | 95% limits of effects by site cover 87-92%, of OP 91-95%, in trials of 5 to 12 sites and 15 to 60 genotypes | `dev/dwreml-probe/sim-fa.R` |
 | Permutation schemes with other terms in the model | Freedman-Lane holds 5% where permuting the response fails (high leverage) | `dev/sim-freedman-lane.R` |
 | Permutation tests in mixed models (37 cases) | random effects (`permlmer()`) 3.9-6.4%; fixed effects 5.2-5.3% once the residuals are whitened with the symmetric root of V (Cholesky whitening gave up to 8.4%); they fail with rare binary events (35.8%) and when the variance model is wrong (23-24%): permutation cannot fix a wrong model | `dev/sim-perm-*.R`, summary in `dev/permutation-plan.md` |
 

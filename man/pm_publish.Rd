@@ -11,6 +11,7 @@
 \alias{pm_publish.pm_varcomp}
 \alias{pm_publish.pm_slopes}
 \alias{pm_publish.pm_ranef}
+\alias{pm_publish.pm_fa}
 \alias{pm_publish.pm_joint}
 \alias{pm_publish.pm_permmodels}
 \alias{pm_publish.pm_equation}
@@ -56,6 +57,14 @@
 
 \method{pm_publish}{pm_ranef}(x, digits = 2, caption = NULL, ...)
 
+\method{pm_publish}{pm_fa}(
+  x,
+  table = c("genotypes", "sites", "correlation"),
+  digits = 2,
+  caption = NULL,
+  ...
+)
+
 \method{pm_publish}{pm_joint}(x, digits = 2, caption = NULL, ...)
 
 \method{pm_publish}{pm_permmodels}(
@@ -83,7 +92,8 @@ pm_publish(x, ...)
 \arguments{
 \item{x}{A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
-\code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, \code{\link{pm_equation}}
+\code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, \code{\link{pm_fa}},
+\code{\link{pm_equation}}
 (\code{type = "fitted"} or \code{"by"}), or an \code{anova()} table (of a model fitted with lme4: the
 package's own table; of a \code{\link{semireg}} fit).}
 
@@ -91,7 +101,8 @@ package's own table; of a \code{\link{semireg}} fit).}
 comparisons: difference, SE, df, limits, p-values) or \code{"probs"} (the class probabilities of an ordinal fit);
 for curves \code{"means"}, \code{"pairs"} (with \code{contr}) or \code{"slopes"} (\code{semipred(deriv = )});
 for \code{pm_slopes()} \code{"slopes"} or \code{"pairs"}; for \code{permmodels()} \code{"anova"} or
-\code{"coefficients"}; for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}.}
+\code{"coefficients"}; for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}; for
+\code{pm_fa()} \code{"genotypes"}, \code{"sites"} or \code{"correlation"}.}
 
 \item{digits}{Decimals: one number for all estimates (2 by default; p-values have 3, df 1), or a named vector
 by role, e.g. \code{c(estimate = 1, std.error = 2, p.value = 4)}. The numbers are stored unrounded; the views

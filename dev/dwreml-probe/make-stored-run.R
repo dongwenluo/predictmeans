@@ -1,6 +1,6 @@
-## Stored runs for test-dwreml.R and test-dwreml-ranef.R: dwreml fits of simulated AR(1) repeated measures, the second
-## with random subjects, and the evaluations predictmeans asks dwreml for, so the adapter's arithmetic is tested where
-## dwreml is not installed (CRAN, CI). Run from the package root with predictmeans and dwreml installed:
+## Stored runs for test-dwreml.R, test-dwreml-ranef.R and test-dwreml-fa.R: dwreml fits of simulated AR(1) repeated
+## measures, the second with random subjects, and of a factor analytic model with two factors, with the evaluations
+## predictmeans asks dwreml for, so the adapter's arithmetic is tested where dwreml is not installed (CRAN, CI). Run from the package root with predictmeans and dwreml installed:
 ##   Rscript --vanilla dev/dwreml-probe/make-stored-run.R [directory for the .rds files]
 library(predictmeans)
 to <- c(commandArgs(TRUE), "tests/testthat/_data")[1]
@@ -54,3 +54,13 @@ store(m, d, function(m) {
   print(se_ranef(m, predict = TRUE))
   print(heritability(m, "Subj"))
 }, "dwreml-ranef.rds")
+
+set.seed(20261226)
+d <- expand.grid(Rep = factor(1:2), Geno = factor(paste0("g", 1:12)), Site = factor(paste0("S", 1:5)))
+L <- cbind(c(6, 4, 5, 7, 4), c(3, -3, 2, -2, 4))
+g <- matrix(rnorm(24), 12) %*% t(L) + matrix(rnorm(60, 0, 2), 12)
+d$y <- round(30 + g[cbind(as.integer(d$Geno), as.integer(d$Site))] + rnorm(120, 0, 3), 2)
+d$y[c(7, 33, 34)] <- NA
+invisible(capture.output(m <- dwreml::dwreml(y ~ Site, random = ~ rr(Site, 2):Geno + diag(Site):Geno,
+                                             residual = ~ idv(units), data = d)))
+store(m, d, function(m) print(pm_fa(m)), "dwreml-fa.rds")

@@ -17,7 +17,8 @@ The one list of open work; the sections below give branches, background and hist
 **State.** 2.0.2 is on CRAN; `main` is at PR #97 (`0fa2df0`); the cloud branch `claude/wizardly-gauss-gpqwr4` is active and
 ahead of `main` (no PR open). Done on it since PR #97: results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
-`se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()` and `residplot()` for dwreml fits.
+`se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`
+and `pm_fa()` for dwreml fits.
 R CMD check of `43703cf`: 0 errors, 0 warnings, 0 notes, 12,408
 tests without a failure.
 
@@ -28,19 +29,21 @@ tests without a failure.
 |---|---|
 | `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()`, `Kmatrix()` | work, any variance structure, Kenward-Roger (first order) or Satterthwaite df |
 | `varcomp()` | works, any variance structure (2026-12-25, `R/varcomp-dwreml.R`); no `test = TRUE`, no SEs with `vcm` |
-| `se_ranef()`, predicted values of random terms (BLUPs) | work, any variance structure (2026-12-25, `R/ranef-dwreml.R`); the total of `rr()` + `diag()` comes with the factor analytic summary |
+| `se_ranef()`, predicted values of random terms (BLUPs) | work, any variance structure (2026-12-25, `R/ranef-dwreml.R`); the total of `rr()` + `diag()`: `pm_fa()` |
 | `heritability()` | works (2026-12-25, `R/heritability-dwreml.R`), also with `vm()` and AR1 x AR1; delta-method SEs, no `nboot` |
 | `R2_model()` | works, both methods, any structure (2026-12-25, `pm_r2_parts.dwreml()`); a `units` term counts as residual |
 | `anova()`, `df_term()` | work, types I, II, III, Kenward-Roger or Satterthwaite df (2026-12-25, `R/anova-dwreml.R`) |
 | `pm_check()`, `residplot()`, `residvariogram()` | work, any structure (2026-12-25, `R/diag-dwreml.R`); the variogram has no envelope |
 | `pm_equation()` | not yet |
-| Factor analytic summary (loadings, variance explained), several responses (`cbind()`) | not yet |
+| Factor analytic summary, `pm_fa()` | works (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`): loadings, variance explained, OP, RMSD, effects by site; biplot, PVE, stability and performance plots; `rr()` only, not `fa()` of ASReml-R |
+| Several responses (`cbind()`) | not yet |
 | `permmodels()`, `bootmodels()`, `CookD()` | stop on purpose: they refit the model many times |
 
 **Next, in order** (the order of 1 is a proposal; the maintainer decides):
 
 1. dwreml, second part, one commit each: (a) `varcomp()`: done; (b) `se_ranef()`, BLUPs, `heritability()`: done;
-   (c) `R2_model()`: done; (d) `df_term()`, `anova()`, `pm_check()`, `residplot()`: done; (e) factor analytic summary; (f) `pm_equation()`.
+   (c) `R2_model()`: done; (d) `df_term()`, `anova()`, `pm_check()`, `residplot()`: done;
+   (e) factor analytic summary `pm_fa()`: done; (f) `pm_equation()`.
 2. One Rule 1 review of `9e94946..HEAD`, R CMD check, then the PR to `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.
@@ -53,6 +56,9 @@ their own, unless the maintainer asks. A problem found on the way that is not pa
 - `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE`: when the data were changed after the fit, the means are
   of the changed data, without a word (also in `main`). A trial check stopped 4 right calls of 116 (`survreg()` with
   `cluster()`), so it was not kept (dev log, 2026-12-25).
+- Prediction-error SEs of random effects (`se_ranef()`, `pm_fa()`, every class) take the variance parameters as known, as
+  SAS and ASReml-R: in small factor analytic trials the 95% limits cover 87 to 92% (said in the output of `pm_fa()`). A
+  correction for the estimated parameters (Kackar and Harville; Prasad and Rao) would need a decision of the maintainer.
 - `semireg()` with a random slope: 2 of 396 simulated fits stop at a local optimum of their own (0.013 and 0.017 in the
   deviance).
 

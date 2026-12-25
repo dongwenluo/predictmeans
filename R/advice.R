@@ -58,7 +58,7 @@ pm_advice_get <- function(x) {
 #' @param x A result of \code{predictmeans()}, \code{contrastmeans()}, \code{anova()} of an \code{lmer} or
 #'   \code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()},
 #'   \code{residvariogram()}, \code{heritability()},
-#'   \code{varcomp()}, \code{se_ranef()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()},
+#'   \code{varcomp()}, \code{se_ranef()}, \code{pm_fa()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()},
 #'   \code{pm_slopes()},
 #'   \code{pm_joint()} or \code{survmeans()}.
 #' @return A data frame with columns \code{id} (stable, listed below), \code{level} (\code{"caution"} or
@@ -125,6 +125,10 @@ pm_advice_get <- function(x) {
 #'   \code{few_re_levels} \tab varcomp, se_ranef, and every front end of a mixed model \tab a random effect with fewer than 5 levels \cr
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
 #'   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
+#'   \code{fa_mixed_signs} \tab pm_fa \tab FA1 loadings of both signs: no overall performance over all sites \cr
+#'   \code{fa_no_specific} \tab pm_fa \tab an \code{rr()} term without specific variances beside it \cr
+#'   \code{fa_specific_zero} \tab pm_fa \tab a specific variance estimated as 0 (100\% explained) \cr
+#'   \code{fa_other_terms} \tab pm_fa \tab another random term of the genotypes, not in the summary \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr
 #'   \code{reml_restart} \tab semireg \tab lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used \cr

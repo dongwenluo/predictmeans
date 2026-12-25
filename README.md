@@ -87,6 +87,7 @@ Every `predictmeans()` result has two data frames with fixed column names, `mean
 | Resampling tests | `permmodels()`, `permlmer()`, `bootmodels()` |
 | Semiparametric models | `semireg()`, `semireg_tmb()`, `semipred()` |
 | Variance components, R², heritability | `varcomp()`, `R2_model()`, `heritability()` |
+| Factor analytic models of multi-site trials (`dwreml`) | `pm_fa()` |
 | Model checks and advice | `pm_check()`, `residplot()`, `residvariogram()`, `CookD()`, `advice()` |
 | Tables, model equations and figures for a paper | `pm_publish()`, `pm_inline()`, `pm_equation()`, `pm_figure()`, `pm_save()` |
 | Reference grid / K matrix | `Kmatrix()` |
