@@ -65,6 +65,7 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   # D = W^1/2: Sigma^-1 = D (I + Ut Ut')^-1 D / sigma^2, Ut = D U. Below,
   # "Sigma^-2" stands for Sigma^-1 R Sigma^-1 (the two agree when w = 1).
   w <- stats::weights(model)
+  if (any(w <= 0)) stop("weights of 0: leave these rows out of the data and refit")
   sw <- sqrt(w)
   U <- Z %*% Lambda
   Ut <- sw * U
@@ -211,6 +212,10 @@ pm_kr_woodbury <- function(Ut, min_q = 200, max_fill = 0.1) {
       M <- methods::as(methods::as(M, "generalMatrix"), "CsparseMatrix")
       if (length(M@x) < max_fill * q^2) return(list(K = K, M = M, sparse = TRUE))
     }
+  }
+  if (q > 1000) {                                            # (time grows as q^3: 1600 effects took 50 s)
+    message("Kenward-Roger with ", q, " random effects that are not nested can take a minute or more ",
+            "(vcov_adjust = FALSE is quicker).")
   }
   K <- as.matrix(K)
   list(K = K, M = solve(diag(q) + K), sparse = FALSE)

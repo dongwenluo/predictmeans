@@ -469,7 +469,8 @@ pm_compare <- function(opt, est) {
     nsim <- pv[["nsim"]]
     pv[["t.p.values"]][is.na(as.vector(dses))] <- NA     # (no SED: no test, also by permutation)
     pair_cor <- pv[["pair_cor"]]
-    pair_tab <- pm_pair_table(label, if (no_atvar) NULL else atvar, rK, cm, dses, if (perm) NULL else Df_diff,
+    se_mean <- sqrt(pmax(rowSums((K %*% est$vcovm) * K), 0))      # (also of means that cannot be estimated)
+    pair_tab <- pm_pair_table(label, if (no_atvar) NULL else atvar, rK, cm, dses, se_mean, if (perm) NULL else Df_diff,
                               pv[["t.p.values"]], opt$adj, perm, opt$level, pair_cor, pv[["perm_T"]])
   }
   # The printed LSDs are the SEDs times the critical value that goes with
@@ -844,10 +845,11 @@ pm_pair_by <- function(label, pp, atvar) {
 }
 
 ## Differences the model fixes at 0 (its constraint, a hand-made contrast): estimate and SE 0 to rounding error beside
-## the largest SE. There is nothing to test: NA statistic and p-values, in no family; the means share a letter.
-pm_same_by_model <- function(est, se) {
-  top <- suppressWarnings(max(se, na.rm = TRUE))
-  !is.na(est) & !is.na(se) & se <= 1e-8 * top & abs(est) <= 1e-8 * top
+## 'size', the SE the contrast L would have if its means (SEs 'se_mean') were independent: each contrast by its own
+## means, as those of another response can have other units. There is nothing to test: NA statistic and p-values, in no
+## family; the means share a letter.
+pm_same_by_model <- function(est, se, size) {
+  !is.na(est) & !is.na(se) & se <= 1e-8 * size & abs(est) <= 1e-8 * size
 }
 
 ## Every statistic of the pairs, computed once (pure function): the pairs
@@ -860,12 +862,12 @@ pm_same_by_model <- function(est, se) {
 ## simultaneous limits; only for methods that have them), ci_se (the SEs
 ## of the limits: HC3 with a robust permlist) and p_letters (the p-values
 ## the letters read: p.adj, 1 for means equal by the model).
-pm_pair_table <- function(label, atvar, rK, cm, dses, Df_diff, p, adj, perm, level, pair_cor = NULL,
+pm_pair_table <- function(label, atvar, rK, cm, dses, se_mean, Df_diff, p, adj, perm, level, pair_cor = NULL,
                           perm_T = NULL) {
   pp <- pm_pair_index(nrow(label))
   cm <- as.vector(cm)
   dses <- as.vector(dses)
-  same <- pm_same_by_model(cm, dses)
+  same <- pm_same_by_model(cm, dses, sqrt(se_mean[pp$j]^2 + se_mean[pp$i]^2))
   cm[same] <- dses[same] <- 0
   n <- length(cm)
   pdf <- if (perm) rep(NA_real_, n) else rep_len(as.numeric(Df_diff), n)

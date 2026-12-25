@@ -276,7 +276,8 @@ test_that("the variance the estimated parameters add equals SAS DDFM=KR (dev/sas
   O$V <- sub("Golden Rain", "GoldenRain", as.character(O$Variety))
   id <- paste(O$Block, O$V, format(O$nitro, nsmall = 1))
   D <- O[!(startsWith(id, "I Marvellous") | id %in% c("III Victory 0.4", "V GoldenRain 0.0", "VI Victory 0.6")), ]
-  D <- data.frame(Block = factor(as.character(D$Block)), Variety = factor(D$V), nitro = factor(D$nitro), yield = D$yield)
+  D <- data.frame(Block = factor(as.character(D$Block)), Variety = factor(D$V), nitro = factor(D$nitro),
+                  yield = D$yield)
   v <- c(110.974914171556, 284.803880655899, 171.541088470726)                     # SAS's REML estimates
   fm <- lme4::lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = D,
                    start = list(theta = sqrt(v[1:2]/v[3])), control = lme4::lmerControl(optimizer = NULL))
@@ -305,4 +306,27 @@ test_that("the variance the estimated parameters add equals SAS DDFM=KR (dev/sas
   var <- diag(rc$V)[z]
   expect_equal(unname(sqrt(var + 2 * g)), sas$se[i], tolerance = 1e-5)
   expect_equal(unname(2 * var^2/rowSums((dv %*% mv$W) * dv)), sas$df[i], tolerance = 1e-5)
+})
+
+test_that("se_ranef() says what its SEs leave out: a correlation at +-1, glmmTMB, weights of 0; no value of smooths", {
+  skip_on_cran()
+  set.seed(2)
+  e <- data.frame(S = gl(8, 5), x = rep(1:5, 8))
+  u <- as.vector(scale(rnorm(8)))
+  e$y <- 2 * u[e$S] * (1 + 0.5 * e$x) + rnorm(40, 0, 0.5)
+  m <- quiet(lme4::lmer(y ~ x + (x | S), e))
+  expect_gt(abs(attr(lme4::VarCorr(m)$S, "correlation")[1, 2]), 0.9999)
+  a <- advice(se_ranef(m))
+  expect_match(a$text[a$id == "correlation_at_bound"], "'S' is estimated at its bound")
+  expect_false("correlation_at_bound" %in% advice(se_ranef(m, vcov_adjust = FALSE))$id)
+  e$w <- rep(1:0, c(38, 2))
+  a <- advice(se_ranef(lme4::lmer(y ~ x + (1 | S), e, weights = w)))
+  expect_match(a$text[a$id == "blup_se_unadjusted"], "weights of 0")
+  f <- semireg(y ~ s(x, k = 4) + (1 | S), data = e)
+  r <- se_ranef(f, predict = TRUE)
+  expect_identical(is.na(r$prediction), r$group != "S")
+  expect_match(paste(pm_publish(r)$notes$text, collapse = " "), "intercept rows only; t limits, df")
+  skip_if_not_installed("glmmTMB")
+  a <- advice(se_ranef(glmmTMB::glmmTMB(y ~ x + (1 | S), e, REML = TRUE)))
+  expect_match(a$text[a$id == "blup_se_unadjusted"], "a glmmTMB fit")
 })

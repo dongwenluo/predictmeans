@@ -428,3 +428,19 @@ test_that("means the model sets equal: no test, no place in the family, one lett
   r <- predictmeans(v, "trait:g", adj = "none")
   expect_equal(r$means$group[1:3], r$means$group[4:6])
 })
+
+test_that("a pair is equal by the model only beside its own means: responses in very different units", {
+  set.seed(1)
+  d <- data.frame(A = gl(3, 8))
+  d$cfu <- 1e9 * (5 + as.integer(d$A) + rnorm(24))
+  d$conc <- 0.02 + 0.005 * as.integer(d$A) + rnorm(24, 0, 0.002)
+  cols <- c("estimate", "std.error", "p.value")
+  one <- predictmeans(lm(conc ~ A, d), "A", adj = "none")
+  r <- predictmeans(lm(cbind(cfu, conc) ~ A, d), "A", adj = "none")
+  expect_equal(r$pairs[4:6, cols], one$pairs[cols], ignore_attr = TRUE)
+  expect_false("pairs_equal_by_model" %in% advice(r)$id)
+  expect_equal(r$means$group[4:6], one$means$group, ignore_attr = TRUE)
+  k <- rbind(c(0, 0, 0, 1, -1, 0), c(0, 0, 0, 1, 0, -1))
+  ct <- contrastmeans(lm(cbind(cfu, conc) ~ A, d), "trait:A", k, adj = "none")$contrasts
+  expect_equal(ct[cols], one$pairs[1:2, cols], ignore_attr = TRUE)
+})

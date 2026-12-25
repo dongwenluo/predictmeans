@@ -10,13 +10,16 @@
   sum-to-zero contrasts, Type I and II tests, interactions of the highest order and pairs of means were right.
   Rerun such analyses.
 
+* Pairs and contrasts of several responses in very different units (e.g. counts of 1e9 and a concentration of 0.02):
+  the differences of the response in small units could be shown as 0 without a test (development version only).
 * **`se_ranef()`: the SEs and limits of random effects (BLUPs) and of their predicted values now allow for the
   estimated variance parameters** in REML fits of `lmer`, `lme`, gaussian `semireg()` and `dwreml`: the first-order
   Kenward-Roger rule of the means, with t limits (new columns `df`, `prediction.df`). The effects do not change. Until
   now the variances were taken as known, and the 95% limits were too short: in simulated trials they covered 86 to 89%
-  with 4 or 6 blocks and 82 to 85% with random slopes of 10 subjects, now 95 to 98%. With many levels little changes
-  (100 genotypes: 3% wider). `vcov_adjust = FALSE` gives the earlier numbers (SAS `Std Err Pred` without `DDFM=KR`),
-  `type = "conditional"` those of 1.x. ML fits, `glmer` and `glmmTMB` fits are as before.
+  with 4 or 6 blocks and 82 to 85% with random slopes of 10 subjects, now 95 to 98% (fits with a variance estimated as
+  zero, whose limits are 0 to 0, not counted). With many levels little changes (100 genotypes: 3% wider). `vcov_adjust
+  = FALSE` gives the earlier numbers (SAS `Std Err Pred` without `DDFM=KR`), `type = "conditional"` those of 1.x. ML
+  fits, `glmer` and `glmmTMB` fits are as before.
 
 * `permmodels()` of `gam` and `bam` fits treated the smooth's coefficients as fixed effects, so tests of the parametric
   terms were far too conservative or without any meaning. The smooths are now random effects with the fit's smoothing

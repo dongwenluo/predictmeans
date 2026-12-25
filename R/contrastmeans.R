@@ -350,7 +350,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   cor.contr <- as.matrix(vcov.contr * (t(dv) %*% dv))
 
   if (missing(permlist)) {
-    tt <- pm_contrast_t(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec, equivalence, cr,
+    se_mean <- sqrt(pmax(rowSums((K %*% vcovm) * K), 0))
+    tt <- pm_contrast_t(ctrmatrix, cm, ses, se_mean, cor.contr, Df, adj, level, fam_vec, equivalence, cr,
                         pm_contrast_kind(model, ctrmatrix), inf$vcov_label,
                         rsp = if (!is.null(rsp)) c(rsp, list(
                           df = if (df_user) Df else function(D) as.numeric(inf$df(D, modelterm)),
@@ -499,8 +500,8 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
       attr(equivalence, "scale"), kind = kind, has_response = !is.null(bs$response),
       fun = "contrastmeans")
   }
-  tt <- pm_contrast_t(ctrmatrix, cm, ses, as.matrix(vc / tcrossprod(ses)), Df, adj, level, fam_vec, equivalence, cr,
-                      kind, if (isTRUE(bs$user_vcov)) s$vcov, rsp = pm_result_response(x, bs, V))
+  tt <- pm_contrast_t(ctrmatrix, cm, ses, sqrt(diag(V)), as.matrix(vc / tcrossprod(ses)), Df, adj, level, fam_vec,
+                      equivalence, cr, kind, if (isTRUE(bs$user_vcov)) s$vcov, rsp = pm_result_response(x, bs, V))
   out <- list("The t tests of the specified contrasts" = round(tt$out.put, 4), "K" = ctrmatrix)
   jt_raw <- NULL
   if (isTRUE(joint)) {
@@ -529,10 +530,11 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
 ## of each family that are tested), each contrast's limits and the simultaneous ones that agree with the adjusted
 ## p-values, the equivalence p-values; the table (pm_contrast_table()), with the contrasts of the back-transformed
 ## means ('rsp', pm_contrast_response()), and the 1.x table read from it.
-pm_contrast_t <- function(ctrmatrix, cm, ses, cor.contr, Df, adj, level, fam_vec, equivalence, cr, kind,
+pm_contrast_t <- function(ctrmatrix, cm, ses, se_mean, cor.contr, Df, adj, level, fam_vec, equivalence, cr, kind,
                           vcov_label = NULL, rsp = NULL) {
   nr <- nrow(ctrmatrix)
-  same <- pm_same_by_model(as.vector(cm), ses)                 # (nothing to test: R/predictmeans-stages.R)
+  size <- sqrt(as.vector(ctrmatrix^2 %*% se_mean^2))
+  same <- pm_same_by_model(as.vector(cm), ses, size)           # (nothing to test: R/predictmeans-stages.R)
   cm[same] <- ses[same] <- 0
   t.v <- replace(as.vector(cm)/ses, same, NA)
   Df <- rep_len(as.numeric(Df), nr)

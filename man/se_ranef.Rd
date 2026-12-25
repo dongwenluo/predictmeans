@@ -84,7 +84,8 @@ With \code{predict = TRUE}, each level gets its predicted value: for a random te
 covariates at their means) plus \eqn{\hat u}; for a term that contains fixed factors (\code{Block:Variety},
 \code{Variety} fixed), the predicted mean of that fixed level plus \eqn{\hat u}. Its SE is from the joint
 covariance of \eqn{(\hat\beta, \hat u - u)}, \eqn{L C L'} with \eqn{L = [k', e_i]} (\code{"prediction"}
-always). Only intercept rows get a prediction (random slopes: \code{NA}). For GLMMs the response scale is added
+always). Only intercept rows get a prediction (random slopes and the spline coefficients of
+\code{semireg} smooths: \code{NA}). For GLMMs the response scale is added
 by the inverse link (SE by the delta method).
 }
 \section{The estimated variance parameters}{
@@ -96,10 +97,12 @@ limits from these SEs are too short: in simulated trials the 95\% limits covered
 For REML fits of \code{lmer}, \code{lme}, \code{dwreml} and gaussian \code{semireg} (lme4) the default,
 \code{vcov_adjust = TRUE}, adds twice the variance that the estimated parameters give the predictions (Kackar and
 Harville, 1984; Prasad and Rao, 1990: the first-order Kenward-Roger rule, as for the means of
-\code{\link{predictmeans}}) and uses t limits with Satterthwaite df (columns \code{df} and \code{prediction.df}). In
-the same trials these covered 95 to 98\%. The effects themselves do not change. The added variance is that at the
-observed data, so it is larger for extreme effects, whose shrinkage matters most; SAS PROC
-MIXED with \code{DDFM=KR} adds its average over data sets and has smaller df, so its SEs and limits differ by level.
+\code{\link{predictmeans}}) and uses t limits with Satterthwaite df (columns \code{df} and \code{prediction.df}).
+In the same trials these covered 95 to 98\%, not counting trials whose variance was estimated as zero (up to 11\%
+of them): their limits are 0 to 0. A variance barely above zero gives very wide limits. The effects themselves do
+not change. The added variance is that at the observed data, so it is larger for extreme effects, whose shrinkage
+matters most; SAS PROC MIXED with \code{DDFM=KR} adds its average over data sets and has smaller df, so its SEs and
+limits differ by level.
 
 \code{vcov_adjust = FALSE} takes the parameters as known, with normal limits: SAS PROC MIXED "Std Err Pred" without
 \code{DDFM=KR}, and ASReml-R. So do all other fits: ML fits (an advice line says so), GLMMs and \code{glmmTMB}.

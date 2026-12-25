@@ -329,7 +329,9 @@ pm_publish.pm_ranef <- function(x, digits = 2, caption = NULL, ...) {
     se = paste0("SE: ", se, "; limits: ", pct, " ", s$limits, if (any(is.finite(d$df)))
       paste0(", df ", paste(pm_df_range(d$df[is.finite(d$df)]), collapse = " to ")), "."),
     prediction = if (pred) paste0("Predicted value: the fixed part (other factors averaged as in predictmeans()) ",
-                                  "plus the random effect; intercept rows only", if (!is.null(d$response))
+                                  "plus the random effect; intercept rows only", if (any(is.finite(d$prediction.df)))
+                                    paste0("; t limits, df ", paste(pm_df_range(d$prediction.df[is.finite(
+                                      d$prediction.df)]), collapse = " to ")), if (!is.null(d$response))
                                     "; response scale by the inverse link (SE by the delta method)", "."))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   head <- c(blocks, "Level")

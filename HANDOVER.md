@@ -50,7 +50,7 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
    (h) several responses: done, one rule for `lm(cbind())`, `vglm` and stacked `dwreml` (`dev/review-vglm.md`, part B5);
    (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
-2. Rule 1 review of `9e94946..ae1b8f5`: done, 10 findings, all fixed with tests (dev log, 2026-12-25). Left: the PR to
+2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). Left: the PR to
    `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.
@@ -574,7 +574,9 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `ae1b8f5` (2026-12-25, cloud: review of `9e94946..ae1b8f5`, dwreml second part and
+**Last reviewed commit (Rule no. 1):** `bca57f8` (2026-12-25, cloud: review of `ae1b8f5..bca57f8`, the default of
+`se_ranef()` and sparse Kenward-Roger; 7 findings, all fixed in the second commit after it, which the review of the next
+block covers); before it `ae1b8f5` (2026-12-25, cloud: review of `9e94946..ae1b8f5`, dwreml second part and
 several responses; 10 findings, all fixed in the commit after `a51882f`, which the review of the next block covers); before
 it `9e94946` (2026-12-25, cloud: review of `418e693..9e94946`, the fixes of the review
 before; 7 findings, all fixed in the commit after it, which the review of the next block covers); before it `418e693` (2026-12-25, cloud: review of `40c2069..418e693`, structured lme4 terms,

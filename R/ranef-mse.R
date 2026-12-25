@@ -28,9 +28,37 @@ pm_ranef_known <- function(object, type) {
   if (type != "prediction") return("the prediction-error SEs (type = \"prediction\")")
   fit <- pm_fit(object)
   if (inherits(fit, "dwreml")) return(NULL)
-  if (!inherits(fit, c("lmerMod", "lme"))) return("a fit by lmer, lme, dwreml or a gaussian semireg() (lme4)")
+  if (!inherits(fit, c("lmerMod", "lme"))) {
+    normal <- inherits(fit, "glmmTMB") && identical(stats::family(fit)$family, "gaussian")
+    return(structure("a fit by lmer, lme, dwreml or a gaussian semireg() (lme4)",
+                     advice = if (normal) "a glmmTMB fit: lmer() or semireg() by REML allows for it"))
+  }
   reml <- if (inherits(fit, "lme")) !identical(fit$method, "ML") else lme4::isREML(fit)
-  if (!reml) structure("a fit by REML; this one is by ML", ml = TRUE)
+  if (!reml) structure("a fit by REML; this one is by ML", advice = "the fit is by ML: fit it by REML")
+}
+
+## Advice: a correlation of an lmer fit at its bound, known in the SEs (pm_mer_singular(), pm_mer_known())
+pm_ranef_cor_advice <- function(fit) {
+  if (!inherits(fit, "lmerMod")) return(NULL)
+  cov <- pm_mer_cov(fit)
+  one <- !vapply(pm_mer_singular(fit, cov), is.null, NA)
+  if (pm_mer_has_rho(cov)) {
+    known <- pm_mer_known(fit, cov)
+    term <- rep(seq_along(cov), vapply(cov, function(tm) {
+      if (tm$code == "us") tm$nc * (tm$nc + 1L) %/% 2L else sum(!duplicated(tm$sd)) + length(tm$rho)
+    }, 1L))
+    rho <- unlist(lapply(cov, function(tm) {
+      if (tm$code == "us") rep(FALSE, tm$nc * (tm$nc + 1L) %/% 2L) else
+        rep(c(FALSE, TRUE), c(sum(!duplicated(tm$sd)), length(tm$rho)))
+    }))
+    one[unique(term[rho & known %in% TRUE])] <- TRUE
+  }
+  if (!any(one)) return(NULL)
+  pm_advice("correlation_at_bound", paste0(
+    "A correlation between the random effects of ", paste0("'", unique(names(lme4::getME(fit, "cnms"))[one]), "'",
+                                                          collapse = ", "),
+    " is estimated at its bound (+-1) and counts as known: the SEs do not allow for it. The data hold too little on ",
+    "it; a simpler random term (without the correlation, or without the slope) may do."), "caution")
 }
 
 ## The function (rows, K) that gives SEs and df of the effects 'rows', plus K beta when given; rc: pm_ranef_cov()

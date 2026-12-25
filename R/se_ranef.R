@@ -28,7 +28,8 @@
 #' covariates at their means) plus \eqn{\hat u}; for a term that contains fixed factors (\code{Block:Variety},
 #' \code{Variety} fixed), the predicted mean of that fixed level plus \eqn{\hat u}. Its SE is from the joint
 #' covariance of \eqn{(\hat\beta, \hat u - u)}, \eqn{L C L'} with \eqn{L = [k', e_i]} (\code{"prediction"}
-#' always). Only intercept rows get a prediction (random slopes: \code{NA}). For GLMMs the response scale is added
+#' always). Only intercept rows get a prediction (random slopes and the spline coefficients of
+#' \code{semireg} smooths: \code{NA}). For GLMMs the response scale is added
 #' by the inverse link (SE by the delta method).
 #' @section The estimated variance parameters:
 #' The SEs of mixed model equations take the variance parameters as known. They are estimated, often from few levels, so
@@ -38,10 +39,12 @@
 #' For REML fits of \code{lmer}, \code{lme}, \code{dwreml} and gaussian \code{semireg} (lme4) the default,
 #' \code{vcov_adjust = TRUE}, adds twice the variance that the estimated parameters give the predictions (Kackar and
 #' Harville, 1984; Prasad and Rao, 1990: the first-order Kenward-Roger rule, as for the means of
-#' \code{\link{predictmeans}}) and uses t limits with Satterthwaite df (columns \code{df} and \code{prediction.df}). In
-#' the same trials these covered 95 to 98\%. The effects themselves do not change. The added variance is that at the
-#' observed data, so it is larger for extreme effects, whose shrinkage matters most; SAS PROC
-#' MIXED with \code{DDFM=KR} adds its average over data sets and has smaller df, so its SEs and limits differ by level.
+#' \code{\link{predictmeans}}) and uses t limits with Satterthwaite df (columns \code{df} and \code{prediction.df}).
+#' In the same trials these covered 95 to 98\%, not counting trials whose variance was estimated as zero (up to 11\%
+#' of them): their limits are 0 to 0. A variance barely above zero gives very wide limits. The effects themselves do
+#' not change. The added variance is that at the observed data, so it is larger for extreme effects, whose shrinkage
+#' matters most; SAS PROC MIXED with \code{DDFM=KR} adds its average over data sets and has smaller df, so its SEs and
+#' limits differ by level.
 #'
 #' \code{vcov_adjust = FALSE} takes the parameters as known, with normal limits: SAS PROC MIXED "Std Err Pred" without
 #' \code{DDFM=KR}, and ASReml-R. So do all other fits: ML fits (an advice line says so), GLMMs and \code{glmmTMB}.
@@ -136,7 +139,7 @@ se_ranef <- function(object, rand_term = NULL, type = c("prediction", "condition
   out <- data.frame(group = tab$group, level = tab$level, term = tab$term, estimate = rc$u,
                     std.error = sqrt(pmax(vu, 0)), stringsAsFactors = FALSE)
   se_of <- NULL                                              # (SEs and df that allow for the variance parameters)
-  why <- if (vcov_adjust && isTRUE(attr(known, "ml"))) "the fit is by ML: fit it by REML"
+  why <- if (vcov_adjust) attr(known, "advice")
   if (adjust) {
     se_of <- pm_ranef_adjuster(object, rc)
     a <- se_of(which(keep))
@@ -164,7 +167,7 @@ se_ranef <- function(object, rand_term = NULL, type = c("prediction", "condition
     model_class = class(pm_fit(object))[1],
     scale = if (!resp) "identity" else paste0("link (", link$link, ")"),
     conditional = rc$cond_label)
-  pm_add_advice(out, pm_ranef_advice(object, rc, out, type, why))
+  pm_add_advice(out, pm_ranef_advice(object, rc, out, type, why, adjusted = !is.null(se_of)))
 }
 
 ## The predicted value of each level (intercept rows): k'beta + u, SE from the
@@ -180,6 +183,7 @@ pm_ranef_predict <- function(object, rc, out, keep, crit, resp, se_of = NULL) {
     if (!length(rows_g)) next
     fx <- intersect(pm_ranef_vars(object, rc, g), rc$fixed)
     if (!pm_ranef_one_response(object, fx, g)) next
+    if (inherits(object, "semireg") && g %in% names(object$cov_lst)) next    # (spline coefficients, not levels)
     if (length(fx)) {
       key <- do.call(paste, c(lapply(fx, function(v) as.character(if (is.null(rc$cells)) rc$data[[v]] else
         rc$cells[rows_g, v])), sep = ":"))
@@ -253,7 +257,7 @@ pm_ranef_vars <- function(object, rc, g) {
 
 ## Advice: a variance at zero, few levels, the conditional SE of a term that
 ## contains a fixed factor.
-pm_ranef_advice <- function(object, rc, out, type, not_adjusted = NULL) {
+pm_ranef_advice <- function(object, rc, out, type, not_adjusted = NULL, adjusted = FALSE) {
   rows <- list()
   tab <- rc$tab[rc$tab$group %in% out$group, , drop = FALSE]
   # (each variance by its share of the variance of an observation, pm_re_ms(): slopes have other units)
@@ -267,7 +271,9 @@ pm_ranef_advice <- function(object, rc, out, type, not_adjusted = NULL) {
       test = !inherits(pm_fit(object), "dwreml")), "caution")
   }
   rows$short <- pm_short_advice(pm_lmm_short(pm_fit(object)))
-  rows$conv <- pm_advice_dwreml(pm_fit(object), NULL)$dwreml_conv    # (both SEs take every parameter as known)
+  dw <- pm_advice_dwreml(pm_fit(object), NULL)
+  rows$conv <- dw$dwreml_conv
+  if (adjusted) rows$cor <- if (is.null(dw)) pm_ranef_cor_advice(pm_fit(object)) else dw$dwreml_cor
   nl <- vapply(split(tab$level, tab$group), function(l) length(unique(l)), 1L)
   few <- nl[nl < pm_advice_limits$min_re_levels]
   if (length(few)) {

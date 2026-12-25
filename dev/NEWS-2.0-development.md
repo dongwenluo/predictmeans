@@ -6541,3 +6541,12 @@ branch.
   `test-se-ranef.R`). SAS takes the expected value of the added variance and df = 2 var^2/Var(var); in simulated
   trials its limits were 28 to 51% wider with 4 or 6 blocks (coverage 98 to 99.5%) and covered the largest of 30
   genotypes in 92.6%, `se_ranef()` in 96.4% (`dev/sim-ranef/results.md`): the rule stays.
+- 2026-12-25: Rule 1 review of ae1b8f5..bca57f8, seven findings, all fixed. (1) Wrong numbers: `pm_same_by_model()`
+  compared a pair with the largest SE of the whole table, so with several responses in very different units (cfu 1e9,
+  a concentration 0.02) real differences of the small one were set to 0 without a test; now each pair or contrast is
+  compared with the SEs of its own means. (2) The help and NEWS say that fits with a variance at zero are not in the
+  coverage. (3) A correlation at its bound gets the advice `correlation_at_bound` from `se_ranef()` (`dwreml` and
+  `lmer`). (4) A message when Kenward-Roger needs dense matrices for more than 1000 random effects. (5) `pm_publish()`
+  of `se_ranef(predict = TRUE)` gives the df of both sets of limits. (6) Gaussian `glmmTMB` fits get the advice
+  `blup_se_unadjusted`. (7) Weights of 0 in an `lmer` fit are named as the reason. Also: `se_ranef(predict = TRUE)` of
+  a `semireg()` fit gives NA for the spline coefficients of its smooths.
