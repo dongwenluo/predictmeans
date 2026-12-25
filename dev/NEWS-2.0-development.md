@@ -6550,3 +6550,6 @@ branch.
   of `se_ranef(predict = TRUE)` gives the df of both sets of limits. (6) Gaussian `glmmTMB` fits get the advice
   `blup_se_unadjusted`. (7) Weights of 0 in an `lmer` fit are named as the reason. Also: `se_ranef(predict = TRUE)` of
   a `semireg()` fit gives NA for the spline coefficients of its smooths.
+- 2026-12-25: `test-optimum.R` on PR #98's CI: how far `lmer()` stops short depends on the platform (macOS), so the
+  corrected heritability is compared with the model in units of 1 instead of a minimum gain; for data without residual
+  variation `lmer()` itself stopped (R-devel), so the check runs at given parameters. No package code changed.

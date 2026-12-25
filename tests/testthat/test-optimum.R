@@ -212,11 +212,17 @@ test_that("heritability(), permutation and bootstrap tests, permlmer() and pm_ch
   b <- rnorm(12)
   h$f <- factor(rep(1:2, length.out = 96))
   h$y <- b[h$id] * (1 + 0.7 * h$x) + rnorm(96)
+  # (the same model with x in units of 1, at its optimum, is the reference: how far lmer() stops short in the large
+  # units depends on the platform)
+  ref <- quiet(lme4::lmer(y ~ f + (1 | id) + (0 + x | id), h))
+  expect_null(predictmeans:::pm_lmm_short(ref))
+  ref <- quiet(heritability(ref, "id"))
   h$x <- 1000 * h$x
   mh <- quiet(lme4::lmer(y ~ f + (1 | id) + (0 + x | id), h))
   h2 <- quiet(heritability(mh, "id"))
   best <- quiet(heritability(update(mh, start = predictmeans:::pm_lmm_short(mh)$start), "id"))
-  expect_gt(best$estimate - h2$estimate, 0.05)
+  expect_equal(best$estimate, ref$estimate, tolerance = 1e-4)
+  expect_gt(abs(h2$estimate - ref$estimate), 0.01)
   expect_length(short_text(h2), 1)
   expect_length(short_text(best), 0)
   p <- quiet(permlmer(m0, m1, nperm = 3, seed = 1))
@@ -238,7 +244,11 @@ test_that("a fit without residual variation has no finite optimum: nothing is su
   d <- expand.grid(t = 1:5, id = factor(1:15))
   mu <- rnorm(15)[d$id] + rnorm(15)[d$id] * d$t
   d$y <- mu
-  expect_null(predictmeans:::pm_lmm_short(quiet(lme4::lmer(y ~ t + (t | id), d))))
+  # (at given parameters: the likelihood rises without end, and on some platforms lmer() itself stops with an error)
+  for (k in c(100, 1e4, 1e6)) {
+    m <- quiet(lme4::lmer(y ~ t + (t | id), d, start = c(k, 0, k), control = lme4::lmerControl(optimizer = NULL)))
+    expect_null(predictmeans:::pm_lmm_short(m))
+  }
   # (a small residual variance is an optimum like any other)
   d$y <- mu + 1e-4 * rnorm(75)
   m <- quiet(lme4::lmer(y ~ t + (t | id), d))
