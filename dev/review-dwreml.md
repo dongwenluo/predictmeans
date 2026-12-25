@@ -521,8 +521,12 @@ the maintainer (HANDOVER, known problems).
 - dwreml is young: names and behaviour may change. The check after the evaluation turns that into a stop, not a wrong
   number; the tested version is named in the help.
 - A crash inside dwreml ends the R session and cannot be caught. 1200 calls without one is evidence, not proof; the
-  binary tried was built for R 4.5.2 and run on 4.6.2. The crash, the partial
-  `vcov()`, and the ignored weights, offset and family are worth reporting to dwreml's maintainer.
+  binary tried was built for R 4.5.2 and run on 4.6.2.
+- To report to dwreml's maintainer (email drafted 2026-12-25 for the maintainer of predictmeans to send; an example of
+  each in `dev/dwreml-probe/report-examples.R`): crashes (`CinvFull`; `AIC()` of a model with one random term, 5 of 5
+  tries; `str()` with a covariate); ignored weights, offset and family; `vcov()` with 0 for what `Cinv` does not hold;
+  stopping below the likelihood of a smaller model; small points. predictmeans avoids or checks for all of these it
+  meets, and never calls `AIC()` on a dwreml fit.
 - Large trials: each parameter needs 4 evaluations (about 0.35 s for two of them and 0.12 s for the others at 1188
   plots). Above a size found in step 3, a message says why it is slow and that Satterthwaite is faster.
 - The row term must stay out of the user's sight and clear of a user's column of the same name (a plain name made
