@@ -18,9 +18,10 @@ The one list of open work; the sections below give branches, background and hist
 ahead of `main` (no PR open). Done on it since PR #97: results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
 `se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
-`pm_fa()` and `pm_equation()` for dwreml fits.
-R CMD check of `43703cf`: 0 errors, 0 warnings, 0 notes, 12,408
-tests without a failure.
+`pm_fa()` and `pm_equation()` for dwreml fits; several responses (`lm(cbind())`, `vglm`, stacked `dwreml`);
+`pm_publish()` tables of `heritability()` and `R2_model()`.
+R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
+tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)
