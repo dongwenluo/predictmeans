@@ -4,7 +4,8 @@
 #' The variance components of a fitted model, with standard errors and confidence intervals, for every model class
 #' that \code{\link{predictmeans}} handles: the random-effect variances and covariances and the residual variance
 #' of \code{lmer}, \code{lme} and \code{glmmTMB} models (also with correlation and variance structures, such as
-#' \code{ar1()} terms, and random slopes), the random-effect (co)variances of \code{glmer} models, the
+#' \code{ar1()} terms, and random slopes), those of \code{dwreml} models (ASReml-R syntax; see \sQuote{dwreml fits}),
+#' the random-effect (co)variances of \code{glmer} models, the
 #' correlation and variance-function parameters of \code{gls} and \code{lme} models, the stratum variance components of
 #' \code{aov} models with \code{Error()},
 #' the smoothing variance components of \code{mgcv::gam} models and \code{\link{semireg}} fits, and the error term
@@ -25,11 +26,11 @@
 #'   intervals on the log scale; \code{"profile"} (\code{lmer}, \code{glmer}) lme4's profile-likelihood intervals,
 #'   which for a REML fit are those of the ML fit (lme4 profiles the ML deviance), so they do not go with the REML
 #'   estimates. The other components always get the Wald intervals of the Details.
-#' @param information For REML fits of \code{lmer}, \code{lme} and \code{gls} models: the information matrix of
-#'   the variance parameters behind the SEs: \code{"observed"} (the default, as SAS PROC MIXED), \code{"average"}
-#'   (the average information of Genstat's and ASReml's REML: Genstat's s.e.) or \code{"expected"}; the same
-#'   choices as for the Kenward-Roger df (\code{df_method} of \code{\link{predictmeans}}). Other fits use the
-#'   observed information.
+#' @param information For REML fits of \code{lmer}, \code{lme}, \code{gls} and \code{dwreml} models: the information
+#'   matrix of the variance parameters behind the SEs: \code{"observed"} (the default, as SAS PROC MIXED),
+#'   \code{"average"} (the average information of Genstat's, ASReml's and dwreml's REML: their s.e.) or
+#'   \code{"expected"} (not for \code{dwreml}); the same choices as for the Kenward-Roger df (\code{df_method} of
+#'   \code{\link{predictmeans}}). Other fits use the observed information.
 #' @param test \code{TRUE}: add a likelihood ratio test of each component being zero (\code{lmer}, \code{glmer},
 #'   \code{glmmTMB} and \code{semireg} fits; see \sQuote{Tests}). The default is \code{FALSE}: each test refits the
 #'   model once.
@@ -74,7 +75,7 @@
 #' Clifford 1991): a clearly non-significant row needs some 40-400 refits, a significant one all \code{nboot}
 #' pairs. Each draw has its own seed, so the p-values repeat, with or without \code{ncore}. Run time: a few
 #' seconds to a minute for usual \code{lmer} and \code{glmer} models; \code{glmmTMB} fits are slower (each refit
-#' rebuilds the model). For \code{lme}, \code{gls}, \code{gam} and models without random effects
+#' rebuilds the model). For \code{lme}, \code{gls}, \code{gam}, \code{dwreml} and models without random effects
 #' \code{test = TRUE} is not available.
 #'
 #' Which method: in a simulation of seven designs
@@ -84,6 +85,27 @@
 #' binomial 0\%), and there the bootstrap rejected 1.5-6\% and found 5-7\% more of the real components. Use
 #' the default for gaussian models and as a quick first look; use the bootstrap for GLMMs, small data sets, the
 #' rows a warning names, and a p-value near the cut-off.
+#' @section dwreml fits:
+#' The rows are the variances themselves, for every structure: dwreml holds them as ratios to the residual variance
+#' when it estimates that one (\code{fit$vparameters}).
+#' \itemize{
+#'   \item \code{diag()}, \code{idh()}, \code{ar1()}, \code{sar()}, \code{ear()}, \code{cor()}, \code{corg()} (also
+#'     \code{ar1v()}, \code{ar1h()}, ...): the variances (\code{Site:Geno.S1}) and the correlations
+#'     (\code{cor.Site:Geno.Site}; \code{cor.residual.Row} in the residual).
+#'   \item \code{us()}, \code{chol()}, \code{ante()}, \code{rr()}: every variance and covariance the structure implies
+#'     (\code{Site:Geno.S2.S1}), so the same model written in different ways has the same table. With \code{rr(Site, 1)}
+#'     all correlations are \eqn{\pm 1} by definition: its covariances have an SE but no interval.
+#'   \item \code{dsum()}: one residual per section (\code{residual.Site_1}).
+#'   \item \code{str(~ id + id:x, ~ us(2):id(40))}, a random intercept and slope: named as \code{(x | id)} of
+#'     \code{lmer}.
+#'   \item Other parameters (\code{mvar1()}, the weights of \code{hm()}, \code{vw()}, \code{pvm()}): as dwreml holds
+#'     them, in rows \code{par.name}, with a message.
+#' }
+#' The SEs need two evaluations of the fit per variance parameter, done once and shared with the Kenward-Roger df;
+#' \code{information = "average"} takes dwreml's own matrix without a new evaluation. A parameter at its bound counts as
+#' known, a fixed one (also \code{dispersion =}) has SE 0, and parameters tied by \code{vcm} have no SE.
+#' For \code{chol()} the variances differ from the \code{component} column of dwreml's \code{summary()} (1.0.95),
+#' which holds elements of the Cholesky factor.
 #' @details
 #' Standard errors are from the observed information of the variance parameters (the inverse Hessian of the
 #' REML, or ML, deviance at the estimates, as SAS PROC MIXED and the Kenward-Roger df of predictmeans), carried to
@@ -181,7 +203,7 @@ NULL
 varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterthwaite", "Wald", "profile"),
                     information = c("observed", "average", "expected"), test = FALSE,
                     test_method = c("auto", "mixture", "bootstrap"), nsim = 10000, nboot = 999, ncore = 1, ...) {
-  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model, fun = "varcomp")     # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes-checks.R)
     if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
                            call. = FALSE)
@@ -220,9 +242,14 @@ pm_varcomp_fit <- function(model, ci, level, ci_method, information) {
   if (inherits(model, "aovlist")) return(pm_vc_aov(model, ci, level))
   if (information != "observed") {
     reml <- if (inherits(model, "lmerMod")) lme4::getME(model, "is_REML") else
-      inherits(model, c("lme", "gls")) && identical(model$method, "REML")
+      inherits(model, "dwreml") || (inherits(model, c("lme", "gls")) && identical(model$method, "REML"))
     if (!reml) {
-      message("information = \"", information, "\" is for REML fits of lmer, lme and gls models; observed instead.")
+      message("information = \"", information, "\" is for REML fits of lmer, lme, gls and dwreml models; observed ",
+              "instead.")
+      information <- "observed"
+    }
+    if (inherits(model, "dwreml") && information == "expected") {
+      message("The expected information is not available for dwreml fits; observed instead.")
       information <- "observed"
     }
   }
@@ -234,8 +261,8 @@ pm_varcomp_fit <- function(model, ci, level, ci_method, information) {
 pm_vc_by_class <- function(model, ci, level, information) UseMethod("pm_vc_by_class")
 #' @exportS3Method NULL
 pm_vc_by_class.default <- function(model, ci, level, information) {
-  stop("varcomp() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam and semireg models.",
-       call. = FALSE)
+  stop("varcomp() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and dwreml ",
+       "models.", call. = FALSE)
 }
 #' @exportS3Method NULL
 pm_vc_by_class.mlm <- pm_vc_by_class.default
@@ -247,6 +274,8 @@ pm_vc_by_class.glmerMod <- function(model, ci, level, information) pm_vc_glmer(m
 pm_vc_by_class.lme <- function(model, ci, level, information) pm_vc_nlme(model, ci, level, information)
 #' @exportS3Method NULL
 pm_vc_by_class.gls <- pm_vc_by_class.lme
+#' @exportS3Method NULL
+pm_vc_by_class.dwreml <- function(model, ci, level, information) pm_vc_dwreml(model, ci, level, information)
 #' @exportS3Method NULL
 pm_vc_by_class.glmmTMB <- function(model, ci, level, information) pm_tmb_varcomp(model, ci = ci, level = level)
 #' @exportS3Method NULL

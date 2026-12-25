@@ -641,10 +641,12 @@ pm_singular_text <- function(consequence = "SEs and df treat it as known") {
          ". Consider simplifying the random effects.")
 }
 
-## variance_at_zero; 'which': the groups (or NULL); 'consequence': what it means for this result
-pm_zero_var_text <- function(which = NULL, consequence) {
+## variance_at_zero; 'which': the groups (or NULL); 'consequence': what it means for this result; 'test': varcomp() has
+## a test for this class (pm_vc_engine())
+pm_zero_var_text <- function(which = NULL, consequence, test = TRUE) {
   paste0("A variance", if (length(which)) paste0(" of ", paste(which, collapse = ", ")), " is estimated as zero (or a ",
-         "correlation as +-1): ", consequence, ". Test it with varcomp(test = TRUE) or simplify the random effects.")
+         "correlation as +-1): ", consequence, ". ", if (test) "Test it with varcomp(test = TRUE) or simplify" else
+           "Consider simplifying", " the random effects.")
 }
 
 ## nonestimable_means; 'n' rows of 'what' are NA
@@ -938,7 +940,7 @@ pm_advice_sommer <- function(model, df, user_vcov = FALSE) {
 ## error; a smaller one moves the SEs by about 1% at most), and tests without the Kenward-Roger adjustment (residual df
 ## asked for, or z because no df could be computed), unless the model has only sigma^2 to estimate, where the residual
 ## df are right.
-pm_advice_dwreml <- function(model, df) {
+pm_advice_dwreml <- function(model, df) {              # ('df' NULL: varcomp())
   if (!inherits(model, "dwreml")) return(NULL)
   rows <- list()
   if (pm_dw_unfinished(model) > 0.02) {
@@ -947,12 +949,17 @@ pm_advice_dwreml <- function(model, df) {
       "Refit from where it stopped: fit <- update(fit)."), "caution")
   }
   cor <- names(model$vparameters)[pm_dw_at_bound(model) & model$vparameters.type == "R"]
+  cor <- cor[!grepl("!(lambda|omega)", cor)]                          # (weights of relationship matrices: hm(), vw())
   if (length(cor)) {
     rows$dwreml_cor <- pm_advice("correlation_at_bound", paste0(
       "The correlation ", paste0("'", cor, "'", collapse = ", "), " stopped at dwreml's bound (",
-      paste(signif(model$vparameters[cor], 3), collapse = ", "), ") and counts as known: tests between the units it ",
-      "links (e.g. between subjects, for a correlation over time) have far too many df. Refit with other starting ",
-      "values, or with a random term for the unit and a simpler residual structure."), "caution")
+      paste(signif(model$vparameters[cor], 3), collapse = ", "), ") and counts as known: ",
+      if (is.null(df)) {
+        "it has no SE or interval, and the SEs of the other components do not allow for it. "
+      } else paste("tests between the units it links (e.g. between subjects, for a correlation over time) have far too",
+                   "many df. "),
+      "Refit with other starting values, or with a random term for the unit and a simpler residual structure."),
+      "caution")
   }
   if (!length(pm_dw_free(model)) || !length(df)) return(rows)
   # (infinite df that Kenward-Roger or Satterthwaite computed, sigma2 being given, are right)
@@ -1332,7 +1339,8 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
   }
   if (zero) {
     rows$sing <- pm_advice("variance_at_zero", pm_zero_var_text(consequence = paste(
-      "its interval and SE are not reliable, and 'no variation' is not shown")), "caution")
+      "its interval and SE are not reliable, and 'no variation' is not shown"),
+      test = !is.null(pm_vc_engine(model))), "caution")
   }
   ng <- pm_check_re_levels(model)
   few <- ng[!is.na(ng) & ng < pm_advice_limits$min_re_levels]
@@ -1345,6 +1353,7 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
       "reference, not the naive chi-square, which is conservative."), "note")
   }
   rows$short <- pm_short_advice(pm_lmm_short(model))
+  rows <- c(rows, pm_advice_dwreml(model, NULL))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }

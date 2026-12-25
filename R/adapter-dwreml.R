@@ -503,6 +503,21 @@ pm_dw_W <- function(m, information) {
   structure(pm_vc_inv(I), information = "observed")
 }
 
+## Parameters tied by 'vcm': the information of the free ones is not that of the fit
+pm_dw_no_ties <- function(m) {
+  if (!is.null(m$call$vcm)) stop("its variance parameters are tied by 'vcm'", call. = FALSE)
+}
+
+## pm_dw_W(), once per fit and information: for the df and for varcomp()
+pm_dw_varpar_vcov <- function(m, information = "observed") {
+  store <- pm_dw_entry(m)
+  pm_dw_no_ties(m)
+  if (is.null(store$W[[information]])) {
+    store$W[[information]] <- pm_dw_W(pm_dw_ready(m, pm_dw_base(m)), information)
+  }
+  store$W[[information]]
+}
+
 ## The first-order Kenward-Roger covariance with its parts P_i = X' V_i, V_i = (d Omega / d theta_i) X, and W; made once
 ## per fit and information. With W = T T' and Vt = V T the sum over the pairs of parameters, sum W_ij (V_i' Sigma V_j -
 ## P_i Phi P_j), is one over the columns of T: a product per parameter, not per pair.
@@ -510,7 +525,7 @@ pm_dw_kr <- function(m, information = "observed") {
   p <- pm_dw_parts(m)
   store <- pm_dw_entry(m)
   if (!is.null(store$kr[[information]])) return(store$kr[[information]])
-  if (!is.null(m$call$vcm)) stop("its variance parameters are tied by 'vcm'", call. = FALSE)
+  pm_dw_no_ties(m)
   free <- pm_dw_free(m)
   has_s2 <- pm_dw_has_s2(m)
   k <- length(free) + has_s2
@@ -521,12 +536,13 @@ pm_dw_kr <- function(m, information = "observed") {
     message("Kenward-Roger df of the dwreml fit: ", 4 * length(free), " evaluations, about ", signif(secs, 1),
             " s, once per fit (df_method = \"residual\" skips them: unadjusted SEs, liberal tests).")
   }
+  fit <- m
   m <- pm_dw_ready(m, pm_dw_base(m))
   dOX <- function(i) pm_dw_diff(m, i, function(x) pm_dw_omega(x, p$row_term, p$obs)$times(p$X))
   V <- vapply(free, function(i) as.vector(dOX(i)), numeric(length(p$X)))
   if (has_s2) V <- cbind(V, as.vector(-p$OX/m$sigma2))
   as_X <- function(v) matrix(v, nrow(p$X))
-  W <- pm_dw_W(m, information)
+  W <- pm_dw_varpar_vcov(fit, information)
   P <- lapply(seq_len(k), function(i) pm_sym(crossprod(p$X, as_X(V[, i]))))
   Vt <- V %*% t(chol(W))
   Pt <- lapply(seq_len(k), function(i) crossprod(p$X, as_X(Vt[, i])))

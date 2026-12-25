@@ -185,7 +185,18 @@ pm_joint(fit, "Variety")
 #>   df1   df2 statistic   p.value
 #> 1  24 76.95     12.78 4.258e-18
 predictmeans(fit, "Variety", adj = "none")        # pairs: df 70 to 95, SEs 1.0 to 1.7% above the unadjusted ones
+varcomp(fit)
+#>                          vcov        SE     2.5 %    97.5 %
+#> cor.residual.Row    4.583e-01    0.0904 2.645e-01 6.166e-01
+#> cor.residual.Column 6.838e-01    0.0649 5.352e-01 7.913e-01
+#> residual            3.875e+04 7908.3081 2.695e+04 6.047e+04
 ```
+
+`varcomp()` gives the variances and correlations of any of these structures with SEs and limits: = SAS `PROC MIXED
+COVTEST CL` for variance components, random slopes, AR(1) and unstructured residuals, = a calculation by hand for field
+and multi-site trials (`test-dwreml-varcomp.R`). The SEs are from the observed information, as SAS's; those of dwreml's
+`summary()` are from the average information (`information = "average"`; here 0.083 for the row correlation). `us()`,
+`chol()`, `ante()` and `rr()` are shown as the variances and covariances they imply.
 
 In a multi-site trial the df matter most for what is tested between sites or blocks:
 
@@ -200,8 +211,9 @@ unadjusted SEs.
 
 dwreml takes `weights`, `offset()` and `family` without a word and ignores them, so predictmeans stops for such fits. It
 also stops when a fixed term cannot be rebuilt in R (`pol()` crossed with a factor: write `poly()`), and for several
-responses. A transformed response must be a column of the data: give `trans =` for back-transformed means. The functions
-that refit the model or use its residuals stop, as for `scam` and `sommer`.
+responses. A transformed response must be a column of the data: give `trans =` for back-transformed means. The other
+functions (those that refit the model or use its residuals, `R2_model()`, `se_ranef()`) stop, as for `scam` and
+`sommer`.
 
 ## predictmeans' spline bases in other classes
 

@@ -6395,3 +6395,13 @@ branch.
   when their data changed after the fit, the means are of the changed data without a word. A trial check (fitted
   values computed again) found every case but stopped 4 right calls of 116 (`survreg()` with `cluster()`), so it was
   not kept.
+- 2026-12-25: `varcomp()` for dwreml fits (`R/varcomp-dwreml.R`, class method in `R/varcomp.R`; `pm_means_also` in
+  `R/foreign.R` lists what works beyond the means). The structure of each term is read from `G.param` and `R.param`;
+  variances are given on their own scale (times sigma^2 when dwreml estimated it); `us`, `chol`, `ante`, `rr` as the
+  variances and covariances they imply; SEs and limits by `pm_vc_delta()` from `pm_dw_varpar_vcov()` (one cache with
+  the Kenward-Roger df). Checks: 88 values of the stored SAS runs (COVTEST CL), the REML likelihood by hand (AR1 x AR1
+  with nugget, two sites by `dsum`, `rr` + `diag`, `us` x AR1), `gls`, `us` = `chol` = `ante` = `corgh`, dwreml's own
+  average-information SEs in 19 fits. dwreml's `summary()` is wrong for a random `chol()` (elements times sigma^2).
+  Advice: `correlation_at_bound` speaks of SEs and limits in `varcomp()`, not of df, and leaves out the weights of
+  `hm()`; `variance_at_zero` suggests `test = TRUE` only where there is a test. Test helpers `dw_*()` moved to
+  `helper-dwreml.R`.

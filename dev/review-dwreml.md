@@ -321,7 +321,28 @@ limits miss instead of 5%, most between sites.
 6. Block checks and the Rule 1 review, then a small PR when asked.
 
 Later, each its own plan: means of random terms (BLUPs, e.g. varieties random, with prediction-error SEs), multivariate
-responses, `se_ranef()`, `varcomp()`, Piepho's R2, factor analytic summary and plots, equations.
+responses, `se_ranef()`, Piepho's R2, factor analytic summary and plots, equations. (`varcomp()`: done, below.)
+
+## varcomp() (2026-12-25, `R/varcomp-dwreml.R`)
+
+- **What is shown.** The variances themselves (dwreml holds ratios to sigma^2 when it estimates sigma^2). Structures made
+  of variances and correlations as those; `us`, `chol`, `ante`, `rr` as the variances and covariances they imply, so one
+  model written in different ways has one table. The structure is read from the fit's `G.param` and `R.param`.
+- **SEs** by the delta method from the covariance of the variance parameters the df already use (observed information,
+  or dwreml's average information on request); limits by the rules of the other classes (`pm_vc_delta()`).
+
+| Check (`test-dwreml-varcomp.R`, or by hand *) | Agreement |
+|---|---|
+| Split plot balanced, unbalanced, empty cell; `str()` intercept and slope; intercept + AR(1); `us` residual: SAS `COVTEST CL` | every printed digit or 0.1% (88 values) |
+| AR1 x AR1 with nugget; `corh` and `dsum` of AR1 x AR1; `rr` + `diag`; `us` x AR1: Hessian of the REML likelihood by hand | SEs 0.2 to 0.5% |
+| `us` = `chol` = `ante` of the highest order = `corgh` | 1e-3 |
+| AR(1), stored run: `gls` | 1e-3 |
+| 19 fits, average information: dwreml's own SEs (*) | 1e-5 (`ante`, `chol`, `rr` have other parameters there) |
+
+- **A fault of dwreml 1.0.95** (worth reporting): `summary()$varcomp` multiplies the elements of a random `chol()` by
+  sigma^2, where the Cholesky factor of the covariance matrix is sigma times them: 5.26 is shown where the variance is
+  7.12 (= `us()`). Loadings of `rr()` are multiplied by sigma, rightly.
+- Not covered: parameters tied by `vcm` (estimates without SEs, with a message); tests (`test = TRUE`).
 
 ## Risks
 
@@ -348,3 +369,4 @@ responses, `se_ranef()`, `varcomp()`, Piepho's R2, factor analytic summary and p
   covariance, and SAS's `DDFM=KR` not?
 - Check: in a trial of 6 farms, 2 per region, are the df for region means about 3 and not the residual df?
 - Check: is it right to leave a variance parameter estimated at its bound out of the Satterthwaite df?
+- Check: with G = sigma^2 L L', is the Cholesky factor of G equal to sigma L (and not sigma^2 L)?

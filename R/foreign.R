@@ -46,15 +46,20 @@ pm_means_only <- list(scam = c("shape-constrained smooths (scam)",
                       mmer = c("a sommer mixed model", "sommer's own summary(), predict() and residuals, or lme4::lmer()"),
                       dwreml = c("a dwreml mixed model", "dwreml's own summary(), residuals() and lrt()"))
 
-pm_unsupported_stop <- function(model, means = FALSE) {
+## Functions beyond the means that have code for one of these classes
+pm_means_also <- list(dwreml = "varcomp")
+
+pm_unsupported_stop <- function(model, means = FALSE, fun = "") {
   pm_class_ns(model)                              # (a glmmTMB fit: glmmTMB loaded, R/refgrid.R)
   mo <- intersect(class(model), names(pm_means_only))
-  if (length(mo) && !means) {
+  also <- pm_means_also[[c(mo, "")[1]]]
+  if (length(mo) && !means && !fun %in% also) {
     u <- pm_means_only[[mo[1]]]
     stop("For class '", class(model)[1], "' (", u[1], ") predictmeans gives means, contrasts, curves and slopes ",
-         "(predictmeans(), contrastmeans(), covariatemeans(), pm_slopes(), pm_joint(); their df are in the results), not ",
-         "this function, which has no code for this class (it refits the model, uses its residuals or its variance ",
-         "components). Use ", u[2], ".", call. = FALSE)
+         "(predictmeans(), contrastmeans(), covariatemeans(), pm_slopes(), pm_joint(); their df are in the results)",
+         if (length(also)) paste0(" and ", paste0(also, "()", collapse = ", ")),
+         ", not this function, which has no code for this class (it refits the model, uses its residuals or its ",
+         "variance components). Use ", u[2], ".", call. = FALSE)
   }
   hit <- intersect(class(model), names(pm_unsupported_smooths))
   if (!length(hit)) return(pm_unpad(model))            # (na.exclude fits: no NA rows in residuals; R/utils-refit.R)

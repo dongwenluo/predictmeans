@@ -438,6 +438,10 @@
   can fit, SAS `DDFM=KR(FIRSTORDER)` for an AR(1) model with missing values, and a calculation by hand for a multi-site
   trial. Fits with `weights`, `offset()` or `family` stop: dwreml 1.0.95 ignores these without a word. Advice
   `dwreml_df` and `correlation_at_bound`. dwreml is not on CRAN and is used only when a fit of it is given.
+* `varcomp()` for `dwreml` fits: variances, covariances and correlations of any variance structure, with SEs and limits.
+  They equal SAS `PROC MIXED COVTEST CL` (variance components, random slopes, AR(1), unstructured residuals) and a
+  calculation by hand for field and multi-site trials. `us()`, `chol()`, `ante()` and `rr()` are given as the variances
+  and covariances they imply; `information = "average"` gives the SEs of dwreml's `summary()`.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference
