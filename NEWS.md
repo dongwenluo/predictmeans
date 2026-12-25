@@ -10,8 +10,6 @@
   sum-to-zero contrasts, Type I and II tests, interactions of the highest order and pairs of means were right.
   Rerun such analyses.
 
-* Pairs and contrasts of several responses in very different units (e.g. counts of 1e9 and a concentration of 0.02):
-  the differences of the response in small units could be shown as 0 without a test (development version only).
 * **`se_ranef()`: the SEs and limits of random effects (BLUPs) and of their predicted values now allow for the
   estimated variance parameters** in REML fits of `lmer`, `lme`, gaussian `semireg()` and `dwreml`: the first-order
   Kenward-Roger rule of the means, with t limits (new columns `df`, `prediction.df`). The effects do not change. Until
