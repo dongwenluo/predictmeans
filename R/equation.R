@@ -17,8 +17,7 @@
 #' @param model A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 #'   \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
 #'   \code{betareg}, \code{survreg}, \code{coxph}, \code{coxme}, \code{mmrm}, \code{gam}, \code{semireg},
-#'   \code{brmsfit},
-#'   \code{stanreg} or \code{MCMCglmm} (more classes follow).
+#'   \code{dwreml}, \code{brmsfit}, \code{stanreg} or \code{MCMCglmm} (more classes follow).
 #' @param type \code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 #'   \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).
 #' @param notation For \code{type = "model"}: \code{"effects"} (the default, as in design textbooks and Genstat:
@@ -70,6 +69,14 @@
 #'     written from the fit: variance functions (\code{varIdent}, \code{varPower}, \code{varExp}, \code{varFixed}) in
 #'     the error variance, correlations (\code{corAR1}, \code{corCAR1}, \code{corCompSymm}, \code{corSymm}) in the
 #'     notes.}
+#'   \item{\code{dwreml}}{Any variance structure of the random terms and the residual, as a direct product of one matrix
+#'     per factor, e.g. \eqn{\epsilon \sim N(0, \sigma^2 \Sigma_{Row}(\rho_{Row}) \otimes \Sigma_{Col}(\rho_{Col}))} for
+#'     \code{ar1(Row):ar1(Col)}, with a sentence on each matrix: \code{ar1}, \code{sar}, \code{ear}, \code{cor},
+#'     \code{corg} and their \code{v} and \code{h} forms, \code{diag}, \code{us}, \code{chol}, \code{ante}, \code{rr},
+#'     \code{vm}, \code{at}, \code{str()} of intercepts and slopes, and the sections of \code{dsum()}. The fitted form
+#'     gives the variances and correlations of \code{\link{varcomp}()} (those of more than 5 levels, and loadings, are
+#'     left to \code{varcomp()} and \code{\link{pm_fa}()}). Other models (\code{pol}, \code{lin}, \code{own}, ...)
+#'     stop.}
 #'   \item{\code{glmmTMB}}{Families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta and tweedie; covariance
 #'     structures us, diag, homdiag, cs and homcs. The zero-inflation model (logit of the probability of a structural
 #'     zero) and the dispersion model (log of the dispersion parameter as \code{sigma()} of the fit gives it: theta for
@@ -150,7 +157,7 @@ pm_equation <- function(model, type = c("model", "fitted", "by"), notation = c("
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 1) {
     stop("'digits' must be one number of significant digits (at least 1).", call. = FALSE)
   }
-  model <- pm_unsupported_stop(model)                      # (scam: its smooths are not written out; R/foreign.R)
+  model <- pm_unsupported_stop(model, fun = "pm_equation") # (scam: its smooths are not written out; R/foreign.R)
   parts <- pm_eq_parts(model)
   if (type == "by" && isTRUE(parts$kind %in% c("ordinal", "multinom"))) {
     stop("pm_equation(type = \"by\") does not take ordinal or multinomial fits yet.", call. = FALSE)
@@ -333,6 +340,7 @@ pm_eq_dist_lines <- function(parts, sub) {
   dsub <- if (!is.null(parts$lp_disp)) sub else ""             # (a dispersion model: one per observation)
   if (is.null(fam)) {
     rs <- pm_eq_resid_struct(parts, sub)
+    if (!is.null(rs$lines)) return(rs)                                   # (dwreml: R/equation-dwreml.R)
     s2 <- if (isTRUE(rs$replace)) rs$var else pm_eq_sym("sigma", dsub, sup = "2")
     v <- if (is.null(w)) s2 else pm_eq_prod(s2, pm_eq_txt("/"), pm_eq_var(w, sub))
     if (!is.null(rs$var) && !isTRUE(rs$replace)) v <- pm_eq_prod(v, rs$var)
@@ -527,6 +535,7 @@ pm_eq_extra_lp <- function(parts, sub, fitted) {
 pm_eq_resid_struct <- function(parts, sub) {
   r <- parts$residual
   if (!is.null(r$mmrm)) return(pm_eq_mmrm_struct(r$mmrm))
+  if (!is.null(r$struct)) return(pm_eq_struct_resid(r$struct, sub, length(parts$random) > 0))
   out <- list(var = NULL, where = list())
   rhs_of <- function(f) trimws(sub("^~", "", f))
   if (!is.null(r$var)) {
@@ -588,7 +597,8 @@ pm_eq_random_part <- function(parts, ix, regression = FALSE) {
   for (k in seq_along(parts$random)) {
     r <- parts$random[[k]]
     idx <- ix$id[r$factors]
-    gs <- paste0(paste(idx[order(match(idx, ix$id))], collapse = ""), if (regression) "[i]")
+    gs <- if (isTRUE(r$obs)) (if (regression) "i" else ix$obs) else                          # (units: one per plot)
+      paste0(paste(idx[order(match(idx, ix$id))], collapse = ""), if (regression) "[i]")
     eff <- r$effects
     num <- if (length(eff) == 1) "" else if (eff[1] == "(Intercept)") as.character(seq_along(eff) - 1) else
       as.character(seq_along(eff))
@@ -599,7 +609,12 @@ pm_eq_random_part <- function(parts, ix, regression = FALSE) {
     }
     lab <- function(e) if (eff[e] == "(Intercept)") r$group else paste0(r$group, ": ", eff[e])
     s2 <- function(e) pm_eq_sym("sigma", lab(e), sup = "2", subtext = TRUE)
-    if (r$cov %in% c("single", "independent", "identity")) {
+    if (r$cov == "structured") {
+      index <- if (regression) paste0(ix$id, "[i]") else ix$id
+      s <- pm_eq_struct_random(r, syms[[1]], pm_eq_mat(rsym[k]), stats::setNames(index, names(ix$id)))
+      lines <- c(lines, list(s$line))
+      where <- c(where, s$where)
+    } else if (r$cov %in% c("single", "independent", "identity")) {
       for (e in seq_along(eff)) {
         lines <- c(lines, list(pm_eq_line(syms[[e]], list(pm_eq_term(pm_eq_dist("N", list(pm_eq_num(0),
           if (r$cov == "identity") pm_eq_sym("sigma", r$group, sup = "2", subtext = TRUE) else s2(e))))), "~")))
@@ -614,12 +629,14 @@ pm_eq_random_part <- function(parts, ix, regression = FALSE) {
         " covariance matrix of the random effects of ", r$group, "."))))
     }
     what <- if (isTRUE(parts$strata)) paste0(": the effects of the stratum ", r$group) else
-      if (length(eff) == 1 && eff != "(Intercept)") paste0(": the random slopes of ", eff, " for ", r$group) else
+      if (length(eff) == 1 && eff != "(Intercept)") paste0(": the random slopes of ", eff, " for ",
+                                                                             r$by %||% r$group) else
         paste0(": the random ", if (length(eff) == 1) "effects" else if (eff[1] == "(Intercept)")
           "intercepts and slopes" else "slopes", " of ", r$group)
     where <- c(where, list(c(unlist(lapply(seq_along(syms), function(e) c(list(syms[[e]]), if (e < length(syms))
       list(", "))), recursive = FALSE), list(paste0(what, if (length(eff) > 1 && eff[1] == "(Intercept)")
-        paste0(" (slopes of ", paste(eff[-1], collapse = ", "), ")"), ", independent between levels.")))))
+        paste0(" (slopes of ", paste(eff[-1], collapse = ", "), ")"), if (r$cov == "structured") "." else
+          ", independent between levels.")))))
   }
   if (isTRUE(parts$strata)) {
     where <- c(where, list(list(paste0("The strata of Error() (", paste(vapply(parts$random, `[[`, "", "group"),
@@ -850,6 +867,10 @@ pm_eq_fitted <- function(parts) {
 pm_eq_fitted_random <- function(parts) {
   out <- list()
   for (r in parts$random) {
+    if (r$cov == "structured" || !is.null(r$fitted)) {
+      out <- c(out, r$fitted)
+      next
+    }
     V <- r$V
     eff <- r$effects
     lab <- function(e) if (eff[e] == "(Intercept)") r$group else paste0(r$group, ": ", eff[e])
@@ -919,6 +940,7 @@ pm_eq_fitted_mmrm <- function(m) {
 pm_eq_fitted_resid <- function(parts) {
   r <- parts$residual
   if (!is.null(r$mmrm)) return(pm_eq_fitted_mmrm(r$mmrm))
+  if (!is.null(r$struct)) return(unlist(lapply(r$struct$sections, `[[`, "fitted"), recursive = FALSE))
   out <- list()
   if (!is.null(parts$latent)) {                     # (MCMCglmm: the variance of the latent residual, units)
     out <- c(out, list(pm_eq_line(pm_eq_sym("sigma", "e", sup = "2", hat = TRUE),

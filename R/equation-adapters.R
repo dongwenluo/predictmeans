@@ -68,7 +68,8 @@ pm_eq_parts.merMod <- function(model, ...) {
   fam <- pm_eq_check_family(if (glmm) stats::family(model))
   if (lme4::isNLMM(model)) stop("pm_equation() does not write nonlinear mixed models.", call. = FALSE)
   cn <- lme4::getME(model, "cnms")
-  vc <- lme4::VarCorr(model)
+  cov <- pm_mer_cov(model)
+  vc <- pm_mer_varcorr(model, cov)
   fl <- lme4::getME(model, "flist")
   data <- mf
   random <- lapply(seq_along(cn), function(k) {
@@ -79,7 +80,7 @@ pm_eq_parts.merMod <- function(model, ...) {
       data[[g]] <<- fl[[g]]
     }
     pm_eq_check_effects(cn[[k]], mf, g)
-    pm_eq_random(g, f, cn[[k]], "unstructured", vc[[k]])
+    pm_eq_random(g, f, cn[[k]], pm_eq_structure(cov[[k]]$code, "lme4"), vc[[k]])
   })
   # terms of one group written with || (lme4 keeps them apart): one random term with independent effects
   g <- vapply(random, `[[`, "", "group")
@@ -107,8 +108,16 @@ pm_eq_parts.merMod <- function(model, ...) {
 ## extra linear predictors (fixed terms only). Dispersion parameters as sigma() of the fit gives them (theta for
 ## nbinom2, the Tweedie power from family_params()), phi = sigma^2 for Gamma (1/shape, as a glm's dispersion).
 pm_eq_tmb_families <- c("gaussian", "poisson", "binomial", "Gamma", "nbinom1", "nbinom2", "beta", "tweedie")
-pm_eq_tmb_cov <- c(us = "unstructured", diag = "independent", homdiag = "identity", homcs = "compound symmetry",
-                   cs = "heterogeneous compound symmetry")
+## Covariance structures of random terms by glmmTMB's names (lme4 terms: pm_mer_cov()).
+pm_eq_structures <- c(us = "unstructured", diag = "independent", homdiag = "identity", homcs = "compound symmetry",
+                      cs = "heterogeneous compound symmetry")
+pm_eq_structure <- function(code, pkg) {
+  if (!code %in% names(pm_eq_structures)) {
+    stop("pm_equation() does not write the ", pkg, " covariance structure ", sub("^het", "", code), "() yet.",
+         call. = FALSE)
+  }
+  pm_eq_structures[[code]]
+}
 
 ## The columns of the terms 'tt' in the fit's model frame, which holds log(x) or an offset already computed ('x' itself
 ## may not be there).
@@ -141,9 +150,7 @@ pm_eq_parts.glmmTMB <- function(model, ...) {
   data <- mf
   random <- lapply(seq_along(cr), function(k) {
     st <- names(cr[[k]]$blockCode)
-    if (!st %in% names(pm_eq_tmb_cov)) {
-      stop("pm_equation() does not write the glmmTMB covariance structure ", st, "() yet.", call. = FALSE)
-    }
+    cov <- pm_eq_structure(st, "glmmTMB")
     g <- trimws(sub("^.*\\|", "", names(cr)[k]))
     f <- strsplit(g, ":", fixed = TRUE)[[1]]
     if (!all(f %in% names(fr))) stop("pm_equation() needs the grouping factors of the random terms by name; ", g,
@@ -152,7 +159,7 @@ pm_eq_parts.glmmTMB <- function(model, ...) {
     V <- vc[[k]]
     eff <- colnames(V)
     pm_eq_check_effects(eff, fr, g)
-    pm_eq_random(g, f, eff, pm_eq_tmb_cov[[st]], unclass(V)[seq_along(eff), seq_along(eff), drop = FALSE])
+    pm_eq_random(g, f, eff, cov, unclass(V)[seq_along(eff), seq_along(eff), drop = FALSE])
   })
   random <- pm_eq_order_random(random, data)
   sub_lp <- function(form, b, Xm) {

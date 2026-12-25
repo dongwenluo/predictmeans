@@ -125,17 +125,12 @@ pm_cat_parts <- function(model) {
     family <- "multinomial"
   } else {
     fam <- model@family@vfamily[1]
-    if (!is.null(model@control$xij)) {
-      stop("vglm fits with 'xij' (covariates that differ between predictors) are not supported.", call. = FALSE)
-    }
-    pm_vglm_smart_stop(model)
-    cm <- VGAM::constraints(model)
-    theta <- VGAM::coef(model)
-    V <- tryCatch(VGAM::vcov(model), error = function(e) NULL)
-    H <- do.call(cbind, unname(cm))
-    col <- rep(seq_along(cm), vapply(cm, ncol, integer(1)))
-    xnames <- names(cm)
-    if (ncol(H) != length(theta)) stop("internal: the vglm constraints do not match its coefficients.", call. = FALSE)
+    vp <- pm_vglm_parts(model)                    # (R/multi-response.R)
+    theta <- vp$theta
+    V <- vp$V
+    H <- vp$H
+    col <- vp$col
+    xnames <- vp$xnames
     # the family's linkinv on all rows at once (two rows at least: some drop a one-row matrix); its
     # derivatives by central differences, one predictor at a time (2M calls)
     li <- function(eta) {
@@ -300,6 +295,8 @@ pm_df_rule.pm_catfit <- function(model, df_method, kr_info) pm_df_rule.polr(mode
 
 ## The fit's own class, wherever predictmeans() reports it.
 pm_cat_fit <- function(model) if (inherits(model, "pm_catfit")) model$fit else model
+## The class a result reports: that of the fit, not of predictmeans' carrier (also R/multi-response.R)
+pm_class_label <- function(model) class(if (inherits(model, c("pm_catfit", "pm_mvfit"))) model$fit else model)[1]
 
 ## Replaces the estimates of pm_estimate() by the stacked means of the
 ## classes (or predictors): K the identity over (mean, class), the

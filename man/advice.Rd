@@ -10,7 +10,7 @@ advice(x)
 \item{x}{A result of \code{predictmeans()}, \code{contrastmeans()}, \code{anova()} of an \code{lmer} or
 \code{semireg} fit, \code{pm_check()}, \code{permmodels()}, \code{bootmodels()}, \code{R2_model()},
 \code{residvariogram()}, \code{heritability()},
-\code{varcomp()}, \code{se_ranef()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()},
+\code{varcomp()}, \code{se_ranef()}, \code{pm_fa()}, \code{semireg()}, \code{semipred()}, \code{covariatemeans()},
 \code{pm_slopes()},
 \code{pm_joint()} or \code{survmeans()}.}
 }
@@ -45,10 +45,14 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{small_df} \tab predictmeans, contrastmeans \tab degrees of freedom below 5 \cr
   \code{overdispersion_trials} \tab predictmeans, contrastmeans \tab inner-outer df count binomial trials and the Pearson test of the fit gives p < 0.2 (caution below 0.05): add an observation-level random effect or count rows \cr
   \code{many_tests_unadjusted} \tab predictmeans, contrastmeans \tab 6 or more requested tests with \code{adj = "none"} \cr
+  \code{correlation_at_bound} \tab every means function, varcomp and heritability, for dwreml fits; se_ranef \tab a correlation stopped at its bound (dwreml: 0.998; lmer: +-1): it counts as known, so tests between the units it links have far too many df, and SEs of random effects do not allow for it \cr
   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
   \code{scam_constraint} \tab pm_slopes \tab a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74\% for 95\% there in a simulation \cr
   \code{sommer_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) \cr
+  \code{dwreml_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a dwreml fit tested with residual df or z and unadjusted SEs (asked for, or no Kenward-Roger df could be computed) \cr
+  \code{across_responses} \tab predictmeans, contrastmeans \tab a fit of several responses (\code{cbind()}) compared between its responses \cr
+  \code{vglm_normal} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{vglm} fit of a normal family (\code{uninormal}, \code{binormal}): ML standard deviations and normal limits, at least 3\% narrower than t limits \cr
   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"}, \code{"cells"} or \code{"outer"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
   \code{survey_covariates_fixed} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "proportional"}, \code{"outer"} or \code{"cells"} and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (\code{weights = "rows"} averages over them) \cr
@@ -84,16 +88,25 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
   \code{failed_resamples} \tab permmodels, bootmodels \tab 5\% or more of the refits to resampled data failed and were left out: the p-values come from the others (none at all: an error, never p = 1) \cr
   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
+  \code{r2_correlated_residuals} \tab R2_model \tab a dwreml fit with correlated residuals, e.g. AR(1) x AR(1): their trend counts as residual, as a random term it would not \cr
+  \code{r2_plot_error} \tab R2_model \tab a dwreml fit with a random term of \code{units} (one effect per plot): it counts as residual \cr
   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
   \code{few_re_levels} \tab varcomp, se_ranef, and every front end of a mixed model \tab a random effect with fewer than 5 levels \cr
   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
   \code{ranef_conditional_fixed} \tab se_ranef \tab conditional SEs of a random term that contains a fixed factor \cr
+  \code{fa_mixed_signs} \tab pm_fa \tab FA1 loadings of both signs: no overall performance over all sites \cr
+  \code{fa_no_specific} \tab pm_fa \tab an \code{rr()} term without specific variances beside it \cr
+  \code{fa_specific_zero} \tab pm_fa \tab a specific variance estimated as 0 (100\% explained) \cr
+  \code{blup_se_unadjusted} \tab pm_fa, se_ranef \tab the uncertainty of the variance parameters could not be computed: SEs and limits too small \cr
+  \code{fa_other_terms} \tab pm_fa \tab another random term of the genotypes, not in the summary \cr
   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr
-  \code{reml_restart} \tab semireg \tab lme4 stopped at a local optimum of the REML (or ML) with some variances at 0; a restart reached a higher one, and that fit is used \cr
+  \code{reml_restart} \tab semireg \tab lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used \cr
+  \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units or far from 0 (years, dates): both log-likelihoods, and the \code{update()} call that reaches the higher one \cr
   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
-  \code{not_converged} \tab semireg (and predictmeans, semipred of its fits) \tab the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
+  \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
+  \code{pairs_equal_by_model} \tab predictmeans, contrastmeans \tab a difference the model fixes at 0 (equal means by its constraints): no test; the means share a letter \cr
   \code{param_at_boundary} \tab every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) \tab fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names sparse levels (fewer than 5 responses of one kind), a sparse reference level and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further; agrees with detectseparation on binomial glm fits): results that use those rows have no SE, limits or p-value and show their limit, -Inf/+Inf on the link scale and the boundary (such as 0 or 1) on the response scale, or NA where its sign is not determined (two separated levels, a slope, a point outside the level's data or, with a polynomial in x, between its data values, a level a zero-inflation part can explain); the sign does not depend on the units of a covariate. Quasi-separation: the Wald numbers are kept with this caution \cr
   \code{component_at_boundary} \tab every front end of a fit \tab a zero-inflation part, or the dispersion of a negative binomial or beta-binomial fit, at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify \code{ziformula} \cr
   \code{loglik_na} \tab every front end of a fit \tab the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it \cr

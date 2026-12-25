@@ -3,8 +3,9 @@
 Predicted (least-squares) means, standard errors, LSDs, pairwise comparisons and
 contrasts for linear, generalized linear and mixed models: `aov`, `lm`, `glm`, `gls`,
 `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`, semiparametric `semireg`, ordinal, categorical
-and survival models, `mmrm`, `betareg`, Bayesian `brms`, `rstanarm` and `MCMCglmm` fits,
-and other classes through emmeans. Kenward–Roger, Satterthwaite or containment degrees of
+and survival models, `mmrm`, `betareg`, `scam`, `sommer`, `dwreml` (AR1 x AR1 field trials,
+factor analytic models), several responses at once (`lm(cbind(y1, y2) ~ ...)`, `VGAM::vglm`),
+Bayesian `brms`, `rstanarm` and `MCMCglmm` fits, and other classes through emmeans. Kenward–Roger, Satterthwaite or containment degrees of
 freedom; permutation and bootstrap tests; R² and variance components for mixed models;
 model checks; tables and figures for a paper. On CRAN since 2014.
 
@@ -87,6 +88,7 @@ Every `predictmeans()` result has two data frames with fixed column names, `mean
 | Resampling tests | `permmodels()`, `permlmer()`, `bootmodels()` |
 | Semiparametric models | `semireg()`, `semireg_tmb()`, `semipred()` |
 | Variance components, R², heritability | `varcomp()`, `R2_model()`, `heritability()` |
+| Factor analytic models of multi-site trials (`dwreml`) | `pm_fa()` |
 | Model checks and advice | `pm_check()`, `residplot()`, `residvariogram()`, `CookD()`, `advice()` |
 | Tables, model equations and figures for a paper | `pm_publish()`, `pm_inline()`, `pm_equation()`, `pm_figure()`, `pm_save()` |
 | Reference grid / K matrix | `Kmatrix()` |
@@ -99,7 +101,7 @@ and response scale; permutation and bootstrap tests; smooth curves in mixed mode
 missing cells and non-estimable means; R² for mixed models; matching SAS PROC MIXED;
 migrating from version 1.x) and articles with worked examples (one trial from the plan to the
 report, plots by question, ordinal and categorical responses, survival, spatial field trials,
-tree improvement, Bayesian fits, other model classes).
+variance structures with `dwreml`, tree improvement, Bayesian fits, other model classes).
 
 An agent skill (the open Agent Skills format: Claude Code, Claude apps and other agents) is installed with the
 package. It tells the agent how to use predictmeans, which reference file to read for the task (result tables,

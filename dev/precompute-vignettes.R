@@ -6,8 +6,9 @@
 ## script writes vignettes/<name>.Rmd with the results and figures in it, so the package's vignette build runs no
 ## model code.
 ##
-## Articles (bayesian, survival): they fit Stan models (rstanarm, brms), which the website build on GitHub does not
-## install (no binaries for its runner: compiling them took 25 minutes and failed once). The source is
+## Articles: bayesian and survival fit Stan models (rstanarm, brms), which the website build on GitHub does not install
+## (no binaries for its runner: compiling them took 25 minutes and failed once); variance-structures needs dwreml, which
+## is not on CRAN. The source is
 ## vignettes/articles/<name>.Rmd.orig; this script writes vignettes/articles/<name>.Rmd with the results, and
 ## the figures in vignettes/articles/figures/<name>-*.png.
 ##
@@ -18,7 +19,8 @@
 pkgload::load_all(".", quiet = TRUE)   # the development version, not an installed one
 
 vignettes <- c("resampling", "smooth")
-articles <- list(bayesian = c("rstanarm", "lme4"), survival = c("brms", "coxme", "survival"))
+articles <- list(bayesian = c("rstanarm", "lme4"), survival = c("brms", "coxme", "survival"),
+                 `variance-structures` = c("dwreml", "agridat"))
 want <- commandArgs(trailingOnly = TRUE)
 if (length(want)) {
   vignettes <- intersect(vignettes, want)
@@ -36,7 +38,7 @@ for (a in names(articles)) {
 knit_one <- function(dir, name, fig_dir) {
   old <- setwd(dir); on.exit(setwd(old))
   unlink(Sys.glob(paste0(fig_dir, name, "-[0-9a-z]*.png")))
-  knitr::opts_chunk$set(fig.path = paste0(fig_dir, name, "-"), dpi = 96)
+  knitr::opts_chunk$set(fig.path = paste0(fig_dir, name, "-"), dpi = 96, error = FALSE)      # (an error stops here)
   knitr::knit(paste0(name, ".Rmd.orig"), paste0(name, ".Rmd"), quiet = TRUE, envir = new.env())
   knitr::opts_chunk$restore()
   cat(name, ":", length(Sys.glob(paste0(fig_dir, name, "-*.png"))), "figures\n")

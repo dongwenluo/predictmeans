@@ -43,6 +43,8 @@ test_that("knit_print() renders pm_publish(); options(predictmeans.knit = 'conso
   expect_s3_class(k, "knit_asis")
   expect_identical(unclass(k), unclass(knitr::knit_print(pm_publish(pm))))
   expect_identical(sum(grepl("step-wise", strsplit(k, "\n")[[1]])), 1L)
+  r2 <- R2_model(fm)
+  expect_identical(unclass(knitr::knit_print(r2)), unclass(knitr::knit_print(pm_publish(r2))))
   op <- options(predictmeans.knit = "console")
   on.exit(options(op), add = TRUE)
   out <- capture.output(knitr::knit_print(pm))

@@ -219,3 +219,24 @@ test_that("pm_x_basis(): the quick test of the pivots agrees with the QR, sparse
     }
   }
 })
+
+test_that("many levels in nested terms: the sparse matrices of pm_kr_woodbury() give the dense numbers", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(g = gl(130, 4), x = 1:4, w = c(0.5, 1, 2, 1.5))
+  d$s <- factor(ceiling(as.integer(d$g)/5))
+  d$y <- rnorm(26)[d$s] + rnorm(130)[d$g] + rnorm(130, 0, 0.4)[d$g] * d$x + rnorm(520)
+  for (m in list(lme4::lmer(y ~ x + (x | g), d, weights = w), lme4::lmer(y ~ x + (x || s/g), d))) {
+    expect_true(pm_kr_woodbury(lme4::getME(m, "Z") %*% lme4::getME(m, "Lambda"))$sparse)
+    a <- pm_vcov_kr(m)
+    b <- with_mocked_bindings(pm_vcov_kr(m), pm_kr_woodbury = function(Ut) {
+      K <- as.matrix(Matrix::crossprod(Ut))
+      list(K = K, M = solve(diag(ncol(K)) + K), sparse = FALSE)
+    }, .package = "predictmeans")
+    expect_equal(a, b, tolerance = 1e-8)
+  }
+  # crossed terms: the inverse is full
+  d$h <- rep_len(1:250, 520)
+  m <- quiet(lme4::lmer(y ~ x + (1 | g) + (1 | h), d))
+  expect_false(pm_kr_woodbury(lme4::getME(m, "Z") %*% (lme4::getME(m, "Lambda") + Matrix::Diagonal(380)))$sparse)
+})

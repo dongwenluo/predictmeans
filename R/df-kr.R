@@ -45,11 +45,14 @@ pm_kr_ddf_formula <- function(A1, A2, q) {
   ratio <- ifelse(abs(x) < 1e-14 & abs(V1) < 1e-14, 1, x/V1)
   rho <- 1/q * ratio^2 * V0/V2
   ddf <- 4 + (q + 2)/(q * rho - 1)
-  bad <- !is.na(ddf) & (!is.finite(ddf) | ddf <= 0)
+  # a variance that depends on no estimated parameter (a known sigma^2 in a balanced design): infinite df
+  known <- !is.na(A2) & abs(A1) < 1e-10 & abs(A2) < 1e-10
+  bad <- !is.na(ddf) & !known & (!is.finite(ddf) | ddf <= 0)
   if (any(bad)) {
     stop("Kenward-Roger df could not be computed (", format(ddf[bad][1], digits = 4), "): the approximation ",
          "breaks down for this model, e.g. a variance parameter near its boundary or a poorly identified one. ",
          "Use df_method = \"Satterthwaite\" or \"KR-expected\".", call. = FALSE)
   }
+  ddf[known] <- Inf
   list(ddf = ddf, A2 = A2)
 }

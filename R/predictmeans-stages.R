@@ -23,8 +23,12 @@
 ## compare. NULL for a one-factor term. The user's order is kept (it orders
 ## the groups).
 pm_check_atvar <- function(atvar, vars) {
-  if (is.null(atvar) || length(vars) == 1) return(NULL)
-  if (!is.character(atvar)) stop("'atvar' must be a character vector of factor names.", call. = FALSE)
+  if (is.null(atvar)) return(NULL)
+  if (!is.character(atvar)) {
+    stop("'atvar' must be a character vector of factor names (a covariate is held at a value by covariate = c(x = 1)).",
+         call. = FALSE)
+  }
+  if (length(vars) == 1) return(NULL)
   atvar <- unique(trimws(unlist(strsplit(atvar, ":", fixed = TRUE))))
   atvar <- atvar[!atvar %in% c("", "NULL")]
   if (!length(atvar)) return(NULL)
@@ -44,9 +48,12 @@ pm_check_atvar <- function(atvar, vars) {
 ## predictmeans() ('a') as they
 ## are used by the later stages.
 pm_setup <- function(a) {
-  model <- a$model
-  modelterm <- a$modelterm
-  modelterm <- a$modelterm <- pm_modelterm_arg(model, modelterm)
+  # several responses: means of the term for each response, compared within it (R/multi-response.R)
+  mv <- pm_mv_front(a$model, a$modelterm, a$atvar)
+  model <- mv$model
+  atvar_given <- !is.null(a$atvar)
+  if (mv$auto) a["atvar"] <- list(if (identical(mv$modelterm, mv$var)) NULL else mv$by)
+  modelterm <- a$modelterm <- pm_modelterm_arg(model, mv$modelterm)
   pm_trans_arg(a$trans)
   # (class probabilities are not additive across factors that do not interact; their predictors are)
   if (!pm_cat_is(model) || identical(a$mean_type, "link")) pm_note_not_a_term(model, modelterm)
@@ -149,10 +156,11 @@ pm_setup <- function(a) {
     stop("adj = \"westfall\" (step-down max-|t|) needs permutation p-values ('permlist'); without them use ",
          "\"mvt\" (single step) or \"holm\".", call. = FALSE)
   }
+  if (inherits(model, "pm_mvfit") && !any(model$var %in% atvar)) pm_mv_scheffe(model, adj)
   # letters by overlap of the comparison intervals (R/comparison.R); 'level'
   # is the significance level of the comparisons, as everywhere
   if (a$letter_ci) adj <- "none"
-  compare <- adj_given || !is.null(atvar) || pm_perm_given(permlist) || a$letter_ci
+  compare <- adj_given || atvar_given || pm_perm_given(permlist) || a$letter_ci
   pairwise <- if (isFALSE(pw)) FALSE else compare
   if (a$letter_ci) pairwise <- TRUE                   # the letters asked for are shown
 
@@ -276,6 +284,13 @@ pm_estimate <- function(opt) {
   out
 }
 
+## Decimals of the legacy tables (rounded, as in 1.x): 'ndecimal', or more when the smallest value (an SE) is below
+## 0.001, so that a response in small units is not rounded away (its LSD of 8e-6 to 1e-5).
+pm_table_decimals <- function(x, ndecimal) {
+  x <- abs(x[is.finite(x) & x != 0])
+  if (!length(x)) ndecimal else as.integer(max(ndecimal, 1 - floor(log10(min(x)))))
+}
+
 ## Predicted means, their SEs and the legacy mean/SE tables (pure function).
 ## KK: K matrix of all cells; fctnames: their labels; cells with no data are
 ## dropped. Returns list(K, label, pm, ses, mt, ndf (cell counts), mean.table,
@@ -320,6 +335,7 @@ pm_estimate_means <- function(KK, fctnames, mdf, vars, mp, ndecimal, health = NU
   pm <- sa$est
   ses <- sa$se
   mt <- data.frame(pm, ses, label, check.names = FALSE)     # (a term written factor(trt) keeps its name)
+  ndecimal <- pm_table_decimals(ses, ndecimal)
 
   # xtabs() drops NA rows and then fails when levels go unused: give it 0s
   # for the non-estimable means, which are set back to NA below
@@ -421,12 +437,13 @@ pm_compare <- function(opt, est) {
   }
   SED.out <- s[["SED.out"]]
   dses.m <- s[["dses.m"]]
-  if (inherits(opt$model, "pm_catfit") && opt$model$var %in% colnames(dses.m)) {
-    # class probabilities: the SEDs of pairs within a class only (R/categorical.R)
-    SED.out[c("Max.SED", "Min.SED", "Aveg.SED")] <- dses.m[c("Max.SED", "Min.SED", "Aveg.SED"), opt$model$var]
+  one_unit <- if (inherits(opt$model, "pm_catfit")) opt$model$var else pm_response_factor(opt$model)$var
+  if (any(one_unit %in% colnames(dses.m))) {
+    # class probabilities: the SEDs of pairs within a class only (R/categorical.R); several responses: within one
+    SED.out[c("Max.SED", "Min.SED", "Aveg.SED")] <- dses.m[c("Max.SED", "Min.SED", "Aveg.SED"), one_unit]
     # the same level of another factor means two classes: those columns are left out (the LSDs: by class, attr
     # "Within levels of atvar")
-    dses.m <- dses.m[, opt$model$var, drop = FALSE]
+    dses.m <- dses.m[, one_unit, drop = FALSE]
     attr(SED.out, "For the Same Level of Factor") <- dses.m
   }
   atvar <- s[["atvar"]]              # NULL when a factor has no pairs within its levels (nested factors)
@@ -452,7 +469,8 @@ pm_compare <- function(opt, est) {
     nsim <- pv[["nsim"]]
     pv[["t.p.values"]][is.na(as.vector(dses))] <- NA     # (no SED: no test, also by permutation)
     pair_cor <- pv[["pair_cor"]]
-    pair_tab <- pm_pair_table(label, if (no_atvar) NULL else atvar, rK, cm, dses, if (perm) NULL else Df_diff,
+    se_mean <- sqrt(pmax(rowSums((K %*% est$vcovm) * K), 0))      # (also of means that cannot be estimated)
+    pair_tab <- pm_pair_table(label, if (no_atvar) NULL else atvar, rK, cm, dses, se_mean, if (perm) NULL else Df_diff,
                               pv[["t.p.values"]], opt$adj, perm, opt$level, pair_cor, pv[["perm_T"]])
   }
   # The printed LSDs are the SEDs times the critical value that goes with
@@ -480,12 +498,17 @@ pm_compare <- function(opt, est) {
       if (!no_atvar) attr(LSD, "Within levels of atvar") <- pm_family_lsd(cl)
     }
   }
+  # several responses compared within each: no SED or LSD over their units, only those by response (R/multi-response.R)
+  if (isTRUE(pm_response_factor(opt$model)$var %in% atvar)) {
+    SED.out <- pm_mv_no_pool(SED.out)
+    LSD <- pm_mv_no_pool(LSD)
+  }
   # one LSD only when all the LSDs compared are equal (to 1e-8, relative);
   # otherwise the range is the result, and a note says to read the pairs
   if (!perm && is.numeric(LSD) && all(c("Max.LSD", "Min.LSD") %in% names(LSD))) {
     rng <- unname(LSD[c("Min.LSD", "Max.LSD")])
     if (all(is.finite(rng))) {
-      equal <- abs(diff(rng)) <= 1e-8 * max(abs(rng), 1) + 10^-(opt$ndecimal + 1)
+      equal <- abs(diff(rng)) <= 1e-8 * max(abs(rng)) + 10^-(opt$ndecimal + 1)
       attr(LSD, "equal") <- equal
       if (!equal) {
         attr(LSD, "Note") <- paste(c(attr(LSD, "Note"), paste0(
@@ -821,6 +844,14 @@ pm_pair_by <- function(label, pp, atvar) {
   by
 }
 
+## Differences the model fixes at 0 (its constraint, a hand-made contrast): estimate and SE 0 to rounding error beside
+## 'size', the SE the contrast L would have if its means (SEs 'se_mean') were independent: each contrast by its own
+## means, as those of another response can have other units. There is nothing to test: NA statistic and p-values, in no
+## family; the means share a letter.
+pm_same_by_model <- function(est, se, size) {
+  !is.na(est) & !is.na(se) & se <= 1e-8 * size & abs(est) <= 1e-8 * size
+}
+
 ## Every statistic of the pairs, computed once (pure function): the pairs
 ## table, the printed p-value and LSD matrices and the letter groups all
 ## read it. One row per pair in pm_pair_index() order (mean j minus mean i):
@@ -828,23 +859,28 @@ pm_pair_by <- function(label, pp, atvar) {
 ## statistic, p.value, p.adj (within all the pairs, or within each level of
 ## 'atvar'; R/p-adjust.R), crit (critical value of each pair's limits at
 ## 'level': t, or the permutation quantile of |t|), crit_adj (of the
-## simultaneous limits; only for methods that have them) and ci_se (the SEs
-## of the limits: HC3 with a robust permlist).
-pm_pair_table <- function(label, atvar, rK, cm, dses, Df_diff, p, adj, perm, level, pair_cor = NULL,
+## simultaneous limits; only for methods that have them), ci_se (the SEs
+## of the limits: HC3 with a robust permlist) and p_letters (the p-values
+## the letters read: p.adj, 1 for means equal by the model).
+pm_pair_table <- function(label, atvar, rK, cm, dses, se_mean, Df_diff, p, adj, perm, level, pair_cor = NULL,
                           perm_T = NULL) {
   pp <- pm_pair_index(nrow(label))
   cm <- as.vector(cm)
   dses <- as.vector(dses)
+  same <- pm_same_by_model(cm, dses, sqrt(se_mean[pp$j]^2 + se_mean[pp$i]^2))
+  cm[same] <- dses[same] <- 0
   n <- length(cm)
   pdf <- if (perm) rep(NA_real_, n) else rep_len(as.numeric(Df_diff), n)
   pdf[is.na(cm)] <- NA
   stat <- cm/dses
+  stat[same] <- p[same] <- NA
   by <- pm_pair_by(label, pp, atvar)
-  fams <- pm_families(if (is.null(atvar)) rep("all", n) else by, est = !is.na(cm) & !is.na(dses), ij = cbind(pp$j, pp$i),
-                      L = rK, need_rank = adj == "scheffe")
+  fams <- pm_families(if (is.null(atvar)) rep("all", n) else by, est = !is.na(cm) & !is.na(dses) & !same,
+                      ij = cbind(pp$j, pp$i), L = rK, need_rank = adj == "scheffe")
   out <- data.frame(j = pp$j, i = pp$i, by = by, estimate = cm, std.error = dses, df = pdf, statistic = stat,
                     p.value = as.vector(p), stringsAsFactors = FALSE)
   out$p.adj <- pm_adjust_p(adj, stat, out$p.value, pdf, fams, R = pair_cor, perm_T = perm_T)
+  out$p_letters <- replace(out$p.adj, same, 1)
   ex <- isTRUE(perm_T$exact)
   # (permutation limits of each pair from the statistics its p-value counts: Tp, one reduced model per pair)
   Tp <- if (!is.null(perm_T$Tp)) perm_T$Tp else perm_T$T
@@ -866,7 +902,7 @@ pm_pairs_overall <- function(model, rnK, mt, pair_tab, pairDf, adj, perm, nsim, 
   up <- upper.tri(matrix(0, nK, nK))
   tv <- p <- matrix(0, nK, nK, dimnames = list(rnK, rnK))
   tv[up] <- pair_tab$statistic
-  p[up] <- pair_tab$p.adj
+  p[up] <- pair_tab$p_letters
   shown <- t(p) + tv
   diag(shown) <- 1
   if (!perm && !inherits(model, "lmerMod")) attr(shown, "Degree of freedom") <- pairDf
@@ -908,7 +944,7 @@ pm_pairs_atvar <- function(fctnames, label, mt, mdf, vars, atvar, pair_tab, slev
   one <- function(lev) {
     idx <- which(pair_tab$by == lev)
     S <- matrix(NA_real_, length(res_levels), length(res_levels), dimnames = list(res_levels, res_levels))
-    S[cbind(a[idx], b[idx])] <- S[cbind(b[idx], a[idx])] <- pair_tab$p.adj[idx]
+    S[cbind(a[idx], b[idx])] <- S[cbind(b[idx], a[idx])] <- pair_tab$p_letters[idx]
     diag(S) <- 0
     low <- S
     low[upper.tri(low)] <- 0
@@ -1004,7 +1040,7 @@ pm_back_transform <- function(bkmt, trans, perm, slevel, ndecimal, cmp = NULL, c
 
   bkmt$pm <- bkmt$ses <- bkmt$Df <- NULL
   nc <- ncol(bkmt)
-  bkmt[, (nc - 2):nc] <- round(bkmt[, (nc - 2):nc], ndecimal)
+  bkmt[, (nc - 2):nc] <- round(bkmt[, (nc - 2):nc], pm_table_decimals(bkmt$Mean, ndecimal))
 
   rownames(bkmt) <- NULL
   bkmt$Trt <- NULL
@@ -1043,7 +1079,7 @@ pm_final_mean_table <- function(meanTable, bkmt, vars, atvar, resvar, pairwise, 
     # its rows are in the order of the means)
     bk <- if (all(vars %in% names(bkmt))) bkmt[match(k(meanTable), k(bkmt)), cols] else
       bkmt[match(rownames(meanTable), rownames(bkmt)), cols]
-    meanTable <- cbind(meanTable, round(bk, ndecimal))
+    meanTable <- cbind(meanTable, round(bk, pm_table_decimals(bk$Mean, ndecimal)))
     colnames(meanTable)[(ncol(meanTable)-2):ncol(meanTable)] <-  c("Bk_Mean", paste("Bk_LL(", (1 - ci_level) * 100, "%)", sep = ""),
                                                                    paste("Bk_UL(", (1 - ci_level) * 100, "%)", sep = ""))
   }
@@ -1130,6 +1166,7 @@ pm_mean_table_bias <- function(mt, means, s, vars, ndecimal) {
       (all(is.na(s$bias_adjust)) && !identical(s$average, "response"))) return(mt)
   key <- function(d) do.call(paste, c(lapply(d[vars], as.character), sep = "\r"))
   i <- match(key(tab), key(means))
+  ndecimal <- pm_table_decimals(means$response, ndecimal)
   lim <- grep("^Bk_(LL|UL)", names(tab))
   tab$Bk_Mean <- round(means$response[i], ndecimal)
   cmp <- !identical(names(tab)[lim[1]], paste0("Bk_LL(", (1 - s$level) * 100, "%)"))   # (comparison intervals)

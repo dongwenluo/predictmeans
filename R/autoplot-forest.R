@@ -60,6 +60,7 @@ autoplot.contrastmeans <- function(object, scale = c("auto", "model"), ...) {
   inf <- is.infinite(ct$estimate)
   d$sig[inf] <- ifelse(ct$estimate[inf] < 0, "-Inf", "+Inf")
   d$row <- factor(d$row, levels = rev(unique(d$row)))
+  d <- pm_mv_panels(d, s)                                     # (several responses: R/multi-response.R)
   what <- if (ratio) pm_ratio_label(rcol, s$average) else "contrast"
   adj <- !is.null(s$adjust) && !identical(s$adjust, "none")
   pm_forest(d, ref = if (ratio) 1 else 0, log = ratio,
@@ -69,7 +70,8 @@ autoplot.contrastmeans <- function(object, scale = c("auto", "model"), ...) {
                                          "confidence limits"), 14),
             caption = paste0("Filled points: ", if (adj) "adjusted p" else "p", " < ", s$level,
                              if (adj) paste0(" (", s$adjust, "); the limits are ",
-                                             if (sim) "simultaneous" else "not adjusted")))
+                                             if (sim) "simultaneous" else "not adjusted")),
+            free_x = !is.null(d$by), ncol = if (!is.null(d$by)) 1)
 }
 
 #' @rdname autoplot_forest
@@ -126,6 +128,7 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
   inf <- is.infinite(tab$estimate)
   d$sig[inf] <- ifelse(tab$estimate[inf] < 0, "-Inf", "+Inf")
   d$row <- factor(d$row, levels = rev(unique(d$row)))
+  d <- pm_mv_panels(d, s)                                     # (several responses: R/multi-response.R)
   at <- if (length(s$at)) paste0("; slopes at ", s$covariate, " = ", format(signif(s$at, 4)))
   pm_forest(d, ref = 0, xlab = paste0(if (what == "pairs") "difference of slopes" else "slope", " of ", s$covariate,
                                       " (per unit, ", if (identical(s$scale, "response")) "response" else "model", " scale)"),
@@ -137,7 +140,8 @@ autoplot.pm_slopes <- function(object, what = c("slopes", "pairs"), ...) {
             caption = paste0(if (bayes) paste0("Filled points: the ", if (sim) "simultaneous ", "interval excludes 0") else
                                paste0("Filled points: ", if (adj) "adjusted p" else "p", " < ", s$level,
                                       if (adj) paste0(" (", s$adjust, "); the limits are ",
-                                                      if (sim) "simultaneous" else "not adjusted")), at))
+                                                      if (sim) "simultaneous" else "not adjusted")), at),
+            free_x = !is.null(d$by), ncol = if (!is.null(d$by)) 1)
 }
 
 #' @rdname autoplot_forest

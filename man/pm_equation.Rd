@@ -44,8 +44,7 @@ pandoc turns into native equations in Word).}
 \item{model}{A fitted model: \code{lm}, \code{aov} (also with \code{Error()} strata), \code{glm}, \code{lmer},
 \code{glmer}, \code{glmmTMB}, \code{lme}, \code{gls}, \code{polr}, \code{clm}, \code{clmm}, \code{multinom},
 \code{betareg}, \code{survreg}, \code{coxph}, \code{coxme}, \code{mmrm}, \code{gam}, \code{semireg},
-\code{brmsfit},
-\code{stanreg} or \code{MCMCglmm} (more classes follow).}
+\code{dwreml}, \code{brmsfit}, \code{stanreg} or \code{MCMCglmm} (more classes follow).}
 
 \item{type}{\code{"model"} (the model in symbols), \code{"fitted"} (the estimates, regression notation) or
 \code{"by"} (one fitted equation per level of the factors \code{by}, in the covariates \code{covariate}).}
@@ -123,6 +122,14 @@ estimates correlations.
     written from the fit: variance functions (\code{varIdent}, \code{varPower}, \code{varExp}, \code{varFixed}) in
     the error variance, correlations (\code{corAR1}, \code{corCAR1}, \code{corCompSymm}, \code{corSymm}) in the
     notes.}
+  \item{\code{dwreml}}{Any variance structure of the random terms and the residual, as a direct product of one matrix
+    per factor, e.g. \eqn{\epsilon \sim N(0, \sigma^2 \Sigma_{Row}(\rho_{Row}) \otimes \Sigma_{Col}(\rho_{Col}))} for
+    \code{ar1(Row):ar1(Col)}, with a sentence on each matrix: \code{ar1}, \code{sar}, \code{ear}, \code{cor},
+    \code{corg} and their \code{v} and \code{h} forms, \code{diag}, \code{us}, \code{chol}, \code{ante}, \code{rr},
+    \code{vm}, \code{at}, \code{str()} of intercepts and slopes, and the sections of \code{dsum()}. The fitted form
+    gives the variances and correlations of \code{\link{varcomp}()} (those of more than 5 levels, and loadings, are
+    left to \code{varcomp()} and \code{\link{pm_fa}()}). Other models (\code{pol}, \code{lin}, \code{own}, ...)
+    stop.}
   \item{\code{glmmTMB}}{Families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta and tweedie; covariance
     structures us, diag, homdiag, cs and homcs. The zero-inflation model (logit of the probability of a structural
     zero) and the dispersion model (log of the dispersion parameter as \code{sigma()} of the fit gives it: theta for

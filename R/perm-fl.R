@@ -293,7 +293,7 @@ pm_perm_fl <- function(model, nperm, type, exact, seed, perms = NULL, refit = FA
   pm_permmodels_result(list(permlist = NULL, COEFFICENTS = COEF, ANOVA = ANOVA, perm = perm),
                        paste("Note: Perm_p_value of t test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
                        paste("Note: Perm_p_value of F test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
-                       nperm = nperm, exact = exact)
+                       nperm = nperm, exact = exact, model = model)
 }
 
 ## Columns of a (whitened) design: a set of them, or their combinations X N (the design of a hypothesis).

@@ -87,6 +87,7 @@ Each task has one worked home; this page links to it rather than repeating it.
 | Ordinal and categorical responses | [Ordinal and categorical responses](ordinal.html) |
 | Survival models (Cox, frailty, parametric, Bayesian) | [Survival analysis](survival.html) |
 | Field trials with spatial trends | [Spatial analysis](spatial.html) |
+| Complex variance structures (dwreml: AR1 x AR1 fields, several sites, traits, related lines) | [Variance structures](variance-structures.html) |
 | Breeding trials: heritability, genetic values | [Tree improvement](tree-improvement.html) |
 | Bayesian fits (brms, rstanarm, MCMCglmm) | [Bayesian fits](bayesian.html) |
 | mmrm, betareg and other classes | [Other model classes](other-classes.html) |
@@ -128,6 +129,7 @@ Each task has one worked home; this page links to it rather than repeating it.
 | Repeated measurements | `lmer(y ~ A * B * time + (1 \| heart))` | Example 1 below |
 | Several sites, unequal entries per site | `lm(ht ~ site * seedlot)` on plot means | [Tree improvement, Example 5.1](tree-improvement.html#example-5.1-p.-68) |
 | Field trial with a spatial trend | `corAR1xAR1()`, `semireg()` surfaces | [Spatial analysis](spatial.html) |
+| Several sites, each with its own spatial trend | `dwreml(..., residual = ~ dsum(~ ar1(Row):ar1(Col) \| Site))` | [Variance structures](variance-structures.html#sites) |
 
 The two examples below are not covered elsewhere: repeated measurements over time, and a GLM with a covariate.
 

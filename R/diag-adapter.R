@@ -116,7 +116,7 @@ pm_fit_warnings.merMod <- function(model) {
   out <- character(0)
   if (isTRUE(pm_singular(model))) out <- c(out, "singular (a variance component is zero)")
   msg <- model@optinfo$conv$lme4$messages
-  if (length(msg)) out <- c(out, paste("convergence:", msg[1]))
+  if (length(msg)) out <- c(out, paste("convergence:", sub("\\s*\n.*", "", msg[1])))   # (not lme4's links)
   out
 }
 #' @exportS3Method NULL

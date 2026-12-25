@@ -14,3 +14,4 @@ renv/local/
 conversation-export.*
 dev/conversations/
 tests/testthat/_problems/
+mumps_log.txt

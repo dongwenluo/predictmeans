@@ -95,7 +95,8 @@ pm_nlme_sigma <- function(model) {
     })
     names(Zs) <- names(re_f)
   } else {
-    grps <- if (is.null(gf)) NULL else nlme::getGroups(dat, gf)
+    # (nested groups, ~ 1 | Block/Plot: the innermost level, as gls() sorts them)
+    grps <- if (!is.null(gf)) nlme::getGroups(dat, gf, level = length(nlme::getGroupsFormula(model, asList = TRUE)))
     ord <- if (is.null(grps)) seq_len(n) else order(grps)
   }
   # residual part: the correlation blocks (nlme's sorted order) scaled by the
@@ -197,7 +198,8 @@ pm_nlme_reml <- function(model, reml = FALSE) {
          "covariance structure could not be rebuilt).", call. = FALSE)
   }
   list(X = X0, Xb = X, y = y, th0 = th0, k = k, Sig = Sig, Srel = Srel, vb = vb, reml2 = reml2,
-       Vm = if (is.null(basis)) Vm else Vb, ml = ml, vscale = vscale, basis = basis, back = back)
+       Vm = if (is.null(basis)) Vm else Vb, ml = ml, vscale = vscale, basis = basis, back = back,
+       fixed_sigma = pm_nlme_fixed_sigma(model))
 }
 
 ## The derivative pieces of a gls or lme fit at its estimates (R from
@@ -228,7 +230,7 @@ pm_nlme_parts <- function(R) {
   Py <- Pv(R$y)
   a <- lapply(G, function(Gi) as.matrix(Gi %*% Py))
   list(S0 = S0, G = G, C = C, SX = SX, SG = SG, Phi = Phi, A = A, Q = Q, Py = as.vector(Py), a = a,
-       Pa = lapply(a, Pv))
+       Pa = lapply(a, Pv), fixed_sigma = R$fixed_sigma)
 }
 
 ## T_ij = sum_ab c_ab d2 Sigma_ab / d theta_i d theta_j, c = P - P y y' P
@@ -350,12 +352,8 @@ pm_nlme_info <- function(R, pt, type = c("observed", "expected", "average"), rem
 ## 'keep' (pm_nlme_keep(): those at a boundary get 0).
 pm_nlme_W_observed <- function(R, pt = pm_nlme_parts(R), keep = pm_nlme_keep(pt)) {
   I <- pm_nlme_info(R, pt, "observed", reml = !R$ml)
-  I <- ((I + t(I)) / 2)[keep, keep, drop = FALSE]
-  eg <- eigen(I, symmetric = TRUE)
-  pos <- eg$values > 5e-9
-  Ev <- eg$vectors[, pos, drop = FALSE]
   W <- matrix(0, R$k, R$k)
-  W[keep, keep] <- tcrossprod(Ev * rep(1 / sqrt(eg$values[pos]), each = nrow(Ev)))   # generalized inverse
+  W[keep, keep] <- pm_vc_inv(I[keep, keep, drop = FALSE])                            # (R/varcomp.R)
   W
 }
 
@@ -364,10 +362,17 @@ pm_nlme_W_observed <- function(R, pt = pm_nlme_parts(R), keep = pm_nlme_keep(pt)
 ## negative) has a covariance derivative of about 0, and is left out of the
 ## Kenward-Roger and Satterthwaite corrections, as for lmer and SAS (its
 ## information is about 0, so keeping it makes the inverse explode).
+## The size of a derivative G is that of Sigma^-1/2 G Sigma^-1/2, relative to d Sigma / d log sigma = 2 Sigma (lme
+## cannot reach 0 exactly). The size of G itself (until 2026-12-24) counted a real variance as 0 beside one 10,000
+## times larger: with animals of SD 100 and residual SD 1 the df of treatment differences were 130, not 22.
+## A residual SD given in the call (glsControl(sigma = 10), lmeControl(sigma = )) was not estimated either.
 pm_nlme_keep <- function(pt) {
-  gn <- vapply(pt$G, function(g) sqrt(sum(g^2)), numeric(1))
-  gn > 1e-4 * gn[length(gn)]                    # relative to d Sigma / d log sigma = 2 Sigma (lme cannot reach 0 exactly)
+  gn <- vapply(pt$SG, function(g) sqrt(max(sum(g * Matrix::t(g)), 0)), numeric(1))
+  keep <- gn > 1e-4 * gn[length(gn)]
+  if (pt$fixed_sigma) keep[length(keep)] <- FALSE
+  keep
 }
+pm_nlme_fixed_sigma <- function(model) isTRUE(attr(model$modelStruct, "fixedSigma"))
 
 ## Satterthwaite: d vcov(beta) / d theta_i = Phi A_i Phi (exact, given G_i).
 pm_satt_parts_nlme <- function(model) {
@@ -390,12 +395,11 @@ pm_satt_parts_nlme <- function(model) {
 ## "observed"), or average (Genstat; y'P G_i P G_j P y / 2, which transforms
 ## with the parameterisation as the expected information does). Checked: lme = lmer's KR (pbkrtest); unstructured repeated
 ## measures (gls) = SAS's KR F tests.
-pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "average")) {
+pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "average"),
+                            R = pm_nlme_reml(model, reml = TRUE), pt = pm_nlme_parts(R)) {
   information <- match.arg(information)
-  R <- pm_nlme_reml(model, reml = TRUE)
   X <- R$Xb
   k <- R$k
-  pt <- pm_nlme_parts(R)
   Phi <- pt$Phi
   Q <- pt$Q
   PP <- lapply(pt$A, function(a) -a)
@@ -411,17 +415,12 @@ pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "aver
   }
   inv_keep <- function(M) {
     W <- matrix(0, k, k)
-    W[keep, keep] <- solve(M[keep, keep, drop = FALSE])
+    if (any(keep)) W[keep, keep] <- solve(M[keep, keep, drop = FALSE])
     W
   }
   W <- if (information_used == "expected") inv_keep(pm_nlme_info(R, pt, "expected")) else
     if (information_used == "observed") pm_nlme_W_observed(R, pt, keep) else inv_keep(I)
-  U <- matrix(0, ncol(X), ncol(X))
-  for (i in seq_len(k)) for (j in seq_len(k)) {
-    U <- U + W[i, j] * (Q[[i]][[j]] - PP[[i]] %*% Phi %*% PP[[j]])
-  }
-  PhiA <- Phi + 2 * Phi %*% U %*% Phi
-  PhiA <- (PhiA + t(PhiA)) / 2
+  PhiA <- pm_kr_first_order(Phi, PP, function(i, j) Q[[i]][[j]], W)
   if (!is.null(R$basis)) {
     D <- lapply(PP, function(P) R$back(Phi %*% P %*% Phi))
     PP <- lapply(PP, function(P) crossprod(R$basis$R, P %*% R$basis$R))
@@ -435,8 +434,19 @@ pm_vcov_kr_nlme <- function(model, information = c("observed", "expected", "aver
   PhiA
 }
 
-## Satterthwaite or Kenward-Roger df of the rows of L for a gls or lme model.
+## The first-order Kenward-Roger covariance, Phi + 2 Phi {sum W_ij (Q_ij - P_i Phi P_j)} Phi, from its parts: Phi, the
+## list P, Q(i, j) and W (gls and lme above; dwreml fits, R/adapter-dwreml.R).
+pm_kr_first_order <- function(Phi, P, Q, W) {
+  U <- 0 * Phi
+  for (i in seq_along(P)) for (j in seq_along(P)) {
+    if (W[i, j] != 0) U <- U + W[i, j] * (Q(i, j) - P[[i]] %*% Phi %*% P[[j]])
+  }
+  PhiA <- Phi + 2 * Phi %*% U %*% Phi
+  (PhiA + t(PhiA))/2
+}
+
+## Satterthwaite or Kenward-Roger df of the rows of L for a gls, lme or dwreml model.
 pm_nlme_df <- function(L, model, df_type, vcov_adj) {
   L <- matrix(as.numeric(as.matrix(L)), nrow = NROW(L))
-  if (identical(df_type, "Kenward-Roger")) pm_kr_ddf(L, stats::vcov(model), vcov_adj) else pm_satt_ddf(L, vcov_adj)
+  if (identical(df_type, "Kenward-Roger")) pm_kr_ddf(L, pm_vcov(model), vcov_adj) else pm_satt_ddf(L, vcov_adj)
 }

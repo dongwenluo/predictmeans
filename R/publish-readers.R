@@ -106,7 +106,7 @@ pm_publish_at <- function(d, cv, at) {
     return(d)
   }
   hit <- vapply(at, function(a) {
-    j <- which(abs(u - a) <= 1e-8 * max(1, abs(a)))
+    j <- which(abs(u - a) <= 1e-8 * max(abs(u), abs(a)))
     if (length(j)) u[j[1]] else NA_real_
   }, numeric(1))
   if (anyNA(hit)) {
@@ -320,18 +320,91 @@ pm_publish.pm_ranef <- function(x, digits = 2, caption = NULL, ...) {
   cells <- pm_publish_cells(d, map)
   one <- function(v, what) if (length(unique(v)) == 1) paste0(what, " ", unique(v))
   single <- c(one(d$group, "of"), one(d$term, "for"))
+  se <- if (s$type != "prediction") paste0("conditional, ", s$conditional) else
+    paste0("prediction error, sqrt(Var(u_hat - u))", if (isTRUE(s$vcov_adjust))
+      ", allowing for the estimated variance parameters" else ", variance parameters taken as known (SAS Std Err Pred)")
   notes <- pm_publish_notes(
     method = paste0("Predicted random effects (BLUPs)", if (length(single)) paste0(" ", paste(single, collapse = " ")),
                     if (s$scale != "identity") paste0(", on the ", s$scale, " scale"), "."),
-    se = paste0("SE: ", if (s$type == "prediction") "prediction error, sqrt(Var(u_hat - u)) (SAS Std Err Pred)" else
-      paste0("conditional, ", s$conditional), "; limits: ", pct, " ", s$limits, "."),
+    se = paste0("SE: ", se, "; limits: ", pct, " ", s$limits, if (any(is.finite(d$df)))
+      paste0(", df ", paste(pm_df_range(d$df[is.finite(d$df)]), collapse = " to ")), "."),
     prediction = if (pred) paste0("Predicted value: the fixed part (other factors averaged as in predictmeans()) ",
-                                  "plus the random effect; intercept rows only", if (!is.null(d$response))
+                                  "plus the random effect; intercept rows only", if (any(is.finite(d$prediction.df)))
+                                    paste0("; t limits, df ", paste(pm_df_range(d$prediction.df[is.finite(
+                                      d$prediction.df)]), collapse = " to ")), if (!is.null(d$response))
                                     "; response scale by the inverse link (SE by the delta method)", "."))
   notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
   head <- c(blocks, "Level")
   pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = if (length(blocks)) "nested" else "long",
                  settings = s)
+}
+
+#' @rdname pm_publish
+#' @export
+pm_publish.pm_fa <- function(x, table = c("genotypes", "sites", "correlation"), digits = 2, caption = NULL, ...) {
+  table <- match.arg(table)
+  s <- x$settings
+  FA <- x$factors$factor
+  pct <- paste0(format(100 * s$conf_level), "%")
+  explained <- paste0(paste0(FA, " ", pm_fa_pct(x$factors$percent), collapse = ", "),
+                      if (s$k > 1) paste0(", together ", pm_fa_pct(x$factors$cumulative[s$k])))
+  model <- paste0("Factor analytic summary of ", s$term,
+                  if (length(s$specific)) paste0(" with ", paste(s$specific, collapse = " + ")), ".")
+  if (table == "genotypes") {
+    d <- x$genotypes[order(-x$genotypes$estimate), , drop = FALSE]
+    ec <- pm_publish_est_cols("OP", pct)
+    cols <- rbind(ec$cols, if (s$k > 1) pm_publish_cols("rmsd", "RMSD", "estimate"),
+                  pm_publish_cols(FA, FA, "estimate", span = "Scores"))
+    map <- c(ec$map, if (s$k > 1) list(rmsd = "rmsd"), stats::setNames(as.list(FA), FA))
+    # (the number of sites with data, when it differs)
+    n <- if (any(d$sites != nrow(x$sites))) list(`Sites with data` = as.character(d$sites)) else list()
+    head <- c(s$genotype, names(n))
+    rows <- pm_publish_rows(d, s$genotype, text = n)
+    notes <- pm_publish_notes(
+      method = paste0(model, " OP: overall performance, the mean FA1 loading of the levels of ", s$site,
+                      " times the FA1 score",
+                      if (s$k > 1) paste0("; RMSD: root mean square of the effects by ", s$site,
+                                          " from the other factors"),
+                      ". Genetic variance explained: ", explained, "."),
+      se = paste0("SE: prediction error, ", if (s$vcov_adjust) "allowing for the estimated loadings and variances" else
+        "loadings and variances taken as known", "; limits: ", pct, " ", s$limits, "."))
+  } else {
+    d <- x$sites
+    lev <- as.character(d[[1]])
+    if (table == "sites") {
+      P <- paste0("percent.", FA)
+      cols <- rbind(pm_publish_cols(FA, FA, "estimate", span = "Loadings"),
+                    pm_publish_cols(c("specific", "variance"), c("Specific", "Total"), "vcov",
+                                    span = "Genetic variance"),
+                    pm_publish_cols(c(P, "percent"), c(FA, "Total"), "estimate", span = "% explained"))
+      map <- as.list(stats::setNames(cols$key, cols$key))
+      notes <- pm_publish_notes(method = paste0(model, " Loadings on their principal axes. Over all levels of ", s$site,
+                                                " the factors explain ", explained, "."))
+    } else {
+      r <- x$correlation
+      r[upper.tri(r, TRUE)] <- NA
+      d <- data.frame(d[1], r, check.names = FALSE)
+      k <- seq_len(ncol(r) - 1) + 1
+      names(d)[k] <- paste0("r", k)
+      cols <- pm_publish_cols(names(d)[k], lev[k - 1], "estimate")
+      map <- as.list(stats::setNames(cols$key, cols$key))
+      d <- d[-1, , drop = FALSE]
+      notes <- pm_publish_notes(method = paste0(model, " Genetic correlations between the levels of ", s$site, "."))
+    }
+    head <- s$site
+    rows <- pm_publish_rows(d, head)
+  }
+  cells <- pm_publish_cells(d, map)
+  cells <- cells[!is.na(cells$value), , drop = FALSE]
+  # (scores, percentages and correlations have no units: a value near 0 needs no more decimals)
+  unitless <- startsWith(cells$col, "percent") | (table == "genotypes" & cells$col %in% FA) | table == "correlation"
+  dec <- pm_publish_digits_of(digits)[["estimate"]]
+  cells$digits <- ifelse(unitless, dec, NA)
+  if (table == "genotypes" && s$k > 1) {                                  # (RMSD: those its largest values need)
+    cells$digits[cells$col == "rmsd"] <- min(8, max(dec, 1 - floor(log10(max(d$rmsd, 1e-8)))))
+  }
+  notes <- pm_publish_note_df(notes, pm_publish_advice_notes(x))
+  pm_publish_new(rows, head, cols, cells, notes, digits, caption, type = "long", settings = s)
 }
 
 #' @rdname pm_publish

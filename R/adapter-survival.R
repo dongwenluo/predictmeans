@@ -156,7 +156,7 @@ pm_coxme_design <- function(model) {
   X <- structure(X0[, keep, drop = FALSE], assign = attr(X0, "assign")[keep], contrasts = attr(X0, "contrasts"))
   k <- names(coxme::fixef(model))
   ok <- nrow(X) == model$n[2] && all(k %in% colnames(X)) &&
-    (!length(k) || max(abs(colMeans(X[, k, drop = FALSE]) - model$means)) <= 1e-8 * max(1, abs(model$means)))
+    (!length(k) || max(abs(colMeans(X[, k, drop = FALSE]) - model$means)) <= 1e-8 * max(abs(X[, k, drop = FALSE])))
   if (!ok) {
     stop("This coxme fit does not match its data rebuilt here: coxme does not store the contrasts of its factors, ",
          "and options(\"contrasts\") now (", paste(getOption("contrasts"), collapse = ", "), ") give another ",

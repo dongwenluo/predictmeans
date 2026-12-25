@@ -294,15 +294,14 @@ test_that("vglm: probability SEs for a covariate with large values (analytic del
   Gc <- cbind(diag(f), 0, f * 5040)                          # d P(Y <= j) / d (alpha, tempwarm, x)
   G <- rbind(Gc, 0) - rbind(0, Gc)
   expect_equal(p$std.error[1:5], unname(sqrt(diag(G %*% V %*% t(G)))), tolerance = 1e-6)
-  # multinomial and non-parallel fits: predictmeans() only (test-categorical.R)
+  # multinomial and non-parallel fits: predictmeans() only (test-categorical.R); other families: test-multi-response.R
   expect_error(Kmatrix(suppressWarnings(VGAM::vglm(rating ~ temp, VGAM::cumulative(parallel = FALSE),
                                                    data = wine)), "temp"), "vector of means")
   ms <- VGAM::vglm(rating ~ temp + VGAM::sm.scale(x), VGAM::cumulative(parallel = TRUE), data = wine)
   expect_error(predictmeans(ms, "temp"), "smart terms")
   expect_error(residplot(m), "do not yet handle models of a class response")
   mpo <- VGAM::vglm(as.numeric(rating) ~ temp, VGAM::poissonff, data = wine)
-  expect_error(predictmeans(mpo, "temp"), "not poissonff")
-  expect_error(residplot(mpo), "not poissonff")
+  expect_error(residplot(mpo), "no vglm fits of the family poissonff")
 })
 
 test_that("clmm population-average class probabilities (bias_adjust = TRUE): quadrature, probit, SEs, both routes", {

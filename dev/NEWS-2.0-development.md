@@ -6228,3 +6228,337 @@ branch.
   rest is lme4's optimiser. The tests of `lmer` and `semireg` now fix the variance parameters (`start`, `maxeval = 1`)
   and ask 1e-3. That test also showed that `pm_lmer_varpar()` evaluated the call's `start` and `control` again, which
   stopped for fits made inside a function: left out now.
+- 2026-12-24: results independent of the units of the data (found while planning the dwreml adapter: the check of the
+  observed information called Slate Hall's information "not positive definite" because sigma^2 is 4e4 and the
+  correlations below 1). Information matrices of variance parameters are scaled to a unit diagonal before eigenvalues
+  are compared (`pm_info_unit()`), one inverse for Satterthwaite, Kenward-Roger and `varcomp()` (`pm_vc_inv()`; before:
+  1e-8 absolute for lmer, 5e-9 for nlme, `solve()`/`ginv()` at 1e-10 in `R/kr.R`). Variances are compared by their share
+  of the variance of an observation, variance x mean square of the Z columns (`pm_re_ms()`, `pm_gam_ms()`): the zero
+  bound of `varcomp()`, the boundary rule of Kenward-Roger, `se_ranef()`'s advice and `pm_singular()` (lme4's
+  `isSingular()` calls a slope per minute singular). numDeriv gets each parameter in units of its size
+  (`pm_num_hessian()`, `pm_num_jacobian()`, powers of 2, so elsewhere the same to the last bit). Steps of the
+  derivative of a back-transformation are small against its distance to a pole or edge (`pm_fd_room()`). Legacy tables
+  and LSDs get more decimals when an SE is below 0.001 (`pm_table_decimals()`). `varcomp()` is not rounded. Checked: 13
+  fits, y x 1e6 and 1e-6, x x 1440 and 0.001, 15 results each: the same up to units (what is left is the optimiser of
+  glmer, glmmTMB and gam); the 52 calls of `dev/snapshot-predictmeans.R` are the same to 1e-14 (the internal attribute
+  "condi" is gone). Tests: `test-invariance.R` (fail on the build before).
+- 2026-12-24: when is a variance zero? One rule, `pm_var_zero()` (`R/re-terms.R`): its share of an observation's variance
+  is at most 1e-6 of the residual variance (no residual variance: of the largest). Before: 1e-6 of the largest
+  (`varcomp()`), 1e-8 of the largest (`se_ranef()`, smooths), 1e-8 (`R/kr.R`). Found with a semireg fit whose optimiser
+  stopped at 3e-8 instead of 0 (Kenward-Roger then fell back to the expected information), and then with animals of SD
+  1500 beside a residual SD of 1: `varcomp()` gave residual 0. For lme and gls `pm_nlme_keep()` compared the norm of
+  d Sigma / d theta with that of Sigma: from SD 100 on a real plot variance was left out (df 130, not 22; AR(1) and
+  varIdent parameters with SE 0). Now the norm is that of Sigma^-1/2 G Sigma^-1/2; the parameters left out there are the
+  zero variances of `varcomp()` (`out` of `pm_vc_delta()`). Checked against the exact ANOVA values (df 22, SE of the plot
+  variance) for SD 3 to 5000, and lmer, glmmTMB, semireg, gls, lme with AR(1) and varIdent, aov, gam at SD 3, 100, 1500.
+  Also relative now: the checks that data are those of the fit (`pm_check_nlme_data()`, `pm_check_refit_frame()`,
+  coxme), equal designs by column (`pm_same_cols()`), constant covariates of the inner-outer df, equal slopes in
+  `pm_slopes()`, the zero variances of `pm_sr_satt_ddf()`. The data check of an lme fit no longer warns "variable '...'
+  is absent, its contrast will be ignored" for factors of the random part only (`pm_contrasts_in()`).
+- 2026-12-24: adapter for `dwreml` fits (`R/adapter-dwreml.R`; plan and evidence `dev/review-dwreml.md`; the
+  maintainer: "run all steps in the plan"). `pm_dw_eval()` runs dwreml once at given variance parameters; a random term
+  with one level per row gives Sigma^-1 for any structure; means are GLS on R's own `model.matrix()`, checked by rank
+  and regression sum of squares against dwreml's; first-order Kenward-Roger with the observed information (differences
+  of dwreml's score) by `pm_kr_first_order()` (`R/satt-nlme.R`), now shared with `gls` / `lme`. Never `vcov(fit)`,
+  `Cinv` or `CinvFull`. `df_method = "residual"` on request, with advice `dwreml_df`. Results of the last four fits
+  kept (`pm_dw_entry()`). Unobserved factor levels are dropped and the user's `data =` is matched by the order of its
+  complete rows, as dwreml keeps no row names (both found by the messy-data test, which now has the class). "Parameters
+  not converged" is said only when the step left is over 2% of a standard error (dwreml flags steps of 0.003 SE, which
+  move SEs by 3e-5). `pm_kr_ftest()` and `pm_nlme_df()` read `pm_coef()` / `pm_vcov()`. Tests: `test-dwreml.R` (a
+  stored run where dwreml is not installed), `helper-sas.R` (the SAS AR(1) reference, shared with `test-sas-ar1.R`).
+- 2026-12-24: Rule 1 review of `a3543ec..48448a8` (15 findings; 14 fixed, one a limit of lme4's optimiser, now said in
+  NEWS). dwreml: sigma2 given by `dispersion =` counted once (`pm_dw_s2()`), `pm_contrasts.dwreml()`, offsets found by
+  evaluating the call (`pm_dw_offset()`), the evaluation compared with the fit's variances and log-likelihood, `grp()`,
+  a column `mv`, `poly()` with missing plots, advice `correlation_at_bound`, few levels (`pm_re_levels.dwreml()`); table in
+  `dev/review-dwreml.md`. Every class: infinite Kenward-Roger and Satterthwaite df when a variance holds no estimated
+  parameter (`pm_kr_ddf_formula()`, `pm_satt_ddf()`); `pm_singular()` by the rule of `pm_var_zero()`; `atvar` that is
+  not character stops for a single factor too (`at = list(x = 1)` matched it and was ignored); `?advice` could not be opened
+  (an escaped percent sign), `test-help-pages.R` now renders every page.
+- 2026-12-24: Rule 1 review of the fixes (`48448a8..40c2069`): 11 findings, all fixed, and four more found while
+  testing them (table in `dev/review-dwreml.md`). dwreml: a single missing plot (effect `mv`), variances at the soft
+  bound `b` (`pm_dw_at_bound()`; left out of the information, not of the covariance: `pm_dw_W()`), the tolerance of
+  `pm_dw_own()` set from the lag seen in 3,043 fits, loops over responses, terms made from all rows of the call's data
+  (`pm_dw_terms()`, `pm_dw_source()`; the evaluations then run on that data with `subset`). `gls` and `lme`: a
+  residual SD given in the control is not a parameter (`pm_nlme_keep()`, `pm_nlme_fixed_sigma()`: before, only dwreml
+  had the infinite df the entry above gives to every class); nested groups of a `gls` correlation, which had stopped
+  the Kenward-Roger df ("cannot xtfrm data frames") and left the residual df; the subject of its between-within df is
+  the innermost group (`pm_bw_subject()`; permutations, `varcomp()` and equations were right: checked against one
+  factor). `glmer` without a dispersion keeps lme4's tolerance for a singular fit; one rule for the joint
+  Satterthwaite df (`pm_satt_joint_ddf()`); `semireg()` fits check `atvar` as the others; `test-help-pages.R` works on
+  the installed package (it would have failed in CI: `NOT_CRAN` is true there, but was not in the R CMD check here).
+  `dev/dwreml-probe/random-fits.R`: random data against `lmer`. Left: nlme multiplies the covariance of an ML `gls`
+  fit by N/(N - p), also when sigma is given; and lme4's default optimiser stopped short of 0 in 3 of 845 random split
+  plots (531 with a variance whose REML estimate is 0): the variance, 2e-6 to 1e-4 of the residual one, then counts as
+  estimated and the df are too small (9 instead of 51, 10 instead of 15).
+- 2026-12-24: a variance of an `lmer()` or `semireg()` fit that lme4's default optimiser left just above 0 (the item
+  "left" above; the maintainer's decision). Measured in four designs (split plot, crossed, random slopes, 1,200 rows;
+  2,378 fits against bobyqa at `rhoend = 1e-9`): 14 left between 1e-6 and 1e-4 of the residual variance, the criterion
+  at 0 not higher in all 14 (one of them a local optimum) and higher for every variance truly above 0. (16 other
+  correlated-slope fits were at another local optimum than bobyqa's: not this question.) `lme()`: 0 of 348 zero
+  variances above 1e-6; `glmmTMB`: 0 of 395 (and containment df). Rule in one place, `pm_lmm_zero()` (`R/re-terms.R`):
+  `pm_var_zero()`, then for shares up to 1e-3 the criterion at 0, as lme4's own `check.boundary()` does below SD 1e-5.
+  `pm_re_zero()` (components: Kenward-Roger, `varcomp()`, `se_ranef()`, straight smooths) and `pm_theta_zero()` (SDs
+  given the components before: `pm_singular()`, the df of `semipred()`). The deviance function comes from the fit
+  (`pm_lmm_devfun()`, also behind `pm_sr_devfun()`), only when a variance is in that range: 0.09 s with 100,000 rows.
+  Split-plot seeds 181, 593, 229: 15.3, 51.1, 56.0 df (tight fit 15.3, 51.1, 56.0; before 10.1, 9.1, 50.6).
+  Simulation: `dev/sim-zero-variance/lmer-stops-short.R` (none missed, none wrongly taken as 0). Tests with an
+  optimiser that stops where it is told (`test-singular-adjdfe.R`). Found on the way, not changed: terms with a
+  structured covariance in `lmer()` (`cs()`, `ar1()`; lme4 >= 2.0) are treated as unstructured by Kenward-Roger:
+  `ar1(0 + Days | Subject)` gives 17 df where `gls()` with `corAR1()` gives 66 to 75.
+- 2026-12-24: structured terms of `lmer()`/`glmer()` (`diag()`, `cs()`, `ar1()`, with `hom =`; lme4 >= 2.0) were read
+  as unstructured everywhere. New `R/mer-cov.R`: `pm_mer_cov()` (codes, places of the parameters), `pm_mer_par()`
+  (lme4's parameters: relative SDs, then the correlation; not theta), `pm_mer_deriv()` (first and second derivatives
+  of each term's covariance), `pm_mer_known()` (variance at 0; correlation at its bound, by the same rule of 1e-3 of
+  the residual variance and the criterion at the bound), `pm_mer_varcorr()` (lme4's `VarCorr()` is NA when an SD is
+  0), `pm_mer_nested()`. Kenward-Roger: E matrices from the structure, + (tr(P G_rs) - y'P G_rs P y)/2 in the observed
+  information, first-order (the rule of `gls` and dwreml). Satterthwaite and `varcomp()`: derivatives over lme4's
+  parameters and sigma, a correlation measured from its nearer bound; the deviance function is made from the fit,
+  never by refitting the call. `varcomp(test = TRUE)`: reduced models `diag(hom = TRUE)` / `diag()`; a term with one
+  variance is tested as one variance (also glmmTMB's `homdiag()`, now one row `g.var`). `permlmer()`: V of the null
+  model from its own terms; nesting by the covariances a term can give. `pm_equation()`: the term's own structure.
+  Checks: `diag` = `(x || g)`, `diag(hom)` = `(1 | g:f)`, `cs(hom)` = `(1 | g) + (1 | g:f)`, `ar1` =
+  `gls(corExp(nugget = TRUE))` to 1e-7 for estimates, SEs and df (KR, Satterthwaite) and for `varcomp()`; `ar1` and
+  `cs` = dwreml to 1e-4; 540 random fits (one SD or one each, weights, a second term, correlations -0.4 to 1): the
+  information by formula and by numerical derivatives agree to 1e-5. Tests: `test-mer-cov.R`. `semireg()` still
+  refuses these terms (`semireg_tmb()` has them). Found on the way: `lmerControl(autoscale = TRUE)` (below).
+- 2026-12-24: a correlation of +-1 in an unstructured term of `lmer()`/`semireg()`. The derivatives by the
+  (co)variances are not 0 at that bound, so the observed information was often not positive definite (20% of the
+  singular fits of `(x | id)`, 12 groups) and the Kenward-Roger df nonsense in the rest (tenth percentile 1.7 where
+  Satterthwaite has 17; minimum 0.005). `pm_mer_singular()` (`R/mer-cov.R`): the term's parameters are the
+  (co)variances M of its directions, G = B M B'; those between directions without variance are known 0, with the
+  second derivatives of the rank-r matrices in the observed information; which directions have no variance is asked by
+  the rule for variances (`pm_lmm_zero()`, eigenvalues on the scale of an observation). `pm_satt_parts()` uses the
+  same parameters for REML fits. With one variance at 0 lme4's factor has a
+  parameter too many, so Satterthwaite df and `varcomp()` SEs were off (11.8 df instead of 12.6); `pm_mer_varpar()`
+  makes the factor again without it. Checks: 550 singular fits with 2 and 3 components against lmerTest (1e-4; its df
+  are off with a variance at 0, where predictmeans equals `(0 + x | id)` to 1e-6), 139 against `lme()` (its optimum
+  differs a little: median ratio 0.998). Type I error of the 5% t tests in 570 null data sets: 3 to 7%, as
+  Satterthwaite. `glmer()`: lme4 2.1 stores no Hessian for singular fits, and `varcomp()` then took its deviance
+  function as one of theta alone (it is of theta and beta): SE 0.218 instead of 0.076. Tests: `test-mer-cov.R`.
+- 2026-12-24: lme4 fits on rescaled columns (`autoscale = TRUE`, `check.scaleX = "...rescale"`). `getME(, "X")` is the
+  scaled X, `fixef()`/`vcov()` are converted back by lme4 except with one covariate or after a dropped column, so
+  Kenward-Roger mixed two units. One conversion at the entry of every front end, `pm_mer_unscale()`
+  (`R/utils-refit.R`, called by `pm_unpad()`): the fit with X, coefficients, decomposition, REML criterion and
+  (`glmer()`) the Hessian of the optimiser in the original units; refits come back through it too (`pm_refit()`,
+  `pm_check_refit()`), response refits run on the user's scale first (`pm_mer_refit()`: `lme4::refit()` of a `glmer()`
+  fit with a covariate of size 1500 fails unscaled), deviance functions and `semireg()` leave the rescaling out
+  (`pm_mer_plain_control()`). Checks: 5 `lmer()` models and 2 `glmer()` models in 20 functions against the plain fit,
+  1e-4 or better; `glmer()` SEs equal those of the fit with the covariate in small units to 1e-7. Tests:
+  `test-mer-rescaled.R`.
+- 2026-12-24: `anova()` Type III with an aliased covariate and no factor term (also `~ 0 + x`): `pm_type3_map_cells()`
+  had no row for its one cell. Test in `test-anova-empty.R`.
+- 2026-12-24: `lmer()` fits that stopped short of their optimum (the maintainer: "Add the lmer warning"). Two causes:
+  at a correlation of +-1 a diagonal element of lme4's factor is 0 and the elements below it have a sign the search
+  cannot change; and BOBYQA (nlopt) takes its first step from the distance to the bound and works in the units of the
+  covariate, so a slope for `x` in units of 1000 stopped up to 29 short in the deviance, mostly not singular.
+  `pm_lmm_short()` (`R/re-terms.R`): a first-order test in the space of covariance matrices (`pm_cov_descent()`: the
+  derivative by G + t w w' has no negative eigenvalue at an optimum) and the Newton gain per parameter
+  (`pm_par_gain()`), then `nlminb()` in unit-free parameters (`pm_lmm_search_on()`), only for terms that can stop
+  short (`pm_us_hard()`). Advice `optimum_not_reached` in every front end (`pm_fit_health()`), `varcomp()`,
+  `se_ranef()`, `R2_model()`, with the start for `update()`; about 5 ms. `semireg()` fits with a random slope had the
+  same fault (26 of 119, up to 29): the engine and `pm_mer_refit()` use the same search (`pm_sr_search_again()`), now
+  0 of 229. `lme4::refit()` takes an optimiser by name only (`nlminbwrap` keeps a point next to a bound).
+  `dev/sim-lmer-optimum.R`, `test-optimum.R`; the 52 snapshot calls unchanged.
+- 2026-12-24: found by R CMD check of `ef451ef`: `pm_sr_uncond()` moved the theta of a GLMM `semireg()` fit a little at
+  each call (since `cee7cfa`, never in `main`): `getME(fit, "theta")` read after the derivatives is the last point
+  evaluated, because lme4 shares that memory. It now restores a copy; a test checks that no function moves a fit. The
+  NOTE on `of_theta` in `pm_lmm_devfun()` is gone (`pm_devfun_par()`).
+- 2026-12-25: Rule 1 review of `40c2069..418e693`: 6 findings, all fixed.
+  (1) The `update()` call of `optimum_not_reached` failed for `cs()` and `ar1()` terms: a trial step of lme4's
+  optimiser to a correlation at its bound leaves NaN coefficients, with any optimiser (49 to 118 of 680 short fits;
+  the log-likelihood looks right, so a check of that alone misses it). The start is now 1e-4 inside the bounds, with
+  5 digits, and the call only evaluates it (`pm_nlminb_control(stay = TRUE)`: `nlminbwrap`, `iter.max = 0`). Fits by
+  another optimiser get `nlminbwrap` too: `bobyqa` leaves a start at the optimum and stopped short again (20 of 614).
+  The user's other `lmerControl()` settings are kept, also from a variable (`control = my`: 74 of 74 calls right).
+  780 calls run as printed: all right to 0.0013.
+  (2) A saddle point just off a correlation of 1 was missed because the first-order test ran only for terms at the
+  bound; it now runs for every term (`pm_cov_descent()`; 10-17% more evaluations). One `semireg()` fit of 138 had
+  depended on the units of `x`; 211 data sets in three units now agree to 0.007 in the deviance, SEs to 0.08%.
+  (3), (4) `heritability()`, `permmodels()`, `bootmodels()`, `permlmer()` (new `print.pm_permlmer()`) and `pm_check()`
+  (row "Optimum") report it too; NEWS and `?advice` name the functions instead of "every function".
+  (5) A fit without residual variation has no finite optimum: nothing is suggested (`pm_no_residual()`).
+  (6) A vector in the formula's environment (`ns(x, knots = KN)`) is a constant in `pm_recover_data()` when it is not
+  one value per row and its terms still have one row per data row; it was a missing variable, also in `main`. `gam()`
+  stops with what to do. `pm_check()` prints lme4's convergence message without its links. Tests: `test-optimum.R`,
+  `test-refit-data.R`.
+- 2026-12-25: Rule 1 review of `418e693..9e94946` (the fixes of the review before): 7 findings, all right, all fixed.
+  (1) A vector or a constant of the formula (`B` in `cut(x, B)`, `TH` in `pmax(x - TH, 0)`) changed after the fit gave
+  the means of another model: `pm_check_refit_data(constants =)` computes the term again and stops, naming it.
+  (2) `(x | id)` with x far from 0 (years, dates): `semireg()` and the advice of `lmer()` fits stopped over 100
+  log-likelihood units short. The search runs in an orthonormal basis of each term's columns (`pm_term_base()`,
+  `pm_par_basis()`) and of X (`pm_lmm_search_devfun()`): 24 of 24 fits equal those of the centred covariate, SEs too.
+  (3) `pm_no_residual()` called fits with a small residual variance unbounded; now only when the criterion still falls
+  with the random effects three times larger. (4) The printed start gets the digits it needs (3 to 15, by the
+  criterion). (5) `permlmer()` names its models by argument (`match.call()`), not by position. (6) A fit with an
+  optimiser given as a function is reported too. (7) `gam()` without a covariate in `data` is asked for the data.
+  Not fixed (older, in `main` too): `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE` keep no data;
+  when their data changed after the fit, the means are of the changed data without a word. A trial check (fitted
+  values computed again) found every case but stopped 4 right calls of 116 (`survreg()` with `cluster()`), so it was
+  not kept.
+- 2026-12-25: `varcomp()` for dwreml fits (`R/varcomp-dwreml.R`, class method in `R/varcomp.R`; `pm_means_also` in
+  `R/foreign.R` lists what works beyond the means). The structure of each term is read from `G.param` and `R.param`;
+  variances are given on their own scale (times sigma^2 when dwreml estimated it); `us`, `chol`, `ante`, `rr` as the
+  variances and covariances they imply; SEs and limits by `pm_vc_delta()` from `pm_dw_varpar_vcov()` (one cache with
+  the Kenward-Roger df). Checks: 88 values of the stored SAS runs (COVTEST CL), the REML likelihood by hand (AR1 x AR1
+  with nugget, two sites by `dsum`, `rr` + `diag`, `us` x AR1), `gls`, `us` = `chol` = `ante` = `corgh`, dwreml's own
+  average-information SEs in 19 fits. dwreml's `summary()` is wrong for a random `chol()` (elements times sigma^2).
+  Advice: `correlation_at_bound` speaks of SEs and limits in `varcomp()`, not of df, and leaves out the weights of
+  `hm()`; `variance_at_zero` suggests `test = TRUE` only where there is a test. Test helpers `dw_*()` moved to
+  `helper-dwreml.R`.
+- 2026-12-25: `se_ranef()` and `heritability()` for dwreml fits (`pm_ranef_cov.dwreml()`, `R/ranef-dwreml.R`;
+  `pm_dw_h2()`, `R/heritability-dwreml.R`). Henderson's equations of (beta, u) come from the evaluation the means
+  already use (`pm_dw_omega()`), on R's X: no new evaluation. Rows per level of the term; `rr()` as loadings x scores;
+  a variance at its bound gives effects and SEs of 0. Heritability of related genotypes (`vm()`) by G and C of the
+  genotypes with data; the BLUE variances from C^-1 - G^-1; delta-method SEs of every form but the simulated one.
+  Checks: `lmer` (1e-6), the stored SAS Std Err Pred, by hand for `us`, `chol`, `rr` + `diag`, `vm` with untested
+  lines and AR1 x AR1 with missing plots, dwreml's own effects and SEs in 400 random fits
+  (`dev/dwreml-probe/random-fits.R`), `lme` for a stored run (`_data/dwreml-ranef.rds`), published heritabilities. The
+  random fits showed a wrong stop: with `rr() + diag()` the fit's stored effects of a variance at its bound can be a
+  step behind; they are now left out of the check.
+- 2026-12-25: `R2_model()` for dwreml fits, both methods (`pm_r2_parts.dwreml()`, `R/r2-classes.R`). Z, G and R of any
+  structure are read from the equations of the means by `pm_dw_split()` (`R/ranef-dwreml.R`, now also behind the G of
+  `heritability()`); traces by blocks of columns. A random term of `units` counts as residual (advice
+  `r2_plot_error`); the singular-fit advice does not speak of it. One model written with the field trend as residual
+  or as a random term has the same fixed share but another Total (20% and 83% in an example): advice
+  `r2_correlated_residuals`. One helper `pm_r2_nakagawa()` for the three places that built that result. Checks: `lmer`
+  (also 316 random fits), `lme` and `gls` with AR(1), `lme` with a variance per age, the formulas written out for
+  `us`, `chol`, `rr` + `diag`, `vm` and AR1 x AR1 + `units`; `lme` for the stored run. Test helpers `re_*()` that
+  several files use moved to `helper-dwreml.R`.
+- 2026-12-25: `anova()` and `df_term()` for dwreml fits (`R/anova-dwreml.R`), types I, II, III, any df method. The Type
+  II/III hypotheses of every class now come from one helper, `pm_anova_hyps()` (the two loops of `pm_anova_wald()`
+  gone); data, design matrix and fixed terms of a fit from `pm_design_data()`, `pm_design_X()`, `pm_fixed_terms()`.
+  Checks: `lmer` (F 2e-7, df 2e-6 over 60 tables), dwreml's own Wald statistics, `gls` with AR(1). Fixed on the way:
+  `anova(lmer, type = "I", type1_basis = "fitted", ddf = "Satterthwaite")` took its df from the eigenvectors of an
+  identity matrix, that is from rounding.
+- 2026-12-25: `residplot()`, `pm_check()` and `residvariogram()` for dwreml fits (`R/diag-dwreml.R`). Normalized
+  residuals in the order of the data (the convention of `gls`/`lme`) from the equations of the means, sparse; a random
+  `units` term is part of the residual. Tests of normality of random effects only among independent effects of one
+  variance. Checks: `lmer`, `gls`, `lme`, dense matrices by hand for AR1 x AR1 with a nugget and missing plots. Fixed on
+  the way, every class: `pm_check()` stopped for a factor with many numeric levels (`poly()` of degree 24) and for more
+  than 5000 random effects; `residplot()` counted fitted values that differ by rounding as different ones and drew a
+  loess through 4 means. 486 stored results of 26 fits of other classes are unchanged but for rounding (1e-15).
+  `dev/dwreml-probe/random-fits.R` now also compares `anova()` and the residuals.
+- 2026-12-25: `pm_fa()` (`R/fa-dwreml.R`): factor analytic summary of `rr(Site, k):Geno` with its specific variances
+  in dwreml fits (loadings on principal axes, variance explained, genetic correlations, OP and RMSD, total effects by
+  site with prediction-error SEs, `predict = TRUE` for predicted values), with `print()`, `tidy()`, `pm_publish()`,
+  `knit_print()` and four plots (`R/autoplot-fa.R`: biplot, variance explained, stability, performance; labels placed
+  at drawing time, so `pm_figure()` sizes work without ggrepel). Checks: dense matrices by hand (1e-6), `se_ranef()`
+  over 277 random fits (1e-14). Simulated coverage of the 95% limits 87 to 95%, because the loadings are taken as
+  known: said in the output (`dev/dwreml-probe/sim-fa.R`). `pm_dw_mme()` split so that variances of combinations need
+  no whole inverse (`pm_dw_mme_var()`).
+- 2026-12-25: the SEs of `pm_fa()` allow for the estimated variance parameters, loadings and their rotation included:
+  prediction-error variance + 2 x the variance the estimated parameters add (Kackar and Harville 1984; Prasad and Rao
+  1990; the first-order Kenward-Roger rule), t limits with Satterthwaite df (new column `df`), `vcov_adjust = FALSE` for
+  the former SEs. `pm_dw_mse()` and `pm_dw_mme_diff()` (`R/ranef-dwreml.R`): derivatives of the fit's own mixed model
+  equations, once per fit. Checked against numerical derivatives of dense matrices and of the REML likelihood (SEs 1e-3,
+  df 5e-3). Coverage of the 95% limits over 241 simulated trials of 5 designs 94 to 96%, before 85 to 93%
+  (`dev/dwreml-probe/sim-fa.R`). Advice `fa_se_unadjusted` when the correction cannot be computed. `se_ranef()` is
+  unchanged (SAS's Std Err Pred).
+- 2026-12-25: `pm_equation()` for `dwreml` fits (`R/equation-dwreml.R`, hooks in `R/equation.R`, nodes for bold
+  matrices and direct products in `R/equation-views.R`): random terms and residuals of any structure of `varcomp()` as
+  direct products of one matrix per factor, with a sentence on each matrix; `at()` terms merged, sections of `dsum()`
+  indexed, `str()` of intercepts and slopes as lmer's. Equations and numbers equal lmer's for the same models;
+  estimates equal `varcomp()` (1e-8); the fitted equation equals X b (1e-10) for 10 structures
+  (`test-equation-dwreml.R`). `pol()`, `lin()`, `own()` and other models stop, naming the model.
+- 2026-12-25: `se_ranef(vcov_adjust = TRUE)` for `dwreml` fits (`pm_dw_ranef_se()`, `R/ranef-dwreml.R`): SEs,
+  Satterthwaite df and t limits of the effects and of the predicted values that allow for the estimated variance
+  parameters, by the rule of `pm_fa()` (`pm_dw_mse()`); other classes and `type = "conditional"` stop with a message.
+  The default is unchanged. Checked against a closed form (balanced one-way), dense matrices with numDeriv, and
+  `pm_fa()`. Coverage of 95% limits 95 to 98.5% in 9 one-way designs (known parameters 87 to 94%) and 95.2% in small
+  AR(1) x AR(1) trials (91.0%) (`dev/dwreml-probe/sim-ranef.R`). Advice `fa_se_unadjusted` is now
+  `blup_se_unadjusted`, for both functions.
+- 2026-12-25: several responses in `dwreml` fits: `cbind()` and `as.multivariate` stop inside dwreml 1.0.95; the
+  stacked model (`us(trait)` for the genotypes and the errors of a plot) works in every function and equals the closed
+  form of a balanced design (`manova()` mean squares and products: (co)variances 1e-4, SEs 1e-5, df 1e-3, BLUPs 1e-4).
+  The message of a `cbind()` fit gives the stacked call.
+- 2026-12-25: several responses in one fit (the maintainer's request; `R/multi-response.R`, `test-multi-response.R`,
+  rules and checks in `dev/review-vglm.md`, part B5): `lm()`/`aov()` with `cbind()` and `vglm()` fits whose means are
+  linear predictors, with one or several responses, through a carrier `pm_mvfit` in every means front end, and `dwreml`
+  fits of responses stacked as `trait` by the same rule (`pm_response_factor()`), so `"Geno"` is no longer averaged over
+  the traits there; the
+  responses are a factor `trait`, terms are taken by response, never averaged over. Exact t and F within a response and
+  for one combination of the responses, Satterthwaite df otherwise, Hotelling's T^2 for one contrast over responses.
+  Summaries, plot scales and forest panels by response. Advice `across_responses` and `vglm_normal`. The model frame of
+  a vglm fit is now read without VGAM attached (`pm_vglm_frame()`).
+  Plots of `dwreml` fits name the response (they said "response").
+- 2026-12-25: `varcomp()` of `dwreml` fits with a residual structure that has its own variances in each group,
+  `dsum(~ id(Subject):corv(Age) | Sex)` (also `ar1v`, `ar1h`, `us`, `ante`, ...): variances and correlations by group
+  instead of dwreml's raw parameters and a residual variance of 1 (which the rule for a zero variance also read); =
+  `gls()` of each group, SEs and limits included. `pm_equation()` of such a fit gives the matrix the index of the group.
+- 2026-12-25: article "Variance structures with dwreml" (`vignettes/articles/variance-structures.Rmd.orig`, knitted by
+  `dev/precompute-vignettes.R variance-structures`, about a minute; needs dwreml and agridat; an error now stops the
+  script). Found while writing: dwreml's default start for Slate Hall with blocks, `units` and AR1 x AR1 stops at a
+  REML log-likelihood of -676.07, below the smaller model's -671.93, and `update()` stays there; starting values give
+  -670.42.
+  Fixed on the way: `str()` of a `se_ranef()` result stopped (it reads `as.list()`, the 1.x list): `str.pm_ranef()`.
+- 2026-12-25: Rule 1 review of `9e94946..ae1b8f5` (dwreml, second part; several responses): 10 findings, all fixed.
+  (1) `VGAM::rrvglm()` fits (class vglm too) gave SEs up to 6 times too large: they stop (`pm_vglm_stop()`), and any
+  vglm covariance whose rows are not exactly the coefficients is refused. (2) Lost advice of `lm(cbind())` fits:
+  `family()` of the carrier gave a function as its link (`lk$link` matched `linkinv`), so the fit-health check stopped
+  silently; aliased terms are named without the response, and curves and slopes read the stacked data (extrapolation).
+  (3) `se_ranef(predict = TRUE)` and `pm_fa(predict = TRUE)` of effects common to stacked responses averaged the
+  responses: NA with a message (`pm_ranef_one_response()`). (4) `R2_model()` of stacked responses stops. (5)
+  Back-transformed means are "the median of each response", and `bias_adjust` is no longer recommended where it stops.
+  (6) `r$LSD` and the SED table are NA for several responses (`pm_mv_no_pool()`; by response in the attribute "Within
+  levels of atvar"); wide tables give SE, SED and LSD by response in the notes. (7) Help and messages: no other
+  function takes vglm fits. (8) `pm_slopes(scale = "response")` works for vglm fits with a mean (= glm). (9)
+  `heritability()` counted a residual covariance among the variances (`pm_dw_resvars()`). (10) Wording of NEWS and the
+  article; the variogram simulation is now `dev/dwreml-probe/sim-variogram.R`. Also: ":" in a response's name becomes
+  "."; responses inside `log(cbind(...))` keep the names the user wrote.
+- 2026-12-25: means that the model sets equal (a constraint such as `binormal(eq.mean = TRUE)`, or hand-made
+  contrasts; any class): the pair had p = NaN and one of the two means lost its letter, and `adj = "mvt"` stopped. Now
+  `pm_same_by_model()` (`R/predictmeans-stages.R`): estimate and SE 0, no test (NA), in no family, one letter, with
+  advice `pairs_equal_by_model`; `contrastmeans()` likewise. The 52 reference calls and the dwreml means are unchanged
+  (tolerance 0 and 1e-12).
+- 2026-12-25: `pm_publish()` and the knit view of `heritability()`, `R2_model()` and the R2 of Bayesian fits
+  (`R/publish-shares.R`; the maintainer: "Add both tables"), any class. The table of heritability names each form with
+  its definition, gives SE and limits only for the forms that have them (and by which method: delta or bootstrap), the
+  variances and the advice; R2 is in percent, as printed. What the numbers are is worded once for `print()` and the
+  table (`pm_h2_kind()`, `pm_h2_variances()`, `pm_r2_title()`, `pm_bayes_r2_title()`; the printed output is
+  unchanged). Shares have no units, so an estimate or limit near 0 takes no more decimals than the others; an SE does.
+  The articles `variance-structures` and `bayesian` were rebuilt: they show the tables.
+- 2026-12-25: last check before the pull request. Timings against `main` (`dev/benchmarks-ci.R`): none clearly slower.
+  The four articles that now show the new tables render. README, the main vignette and the agent skill name `dwreml`,
+  `scam`, `sommer` and several responses (the skill still said that scam fits stop; `design.md` has two new sections).
+- 2026-12-25: `se_ranef()`: `vcov_adjust = TRUE` is the default for REML fits of `lmer`, `lme`, gaussian `semireg()`
+  and `dwreml` (the maintainer: "Make it the default"). New `R/ranef-mse.R`: the rule in one place, `pm_mse_rule()`
+  (also `pm_dw_mse()`: `pm_fa()` and `dwreml` numbers are unchanged), when it applies (`pm_ranef_known()`), and the
+  derivatives for `lmer` and `lme` in closed form (dC = B dG B' + A dR A'; `pm_ranef_moves_mer()`,
+  `pm_ranef_moves_lme()`), with the covariance of the variance parameters of Kenward-Roger (`pm_vcov_kr()`,
+  `pm_vcov_kr_nlme()`), so a variance at zero is left out as for the means. Checks: numerical derivatives of dense
+  matrices for `lmer` with weights, an offset, slopes and a crossed term, and `lme` with slopes, AR(1) and `varIdent`
+  (1e-8); the balanced one-way design in closed form; `lme` = `lmer` = `dwreml` for the split plot. Coverage of the
+  95% limits in 8 cases (`dev/sim-ranef/`): 95 to 98%, against 82 to 94%. The added variance is taken at the observed
+  data, as for `dwreml`; its expected value (SAS's `DDFM=KR` by its manual) covers as well but less for extreme
+  effects; `dev/sas/se-ranef-kr.sas` is for a run by the maintainer. ML fits keep the plug-in SEs with the advice
+  `blup_se_unadjusted`; GLMMs and `glmmTMB` keep them, and the header says "variance parameters taken as known". Found
+  on the way and fixed: `se_ranef(vcov_adjust = TRUE)` of a `dwreml` fit stopped for `rand_term =` or `predict = TRUE`
+  with several terms (a column `df` too short); `pm_vcov_kr()` used dense q x q matrices for nested terms with many
+  levels: sparse since (`pm_kr_woodbury()`, above 200 columns; 1500 subjects 0.03 s, before 29 s; equal to 1e-9, below
+  200 columns bit by bit).
+- 2026-12-25: the maintainer ran `dev/sas/se-ranef-kr.sas`: SAS's SEs and df of the 23 BLUPs with `DDFM=KR` equal the
+  derivatives and the covariance of the variance components behind `se_ranef()` to 1.3e-6 (new test in
+  `test-se-ranef.R`). SAS takes the expected value of the added variance and df = 2 var^2/Var(var); in simulated
+  trials its limits were 28 to 51% wider with 4 or 6 blocks (coverage 98 to 99.5%) and covered the largest of 30
+  genotypes in 92.6%, `se_ranef()` in 96.4% (`dev/sim-ranef/results.md`): the rule stays.
+- 2026-12-25: Rule 1 review of ae1b8f5..bca57f8, seven findings, all fixed. (1) Wrong numbers: `pm_same_by_model()`
+  compared a pair with the largest SE of the whole table, so with several responses in very different units (cfu 1e9,
+  a concentration 0.02) real differences of the small one were set to 0 without a test; now each pair or contrast is
+  compared with the SEs of its own means. (2) The help and NEWS say that fits with a variance at zero are not in the
+  coverage. (3) A correlation at its bound gets the advice `correlation_at_bound` from `se_ranef()` (`dwreml` and
+  `lmer`). (4) A message when Kenward-Roger needs dense matrices for more than 1000 random effects. (5) `pm_publish()`
+  of `se_ranef(predict = TRUE)` gives the df of both sets of limits. (6) Gaussian `glmmTMB` fits get the advice
+  `blup_se_unadjusted`. (7) Weights of 0 in an `lmer` fit are named as the reason. Also: `se_ranef(predict = TRUE)` of
+  a `semireg()` fit gives NA for the spline coefficients of its smooths.
+- 2026-12-25: `test-optimum.R` on PR #98's CI (macOS, R-devel, R release): how far `lmer()` stops short depends on the
+  platform, so the corrected heritability is compared with the model in units of 1; without residual variation `lmer()`
+  itself can stop, so that check runs at given parameters. It then showed a fault of the search (`pm_lmm_search_on()`):
+  where the likelihood has no finite optimum it kept a point from its way there and suggested it (up to 23 of 25 data
+  sets from fixed starts; none from `lmer()`'s own fits here). Now the parameters stay as they were (0 of 320), and the
+  search goes on from three times the SDs while that is better, so a residual SD 1e-3 of the random ones is still
+  found. Ordinary fits: the same results (`dev/sim-lmer-optimum.R`, same seeds, old and new code: 48 of 48 found).
+- 2026-12-25: `test-se-ranef.R` on PR #98's CI (R 4.4): `nlme`'s optimiser gave up on a quadratic in years near 2000;
+  the test uses years near 200 and `optim`, still with nearly collinear columns. No package code changed.
+- 2026-12-25: `test-back-transform.R` on PR #98's CI (R-devel): an SE of an `nbinom2` fit differed from emmeans by 5e-6.
+  The data were Poisson counts, so the dispersion was at its limit, where glmmTMB's `vcov()` holds rounding error that
+  `pm_tmb_vcov_full()` leaves out; the test now fits overdispersed counts. No package code changed.

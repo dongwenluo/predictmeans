@@ -106,3 +106,13 @@ test_that("other classes run: lme, gls, glmer, glmmTMB, aov with Error()", {
     expect_true(all(c("Fit", "Outliers (|residual| > 3)") %in% ck$check))
   }
 })
+
+test_that("the straight-line check of a factor with many numeric levels (varieties 1 to 25)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(v = factor(rep(1:25, 6)), y = rnorm(150))
+  ck <- pm_check(lm(y ~ v, d))
+  d$x <- as.numeric(d$v)
+  p <- anova(lm(y ~ x, d), lm(y ~ v, d))[2, "Pr(>F)"]
+  expect_equal(ck$p.value[ck$check == "Straight line in v"], p, tolerance = 1e-8)
+})

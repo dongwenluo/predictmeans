@@ -7,12 +7,20 @@
 ## computed once per model by pm_satt_parts() and reused for every contrast.
 
 pm_satt_parts <- function(model) {
+  if (lme4::isREML(model) && !all(vapply(pm_mer_singular(model), is.null, NA))) {
+    # a correlation of +-1: by the parameters without it (pm_mer_singular(), R/mer-cov.R), as Kenward-Roger
+    V <- as.matrix(stats::vcov(model))
+    A <- pm_vcov_kr(model)
+    D <- if (!is.null(attr(A, "D"))) attr(A, "D") else lapply(attr(A, "P"), function(P) V %*% P %*% V)
+    return(structure(list(vcov_beta = V, vcov_varpar = attr(A, "W"), Jac_list = lapply(D, function(d) -as.matrix(d))),
+                     class = "pm_satt"))
+  }
   vp <- pm_lmer_varpar(model)                 # (theta, sigma) and their covariance (R/varcomp.R)
   p <- length(lme4::fixef(model))
   # (exact when pm_lmer_varpar() could compute it, R/varpar-exact.R)
   Jac <- vp$Jac
   if (is.null(Jac)) {
-    Jac <- numDeriv::jacobian(func = get_covbeta, x = vp$varpar, devfun = vp$devfun)
+    Jac <- pm_varpar_jac(vp, function(x) get_covbeta(x, vp$devfun))
     vp$devfun(vp$varpar[-length(vp$varpar)])  # leave the deviance function at the optimum
     if (!is.null(vp$basis)) Jac <- apply(Jac, 2, function(v) vp$basis$back(matrix(v, p)))
   }
@@ -30,9 +38,14 @@ pm_satt_ftest <- function(L, beta, parts) {
   eg <- eigen(L %*% parts$vcov_beta %*% t(L), symmetric = TRUE)
   PtL <- crossprod(eg$vectors, L)
   Fv <- sum(drop(PtL %*% beta)^2/eg$values)/q
-  nu <- pm_satt_ddf(PtL, parts)
-  E <- sum((nu/(nu - 2))[nu > 2])
-  c(F = Fv, ddf = if (E > q) 2*E/(E - q) else NA_real_)
+  c(F = Fv, ddf = pm_satt_joint_ddf(unname(pm_satt_ddf(PtL, parts))))
+}
+
+## df2 of the joint test from the df of its eigen-directions; infinite ones have E = 1
+pm_satt_joint_ddf <- function(nu) {
+  if (all(is.infinite(nu))) return(Inf)
+  E <- sum(ifelse(is.infinite(nu), 1, nu/(nu - 2))[nu > 2])
+  if (E > length(nu)) 2 * E/(E - length(nu)) else NA_real_
 }
 
 pm_satt_ddf <- function(L, parts) {
@@ -42,5 +55,7 @@ pm_satt_ddf <- function(L, parts) {
   grad <- vapply(parts$Jac_list, function(J) rowSums((L %*% J) * L), numeric(nrow(L)))
   grad <- matrix(grad, nrow = nrow(L))
   denom <- rowSums((grad %*% parts$vcov_varpar) * grad)
-  stats::setNames(2 * var_con^2/denom, rownames(L))
+  df <- 2 * var_con^2/denom
+  df[!is.na(df) & df > 1e10] <- Inf             # (no estimated parameter in it, as in pm_kr_ddf_formula())
+  stats::setNames(df, rownames(L))
 }

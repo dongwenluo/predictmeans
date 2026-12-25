@@ -61,6 +61,7 @@ pm_data.default <- function(model, data = NULL, trans = NULL, ...) {
 ## semireg fit keeps, or the model frame (matrix columns flattened).
 pm_fit_rows <- function(model, data = NULL) {
   if (inherits(model, "semireg")) return(as.data.frame(model$data))
+  if (inherits(model, "dwreml") && is.null(data)) return(pm_data(model))          # (not the missing plots)
   base <- if (inherits(model, "aovlist")) model else model
   given <- !is.null(data)
   if (!given) {
@@ -109,12 +110,17 @@ pm_eval_response <- function(model, d) {
 ## user's), or NA (none).
 pm_response_info <- function(model, trans = NULL, link_scale = NULL) {
   m <- pm_fit(model)
-  tt <- tryCatch(stats::terms(m), error = function(e) NULL)
+  mv <- inherits(m, "pm_mvfit")                       # (the fit's own response, not the stacked column)
+  tt <- tryCatch(if (inherits(m, "dwreml")) pm_dw_base(m)$terms else stats::terms(if (mv) m$fit else m),
+                 error = function(e) NULL)
   e <- if (!is.null(tt) && isTRUE(attr(tt, "response") > 0)) attr(tt, "variables")[[attr(tt, "response") + 1]]
   expr <- if (is.null(e)) "response" else paste(deparse(e), collapse = "")
   vars <- if (is.null(e)) character(0) else all.vars(e)
-  if (is.call(e) && identical(e[[1]], as.name("cbind"))) vars <- vars[1]
+  if (mv && !is.null(m$var)) vars <- paste(m$parts$responses, collapse = ", ") else
+    if (is.call(e) && identical(e[[1]], as.name("cbind"))) vars <- vars[1]
   name <- if (length(vars) == 1) vars else expr
+  if (mv && !is.null(m$var) && is.null(m$trans)) expr <- name
+  if (inherits(m, "dwreml") && !is.null(rf <- pm_response_factor(m))) expr <- paste(rf$responses, collapse = ", ")
   fam <- tryCatch(stats::family(m), error = function(err) NULL)
   link <- if (is.list(fam)) fam$link else NULL
   family <- if (is.list(fam)) fam$family else NULL

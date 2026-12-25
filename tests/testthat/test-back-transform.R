@@ -180,12 +180,16 @@ test_that("covariatemeans(contr = ) for GLMs and GLMMs: both scales equal emmean
   d$cnt <- rpois(nrow(d), exp(0.2 + 0.3*as.numeric(d$A) + 0.4*d$x + u[d$Blk]))
   d$bin <- rbinom(nrow(d), 1, plogis(-1 + 0.5*as.numeric(d$A) + 0.6*d$x + u[d$Blk]))
   d$y <- rnorm(nrow(d)) + u[d$Blk]
+  # (overdispersed for nbinom2: in Poisson counts its dispersion ends at its limit, where glmmTMB's vcov(), so emmeans,
+  # holds rounding error that predictmeans leaves out)
+  d$nb <- rnbinom(nrow(d), mu = exp(0.2 + 0.3*as.numeric(d$A) + 0.4*d$x + u[d$Blk]), size = 2)
   xs <- c(0.2, 1, 1.8)
   grDevices::pdf(NULL); on.exit(grDevices::dev.off())
   mods <- list(glm(cnt ~ A * x, poisson, d), glm(bin ~ A * x, binomial, d),
                suppressMessages(lme4::glmer(cnt ~ A * x + (1 | Blk), d, family = poisson)),
                suppressMessages(lme4::glmer(bin ~ A * x + (1 | Blk), d, family = binomial)),
-               glmmTMB::glmmTMB(cnt ~ A * x + (1 | Blk), d, family = glmmTMB::nbinom2))
+               glmmTMB::glmmTMB(nb ~ A * x + (1 | Blk), d, family = glmmTMB::nbinom2))
+  expect_false(pm_tmb_disp_limit(mods[[5]])$reached)
   for (m in mods) {
     r <- suppressMessages(covariatemeans(m, "A", covariate = "x", contr = c(1, 3), at = xs))
     p <- r$pred_df

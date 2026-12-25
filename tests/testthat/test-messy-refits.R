@@ -577,7 +577,7 @@ test_that("means with reorder() when rows were left out: the fit's order of the 
 test_that("fits that cannot be refitted stop: several responses, survey fits", {
   skip_on_cran()
   m <- lm(cbind(y, x) ~ A, pm_conf_data())
-  expect_error(CookD(m, group = "Blk", plot = FALSE), "models with one response")
+  expect_error(CookD(m, group = "Blk", plot = FALSE), "several responses")
   skip_if_not_installed("survey")
   d <- pm_conf_data()
   d$w <- 1 + d$x

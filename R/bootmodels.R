@@ -120,7 +120,7 @@ bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "
                               NULL,
                               paste0("Note: Boot_p_value is from ", sQuote(B),
                                      " parametric bootstrap samples under the global null model",
-                                     pm_perm_failnote(failures), "."), nperm = B, failures = failures)
+                                     pm_perm_failnote(failures), "."), nperm = B, failures = failures, model = model)
   attr(out, "resampling") <- "parametric bootstrap"
   attr(out$permlist, "resampling") <- "parametric bootstrap"      # (also when the list alone is given)
   out

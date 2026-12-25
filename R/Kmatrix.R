@@ -177,7 +177,9 @@ Kmatrix <- function(model, modelterm, covariate=NULL, at=NULL, data=NULL, cov_re
 
   user_w <- pm_weights_arg(weights)                # a scheme, or the user's weights (class pm_user_weights)
   weights <- pm_weights_label(user_w)
-  model <- pm_means_model(model)
+  mv <- pm_mv_front(pm_means_model(model), modelterm)      # (several responses: the term by response)
+  model <- mv$model
+  modelterm <- mv$modelterm
   if (pm_cat_is(model)) pm_cat_stop(model)        # a vector of means per row (R/categorical.R)
 
   ## 1. The model and the data of its fixed-effect variables
@@ -643,7 +645,7 @@ pm_level_covariates <- function(X, covs, factor_names) {
       if (!any(ok)) next
       rng <- tapply(x[ok], droplevels(g[ok]), function(v) diff(range(v)))
       vals <- tapply(x[ok], droplevels(g[ok]), `[`, 1)
-      if (all(rng <= 1e-10 * max(1, abs(vals))) && length(unique(vals)) > 1) {
+      if (all(rng <= 1e-10 * max(abs(vals))) && length(unique(vals)) > 1) {
         out[[cv]] <- list(factor = f, values = vals)
         break
       }

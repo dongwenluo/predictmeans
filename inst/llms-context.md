@@ -6,7 +6,7 @@ reporting, pitfalls), then only the reference file the task needs:
 
 | Topic | File (in `references/`) |
 |---|---|
-| Which model for the design: experimental units, split plots, repeated measures, covariates, overdispersion | `design.md` |
+| Which model for the design: experimental units, split plots, repeated measures, covariates, overdispersion, several responses, field and multi-site trials (dwreml) | `design.md` |
 | Arguments of `predictmeans()`, every column of `means`, `pairs`, `settings` | `results.md` |
 | GLM/GLMM, transformed response, response scale, ratios, empty cells, separation | `scales.md` |
 | Contrasts, joint F tests, slopes, robust SEs, ANOVA, variance components, R2 | `contrasts.md` |

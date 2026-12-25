@@ -10,6 +10,15 @@
   sum-to-zero contrasts, Type I and II tests, interactions of the highest order and pairs of means were right.
   Rerun such analyses.
 
+* **`se_ranef()`: the SEs and limits of random effects (BLUPs) and of their predicted values now allow for the
+  estimated variance parameters** in REML fits of `lmer`, `lme`, gaussian `semireg()` and `dwreml`: the first-order
+  Kenward-Roger rule of the means, with t limits (new columns `df`, `prediction.df`). The effects do not change. Until
+  now the variances were taken as known, and the 95% limits were too short: in simulated trials they covered 86 to 89%
+  with 4 or 6 blocks and 82 to 85% with random slopes of 10 subjects, now 95 to 98% (fits with a variance estimated as
+  zero, whose limits are 0 to 0, not counted). With many levels little changes (100 genotypes: 3% wider). `vcov_adjust
+  = FALSE` gives the earlier numbers (SAS `Std Err Pred` without `DDFM=KR`), `type = "conditional"` those of 1.x. ML
+  fits, `glmer` and `glmmTMB` fits are as before.
+
 * `permmodels()` of `gam` and `bam` fits treated the smooth's coefficients as fixed effects, so tests of the parametric
   terms were far too conservative or without any meaning. The smooths are now random effects with the fit's smoothing
   parameters: with `s(g, bs = "re")` the results are those of `lmer(... + (1 | g), refit = FALSE)`. Fits that cannot be
@@ -266,6 +275,93 @@
   design-based domain means (`svyby()`). Before, a stratified sample was averaged with its sample shares
   (`apistrat`: 596.33 instead of 600.74). `settings$weights_by` says `"survey weights"`.
 
+* `gls()` with nested groups in its correlation (`corCompSymm(form = ~ 1 | Block/Plot)`) gets Kenward-Roger or
+  Satterthwaite df as the same groups in one factor do. Before, a message said that they were not available and the
+  residual df were used (57 instead of 14.7 between whole plots of a split plot), with unadjusted SEs. With
+  `df_method = "between-within"` the subjects are now these plots, not the blocks (15 and 42 df instead of 10 and 15).
+
+* `gls()` and `lme()` with a given residual SD (`glsControl(sigma = 10)`, `lmeControl(sigma = )`): it is known, so
+  comparisons that depend on it alone are z tests (infinite df), and `varcomp()` gives it no standard error. Before, it
+  was counted as estimated.
+
+* **The results of a given fit no longer depend on the units of the data** (also in 2.0.2). Several tolerances were
+  absolute numbers, so a response in very large or small units, or a covariate with large numbers, changed more than
+  the units (an optimiser may still stop elsewhere in other units: heed its convergence warning, e.g. `lmer()` with
+  random slopes over minutes):
+    * Satterthwaite df of `lmer` and `semireg` fits, and the SEs of `varcomp()`, were wrong for a residual SD above
+      100,000 or so (cell counts, plants per ha): in an example 4 million df instead of 46, and an SE of the residual
+      variance of practically 0.
+    * `varcomp()` called the variance of a slope, or of a `gam` smooth, 0 when the covariate had large numbers (minutes
+      instead of days), and rounded small variances to 0.0000.
+    * Kenward-Roger with a covariate in other units could give a wrong "not positive definite" message and use the
+      expected information (df 16.1 instead of 15.9 in an example), and with a response in very small units it left out
+      the variance components.
+    * The SE on the response scale of a mean of `1/y` (or another negative power) was wrong for a large `y` (above about
+      1e4), and the average LSD was rounded too coarsely for a response below about 0.001.
+    * Data changed after a `gls` or `lm` fit were not noticed for a response below about 1e-8, and the
+      `"inner-outer"` df took a covariate in such units as constant.
+
+  Data in ordinary units give the same results as before.
+
+* **One very large variance no longer hides the others** (also in 2.0.2). A variance was taken as zero when it was small
+  beside the largest one; now only when it is practically zero beside the residual variance:
+    * `lme` fits with animals, blocks or farms that differ by more than about 100 residual SDs: the variance of the
+      plots within them counted as known, so the df were too large (130 instead of 22 in an example, without a
+      message), and correlation and variance-function parameters had SE 0 in `varcomp()`.
+    * `varcomp()` gave the residual variance, and any other small one, as 0 without SE when the largest was more than a
+      million times larger.
+
+* **`lmer()` and `semireg()` fits with a variance stopped just short of zero** (also in 2.0.2). lme4's default optimiser
+  sometimes leaves a variance whose estimate is 0 a little above it (14 of 2,378 simulated fits, up to 1e-4 of the
+  residual variance). It counted as estimated, and the Kenward-Roger df could be far too small: 9 instead of 51 in the
+  worst case. A variance of at most 1e-3 of the residual one now counts as zero when the fit's likelihood (REML) with it
+  at 0 is at least as good; the output then says that the fit is singular. The fit itself is not changed.
+
+* **`diag()`, `cs()` and `ar1()` terms of `lmer()`** (lme4 2.0 and later; also in 2.0.2) were read as unstructured
+  covariance matrices. `predictmeans()` and every other function now use the structure of the term, with the results of
+  the same model written another way (`(x || g)` for `diag(x | g)`; `gls()` with `corExp(nugget = TRUE)` for `ar1()`):
+    * Kenward-Roger df were wrong, mostly too small: 3 instead of 12 for a `diag()` slope, 15 instead of 73 for
+      `diag(hom = TRUE)`, 17 instead of 72 to 135 for days in an `ar1()` model of the `sleepstudy` data. The SEs changed
+      by about 1 % or less. Satterthwaite df stopped for `ar1()` and were wrong for `cs()`.
+    * `varcomp()` gave NA or wrong rows. It now has the variance (one row, `id.var`, with `hom = TRUE`) and the
+      correlation (`cor.id`), with SEs, limits and tests, also for `glmer()` fits.
+    * `permlmer()` permuted with a wrong covariance when a structured term of the null model is part of an unstructured
+      one, and refused some nested models (`(1 | g)` within `cs(0 + f | g)`).
+    * A `cs()` fit that lme4 returns without estimates (NaN; the correlation near 1) stops with what to do.
+
+* **Random slopes with a correlation of ±1** (`(x | id)` in `lmer()` and `semireg()` fits that lme4 calls singular; also
+  in 2.0.2): the Kenward-Roger df could be far too small, down to 0.005 where 17 is right, because a correlation at its
+  bound was taken as estimated. It is now taken as known, as a variance at 0 is; the df agree with those of `lme()` and
+  of lmerTest. With the intercept variance at 0, the Satterthwaite df and the SEs of `varcomp()` are now exactly those
+  of `(0 + x | id)`; and `varcomp()` gives no interval for a covariance whose correlation is ±1.
+
+* `varcomp()` of singular `glmer()` fits (lme4 2.1): the SEs were wrong (0.22 instead of 0.08 in an example).
+
+* **Fits on rescaled covariates** (`lmerControl(autoscale = TRUE)` of lme4 2.1, or `check.scaleX` with "rescale"; also
+  `glmer()`): SEs and df were partly those of the rescaled columns (an SE of 0.24 instead of 0.72, 0.3 df instead of
+  12). All results are now those of the same fit in your units. Centred columns without an intercept are another model
+  than the formula's: this stops, with what to do.
+
+* `anova()` Type III of a model with an aliased covariate and no factor stopped with "0 (non-NA) cases"; it now gives
+  the tests, with 0 df for the aliased covariates.
+
+* `anova()` of `lmer()` fits with `type = "I", type1_basis = "fitted", ddf = "Satterthwaite"`: the df of terms with
+  several df depended on rounding errors. They are now well defined; the F values and every other option are unchanged.
+
+* `pm_check()` stopped for a factor with many numeric levels (25 varieties called 1 to 25) and for more than 5000 random
+  effects; it now checks them.
+
+* `semireg()` fits with a random slope of your own, `(x | id)`, could stop short of their REML optimum: at a correlation
+  of ±1, and mostly when `x` has very large or small units (26 of 119 simulated fits, by up to 29 in the deviance; also
+  in 2.0.2). The search now goes on in parameters without units and also leaves saddle points, so the fit is the same in
+  any units of `x` (211 simulated data sets in three units: deviances equal to 0.007) and from any origin: with years or
+  dates as `x` it equals the fit of the centred covariate (it could stop over 100 log-likelihood units short); advice
+  `reml_restart` says when this changed the fit.
+
+* Two means that the model sets equal (a constraint of the fit, hand-made contrasts; also in 2.0.2): one of them had no
+  letter, and `adj = "mvt"` stopped. Their difference is now 0 with SE 0 and no test (p-value NA, not counted in the
+  adjustment), and they share a letter; advice `pairs_equal_by_model`.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios
@@ -285,7 +381,34 @@
   `pairs()`; the limits are profile limits with the pair's own df (see above). `summary()` shows it; `pm_publish()`
   keeps the ratio.
 
+* `varcomp()` keeps its values unrounded (they were rounded to 4 decimals); it prints 4 significant digits, small
+  variances as 1.2e-05 instead of 0.0000.
+
 ## New features
+
+* **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose
+  means have a linear predictor (`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`, `betaff`,
+  `gamma2`, ...; one or several responses), and `dwreml` fits of responses stacked with a factor `trait`, work alike
+  in `predictmeans()`, `contrastmeans()`, `pm_joint()`, `covariatemeans()`, `pm_slopes()` and `Kmatrix()`. The
+  responses are the levels of a factor `trait`; `predictmeans(fit, "A")` gives the means, tests and letters of each
+  response, `"trait:A"` also compares responses with the right covariance. One contrast tested over several responses
+  jointly is Hotelling's T². See the section *Several responses* of `?predictmeans`. Nothing is averaged or pooled over
+  the responses: SEDs and LSDs are given for each. Reduced-rank fits (`rrvglm()`) stop.
+
+* `lmer()` fits that stopped short of their REML (or ML) optimum are now reported (advice `optimum_not_reached`) with
+  the means, contrasts, slopes, tests, permutation and bootstrap tests, `varcomp()`, `heritability()`, `R2_model()`
+  and `se_ranef()` of the fit, and by `pm_check()` (`df_term()`, `CookD()` and `Kmatrix()` return plain numbers and do
+  not say it). It happens with random slopes, at a correlation of ±1 or when the covariate has very large or small
+  units or is far from 0 (years, dates), often without a convergence warning from lme4. The line gives both
+  log-likelihoods and the `update(fit, start = ...)` call that reaches the higher one; the results stay those of your
+  fit. In simulations of such models about 4 in 10 fits were short; all but one of them (at a separate local optimum)
+  were found, and each of 780 calls run as printed reached the log-likelihood it names (`dev/sim-lmer-optimum.R`).
+
+* A formula may use a vector that is not in the data, such as the knots in `ns(x, knots = KN)` or the breaks in
+  `cut(x, B)`: `lm()`, `glm()`, `lmer()`, `glmmTMB()` and `semireg()` fits give the results of the values written out
+  (they stopped, asking for the data). `mgcv` cannot predict from such a `gam()`: the message says so. When the vector,
+  or a single constant such as `TH` in `pmax(x - TH, 0)`, was changed after the fit, it stops and names it: the means
+  were those of another model.
 
 * Advice for `gam()` fits by REML with empty cells or collinear terms: `mgcv` then counts the coefficients it cannot
   estimate, so its smoothing parameters and SEs are slightly off. The advice (`gam_reml_aliased`) says how to refit.
@@ -303,6 +426,10 @@
 * `contrastmeans(result, contrasts)`: with a saved result the contrasts may be the second argument, e.g.
   `contrastmeans(pm, "trt.vs.ctrl")`. Results with class probabilities (multinomial fits) are compared within each
   class.
+
+* `pm_publish()` (and so R Markdown) makes tables of `heritability()` (the forms with their definition, the variances
+  behind them, SEs and limits where there are some) and `R2_model()` results (percent, as printed), for every class of
+  fit that has them.
 
 * `pm_publish()` (and so R Markdown) sets the means, pairs, class probabilities and contrasts of Bayesian fits:
   posterior median, SD, credible limits, pd, and the probability within the margins.
@@ -337,6 +464,43 @@
   wrong means. Advice `sommer_df` when a
   random term is not made of factors (z tests) or the SEs lack a Kenward-Roger adjustment with unbalanced groups and
   few df. sommer is in Suggests.
+* `dwreml` fits (ASReml-R syntax; gaussian, one response): means, contrasts, curves, slopes and joint tests for any
+  variance structure (AR1 x AR1, `us()`, `corgh()`, factor analytic, `dsum()` over sites, relationship matrices), with
+  first-order Kenward-Roger SEs and df as for `gls` and `lme`. They equal `lmer`, `gls` and `lme` for the models those
+  can fit, SAS `DDFM=KR(FIRSTORDER)` for an AR(1) model with missing values, and a calculation by hand for a multi-site
+  trial. Fits with `weights`, `offset()` or `family` stop: dwreml 1.0.95 ignores these without a word. Advice
+  `dwreml_df` and `correlation_at_bound`. dwreml is not on CRAN and is used only when a fit of it is given.
+* `varcomp()` for `dwreml` fits: variances, covariances and correlations of any variance structure, with SEs and limits.
+  They equal SAS `PROC MIXED COVTEST CL` (variance components, random slopes, AR(1), unstructured residuals) and a
+  calculation by hand for field and multi-site trials. `us()`, `chol()`, `ante()` and `rr()` are given as the variances
+  and covariances they imply; `information = "average"` gives the SEs of dwreml's `summary()`.
+* `se_ranef()` for `dwreml` fits: the random effects (BLUPs, e.g. of random varieties) of any variance structure with
+  prediction-error or conditional SEs, and their predicted values (`predict = TRUE`). They equal `lmer`, SAS's `Std
+  Err Pred` for a split plot (`vcov_adjust = FALSE`), and a calculation by hand for `us()`, `rr() + diag()`, a
+  relationship matrix and AR1 x AR1 fields. For `rr(Site, k):Geno` the genotype effects by site are given, not the
+  scores.
+* `heritability()` for `dwreml` fits, with any residual structure and with related genotypes (`vm(Geno, K)`: the forms
+  then compare the mean variance of a difference of two genotypes). Every form but the simulated one has a standard
+  error by the delta method, without a bootstrap.
+* `R2_model()` for `dwreml` fits, by both methods and for any structure: equal to `lmer`, `lme` and `gls` where those
+  fit the same model. A random term of `units` (the nugget of a spatial model) and the trend of correlated residuals
+  count as residual, with a note.
+* `anova()` and `df_term()` for `dwreml` fits: F tests of types I, II and III with Kenward-Roger or Satterthwaite df,
+  equal to those of `lmer` fits for the same model (types II and III in the same layout; dwreml's own `Wald()` has no
+  denominator df).
+* `residplot()`, `pm_check()` and `residvariogram()` for `dwreml` fits, any variance structure: normalized residuals as
+  for `gls` and `lme`, with the nugget (`units`) as part of the residual.
+* `pm_fa()`: the factor analytic summary of `rr(Site, k):Geno + diag(Site):Geno` in a `dwreml` fit: loadings, percentage
+  of genetic variance explained at each site, genetic correlations, overall performance and stability (OP and RMSD) of
+  every genotype, and its total effect at every site with SE. `autoplot()` draws the biplot, the variance explained,
+  performance against stability and the best genotypes; `pm_publish()` gives the tables for a paper. SEs and
+  t limits allow for the estimated loadings and variances: in simulated trials the 95% limits covered 94 to 96%, against
+  85 to 93% with these taken as known (`vcov_adjust = FALSE`).
+* Kenward-Roger SEs and df of `lmer` fits with many levels in nested terms are much faster: 0.03 s instead of 29 s for
+  1,500 subjects (every function that uses them; the same numbers).
+* `pm_equation()` for `dwreml` fits writes any variance structure as a direct product of one matrix per factor, e.g.
+  AR(1) x AR(1) errors with a nugget, a section per site, `us(Site):Geno`, reduced rank terms and relationship matrices,
+  with a sentence on each matrix and the estimates of `varcomp()`.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference
@@ -382,7 +546,14 @@
   p"), not "equivalence". The p-values are those of before (`p.equiv`; equal to emmeans' `test(side = ">", delta =
   d)`). `print()` also says what `p.equiv` tests when comparisons are asked for. `c(-Inf, Inf)` stops.
 
+* `atvar` that is not a character vector stops for a single factor too: `at = list(x = 1)` was taken as `atvar` and
+  ignored. Hold a covariate at a value with `covariate = c(x = 1)`.
+
 ## Documentation
+
+* New article "Variance structures with dwreml": AR1 x AR1 field trends with plot error, sowing and spraying patterns,
+  several sites with their own fields and correlated genotype effects, repeated measures and random slopes, two traits
+  and related lines, each with the choice of the structure and the means, tests and plots of the fit.
 
 * New articles on the website: "A designed experiment, from the plan to the report" (a split plot from its questions
   and design to the table, figure, equation and sentences of the report, and the precision of the next trial) and

@@ -3,7 +3,7 @@
 
 test_that("every class and function: B:A + x + B + A with character variables is A * B + x", {
   skip_on_cran()
-  bad <- unlist(lapply(setdiff(pm_messy_installed(), pm_coding_no_class), pm_form_run))
+  bad <- unlist(lapply(setdiff(pm_messy_installed(), c(pm_coding_no_class, pm_no_text_class)), pm_form_run))
   expect_identical(as.character(bad), character(0))
 })
 

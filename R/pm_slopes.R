@@ -103,7 +103,7 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
          "semipred(fit, modelterm, covariate, deriv = 1) for the slope curves with their bands.", call. = FALSE)
   }
   scale <- match.arg(scale)
-  if (scale == "response" && (inherits(model, pm_ord_classes) || pm_cat_is(model) ||
+  if (scale == "response" && ((inherits(model, pm_ord_classes) && !pm_mv_is(model)) || pm_cat_is(model) ||
                               (is.character(mean_type) && grepl("^lp([2-9]|[1-9][0-9]+)$", mean_type[1])))) {
     stop("scale = \"response\" needs one response scale with a mean h(eta): not for ordinal or multinomial fits or ",
          "a gam's second or later linear predictor; use scale = \"link\".", call. = FALSE)
@@ -115,7 +115,9 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
   df_method <- dfa$method
   weights <- pm_weights_arg(weights)
   adj <- pm_match_adj(adj)
-  model <- pm_means_model(model)
+  mv <- pm_mv_front(pm_means_model(model), modelterm)      # (several responses: slopes by response)
+  model <- mv$model
+  if (mv$auto) modelterm <- mv$modelterm
   overall <- is.null(modelterm)                 # one slope: the covariate is the term, as in covariatemeans()
   given <- modelterm
   modelterm <- if (overall) covariate else pm_modelterm_arg(model, modelterm)
@@ -209,19 +211,27 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
   n <- length(est)
   # no pairs when the slopes are equal by the model (no covariate x term
   # interaction): their differences are 0 by assumption, not estimates
-  rL <- if (n > 1) pm_pair_matrix(n) %*% L
-  rC <- if (n > 1) pm_pair_matrix(n) %*% C
-  if (n > 1 && any(abs(rL) > 1e-10 * max(1, abs(L)))) {
-    pp <- pm_pair_index(n)
-    pe <- drop(pm_pair_matrix(n) %*% (if (is.null(rs)) slope0 else rs$est))
+  pp <- if (n > 1) pm_pair_index(n)
+  P <- if (n > 1) pm_pair_matrix(n)
+  fam <- rep("all", length(pp$i))
+  if (mv$auto && n > 1) {                         # several responses: pairs within a response, a family for each
+    tr <- as.character(lab[[mv$var]])
+    s <- tr[pp$i] == tr[pp$j]
+    fam <- tr[pp$i][s]
+    pp <- lapply(pp[c("i", "j")], `[`, s)
+    P <- P[s, , drop = FALSE]
+  }
+  rL <- if (n > 1) P %*% L
+  rC <- if (n > 1) P %*% C
+  if (n > 1 && any(abs(rL) > 1e-10 * max(abs(L)))) {
+    pe <- drop(P %*% (if (is.null(rs)) slope0 else rs$est))
     pse <- sqrt(rowSums((rC %*% V) * rC))              # (the diagonal of rC V rC' only)
     sa <- pm_separated_apply(rL, health, drop(rL %*% mp$coef), pse)
     pe <- if (is.null(rs)) sa$est else replace(pe, sa$sep, NA)
     pse <- sa$se
     pdf <- df_of(rL)
     if (!is.null(np)) {
-      pok <- pm_estimable_rows(structure(pm_pair_matrix(n) %*% np, scale = attr(np, "scale")),
-                               pm_pair_matrix(n) %*% L_full)
+      pok <- pm_estimable_rows(structure(P %*% np, scale = attr(np, "scale")), P %*% L_full)
       pe[!pok] <- pse[!pok] <- NA
     }
     if (!is.null(rs)) {                                  # (the response-scale difference needs both slopes)
@@ -230,7 +240,8 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
     }
     stat <- pe/pse
     p <- 2*stats::pt(-abs(stat), pdf)
-    fams <- pm_families(rep("all", length(stat)), est = !is.na(stat), ij = cbind(pp$j, pp$i), L = rL,
+    if (!mv$auto) pm_mv_scheffe(model, adj, rL)
+    fams <- pm_families(fam, est = !is.na(stat), ij = cbind(pp$j, pp$i), L = rL,
                         need_rank = adj == "scheffe")
     R <- if (adj == "mvt") pm_cor_rows(rC, V)          # (one block per family, R/p-adjust.R)
     p_adj <- pm_adjust_p(adj, stat, p, pdf, fams, R = R)   # R/p-adjust.R
@@ -261,7 +272,8 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
                    df_cases = pm_df_cases(inf, !is.null(dfa$Df)), vcov_adjust = isTRUE(inf$vcov_adjust),
                    vcov = if (is.null(inf$vcov_label)) "model" else inf$vcov_label,
                    source = pm_fb_label(model), mean_type = mean_type,
-                   model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")))
+                   model_class = pm_class_label(model), version = as.character(utils::packageVersion("predictmeans")))
+  settings <- c(settings, pm_mv_settings(model))                    # (several responses: R/multi-response.R)
   if (inherits(model, "svyglm")) settings[c("survey_margins", "weights")] <- list(svy$label, weights)
   out <- structure(list(slopes = pm_col_order(slopes, vars), pairs = pm_pairs_tidy(pairs), settings = settings),
                    class = "pm_slopes",

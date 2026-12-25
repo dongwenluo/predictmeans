@@ -75,6 +75,7 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
   # the plot settings of the call (plot_args, recorded in the result) are the
   # defaults; arguments given here win
   pa <- attr(object, "plot_args")
+  scales_given <- !missing(scales) || !(is.null(pa$scales) || identical(pa$scales, "fixed"))
   if (length(pa)) {
     given <- names(match.call(expand.dots = FALSE))[-1]
     for (nm in setdiff(intersect(names(pa), c("type", "group", "panel", "scales", "scale", "data", "jitter",
@@ -82,6 +83,10 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
   }
   s <- object$settings
   sty <- pm_curve_style(style)
+  # (several responses: a panel for each, with its own scale; R/multi-response.R)
+  resp <- s$response_factor
+  if (!is.null(resp) && is.null(panel) && !identical(group, resp)) panel <- resp
+  if (!is.null(resp) && !scales_given) scales <- "free_y"
   scales <- match.arg(scales)
   interval <- match.arg(interval)
   cv <- s$covariate

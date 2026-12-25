@@ -130,24 +130,23 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   lmer0 <- pm_unpad(model0)
   lmer1 <- pm_unpad(model1)
 
-  c_deparse <- function (...)
-    paste(deparse(..., width.cutoff = 500), collapse = "")
-  lmernames <- vapply(as.list(sys.call()[-1L]), c_deparse, "")
+  # what the user calls the two models, however the arguments are given ('model0' for an object or a long call)
+  mc <- match.call()
+  lmernames <- vapply(c("model0", "model1"), function(arg) {
+    nm <- paste(deparse(mc[[arg]], width.cutoff = 500L), collapse = "")
+    if (nchar(nm) > 80) arg else nm
+  }, "", USE.NAMES = FALSE)
   if (inherits(lmer0, c("glmerMod", "glmmTMB")) || inherits(lmer1, c("glmerMod", "glmmTMB"))) {
     return(pm_permglmm(lmer0, lmer1, nperm, ncore, if (missing(seed)) NULL else seed, perms,
-                       match.arg(method), plot, lmernames[1:2]))
+                       match.arg(method), plot, lmernames))
   }
   if (any(!inherits(lmer0, "lmerMod"), !inherits(lmer1, "lmerMod"))) {
     stop("The models must be lmer, glmer or glmmTMB fits!")
   }
   pm_same_response(getME(lmer0, "y"), getME(lmer1, "y"))
 
-  theta0 <- getME(lmer0, "theta")
-  theta1 <- getME(lmer1, "theta")
   fixef0 <- fixef(lmer0)
   fixef1 <- fixef(lmer1)
-  theta0name <- names(theta0)
-  theta1name <- names(theta1)
   fixef0name <- names(fixef0)
   fixef1name <- names(fixef1)
 
@@ -164,9 +163,7 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
     }
   }
 
-  # if(!setequal(intersect(theta0name, theta1name), theta0name) || !setequal(intersect(fixef0name, fixef1name), fixef0name)) stop(paste("The model", lmernames[1], "must be nested within the model", lmernames[2]))
-
-  if(!setequal(intersect(theta0name, theta1name), theta0name) || !all(term0in1)) {
+  if (!all(term0in1) || !pm_mer_nested(lmer0, lmer1)) {        # (random terms: R/mer-cov.R)
     stop(paste("The model", lmernames[1], "must be nested within the model", lmernames[2]))
   }
 
@@ -186,21 +183,14 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   if (!ref) {
     if (lme4::isREML(lmer0)) lmer0 <- suppressMessages(pm_lmer_reml(lmer0, REML = FALSE))
     if (lme4::isREML(lmer1)) lmer1 <- suppressMessages(pm_lmer_reml(lmer1, REML = FALSE))
-    theta0 <- getME(lmer0, "theta")
-    theta1 <- getME(lmer1, "theta")
     fixef0 <- fixef(lmer0)
   }
 
-  thetan <- rep(0, length(theta1))
-  names(thetan) <- theta1name
-  thetan[theta0name] <- theta0
-  Lambda1n <- getME(lmer1, "Lambda")
-  Lambda1n@x <- thetan[getME(lmer1, "Lind")]
-  # V = Z Lambda Lambda' Z' + diag(1/w) (H0 variances in H1's structure; w the
-  # prior weights, 1 without); W is its order-invariant square root
+  # V = Z Lambda Lambda' Z' + diag(1/w) of the null model (w the prior
+  # weights, 1 without); W is its order-invariant square root
   # (R/whiten.R). The offset is part of the fitted values: refit() keeps the
   # model's weights and offset, so only the response changes.
-  pp <- pm_mer_perm_parts(lmer0, W = pm_mer_whiten(lmer1, Lambda1n), beta = fixef0)
+  pp <- pm_mer_perm_parts(lmer0, beta = fixef0)
   W <- pp$W
   xbeta <- pp$xbeta
   errors <- pp$errors
@@ -244,6 +234,10 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   aod <- anova(lmer0, lmer1, refit=!ref)
   aod$'Perm-p' <- c(NA, perm_p)
   aod <- pm_permlmer_class(aod, lrtest1, lrtest, perm_p)
+  # (the statistic is that of the fits as they are, or of their ML refits: it is wrong when one stopped short)
+  ml <- function(m) if (lme4::isREML(m) && !ref) "REML = FALSE, " else ""
+  aod <- pm_add_advice(aod, pm_short_advice(pm_lmm_short(lmer0), lmernames[1], ml(model0)),
+                       pm_short_advice(pm_lmm_short(lmer1), lmernames[2], ml(model1)))
   if (failures > 0) attr(aod, "failures") <- failures
   if (nconv > 0) {
     attr(aod, "convergence") <- nconv
@@ -267,6 +261,14 @@ pm_permlmer_class <- function(aod, obs, lrt, p, resample = "permutation", stat =
   attr(aod, "perm_dist") <- pm_perm_dist(obs, lrt, p, paste(rownames(aod), collapse = " vs "), stat, FALSE, resample)
   class(aod) <- c("pm_permlmer", class(aod))
   aod
+}
+
+## lme4's table, then the advice
+#' @exportS3Method print pm_permlmer
+print.pm_permlmer <- function(x, ...) {
+  NextMethod()
+  pm_print_advice(x)
+  invisible(x)
 }
 
 ## Removed in 2.0 (they were permlmer() itself): permlmer().

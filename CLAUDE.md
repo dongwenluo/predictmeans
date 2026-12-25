@@ -77,10 +77,14 @@ effective**. Check every change against all four before it is done:
   call's `plot_args` as defaults (`attr(x, "plot_args")`).
 - Plots are clean (maintainer, 2026-11-24): no unnecessary legends or colour
   bars; `residplot()` has none; many points as open transparent circles.
-- `se_ranef()` (2026-11-23): default `type = "prediction"` (prediction-error SE,
-  SAS Std Err Pred; checked against a real SAS run); `"conditional"` = 1.x;
+- `se_ranef()` (2026-11-23): default `type = "prediction"` (prediction-error SE); `"conditional"` = 1.x;
   data-frame output, `as.list()` for the 1.x list. Joint covariance of
   (beta, u - u_hat) in one place: `pm_ranef_cov()` (`R/ranef-cov.R`).
+  Default `vcov_adjust = TRUE` (maintainer, 2026-12-25): SEs and t limits of REML fits (`lmer`, `lme`, gaussian
+  `semireg()`, `dwreml`) allow for the estimated variance parameters by one rule, `pm_mse_rule()` (`R/ranef-mse.R`; also
+  `pm_fa()`), the added variance at the observed data, not its expected value; which fits: `pm_ranef_known()` only
+  (coverage 95-98%, against 82-94% with them taken as known; `dev/sim-ranef/`). `vcov_adjust = FALSE` = SAS Std Err Pred
+  without `DDFM=KR` (checked against a real SAS run); ML fits, GLMMs and glmmTMB: parameters taken as known.
 - `semipred(contr = )` test of equal curves is max-|t| over the covariate
   (simulated); never a Wald F test of the shrunken smooth coefficients.
 - Back-transformation of curves: one rule for `covariatemeans()` and
@@ -115,6 +119,8 @@ effective**. Check every change against all four before it is done:
   hierarchy or gives NA.
 - `R/inference.R` (`pm_inference()`) decides covariance, df and their labels
   for every front end; change a df or covariance rule there only.
+- Kenward-Roger of lmer fits: its q x q matrices are sparse for nested terms with many levels, decided only by
+  `pm_kr_woodbury()` (`R/kr.R`, 2026-12-25); never `as.matrix()` one of them outside its dense branch.
 - Kenward-Roger (2026-11-21): `pm_vcov_kr()` (`R/kr.R`) handles lmer prior
   weights (Sigma = sigma^2 (W^-1 + U U'), whitened by sqrt(w)) and offsets.
   pbkrtest and lmerTest ignore lmer weights, so the references for weights
@@ -169,7 +175,20 @@ effective**. Check every change against all four before it is done:
   `pm_bias_setup()` / `pm_bias_sigma2()` (`R/response-scale.R`), used by
   `R/tidy.R` (predictmeans) and `pm_cov_back()` (covariatemeans). aov with
   Error(): unrounded sum of stratum components from `pm_vc_aov_est()`
-  (`R/varcomp.R`; `varcomp()` rounds its table to 4 decimals).
+  (`R/varcomp.R`).
+- Units (2026-12-24): no absolute tolerance on anything in the units of y or x. Information matrices go through
+  `pm_info_unit()`/`pm_vc_inv()`, variances are compared as variance x mean square of their covariate (`pm_re_ms()`),
+  numDeriv through `pm_num_hessian()`/`pm_num_jacobian()`; `test-invariance.R` refits in other units.
+  A variance is zero only beside the residual variance (`pm_var_zero()`; nlme: `pm_nlme_keep()`), not the largest.
+  `lmer`/`semireg` fits (maintainer, 2026-12-24): a variance up to 1e-3 of the residual one is also zero when the
+  criterion with it at 0 is at least as good; asked only through `pm_re_zero()` / `pm_theta_zero()` (`R/re-terms.R`).
+- Structured terms of lme4 >= 2.0 (`diag()`, `cs()`, `ar1()`; 2026-12-24): the structure and lme4's parameters (not its
+  theta) are read only by `pm_mer_cov()` / `pm_mer_par()` (`R/mer-cov.R`), VarCorr() through `pm_mer_varcorr()`.
+  Kenward-Roger is first-order with the observed information, as for `gls`; a correlation at its bound is known, also
+  +-1 in an unstructured term (`pm_mer_singular()`), and the parameters for numerical derivatives are `pm_mer_varpar()`.
+- lme4 fits on rescaled columns (`autoscale`, `check.scaleX`; 2026-12-24) are converted to the original units at the
+  entry of every front end (`pm_unpad()` -> `pm_mer_unscale()`, `R/utils-refit.R`): code behind it reads X, coefficients
+  and `vcov()` in one unit. Refits to a new response run on the user's scale (`pm_mer_refit()`).
 - semireg refits (`pm_sr_refit()`, `R/semireg-anova.R`) take weights and
   offset from `fit$refit` for both engines. For glmmTMB the offset comes from
   `tmbf$data.tmb$offset` (glmmTMB's model frame holds the call's offset twice);
@@ -186,6 +205,39 @@ effective**. Check every change against all four before it is done:
   lpmatrix (= `predict(se.fit = TRUE)`), mgcv's route. sommer (single-trait gaussian `mmes`/`mmer`): fixed effects,
   covariance from sommer's `predict(D = I)`, containment df from the random terms' factors (`pm_containment_core()`,
   `R/df-containment.R`), no KR (advice `sommer_df`).
+- dwreml adapter (maintainer, 2026-12-24, `R/adapter-dwreml.R`; plan `dev/review-dwreml.md`): means, `varcomp()`,
+  `se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()` (`pm_means_only`,
+  `pm_means_also` in `R/foreign.R`), any variance structure, first-order Kenward-Roger with the observed
+  information (= SAS `KR(FIRSTORDER)`, the `gls` rule:
+  `pm_kr_first_order()`). Everything comes from evaluations of the fit (`pm_dw_eval()`), never `vcov(fit)`, `Cinv`
+  (partial inverse) or `CinvFull` (crashes R).
+  Stops for weights, offset and family, which dwreml ignores. Not on CRAN, so not in Suggests; CI tests a stored run.
+  `varcomp()` (2026-12-25, `R/varcomp-dwreml.R`): the structure is read from `G.param`/`R.param`, never from parameter
+  names; `us`, `chol`, `ante`, `rr` as the (co)variances they imply. The covariance of the variance parameters:
+  `pm_dw_varpar_vcov()` only. `se_ranef()` and `heritability()` (2026-12-25, `R/ranef-dwreml.R`,
+  `R/heritability-dwreml.R`): the equations of (beta, u) come from `pm_dw_omega()`, already evaluated for the means;
+  effects are shown per level of the term (`rr` as loadings x scores), a variance at its bound as 0. Heritability of
+  related genotypes uses G (half the mean variance of a difference), SEs by the delta method, never a refit.
+  `anova()`/`df_term()` (2026-12-25, `R/anova-dwreml.R`): hypotheses only from `pm_anova_hyps()` (`R/anova.R`, every
+  class), F and df from `pm_inference()`. `residplot()`/`pm_check()` (2026-12-25, `R/diag-dwreml.R`): the residual of a
+  plot includes a `units` term; normalized in the order of the data by `pm_dw_resid()` only.
+  `R2_model()` (2026-12-25, `pm_r2_parts.dwreml()`): Z, G and R of any structure only from `pm_dw_split()`
+  (`R/ranef-dwreml.R`); a `units` term is plot error, counted as residual (advice `r2_plot_error`,
+  `r2_correlated_residuals`).
+  `pm_fa()` (2026-12-25, `R/fa-dwreml.R`, plots `R/autoplot-fa.R`): loadings on principal axes, sign by
+  `pm_fa_rotate()` only; SEs, df and t limits only from `pm_dw_mse()` (`R/ranef-dwreml.R`): prediction-error variance
+  plus 2 x the variance the estimated parameters add, the first-order Kenward-Roger rule (coverage 94-96%; parameters as
+  known, `vcov_adjust = FALSE`: 85-93%); the rule of `se_ranef()` (`pm_mse_rule()`, `R/ranef-mse.R`).
+  Labels of plots are placed when drawn (`pm_geom_labels()`), no ggrepel.
+  `pm_equation()` (2026-12-25, `R/equation-dwreml.R`): one matrix per factor from `G.param`/`R.param`; a new variance
+  model gets its words in `pm_dw_eq_models`, else it stops.
+- Several responses (maintainer, 2026-12-25, `R/multi-response.R`; `dev/review-vglm.md` part B5): `lm(cbind())` and
+  `vglm` fits whose means are linear predictors become a carrier `pm_mvfit` with a factor `trait`; `dwreml` fits stacked
+  with `trait` follow the same rule. Which fits have several responses: `pm_response_factor()` only. A term without the
+  factor is taken by response (`pm_mv_front()`), never averaged over. df and joint tests only from `pm_mv_df()` and
+  `pm_mv_ftest()` (exact t, Hotelling, else Satterthwaite or a stop). The predictor of a vglm mean is found from the fit
+  (`pm_mv_match()`), not from a list of families. Never `model$var` without `inherits(model, "pm_mvfit")` (partial
+  matching: `gls$varBeta`).
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.
@@ -206,6 +258,8 @@ effective**. Check every change against all four before it is done:
 - Letter groups lowercase (a, b, c) by default everywhere (maintainer, 2026-12-09); `options(predictmeans.letters =
   "upper")` keeps 1.x; one helper `pm_letter_set()` (`R/letters.R`). `pm$LSD` comes from the pairs' own df and family
   (`pm_lsd_from_pairs()`), never one df for all pairs.
+- A difference the model fixes at 0 (equal means by its constraints; 2026-12-25) is no test: NA p-value, in no family,
+  one letter; decided only by `pm_same_by_model()` (`R/predictmeans-stages.R`), advice `pairs_equal_by_model`.
 - `R/p-adjust.R` decides multiplicity for every front end: families and their
   sizes (`pm_families()`), adjusted p-values (`pm_adjust_p()`) and the
   simultaneous limits that go with them (`pm_adjust_crit()`). In
@@ -234,6 +288,15 @@ effective**. Check every change against all four before it is done:
   some variances at 0 and others not is optimised twice more, from the zeros set to 1 and to 0.1, the highest REML kept
   (`pm_sr_restart()`, `R/semireg-engine.R`; advice `reml_restart`); from 1 alone rounding decided whether the better
   optimum was found (Windows). Up to three times the time for those fits, accepted for correctness.
+- lme4 stopping short (maintainer, 2026-12-24: "Add the lmer warning"): with random slopes lme4 can stop short of the
+  optimum (a correlation of +-1; a covariate in large or small units or far from 0). One search,
+  `pm_lmm_search_devfun()` / `pm_lmm_search_on()` (`R/re-terms.R`: a first-order test, then `nlminb()`, both in an
+  orthonormal basis of each term's columns and of X, so no units or origin matter): `semireg()` and its refits use its
+  result, an `lmer()` fit is only reported (advice `optimum_not_reached`, `pm_lmm_short()`), never refitted; lmer
+  refits of permutation and bootstrap tests search as `lmer()` does, like the observed statistic. The printed
+  `update()` call must run as printed (`pm_nlminb_control()`); judge a refit by finite coefficients and SEs too: lme4's
+  `cs()` fits can have a right log-likelihood with NaN coefficients.
+  Never restore a deviance function from `getME(fit, "theta")` read again: lme4 shares that memory; keep a copy.
 - gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use
   `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
   `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in
@@ -293,7 +356,8 @@ effective**. Check every change against all four before it is done:
   `.Rmd` and `vignettes/<name>-*.png`. The articles `bayesian` and `survival` (Stan models, which the website build
   does not install; maintainer, 2026-12-04) are generated the same way: edit `vignettes/articles/<name>.Rmd.orig`, run
   the script (needs rstanarm, brms and cmdstanr or rstan; about 7 minutes), commit the `.Rmd` and
-  `vignettes/articles/figures/<name>-*.png`. Tests run on CRAN only when under
+  `vignettes/articles/figures/<name>-*.png`; `variance-structures` likewise (needs dwreml, not on CRAN, and agridat;
+  one minute). Tests run on CRAN only when under
   0.5 s; slower ones start with `skip_on_cran()` (CRAN-mode suite about 60 s).
 - Small change blocks are committed one by one (related tests only); the Rule 1 review waits until several
   blocks have accumulated (maintainer, 2026-12-04). Before the pull request to `main`, and always before a release,

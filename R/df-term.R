@@ -1,20 +1,21 @@
 
-#' Denominator Degrees of Freedom of the Means or Contrasts of an lmer Model
+#' Denominator Degrees of Freedom of the Means or Contrasts of an lmer or dwreml Model
 #'
 #' @description
-#' The denominator df of each mean of a model term, or of each row of a contrast matrix, for an \code{lmer} fit:
-#'   Kenward-Roger (default), Satterthwaite, containment or between-within.
+#' The denominator df of each mean of a model term, or of each row of a contrast matrix, for an \code{lmer} or
+#'   \code{dwreml} fit: Kenward-Roger (default), Satterthwaite, containment or between-within (the last two only for
+#'   \code{lmer}).
 #' @usage
 #' df_term(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL,
 #'         df_method=c("Kenward-Roger", "Satterthwaite", "containment",
 #'           "between-within", "KR-expected", "KR-average"), ...)
-#' @param model Model object returned by \code{lmer}.
+#' @param model Model object returned by \code{lmer} or \code{dwreml}.
 #' @param modelterm Name (in "quotes") of the model term whose means get df, as written in the model formula,
 #'   e.g. "A" or "A:B".
 #' @param covariate Name (in "quotes") of a covariate in the \code{model}, passed to \code{\link{Kmatrix}}.
 #' @param ctrmatrix A contrast matrix on the fixed-effect coefficients (one column per coefficient of
-#'   \code{fixef(model)}). When given, \code{modelterm} is ignored (except for "containment" and
-#'   "between-within", which need it).
+#'   \code{fixef(model)}; \code{dwreml}: per estimable coefficient of \code{pm_coef(model)}). When given,
+#'   \code{modelterm} is ignored (except for "containment" and "between-within", which need it).
 #' @param ctrnames Names of the rows of \code{ctrmatrix}, e.g. c("A vs D", "C vs B").
 #' @param df_method The method for the degrees of freedom (called \code{type} before 2.0): "Kenward-Roger" (the
 #'   default), "Satterthwaite", "containment", "between-within", "KR-expected" or "KR-average".
@@ -52,7 +53,7 @@ NULL
 #' @export
 df_term <- function(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL,
                     df_method=c("Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average"), ...) {
-  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
+  model <- pm_unsupported_stop(model, fun = "df_term")     # scam, gss, SpATS, fields, rms (R/foreign.R)
   pm_defunct("df_term", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_bayes_refuse(model, "df_term()")                    # (Bayesian fits: no df, R/bayes-core.R)
   pm_df_term(model, modelterm, covariate, ctrmatrix, ctrnames, type = match.arg(df_method))
@@ -62,9 +63,12 @@ df_term <- function(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=N
 ## adjusted covariance already computed for 'type', is not computed again.
 pm_df_term <- function(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL, type=c("Kenward-Roger", "Satterthwaite", "containment", "between-within", "KR-expected", "KR-average"), vcov_adj=NULL) {
 
+  if (inherits(model, "dwreml")) {
+    return(pm_df_term_dwreml(model, modelterm, covariate, ctrmatrix, ctrnames, match.arg(type)))    # (R/anova-dwreml.R)
+  }
   if (!inherits(model, "lmerMod")) {
-    stop("df_term() takes an lmer() fit", if (inherits(model, "semireg")) " (for a semireg() fit: anova(fit) has the df)",
-         ".", call. = FALSE)
+    stop("df_term() takes an lmer() or dwreml() fit",
+         if (inherits(model, "semireg")) " (for a semireg() fit: anova(fit) has the df)", ".", call. = FALSE)
   }
 
   type <- as.character(type)

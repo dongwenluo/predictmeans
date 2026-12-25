@@ -3,9 +3,11 @@
 #' @description
 #' The variance components of a fitted model, with standard errors and confidence intervals, for every model class
 #' that \code{\link{predictmeans}} handles: the random-effect variances and covariances and the residual variance
-#' of \code{lmer}, \code{lme} and \code{glmmTMB} models (also with correlation and variance structures and random
-#' slopes), the random-effect (co)variances of \code{glmer} models, the correlation and variance-function parameters
-#' of \code{gls} and \code{lme} models, the stratum variance components of \code{aov} models with \code{Error()},
+#' of \code{lmer}, \code{lme} and \code{glmmTMB} models (also with correlation and variance structures, such as
+#' \code{ar1()} terms, and random slopes), those of \code{dwreml} models (ASReml-R syntax; see \sQuote{dwreml fits}),
+#' the random-effect (co)variances of \code{glmer} models, the
+#' correlation and variance-function parameters of \code{gls} and \code{lme} models, the stratum variance components of
+#' \code{aov} models with \code{Error()},
 #' the smoothing variance components of \code{mgcv::gam} models and \code{\link{semireg}} fits, and the error term
 #' of \code{lm}, \code{aov} and \code{glm} models (residual variance, dispersion, or the negative binomial
 #' \eqn{\theta}).
@@ -24,11 +26,11 @@
 #'   intervals on the log scale; \code{"profile"} (\code{lmer}, \code{glmer}) lme4's profile-likelihood intervals,
 #'   which for a REML fit are those of the ML fit (lme4 profiles the ML deviance), so they do not go with the REML
 #'   estimates. The other components always get the Wald intervals of the Details.
-#' @param information For REML fits of \code{lmer}, \code{lme} and \code{gls} models: the information matrix of
-#'   the variance parameters behind the SEs: \code{"observed"} (the default, as SAS PROC MIXED), \code{"average"}
-#'   (the average information of Genstat's and ASReml's REML: Genstat's s.e.) or \code{"expected"}; the same
-#'   choices as for the Kenward-Roger df (\code{df_method} of \code{\link{predictmeans}}). Other fits use the
-#'   observed information.
+#' @param information For REML fits of \code{lmer}, \code{lme}, \code{gls} and \code{dwreml} models: the information
+#'   matrix of the variance parameters behind the SEs: \code{"observed"} (the default, as SAS PROC MIXED),
+#'   \code{"average"} (the average information of Genstat's, ASReml's and dwreml's REML: their s.e.) or
+#'   \code{"expected"} (not for \code{dwreml}); the same choices as for the Kenward-Roger df (\code{df_method} of
+#'   \code{\link{predictmeans}}). Other fits use the observed information.
 #' @param test \code{TRUE}: add a likelihood ratio test of each component being zero (\code{lmer}, \code{glmer},
 #'   \code{glmmTMB} and \code{semireg} fits; see \sQuote{Tests}). The default is \code{FALSE}: each test refits the
 #'   model once.
@@ -51,7 +53,7 @@
 #'   slope variance in \code{(1 + x | g)} (k components) \tab \code{(1 | g)} \tab \eqn{\frac12\chi^2_{k-1} + \frac12\chi^2_k} \cr
 #'   intercept variance of \code{(1 + x | g)}, variance of \code{ar1()} etc. \tab the whole term dropped \tab \eqn{\chi^2} with the term's number of parameters (conservative) \cr
 #'   covariance in \code{(1 + x | g)} \tab \code{(1 + x || g)} (glmmTMB: \code{diag()}) \tab \eqn{\chi^2} with the number of covariances \cr
-#'   correlation of \code{ar1()}, \code{ou()}, \code{cs()} \tab \code{homdiag()} / \code{diag()} \tab \eqn{\chi^2_1} \cr
+#'   correlation of \code{ar1()}, \code{ou()}, \code{cs()} \tab independent components (\code{diag()}; one variance: \code{homdiag()}, lme4: \code{diag(hom = TRUE)}) \tab \eqn{\chi^2_1} \cr
 #'   residual variance; a structure that is the residual covariance (\code{dispformula = ~0}) \tab no test \tab \cr
 #' }
 #' A variance is on the boundary of its range under the hypothesis, so its likelihood ratio has the mixture
@@ -73,7 +75,7 @@
 #' Clifford 1991): a clearly non-significant row needs some 40-400 refits, a significant one all \code{nboot}
 #' pairs. Each draw has its own seed, so the p-values repeat, with or without \code{ncore}. Run time: a few
 #' seconds to a minute for usual \code{lmer} and \code{glmer} models; \code{glmmTMB} fits are slower (each refit
-#' rebuilds the model). For \code{lme}, \code{gls}, \code{gam} and models without random effects
+#' rebuilds the model). For \code{lme}, \code{gls}, \code{gam}, \code{dwreml} and models without random effects
 #' \code{test = TRUE} is not available.
 #'
 #' Which method: in a simulation of seven designs
@@ -83,6 +85,27 @@
 #' binomial 0\%), and there the bootstrap rejected 1.5-6\% and found 5-7\% more of the real components. Use
 #' the default for gaussian models and as a quick first look; use the bootstrap for GLMMs, small data sets, the
 #' rows a warning names, and a p-value near the cut-off.
+#' @section dwreml fits:
+#' The rows are the variances themselves, for every structure: dwreml holds them as ratios to the residual variance
+#' when it estimates that one (\code{fit$vparameters}).
+#' \itemize{
+#'   \item \code{diag()}, \code{idh()}, \code{ar1()}, \code{sar()}, \code{ear()}, \code{cor()}, \code{corg()} (also
+#'     \code{ar1v()}, \code{ar1h()}, ...): the variances (\code{Site:Geno.S1}) and the correlations
+#'     (\code{cor.Site:Geno.Site}; \code{cor.residual.Row} in the residual).
+#'   \item \code{us()}, \code{chol()}, \code{ante()}, \code{rr()}: every variance and covariance the structure implies
+#'     (\code{Site:Geno.S2.S1}), so the same model written in different ways has the same table. With \code{rr(Site, 1)}
+#'     all correlations are \eqn{\pm 1} by definition: its covariances have an SE but no interval.
+#'   \item \code{dsum()}: one residual per section (\code{residual.Site_1}).
+#'   \item \code{str(~ id + id:x, ~ us(2):id(40))}, a random intercept and slope: named as \code{(x | id)} of
+#'     \code{lmer}.
+#'   \item Other parameters (\code{mvar1()}, the weights of \code{hm()}, \code{vw()}, \code{pvm()}): as dwreml holds
+#'     them, in rows \code{par.name}, with a message.
+#' }
+#' The SEs need two evaluations of the fit per variance parameter, done once and shared with the Kenward-Roger df;
+#' \code{information = "average"} takes dwreml's own matrix without a new evaluation. A parameter at its bound counts as
+#' known, a fixed one (also \code{dispersion =}) has SE 0, and parameters tied by \code{vcm} have no SE.
+#' For \code{chol()} the variances differ from the \code{component} column of dwreml's \code{summary()} (1.0.95),
+#' which holds elements of the Cholesky factor.
 #' @details
 #' Standard errors are from the observed information of the variance parameters (the inverse Hessian of the
 #' REML, or ML, deviance at the estimates, as SAS PROC MIXED and the Kenward-Roger df of predictmeans), carried to
@@ -126,10 +149,10 @@
 #' @return A data frame with one row per component (random-effect variances and covariances by group, named
 #'   \code{group.term} and \code{group.term1.term2}; correlation and variance-function parameters named
 #'   \code{cor.name} and \code{var.name}; \code{residual}) and columns \code{vcov} (the estimate), \code{SE} and,
-#'   with \code{ci = TRUE}, the limits. Values are rounded to 4 decimals; attribute \code{"ci_method"} says how
-#'   the intervals were made. With \code{test = TRUE} also \code{LRT} and \code{p.value}, and class
-#'   \code{"pm_varcomp"} (printed with the hypotheses). Notes on this fit (e.g. a variance estimated at zero, few
-#'   levels) are kept in \code{attr(, "advice")}; read them with \code{\link{advice}}.
+#'   with \code{ci = TRUE}, the limits. Values are not rounded (printed to 4 significant digits); attribute
+#'   \code{"ci_method"} says how the intervals were made. With \code{test = TRUE} also \code{LRT} and \code{p.value},
+#'   and class \code{"pm_varcomp"} (printed with the hypotheses). Notes on this fit (e.g. a variance estimated at zero,
+#'   few levels) are kept in \code{attr(, "advice")}; read them with \code{\link{advice}}.
 #' @references
 #' Besag, J. and Clifford, P. (1991). Sequential Monte Carlo p-values. \emph{Biometrika}, 78, 301-304.
 #'
@@ -180,7 +203,7 @@ NULL
 varcomp <- function(model, ci = TRUE, conf_level = 0.95, ci_method = c("Satterthwaite", "Wald", "profile"),
                     information = c("observed", "average", "expected"), test = FALSE,
                     test_method = c("auto", "mixture", "bootstrap"), nsim = 10000, nboot = 999, ncore = 1, ...) {
-  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model, fun = "varcomp")     # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: the draws, R/bayes-checks.R)
     if (isTRUE(test)) stop("Tests of variance components do not apply to a Bayesian fit; its posterior is summarised.",
                            call. = FALSE)
@@ -219,9 +242,14 @@ pm_varcomp_fit <- function(model, ci, level, ci_method, information) {
   if (inherits(model, "aovlist")) return(pm_vc_aov(model, ci, level))
   if (information != "observed") {
     reml <- if (inherits(model, "lmerMod")) lme4::getME(model, "is_REML") else
-      inherits(model, c("lme", "gls")) && identical(model$method, "REML")
+      inherits(model, "dwreml") || (inherits(model, c("lme", "gls")) && identical(model$method, "REML"))
     if (!reml) {
-      message("information = \"", information, "\" is for REML fits of lmer, lme and gls models; observed instead.")
+      message("information = \"", information, "\" is for REML fits of lmer, lme, gls and dwreml models; observed ",
+              "instead.")
+      information <- "observed"
+    }
+    if (inherits(model, "dwreml") && information == "expected") {
+      message("The expected information is not available for dwreml fits; observed instead.")
       information <- "observed"
     }
   }
@@ -233,8 +261,8 @@ pm_varcomp_fit <- function(model, ci, level, ci_method, information) {
 pm_vc_by_class <- function(model, ci, level, information) UseMethod("pm_vc_by_class")
 #' @exportS3Method NULL
 pm_vc_by_class.default <- function(model, ci, level, information) {
-  stop("varcomp() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam and semireg models.",
-       call. = FALSE)
+  stop("varcomp() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and dwreml ",
+       "models.", call. = FALSE)
 }
 #' @exportS3Method NULL
 pm_vc_by_class.mlm <- pm_vc_by_class.default
@@ -246,6 +274,8 @@ pm_vc_by_class.glmerMod <- function(model, ci, level, information) pm_vc_glmer(m
 pm_vc_by_class.lme <- function(model, ci, level, information) pm_vc_nlme(model, ci, level, information)
 #' @exportS3Method NULL
 pm_vc_by_class.gls <- pm_vc_by_class.lme
+#' @exportS3Method NULL
+pm_vc_by_class.dwreml <- function(model, ci, level, information) pm_vc_dwreml(model, ci, level, information)
 #' @exportS3Method NULL
 pm_vc_by_class.glmmTMB <- function(model, ci, level, information) pm_tmb_varcomp(model, ci = ci, level = level)
 #' @exportS3Method NULL
@@ -289,7 +319,7 @@ print.pm_varcomp <- function(x, digits = getOption("predictmeans.digits", 4), ..
   class(y) <- setdiff(class(y), "pm_varcomp")
   attr(y, "tests") <- NULL
   attr(y, "advice") <- NULL
-  print(y, digits = digits, ...)
+  print(pm_vc_show(y, digits), digits = digits, ...)
   if (!is.null(tests) && nrow(tests)) {
     cat("\nTests (likelihood ratio, each row's model refitted):\n")
     for (k in seq_len(nrow(tests))) {
@@ -300,6 +330,17 @@ print.pm_varcomp <- function(x, digits = getOption("predictmeans.digits", 4), ..
   }
   pm_print_advice(x)
   invisible(x)
+}
+
+## The table as printed: 4 decimals; a column with values below 0.01 (small units) has each value to 'digits'
+## significant digits instead, so that a small variance is not shown as 0.0000. (The table itself is not rounded.)
+pm_vc_show <- function(y, digits) {
+  num <- setdiff(names(y)[vapply(y, is.numeric, NA)], c("LRT", "p.value"))
+  y[num] <- lapply(y[num], function(v) {
+    if (!any(v != 0 & abs(v) < 0.01, na.rm = TRUE)) return(round(v, 4))
+    ifelse(is.na(v), NA, vapply(v, function(u) format(signif(u, digits), digits = digits), ""))
+  })
+  y
 }
 
 ## ---- shared pieces ----
@@ -313,15 +354,18 @@ print.pm_varcomp <- function(x, digits = getOption("predictmeans.digits", 4), ..
 ## parameters, log; "par" natural scale. 'lower'/'upper' given: intervals
 ## made elsewhere (profile).
 pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satterthwaite", level = 0.95,
-                        lower = NULL, upper = NULL) {
+                        lower = NULL, upper = NULL, ms = NULL, known = FALSE) {
   if (is.null(se)) se <- sqrt(pmax(diag(as.matrix(V)), 0))
   se <- unname(se)
-  # a variance estimated at its bound, zero (or below 1e-6 of the largest:
-  # nlme only approaches it): no SE, the interval (0, NA), as SAS prints it
+  # a variance estimated at its bound, zero (pm_var_zero(), or 'known': found at it before, pm_mer_known()): no SE, the
+  # interval (0, NA), as SAS prints it; a correlation at its bound: no SE and no interval (known NA: no value either)
   vr <- type == "var"
-  bound <- vr & is.finite(est) & est >= 0 & est <= 1e-6 * max(c(abs(est[vr]), 1e-300), na.rm = TRUE)
+  # (the variance of a slope counted by its share of the variance of an observation, 'ms': pm_re_ms())
+  size <- ifelse(vr, as.numeric(est) * pm_re_ms_of(ms, names(est)), NA)
+  bound <- pm_var_zero(size, attr(ms, "ref")) | (vr & known)
   est[bound] <- 0
-  se[bound] <- NA_real_
+  est[type == "cor" & is.na(known)] <- NA_real_
+  se[bound | (type == "cor" & !(known %in% FALSE))] <- NA_real_
   out <- data.frame(vcov = as.numeric(est), SE = se, row.names = names(est))
   if (ci != "none") {
     if (is.null(lower)) {
@@ -359,7 +403,7 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
             g[ab[1]] <- -r/(2 * va)
             g[ab[2]] <- -r/(2 * vb)
             sr <- sqrt(max(drop(t(g) %*% as.matrix(V) %*% g), 0))
-            if (abs(r) < 1) {
+            if (1 - abs(r) > 1e-6) {               # (a correlation of +-1: no interval)
               lower[i] <- tanh(atanh(r) - z * sr/(1 - r^2)) * sdp
               upper[i] <- tanh(atanh(r) + z * sr/(1 - r^2)) * sdp
             }
@@ -375,7 +419,6 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
     names(out)[3:4] <- paste(format(100 * c((1 - level)/2, 1 - (1 - level)/2), trim = TRUE, scientific = FALSE,
                                     digits = 3), "%")
   }
-  out <- round(out, 4)
   attr(out, "ci_method") <- ci
   attr(out, "labels") <- pm_vc_labels(names(est), attr(est, "label"))   # (for tables: pm_publish())
   out
@@ -383,13 +426,22 @@ pm_vc_table <- function(est, V = NULL, se = NULL, type, pair = NULL, ci = "Satte
 
 ## The delta method: components fun(x) (named, with attributes "type" and
 ## "pair") of parameters x with covariance Vx; returns the table.
-pm_vc_delta <- function(fun, x0, Vx, ci, level, lower = NULL, upper = NULL) {
+## 'size': of the parameters (pm_num_jacobian()); 'ms': pm_re_ms(). 'out': the parameters left out as at their bound
+## (pm_nlme_keep()): a variance made only of them (and of the residual SD, the last parameter) is zero; 'known': the
+## components at their bound (pm_mer_known()).
+pm_vc_delta <- function(fun, x0, Vx, ci, level, lower = NULL, upper = NULL, size = 1, ms = NULL, out = NULL,
+                        known = FALSE) {
   val <- fun(x0)
-  J <- numDeriv::jacobian(function(x) as.numeric(fun(x)), x0)
+  J <- pm_num_jacobian(function(x) as.numeric(fun(x)), x0, size)
   V <- J %*% as.matrix(Vx) %*% t(J)
   dimnames(V) <- list(names(val), names(val))
+  if (any(out)) {
+    rest <- !out & seq_along(x0) < length(x0)
+    known <- known | (attr(val, "type") == "var" & rowSums(abs(J[, out, drop = FALSE])) > 0 &
+                        rowSums(abs(J[, rest, drop = FALSE])) == 0)
+  }
   pm_vc_table(val, V, type = attr(val, "type"), pair = attr(val, "pair"), ci = ci, level = level,
-              lower = lower, upper = upper)
+              lower = lower, upper = upper, ms = ms, known = known)
 }
 
 ## The (co)variances of covariance matrices: list of matrices named by group;
@@ -440,126 +492,196 @@ pm_vc_c <- function(...) {
             label = unlist(lapply(parts, function(p) attr(p, "label"))))
 }
 
-## Inverse of a symmetric information matrix, by its eigenvalues above 1e-8
-## (as the Satterthwaite df always did).
-pm_vc_inv <- function(H) {
-  eg <- eigen((H + t(H))/2, symmetric = TRUE)
-  pos <- eg$values > 1e-8
-  eg$vectors[, pos, drop = FALSE] %*% (t(eg$vectors[, pos, drop = FALSE]) / eg$values[pos])
+## A symmetric information matrix (Hessian) of variance parameters scaled to a unit diagonal, H = I * outer(d, d):
+## the parameters have different units (a residual variance of 1e10 beside a correlation), so eigenvalues are
+## compared only after this.
+pm_info_unit <- function(I) {
+  I <- (I + t(I))/2
+  d <- sqrt(abs(diag(I)))
+  d[!is.finite(d) | d == 0] <- 1
+  list(I = I/outer(d, d), d = d)
+}
+
+## Inverse of a symmetric information matrix, by its eigenvalues above 1e-8 of the matrix with a unit diagonal
+## (pm_info_unit()): directions with no information are left out. The one inverse of the information of variance
+## parameters (Satterthwaite, Kenward-Roger, varcomp()); it does not depend on the units of the data (before
+## 2026-12-24 the 1e-8 was absolute: a residual SD above about 1e5 counted as not estimated).
+pm_vc_inv <- function(H, tol = 1e-8) {
+  if (!length(H)) return(H)                                              # (every parameter known or at its bound)
+  u <- pm_info_unit(H)
+  eg <- eigen(u$I, symmetric = TRUE)
+  pos <- eg$values > tol
+  Ev <- eg$vectors[, pos, drop = FALSE]
+  (Ev %*% (t(Ev)/eg$values[pos]))/outer(u$d, u$d)
 }
 
 ## ---- lmer and glmer ----
 
-## Random-effect covariance matrices of a merMod from theta (and sigma):
-## Lambda's lower-triangular blocks, by term, in lme4's theta order.
+## The components of a merMod as a function of its parameters (pm_mer_par(), and sigma): the (co)variances of a "us"
+## term, the variances and the correlation of the others (R/mer-cov.R).
 pm_vc_mer_fun <- function(model, residual) {
   cnms <- lme4::getME(model, "cnms")
-  grp <- names(cnms)                           # (|| terms repeat a group, with other terms)
-  nc <- lengths(cnms)
-  nth <- nc * (nc + 1)/2
-  diag_only <- as.list(rep(FALSE, length(grp)))
+  cov <- pm_mer_cov(model)
+  grp <- pm_vc_mer_groups(model, cov)
   function(x) {
     s <- if (residual) x[length(x)] else 1
-    th <- if (residual) x[-length(x)] else x
-    pos <- 0
-    mats <- list()
-    for (k in seq_along(cnms)) {
-      Tk <- matrix(0, nc[k], nc[k])
-      Tk[lower.tri(Tk, diag = TRUE)] <- th[pos + seq_len(nth[k])]
-      pos <- pos + nth[k]
-      M <- s^2 * tcrossprod(Tk)
+    par <- if (residual) x[-length(x)] else x
+    mats <- pm_mer_mats(par, cov)
+    re <- do.call(pm_vc_c, lapply(seq_along(cov), function(k) {
+      M <- s^2 * mats[[k]]
       dimnames(M) <- list(cnms[[k]], cnms[[k]])
-      mats[[k]] <- M
-    }
-    names(mats) <- grp
-    re <- pm_vc_entries(mats, diag_only)
+      pm_vc_struct(cov[[k]]$code, M, grp[k], if (!is.null(cov[[k]]$rho)) par[cov[[k]]$rho])
+    }))
+    names(re) <- make.unique(names(re))                       # (the same component of a group in two terms)
     if (!residual) return(re)
     pm_vc_c(re, structure(c(residual = s^2), type = "var", pair = list()))
   }
 }
 
-## Variance parameters (theta, sigma) of an lmer fit, with their covariance
+## The groups of the terms as in the names of the components: a second term of a group (as || makes) has other
+## components, but one with a structure can have the same rows ("id.var", "cor.id"): then as VarCorr() names it.
+pm_vc_mer_groups <- function(model, cov = pm_mer_cov(model)) {
+  g <- names(lme4::getME(model, "cnms"))
+  ifelse(vapply(cov, `[[`, "", "code") == "us", g, make.unique(g))
+}
+
+## The components of one random term with covariance matrix M, by its structure (glmmTMB's names; lme4 terms by
+## pm_mer_cov()): the variance(s), one row "group.var" when all are the same, and the correlation(s) of cs(), ar1() and
+## toep() (rows "cor.group", "cor.group.lag"); other structures: every (co)variance. 'rho': the correlation, when known.
+pm_vc_struct <- function(code, M, grp, rho = NULL) {
+  one <- function(diag_only = FALSE) pm_vc_entries(stats::setNames(list(M), grp), stats::setNames(list(diag_only), grp))
+  if (nrow(M) == 1 || code == "diag") return(one(TRUE))
+  if (!code %in% c("homdiag", "ar1", "hetar1", "cs", "homcs", "toep")) return(one())
+  vars <- diag(M)
+  if (code %in% c("homdiag", "ar1", "homcs")) vars <- vars[1]
+  names(vars) <- if (length(vars) == 1) paste0(grp, ".var") else paste(grp, rownames(M), sep = ".")
+  if (is.null(rho) && code != "homdiag") {
+    R <- stats::cov2cor(M)
+    rho <- if (code == "toep") R[-1, 1] else R[2, 1]
+  }
+  if (length(rho)) names(rho) <- paste0("cor.", grp, if (code == "toep") paste0(".lag", seq_along(rho)))
+  structure(c(vars, rho), type = c(rep("var", length(vars)), rep("cor", length(rho))), pair = list())
+}
+
+## Variance parameters of an lmer fit, (theta, sigma) (pm_mer_par()), with their covariance
 ## from the observed information of its REML (ML) deviance; also used for the
-## Satterthwaite df (R/satterthwaite.R).
+## Satterthwaite df (R/satterthwaite.R). For numerical derivatives: 'size' (pm_num_jacobian()), 'shift'
+## and 'known', parameters at a bound where the deviance is not flat (pm_mer_varpar()).
 pm_lmer_varpar <- function(model) {
-  # a semireg() fit keeps its own deviance function (with the smooth designs:
-  # a refit from its call would have plain random intercepts in their place),
+  # a semireg() fit keeps its own deviance function (with the smooth designs),
   # and a cache: the Hessian is computed once per fit (several df and
   # varcomp() calls), keyed by the fit's variance parameters
-  cache <- if (methods::is(model, "semerMod")) model@semireg_info$cache
-  key <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
   semer <- methods::is(model, "semerMod")
-  if (is.environment(cache) && identical(cache$key, key)) {
+  cache <- if (semer) model@semireg_info$cache
+  cov <- pm_mer_cov(model)
+  par <- pm_mer_par(model, cov)
+  varpar <- c(par, stats::sigma(model))
+  if (is.environment(cache) && identical(cache$key, varpar) && !is.null(cache$varpar$known)) {
     out <- cache$varpar
     # (a fit read back from a file: rebuilt)
     if (semer && is.null(out$Jac)) out$devfun <- pm_sr_devfun(model, X = out$basis$Q)
     return(out)
   }
-  varpar <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
+  vp <- pm_mer_varpar(model, cov)
+  out <- list(devfun = NULL, varpar = c(vp$varpar, stats::sigma(model)), size = c(vp$size, stats::sigma(model)),
+              shift = c(vp$shift, 0), known = c(vp$known, FALSE))
   # exact derivatives where available (REML fits with one variance per random
   # term: smooth blocks, random intercepts; R/varpar-exact.R): no deviance
   # function needed; else numDeriv on the deviance function
   ex <- tryCatch(pm_lmer_varpar_exact(model), error = function(e) NULL)
   if (!is.null(ex)) {
-    out <- list(devfun = NULL, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(ex$H), Jac = ex$Jac)
+    out$vcov_varpar <- 2 * pm_vc_inv(ex$H)
+    out$Jac <- ex$Jac
   } else {
     # (nearly collinear fixed effects: the deviance function of their orthonormal basis, pm_x_basis(), R/kr.R)
-    basis <- pm_x_basis(lme4::getME(model, "X"))
-    devfun <- if (semer) pm_sr_devfun(model, X = basis$Q)
-    if (is.null(devfun)) {
-      cl <- pm_refit_call(model, if (!semer) pm_refit_data(model))
-      cl[[1]] <- if (is.null(basis)) quote(lme4::lmer) else quote(lme4::lFormula)
-      cl$devFunOnly <- if (is.null(basis)) TRUE
-      # (the deviance needs no start or optimiser, which may be variables of the function that made the fit; the
-      # fit has passed lme4's checks)
-      cl$start <- NULL
-      cl$control <- lme4::lmerControl(check.rankX = "silent.drop.cols", check.scaleX = "ignore",
-                                      check.nobs.vs.nlev = "ignore", check.nobs.vs.nRE = "ignore",
-                                      check.nobs.vs.rankZ = "ignore", check.nlev.gtr.1 = "ignore")
-      devfun <- eval(cl, pm_fit_env(model))
-      if (!is.null(basis)) devfun <- lme4::mkLmerDevfun(devfun$fr, basis$Q, devfun$reTrms, REML = devfun$REML)
-    }
-    h <- numDeriv::hessian(func = devfun_vp, x = varpar, devfun = devfun, reml = lme4::getME(model, "is_REML"))
-    devfun(varpar[-length(varpar)])             # leave the deviance function at the optimum
-    out <- list(devfun = devfun, varpar = varpar, vcov_varpar = 2 * pm_vc_inv(h), Jac = NULL, basis = basis)
+    out$basis <- pm_x_basis(lme4::getME(model, "X"))
+    out$devfun <- if (semer) pm_sr_devfun(model, X = out$basis$Q) else pm_lmm_devfun(model, X = out$basis$Q)
+    reml <- lme4::getME(model, "is_REML")
+    out$vcov_varpar <- pm_varpar_vcov(out, function(x) devfun_vp(x, out$devfun, reml))
+    out$devfun(par)                             # leave the deviance function at the optimum
   }
-  if (is.environment(cache)) { cache$varpar <- out; cache$key <- key }
+  if (is.environment(cache)) { cache$varpar <- out; cache$key <- varpar }
+  out
+}
+
+## The covariance of variance parameters (2 x the inverse Hessian of their deviance f, 0 for the known ones), and the
+## Jacobian of a function of them (0 for the known ones). vp: varpar, size, shift, known of pm_lmer_varpar().
+pm_varpar_at <- function(vp) {
+  free <- which(!vp$known)
+  list(free = free, x = vp$varpar[free] - vp$shift[free], size = vp$size[free],
+       full = function(x) replace(vp$varpar, free, x + vp$shift[free]))
+}
+
+pm_varpar_vcov <- function(vp, f) {
+  at <- pm_varpar_at(vp)
+  V <- matrix(0, length(vp$varpar), length(vp$varpar))
+  V[at$free, at$free] <- 2 * pm_vc_inv(pm_num_hessian(function(x) f(at$full(x)), at$x, at$size))
+  V
+}
+
+pm_varpar_jac <- function(vp, f) {
+  at <- pm_varpar_at(vp)
+  J <- pm_num_jacobian(function(x) f(at$full(x)), at$x, at$size)
+  out <- matrix(0, nrow(J), length(vp$varpar))
+  out[, at$free] <- J
   out
 }
 
 pm_vc_lmer <- function(model, ci, level, information = "observed") {
   fun <- pm_vc_mer_fun(model, residual = TRUE)
-  x0 <- unname(c(lme4::getME(model, "theta"), stats::sigma(model)))
+  vp <- if (information == "observed") pm_lmer_varpar(model)
+  x0 <- if (is.null(vp)) c(pm_mer_par(model), stats::sigma(model)) else vp$varpar
   lims <- if (ci == "profile") pm_vc_mer_profile(model, fun(x0), level)
   if (ci == "profile" && is.null(lims)) ci <- "Satterthwaite"
+  known <- c(pm_mer_known(model), FALSE)
   if (information != "observed") {
     # the covariance of the components themselves (their order: by term, the
     # lower triangle by column, then the residual), from R/kr.R
     val <- fun(x0)
     W <- attr(pm_vcov_kr(model, information), "W")
+    rows <- pm_mer_deriv(model)$rows                            # (a correlation of +-1: other parameters)
+    if (!is.null(rows)) {
+      rows <- rbind(cbind(rows, 0), c(numeric(ncol(rows)), 1))
+      W <- rows %*% W %*% t(rows)
+    }
     return(pm_vc_table(val, W, type = attr(val, "type"), pair = attr(val, "pair"), ci = ci, level = level,
-                       lower = lims$lower, upper = lims$upper))
+                       lower = lims$lower, upper = lims$upper, ms = pm_re_ms(model), known = known))
   }
-  vp <- pm_lmer_varpar(model)
-  pm_vc_delta(fun, vp$varpar, vp$vcov_varpar, ci, level, lims$lower, lims$upper)
+  pm_vc_delta(fun, vp$varpar, vp$vcov_varpar, ci, level, lims$lower, lims$upper, size = vp$size, ms = pm_re_ms(model),
+              known = known)
 }
 
 pm_vc_glmer <- function(model, ci, level) {
-  th <- lme4::getME(model, "theta")
+  cov <- pm_mer_cov(model)
+  vp <- pm_mer_varpar(model, cov)
+  th <- vp$varpar
   H <- model@optinfo$derivs$Hessian
-  Vth <- if (!is.null(H) && nrow(H) == length(th) + length(lme4::fixef(model))) {
-    (2 * pm_vc_inv(H))[seq_along(th), seq_along(th), drop = FALSE]     # Hessian of the deviance in (theta, beta)
+  Vth <- if (!is.null(H) && nrow(H) == length(th) + length(lme4::fixef(model)) &&
+             max(abs(th - pm_mer_par(model, cov))) <= 1e-3 * max(th)) {
+    # Hessian of the deviance in (theta, beta)
+    free <- which(!c(vp$known, logical(nrow(H) - length(th))))
+    V <- 0 * H
+    V[free, free] <- 2 * pm_vc_inv(H[free, free])
+    V[seq_along(th), seq_along(th), drop = FALSE]
   } else {
-    # (nAGQ = 0: no stored Hessian) the deviance in theta, beta profiled
+    # no Hessian (nAGQ = 0: the deviance in theta, beta profiled; or a singular fit, lme4 2.1: in theta and beta), or
+    # one at other parameters (a variance at 0)
+    if (lme4::getME(model, "devcomp")$dims[["nAGQ"]] > 0) {
+      se <- sqrt(diag(as.matrix(stats::vcov(model))))
+      vp <- list(varpar = c(th, lme4::fixef(model)), size = c(vp$size, se), shift = c(vp$shift, 0 * se),
+                 known = c(vp$known, logical(length(se))))
+    }
     devfun <- tryCatch(pm_refit(model, data = pm_refit_data(model), devFunOnly = TRUE), error = function(e) NULL)
-    h <- if (is.function(devfun)) tryCatch(numDeriv::hessian(devfun, th), error = function(e) NULL)
-    if (!is.null(devfun)) tryCatch(devfun(th), error = function(e) NULL)
-    if (is.null(h) || nrow(h) != length(th)) matrix(NA_real_, length(th), length(th)) else 2 * pm_vc_inv(h)
+    V <- if (is.function(devfun)) tryCatch(pm_varpar_vcov(vp, devfun), error = function(e) NULL)
+    if (is.null(V)) matrix(NA_real_, length(th), length(th)) else V[seq_along(th), seq_along(th), drop = FALSE]
   }
   fun <- pm_vc_mer_fun(model, residual = FALSE)
   lims <- if (ci == "profile") pm_vc_mer_profile(model, fun(th), level)
   if (ci == "profile" && is.null(lims)) ci <- "Satterthwaite"
-  pm_vc_delta(fun, th, Vth, ci, level, lims$lower, lims$upper)
+  # (a correlation at its bound; a variance at 0 as before, pm_var_zero())
+  known <- replace(pm_mer_known(model, cov), attr(fun(th), "type") != "cor", FALSE)
+  pm_vc_delta(fun, th, Vth, ci, level, lims$lower, lims$upper, size = vp$size[seq_along(th)], ms = pm_re_ms(model),
+              known = known)
 }
 
 ## Profile-likelihood intervals of a merMod (confint()): SD intervals squared
@@ -576,9 +698,12 @@ pm_vc_mer_profile <- function(model, val, level) {
   # the confint() row of each component
   cn <- lme4::getME(model, "cnms")
   key <- c(residual = "sigma")
+  grp <- pm_vc_mer_groups(model)
   for (i in seq_along(cn)) {
     g <- names(cn)[i]
     co <- cn[[i]]
+    key[paste0(grp[i], ".var")] <- paste0("sd_*|", g)
+    key[paste0("cor.", grp[i])] <- paste0("cor_rho|", g)
     key[paste0(g, ".", co)] <- paste0("sd_", co, "|", g)
     for (j in seq_along(co)) for (k in seq_len(j - 1)) {
       key[paste0(g, ".", co[j], ".", co[k])] <- paste0("cor_", co[j], ".", co[k], "|", g)
@@ -597,6 +722,9 @@ pm_vc_mer_profile <- function(model, val, level) {
     if (type[i] == "var") {
       lower[i] <- max(ci[[1]], 0)^2
       upper[i] <- ci[[2]]^2
+    } else if (type[i] == "cor") {
+      lower[i] <- ci[[1]]
+      upper[i] <- ci[[2]]
     } else {
       ab <- match(pair[[names(val)[i]]], names(val))
       sdp <- sqrt(val[[ab[1]]] * val[[ab[2]]])
@@ -670,7 +798,9 @@ pm_vc_nlme <- function(model, ci, level, information = "observed") {
             if (length(why)) paste0("\n(", why, ")"))
     W <- matrix(NA_real_, length(x0), length(x0))
   }
-  pm_vc_delta(fun, unname(x0), W, ci, level)
+  out <- diag(as.matrix(W)) %in% 0
+  if (pm_nlme_fixed_sigma(model)) out[length(out)] <- FALSE              # (given in the call: known, SE 0)
+  pm_vc_delta(fun, unname(x0), W, ci, level, ms = if (inherits(model, "lme")) pm_re_ms(model), out = out)
 }
 
 ## ---- glmmTMB ----
@@ -678,8 +808,8 @@ pm_vc_nlme <- function(model, ci, level, information = "observed") {
 ## Variance components of a glmmTMB fit (conditional model, then the
 ## zero-inflation model with prefix "zi."): variances and covariances of each
 ## term ("us"), variances only ("diag"), and for structured terms the
-## variance(s) and the correlation parameter(s) ("ar1", "hetar1", "cs",
-## "homcs", "toep": rows "cor.group" or "cor.group.lag"); other structures:
+## variance(s) and the correlation parameter(s) ("homdiag", "ar1", "hetar1", "cs",
+## "homcs", "toep": pm_vc_struct()); other structures:
 ## every (co)variance. Then the residual variance of a gaussian model. SEs
 ## by the delta method from pm_tmb_psi_vcov() (vcov(full = TRUE)): the components are recomputed
 ## by VarCorr() from perturbed parameters, so this works for every structure.
@@ -717,26 +847,13 @@ pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
           next
         }
         M <- matrix(as.numeric(v), nrow(v), dimnames = list(rownames(v), colnames(v)))
-        if (identical(code, "diag") || nrow(M) == 1) {
-          parts[[grp]] <- pm_vc_entries(stats::setNames(list(M), grp), stats::setNames(list(TRUE), grp))
-        } else if (code %in% c("ar1", "hetar1", "cs", "homcs", "toep")) {
-          vars <- diag(M)
-          if (code %in% c("ar1", "homcs")) vars <- vars[1]
-          vnm <- if (length(vars) == 1) paste0(grp, ".var") else paste(grp, rownames(M), sep = ".")
-          R <- stats::cov2cor(M)
-          rho <- if (code == "toep") R[-1, 1] else R[2, 1]
-          rnm <- if (code == "toep") paste0("cor.", grp, ".lag", seq_along(rho)) else paste0("cor.", grp)
-          parts[[grp]] <- structure(c(stats::setNames(vars, vnm), stats::setNames(rho, rnm)),
-                                    type = c(rep("var", length(vars)), rep("cor", length(rho))), pair = list())
-        } else {
-          parts[[grp]] <- pm_vc_entries(stats::setNames(list(M), grp))
-        }
+        parts[[grp]] <- pm_vc_struct(code, M, grp)
       }
     }
     if (gaus) parts$residual <- structure(c(residual = stats::sigma(m)^2), type = "var", pair = list())
     do.call(pm_vc_c, unname(parts))
   }
-  pm_vc_delta(fun, pf[pos], ps$V, ci, level)
+  pm_vc_delta(fun, pf[pos], ps$V, ci, level, ms = pm_re_ms(model))
 }
 
 ## ---- the error term of lm, aov and glm ----
@@ -782,7 +899,27 @@ pm_vc_gam <- function(model, ci, level) {
   # SE of a variance from the width of gam.vcomp()'s Wald interval of log(sd)
   z <- stats::qnorm(1 - (1 - level)/2)
   se_log_sd <- (log(vc[, "upper"]) - log(vc[, "lower"]))/(2 * z)
-  pm_vc_table(est, se = est * 2 * se_log_sd, type = rep("var", length(est)), ci = ci, level = level)
+  pm_vc_table(est, se = est * 2 * se_log_sd, type = rep("var", length(est)), ci = ci, level = level,
+              ms = pm_gam_ms(model))
+}
+
+## The mean square of each smooth's random-effect form, by gam.vcomp()'s names (the label, or label1, label2, ...
+## with several penalties): variance x mean square is the smooth's share of the variance of an observation, whatever
+## the units of the covariate (the variance of s(x) with x in minutes is 1e-9 times that with x in days). As
+## pm_re_ms(); NULL when it cannot be computed.
+pm_gam_ms <- function(model) {
+  tryCatch({
+    X <- stats::model.matrix(model)
+    ms <- unlist(lapply(model$smooth, function(s) {
+      k <- length(s$S)
+      if (!k) return(NULL)
+      Xs <- X[, s$first.para:s$last.para, drop = FALSE]
+      ms <- vapply(seq_len(k), function(j) sum((Xs %*% MASS::ginv(s$S[[j]])) * Xs)/(nrow(X) * s$S.scale[j]), 0)
+      stats::setNames(ms, if (k == 1) s$label else paste0(s$label, seq_len(k)))
+    }))
+    linear <- model$family$family == "gaussian" && model$family$link == "identity"
+    if (is.null(ms)) NULL else structure(ms, ref = if (linear) model$sig2)
+  }, error = function(e) NULL)
 }
 
 ## gam.vcomp() returns a matrix (std.dev, lower, upper) or, without REML/ML,
@@ -814,7 +951,7 @@ pm_vc_aov <- function(model, ci, level) {
   nm <- ifelse(rows == "Within", "residual", rows)
   ord <- c(setdiff(seq_along(rows), which(rows == "Within")), which(rows == "Within"))
   out <- pm_vc_table(stats::setNames(est, nm)[ord], V[ord, ord, drop = FALSE], type = rep("var", length(rows)),
-                     ci = ci, level = level)
+                     ci = ci, level = level, ms = structure(numeric(0), ref = est[rows == "Within"]))
   if (any(est < 0)) attr(out, "note") <- "A negative estimate: that stratum varies less than the one below it."
   out
 }

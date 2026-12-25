@@ -18,8 +18,9 @@
 ## differences of it (R/deriv.R).
 pm_back_funs <- function(back, trans, model, link_scale) {
   d1 <- function(x) pm_back_deriv(trans, x, model, link_scale)
-  d2 <- pm_fd_fun(d1, order = 2)
-  d3 <- pm_fd_fun(d2, order = 3)
+  room <- pm_fd_room(trans)
+  d2 <- pm_fd_fun(d1, order = 2, room = room)
+  d3 <- pm_fd_fun(d2, order = 3, room = room)
   list(h = back, d1 = d1, d2 = d2, d3 = d3)
 }
 
@@ -39,6 +40,10 @@ pm_bias_setup <- function(bias_adjust, sigma, model, link_scale, need = TRUE, ex
   s2 <- 0
   terms <- NULL
   if (on && need) {
+    if (!is.null(pm_response_factor(model))) {
+      stop("bias_adjust is not available for a fit of several responses (each has its own variance); fit each ",
+           "response on its own.", call. = FALSE)
+    }
     # without random effects the inverse link of the linear predictor already is the mean (glm, betareg, ...)
     if (link_scale && !is.null(model) && !inherits(model, c("merMod", "glmmTMB", "lme", "semireg", "clmm"))) {
       if (!is.null(pm_scale_name(model))) {
@@ -90,7 +95,9 @@ pm_bias_sigma2 <- function(model, link_scale, exclude = NULL, smooths = NULL) {
     s2 <- sum(unlist(D)) * model$sigma^2
   }
   if (!link_scale) s2 <- s2 + pm_sigma2(model)      # transformed response: the residual variance too
-  if (!is.finite(s2)) stop("bias_adjust: the variance of this fit is not available; give 'sigma'.", call. = FALSE)
+  if (!isTRUE(is.finite(s2))) {
+    stop("bias_adjust: the variance of this fit is not available; give 'sigma'.", call. = FALSE)
+  }
   if (s2 == 0 && !length(terms))
     warning("bias_adjust: the model has no random effects; give 'sigma' for an adjustment.", call. = FALSE)
   structure(s2, terms = terms)
@@ -109,7 +116,7 @@ pm_bias_sigma2 <- function(model, link_scale, exclude = NULL, smooths = NULL) {
 ## numFactor coordinates) stops: give 'sigma'.
 pm_bias_re_terms <- function(model, exclude = NULL, smooths = NULL) {
   tmb <- inherits(model, "glmmTMB")
-  vc <- if (tmb) glmmTMB::VarCorr(model)$cond else lme4::VarCorr(model)
+  vc <- if (tmb) glmmTMB::VarCorr(model)$cond else pm_mer_varcorr(model)
   f <- if (tmb) stats::formula(model, component = "cond") else stats::formula(model)
   fr <- if (tmb) model$frame else stats::model.frame(model)
   tt <- attr(fr, "terms")

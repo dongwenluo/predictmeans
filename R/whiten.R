@@ -52,11 +52,10 @@ pm_mer_resvar <- function(model) {
 }
 
 ## The whitener of an lmer fit, V = Z Lambda Lambda' Z' + diag(1/w) (prior
-## weights w); 'Lambda' to use other variances in the same structure
-## (permlmer(): the null model's in the alternative's). The one place this is
-## set up for permmodels(), permlmer() and the Freedman-Lane code.
-pm_mer_whiten <- function(model, Lambda = lme4::getME(model, "Lambda")) {
-  pm_whiten(lme4::getME(model, "Z") %*% Lambda, pm_mer_resvar(model))
+## weights w). The one place this is set up for permmodels(), permlmer() (the
+## null model's V) and the Freedman-Lane code.
+pm_mer_whiten <- function(model) {
+  pm_whiten(lme4::getME(model, "Z") %*% lme4::getME(model, "Lambda"), pm_mer_resvar(model))
 }
 
 ## Fitted values X b + offset of an lmer fit, its residuals, and their

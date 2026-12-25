@@ -23,7 +23,8 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 responses \code{MASS::polr}, \code{ordinal::clm}, \code{ordinal::clmm}, \code{VGAM::vglm} and
 \code{nnet::multinom}. Other classes: see \code{\link{pm_coef}}; Bayesian fits: \code{\link{pm_draws}}.
 \code{aov} fits with \code{Error()} and \code{semireg} fits have rules of their own, in the section
-\emph{Models with strata or smooths}.}
+\emph{Models with strata or smooths}. Fits of several responses (\code{lm(cbind(y1, y2) ~ ...)}, \code{vglm}):
+the section \emph{Several responses}.}
 
 \item{modelterm}{Name (in "quotes") for indicating which factor term's predicted mean to be calculated:
 factors of the model joined by ":", e.g. "A" or "A:B". A combination of factors that is not a term of the
@@ -285,7 +286,8 @@ The tables of predictmeans 1.x, rounded, for scripts that read them (\code{print
     Kenward-Roger or Satterthwaite; without a pairs table, more than 100 means and no comparison asked for, t at the
     mean df of the pairs); \code{"Note"} says when they are adjusted, or why not; \code{"For the Same Level of
     Factor"} the same over the pairs that share a level of each factor, and with \code{atvar}
-    \code{"Within levels of atvar"} instead, by level.}
+    \code{"Within levels of atvar"} instead, by level (with the SEDs). For several responses, compared within each,
+    the overall SED and LSD are \code{NA}: they would pool units; read the table by level.}
   \item{\code{`Pairwise p-value`}}{Only when comparisons are asked for: a matrix with t values above the diagonal and
     p-values (adjusted by \code{adj}) below it; with \code{atvar} one matrix per level of \code{atvar}, named by the
     level.}
@@ -299,9 +301,8 @@ Predicted means, their standard errors (SE), standard errors of differences (SED
   differences (LSD) for \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
   \code{glmmTMB}, \code{gam} and \code{semireg} fits (also ordinal, categorical, survival, \code{mmrm},
   \code{betareg},
-  \code{scam}, \pkg{sommer} and Bayesian fits, and other classes through \pkg{emmeans}), with pairwise comparisons,
-  letters and permutation
-  tests. Plots are drawn from the result with \code{\link{autoplot.predictmeans}}, report tables with
+  \code{scam}, \pkg{sommer}, dwreml and Bayesian fits, and other classes through \pkg{emmeans}), with pairwise
+  comparisons, letters and permutation tests. Plots are drawn from the result with \code{\link{autoplot.predictmeans}}, report tables with
   \code{\link{pm_publish}}; \code{\link{advice}} reads the cautions made for this fit and data.
 }
 \note{
@@ -395,6 +396,7 @@ warning):
     \code{glmer}: \code{"containment"}, \code{"between-within"} \cr
   \code{glm}: Poisson, binomial, negative binomial \tab z tests, \code{"asymptotic (z)"} \tab \code{"residual"} \cr
   \code{lm}, \code{aov}, other \code{glm}, \code{gam} \tab \code{"residual"} \tab \cr
+  dwreml \tab \code{"Kenward-Roger"} \tab \code{"KR-average"}, \code{"Satterthwaite"}, \code{"residual"} \cr
 }
 \code{"inner-outer"} is also available for \code{lmer} and \code{lme}, \code{"residual"} for \code{gls}. An
 \code{aov} with \code{Error()} has the df of its strata, a \code{\link{semireg}} fit chooses its own (no
@@ -509,6 +511,28 @@ can take (\code{sqrt(y)}, a sqrt link: not below 0); they are NA when the interv
 or
 contains the pole of \code{1/y}, and \code{response.std.error} is NA for a mean outside them. Odd powers (\code{y^3},
 \code{y^-1} = \code{1/y}) allow negative \code{y}.
+}
+
+\section{Several responses}{
+
+\code{lm} and \code{aov} fits of \code{cbind(y1, y2, ...)}, and \code{VGAM::vglm} fits of families whose fitted mean
+is a parameter with a linear predictor of its own (\code{poissonff}, \code{binomialff}, \code{negbinomial},
+\code{uninormal}, \code{binormal}, \code{betaff}, \code{gamma2}, ...; one or several responses). The responses
+become the levels of a factor \code{trait} of the means. The same holds for \pkg{dwreml} fits of responses stacked in
+one column with a factor \code{trait} in the fixed terms (\code{y ~ trait + trait:A, random = ~ us(trait):Block,
+residual = ~ id(plot):us(trait)}; \code{cbind()} does not work in dwreml 1.0.95).
+
+For a \code{modelterm} without \code{trait} (\code{"A"}) the means are given, and the pairs, letters, contrasts and
+joint tests made, for each response; nothing is averaged over responses. \code{"trait:A"} compares the responses
+too, with their estimated covariance: useful when they are in the same unit (years, sites or methods).
+
+For \code{lm} the tests are exact t tests with the residual df for one response and for the same contrast between
+two of them (as \code{lm(y1 - y2 ~ ...)}), with Satterthwaite df otherwise. \code{\link{pm_joint}} of one contrast
+over several responses is Hotelling's \eqn{T^2} (exact); for several contrasts over several responses use the
+multivariate tests of \code{anova(fit)}. \code{vglm} fits have z tests, \pkg{dwreml} fits their Kenward-Roger df
+for every comparison. The other functions (\code{residplot()}, \code{varcomp()}, \code{permmodels()}, ...) take
+\code{lm} fits of one response and no \code{vglm} fits; those that handle \pkg{dwreml} fits also take stacked
+responses, except \code{R2_model()}.
 }
 
 \section{Class probabilities}{

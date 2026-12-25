@@ -15,8 +15,9 @@ library(ggplot2)
 
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
 `glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg`, the survival
-models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits and single-trait gaussian `sommer` fits
-(`mmes()`, `mmer()`), and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
+models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits, single-trait gaussian `sommer` fits
+(`mmes()`, `mmer()`) and `dwreml` fits, several responses in one fit (`lm(cbind(y1, y2) ~ ...)`, `VGAM::vglm`), and
+Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
 `pm_joint()`, `Kmatrix()`) take the linear basis from another package, chosen once in this order:
 
@@ -155,6 +156,198 @@ residuals (`residplot()`, `permmodels()`, `varcomp()`, ...) stop and name what t
 to a flat stretch (the edge of its constraint) have normal limits that cover poorly (74% for 95% in a simulation);
 the advice `scam_constraint` says when. Their tests are in `test-unsupported-smooths.R` and `test-sommer.R`, not in
 the table below.
+
+## Several responses in one fit: lm(cbind()), VGAM and dwreml
+
+`lm()` and `aov()` fit several responses at once with `cbind()`; `VGAM::vglm()` does so for many distributions. The
+responses become the levels of a factor `trait`, as in ASReml-R. A term given without it is taken for each response:
+the means, pairs and letters are those of a fit of that response alone, and nothing is averaged over responses.
+
+```{r mlm}
+fm <- lm(cbind(Sepal.Length, Petal.Length) ~ Species, data = iris)
+predictmeans(fm, "Species", adj = "tukey")
+```
+
+`"trait:Species"` also compares the responses, with their estimated covariance (here lengths, in one unit). The same
+contrast of two responses is the exact t test of `lm(y1 - y2 ~ ...)`; other pairs have Satterthwaite df. One
+contrast tested jointly over the responses is Hotelling's T²:
+
+```{r mlm-joint}
+contrastmeans(fm, "trait:Species", ctrmatrix = list("Sepal - Petal, setosa" = c(1, 0, 0, -1, 0, 0)))
+pm_joint(fm, "trait:Species", ctrmatrix = rbind(c(0, 1, -1, 0, 0, 0), c(0, 0, 0, 0, 1, -1)))
+```
+
+A `vglm()` fit works when the mean of each response has a linear predictor of its own: `poissonff`, `binomialff`,
+`negbinomial`, `uninormal`, `binormal`, `betaff`, `gamma2` and others, also with constraints (`parallel = `). The
+tests are z tests. For normal responses `lm()` is better: its t tests are exact, while `vglm()` uses the
+maximum-likelihood standard deviation (the advice says how much too narrow its limits are). Families whose mean is
+computed from several parameters (`zipoisson`, `weibullR`) stop with a message, and the categorical families have
+their [own article](ordinal.html).
+
+With random effects or spatial correlation, stack the responses in one column with a factor `trait` and fit the mixed
+model with `dwreml` (next section; `cbind()` does not work in dwreml 1.0.95). The same rule applies, with Kenward-Roger
+df: `"Variety"` means the varieties for each trait, `"trait:Variety"` also compares the traits.
+
+```r
+fit <- dwreml(y ~ trait + trait:Variety, random = ~ us(trait):Block, residual = ~ id(plot):us(trait), data = d)
+predictmeans(fit, "Variety", adj = "tukey")
+```
+
+The other functions (`residplot()`, `varcomp()`, `permmodels()`, ...) take `lm` fits of one response and no `vglm`
+fits; those that handle `dwreml` fits also take stacked responses, except `R2_model()`. Tests: `test-multi-response.R`.
+
+## dwreml (ASReml-R syntax): field trials, multi-site trials, any variance structure
+
+`dwreml` (Butler, Welham and others; not on CRAN) fits gaussian mixed models written as in ASReml-R: AR1 x AR1 fields,
+`us()`, `corgh()`, factor analytic, `dsum()` over sites, relationship matrices. How to choose and use these structures is
+shown on real trials in [Variance structures with dwreml](variance-structures.html); this section says how predictmeans
+computes with them. dwreml gives no predicted means yet, no
+denominator df, and its `vcov()` can hold only part of the covariance. predictmeans takes any of these structures the
+same way: it asks dwreml for the mixed model equations at the fitted variance parameters and at slightly moved ones,
+and computes means, SEs and df from them.
+
+* SEs and df are **Kenward-Roger** (first order, observed information), as for `gls`, `lme` and `lmer` fits: = `lmer`
+  for variance components, = `gls` for AR(1), AR1 x AR1 and unstructured residuals, = SAS `DDFM=KR(FIRSTORDER)` for an
+  AR(1) model with missing values, = a calculation by hand for a multi-site trial (`test-dwreml.R`). SAS's default
+  `DDFM=KR` has other SEs for AR(1); in simulated field trials the first-order ones were the right size, SAS's up to 6%
+  too large and unadjusted ones up to 11% too small.
+* Missing plots kept in the data (`na.method(y = "include")`) are not counted in `n`.
+* The first call evaluates the fit 4 times per variance parameter (0.5 s for one field, 10 to 60 s for 4 to 8 sites with
+  their own parameters), later calls reuse it. `df_method = "residual"` skips this in a very large trial: unadjusted
+  SEs and liberal tests, and the advice says so.
+
+The Slate Hall Farm trial (25 varieties, 10 x 15 plots; output of dwreml 1.0.95):
+
+```r
+library(dwreml)
+data(shf)
+shf <- shf[order(shf$Row, shf$Column), ]          # dwreml wants the rows in the order of the residual formula
+fit <- dwreml(yield ~ Variety, residual = ~ ar1(Row):ar1(Column), data = shf)
+pm_joint(fit, "Variety")
+#>   df1   df2 statistic   p.value
+#> 1  24 76.95     12.78 4.258e-18
+predictmeans(fit, "Variety", adj = "none")        # pairs: df 70 to 95, SEs 1.0 to 1.7% above the unadjusted ones
+varcomp(fit)
+#>                          vcov        SE     2.5 %    97.5 %
+#> cor.residual.Row    4.583e-01    0.0904 2.645e-01 6.166e-01
+#> cor.residual.Column 6.838e-01    0.0649 5.352e-01 7.913e-01
+#> residual            3.875e+04 7908.3081 2.695e+04 6.047e+04
+```
+
+`varcomp()` gives the variances and correlations of any of these structures with SEs and limits: = SAS `PROC MIXED
+COVTEST CL` for variance components, random slopes, AR(1) and unstructured residuals, = a calculation by hand for field
+and multi-site trials (`test-dwreml-varcomp.R`). The SEs are from the observed information, as SAS's; those of dwreml's
+`summary()` are from the average information (`information = "average"`; here 0.083 for the row correlation). `us()`,
+`chol()`, `ante()` and `rr()` are shown as the variances and covariances they imply.
+
+With random varieties, `se_ranef()` gives their effects (BLUPs) with prediction-error SEs and t limits that allow for
+the estimated variance parameters, `predict = TRUE` their predicted values, and `heritability()` the line-mean
+heritabilities with SEs:
+
+```r
+ran <- dwreml(yield ~ 1, random = ~ Variety, residual = ~ ar1(Row):ar1(Column), data = shf)
+se_ranef(ran, "Variety", predict = TRUE)          # variety 1: effect -180.3 (SE 48.3), predicted value 1277 (63.2)
+heritability(ran, "Variety", method = "all", seed = 1)
+#>       method estimate std.error conf.low conf.high
+#>       cullis   0.9060   0.03041   0.8272    0.9510
+#>       piepho   0.9053   0.03084   0.8253    0.9508
+#>        oakey   0.9060   0.03041   0.8272    0.9510
+#>  reliability   0.8698   0.02919   0.8012    0.9172
+#>    simulated   0.9030        NA       NA        NA
+```
+
+Both take any structure: = `lmer` for variance components, = SAS's `Std Err Pred` for a split plot
+(`vcov_adjust = FALSE`), = a calculation by hand for `us()`, `rr() + diag()`, a relationship matrix and AR1 x AR1 fields
+(`test-dwreml-ranef.R`). For `rr(Site, k):Geno` the effects by site are shown, not the scores. With a relationship
+matrix, `vm(Geno, K)`, the heritabilities compare differences between the related lines (see `?heritability`).
+
+`R2_model()` gives Piepho's adjusted R2 (fixed, random and each random term) or Nakagawa's for these fits: = `lmer`,
+`lme` and `gls` for the models those can fit, = the formulas written out for the others (`test-dwreml-r2.R`). A `units`
+term, the nugget beside AR1 x AR1 residuals, is plot error and counts as residual; so does the AR1 x AR1 trend itself.
+Written as a random term, `ar1v(Row):ar1(Column)`, the trend would be in the random part: compare R2 only between fits
+that write it alike (the output says so).
+
+```r
+R2_model(ran)
+#>   Total   Fixed  Random Variety
+#>  31.27%      0%  31.27%  31.27%
+```
+
+`anova()` tests the fixed terms (types I, II, III) with these SEs and df, = `anova()` of the `lmer` fit where that can fit
+the model (`test-dwreml-anova.R`); dwreml's `Wald()` has the same statistics as chi-square tests, without denominator
+df. `residplot()`, `pm_check()` and `residvariogram()` use normalized residuals, as for `gls` and `lme`
+(`test-dwreml-diag.R`): what is left of a pattern over the field is not described by the model. A `units` term counts as
+error of the plots.
+
+```r
+anova(fit)
+#>                  F Df Df.res   Pr(>F)
+#> (Intercept) 851.02  1  11.86 2.06e-12 ***
+#> Variety      12.78 24  76.95  < 2e-16 ***
+residplot(ran)
+pm_check(fit, row = "Row", col = "Column")
+```
+
+A trial at many sites with a factor analytic model: `pm_fa()` summarises `rr(Site, k):Geno + diag(Site):Geno`. Six
+counties, 64 maize hybrids (`agridat::besag.met`):
+
+```r
+data(besag.met, package = "agridat")
+d <- transform(besag.met, Row = factor(row), Col = factor(col))
+d <- d[order(d$county, d$Row, d$Col), ]
+fit <- dwreml(yield ~ county * rep, random = ~ rr(county, 2):gen + diag(county):gen,
+              residual = ~ dsum(~ ar1v(Row):ar1(Col) | county), na.action = na.method(y = "include"), data = d)
+for (i in 1:2) fit <- update(fit)                 # until the parameters have converged: the advice says so
+fa <- pm_fa(fit)
+print(fa, n = 5)
+#> Factor analytic summary of rr(county, 2):gen with county:gen
+#> 6 levels of county, 64 of gen; explained: FA1 62.5%, FA2 11.4%, together 73.9%
+#>
+#> Loadings (principal axes), specific and genetic variance, % explained:
+#>  county   FA1     FA2 specific variance percent.FA1 percent.FA2 percent
+#>      C1 9.086  0.9125   11.476    94.87       87.03      0.8777   87.90
+#>      C2 3.525  1.9350    8.874    25.04       49.61     14.9524   64.56
+#>      C3 6.298 -2.0419   38.387    82.22       48.24      5.0714   53.31
+#>      C4 5.047  0.6952   24.749    50.71       50.24      0.9532   51.19
+#>      C5 9.382 -2.4482    5.741    99.76       88.24      6.0080   94.24
+#>      C6 3.046  5.6486   18.243    59.43       15.62     53.6877   69.30
+#> ...
+#> Overall performance (estimate: OP, with prediction error SE and 95% limits) and stability (rmsd), the 5 highest:
+#>  gen estimate std.error    df conf.low conf.high   rmsd   FA1     FA2
+#>  G05   10.344     3.535 35.97   3.1738     17.51 1.1531 1.706 -0.4114
+#>  G30    9.063     3.186 26.40   2.5197     15.61 1.8816 1.495 -0.6714
+#>  G08    8.061     2.746 13.69   2.1591     13.96 0.7056 1.329  0.2518
+#>  G45    7.391     3.157 22.20   0.8472     13.93 2.8844 1.219 -1.0292
+#>  G20    7.040     2.688 11.31   1.1438     12.94 1.7959 1.161 -0.6408
+ggplot2::autoplot(fa)                             # also "pve", "stability", "performance"
+ggplot2::autoplot(fa, "pve")
+```
+
+<img src="figures/dwreml-fa-biplot.png" alt="Biplot of 64 hybrids and 6 counties on two factors" />
+<img src="figures/dwreml-fa-pve.png" alt="Genetic variance of each county explained by the two factors" />
+
+The loadings are on their principal axes, so they do not depend on how the fit was rotated. `fa$effects` has the total
+effect of each hybrid in each county (factors and specific), `fa$correlation` the genetic correlations. The numbers are
+those of a calculation by hand from the fitted parameters (`test-dwreml-fa.R`). The SEs and t limits allow for the
+estimated loadings and variances (`vcov_adjust = FALSE` takes them as known): in simulated trials
+the 95% limits covered 94 to 96%, against 85 to 93% with the loadings taken as known.
+
+In a multi-site trial the df matter most for what is tested between sites or blocks:
+
+```r
+fit <- dwreml(y ~ Site + Geno, random = ~ diag(Site):Geno + at(Site):Rep,
+              residual = ~ dsum(~ ar1(Row):ar1(Col) | Site), data = d)
+predictmeans(fit, "Site", adj = "none")           # df from the blocks and genotypes, not the hundreds of plots
+```
+
+In simulated trials of 4 sites the 95% limits covered 95 to 96% with these df, and 92 to 94% with the residual df and
+unadjusted SEs.
+
+dwreml takes `weights`, `offset()` and `family` without a word and ignores them, so predictmeans stops for such fits. It
+also stops when a fixed term cannot be rebuilt in R (`pol()` crossed with a factor: write `poly()`). Several
+responses are stacked in one column, as in the section before. A transformed response must be a column of the data: give
+`trans =` for back-transformed means. The functions that refit the model many times (`permmodels()`, `bootmodels()`,
+`CookD()`) stop, as for `scam` and `sommer`.
 
 ## predictmeans' spline bases in other classes
 

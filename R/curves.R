@@ -164,8 +164,9 @@ pm_curve_settings <- function(model, modelterm, covariate, level, df_method, mea
          back_transform = back, test = test),
     Filter(Negate(is.null), list(...)),
     list(component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else mean_type,
-         model_class = class(model)[1],
-         version = as.character(utils::packageVersion("predictmeans"))))
+         model_class = pm_class_label(model),
+         version = as.character(utils::packageVersion("predictmeans"))),
+    pm_mv_settings(model))                                          # (several responses: R/multi-response.R)
 }
 
 ## The classed result: the stable tables first, then the 1.x fields.

@@ -1,0 +1,396 @@
+---
+title: "Variance structures with dwreml: spatial trials, several sites, repeated measures"
+author: "Dongwen Luo"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.align = "center", fig.width = 7,
+                      fig.height = 3.5, comment = "#>")
+options(width = 100)
+```
+
+dwreml (Butler, Welham and others) fits linear mixed models written as in ASReml-R: almost any covariance matrix for the
+random effects and the errors, as a product of simple ones. predictmeans takes such a fit like any other: means,
+comparisons, tests, variance components, plots. This article shows how to choose and use the structures, on real trials:
+
+| | question | structure |
+|---|---|---|
+| [1](#field) | a smooth field trend and the plot error: AR1 x AR1 | `ar1(Row):ar1(Column)`, `units` |
+| [2](#extraneous) | sowing and spraying patterns on top of it | the same, with fixed and random row and column terms |
+| [3](#sites) | varieties at several sites, a field trend at each | `dsum()`, `diag()`, `corh()`, `rr()` |
+| [4](#repeated) | repeated measures, random slopes | `corv()`, `ar1h()`, `ante()`, `us()`, `str()` |
+| [5](#traits) | several traits | `us(trait)` |
+| [6](#related) | related lines (marker or pedigree data) | `vm()` |
+
+dwreml is not on CRAN, and the package website cannot run it, so this page was made with dwreml 1.0.95 and the results
+stored. How the numbers are computed and checked is in [other model classes](other-classes.html) and [how predictmeans is
+checked](validation.html).
+
+```{r setup}
+library(predictmeans)
+library(dwreml)
+library(ggplot2)
+```
+```{r, include = FALSE}
+# dwreml prints a few lines for each fit: left out of this page
+local({
+  show <- knitr::knit_hooks$get("output")
+  noise <- paste0("^(#> )?(OMP using|dwreml 1|Likelihood converged|Parameter convergence|Finished|Reached|Updating|",
+                  "Note: ide)")
+  knitr::knit_hooks$set(output = function(x, options) {
+    l <- strsplit(x, "\n", fixed = TRUE)[[1]]
+    l <- l[!grepl(noise, l)]
+    if (any(nzchar(sub("^#> ?", "", l)))) show(paste0(paste(l, collapse = "\n"), "\n"), options) else ""
+  })
+})
+```
+```{r options, results = "hide"}
+dwreml.options(trace = FALSE, maxit = 200)
+```
+
+Two small helpers are used throughout. dwreml stops when the likelihood settles, sometimes before the variance parameters
+do: `converged()` continues until both have. `compare()` lists the REML log-likelihood and AIC of fits with the **same
+fixed effects** (REML likelihoods of different fixed effects cannot be compared).
+
+```{r helpers}
+converged <- function(fit) {
+  for (i in 1:5) if (!all(fit$converge)) fit <- update(fit)
+  fit
+}
+compare <- function(fits) {
+  ll <- lapply(fits, logLik)
+  d <- data.frame(logLik = vapply(ll, as.numeric, 0), parameters = vapply(ll, attr, 0, "df"))
+  d$AIC <- -2 * d$logLik + 2 * d$parameters
+  d
+}
+```
+
+## 1. A field trend: AR1 x AR1 {#field}
+
+The Slate Hall Farm trial: 25 wheat varieties, 6 replicates, 10 rows by 15 columns of plots. Each replicate is a 5 x 5
+square, with its rows (`RowBlk`) and columns (`ColBlk`) as incomplete blocks. dwreml wants the data in the order of the
+residual formula.
+
+```{r shf}
+data(shf)
+shf <- shf[order(shf$Row, shf$Column), ]
+fits <- list(
+  blocks = dwreml(yield ~ Rep + Variety, random = ~ RowBlk + ColBlk, data = shf),
+  AR1xAR1 = dwreml(yield ~ Rep + Variety, residual = ~ ar1(Row):ar1(Column), data = shf),
+  `AR1xAR1 + plot error` = dwreml(yield ~ Rep + Variety, random = ~ units, residual = ~ ar1(Row):ar1(Column),
+                                  data = shf))
+fits <- lapply(fits, converged)
+compare(fits)
+```
+
+`ar1(Row):ar1(Column)` makes the correlation of two plots $\rho_R^{|\Delta row|}\,\rho_C^{|\Delta column|}$: it falls
+smoothly with the distance in each direction. `units` adds an independent error for each plot (the *nugget*:
+measurement error, small-scale variation). Without it, that error must go into the correlations, which come out too
+low:
+
+```{r shf-vc}
+varcomp(fits$AR1xAR1)
+varcomp(fits[["AR1xAR1 + plot error"]])
+```
+
+AIC takes the model with both. The variogram of its normalized residuals should stay near 1 at every lag. With 150 plots,
+values between 0.8 and 1.2 are chance (585 data sets simulated from this model, `dev/dwreml-probe/sim-variogram.R`), so
+nothing here speaks against it:
+
+```{r shf-variogram, fig.height = 3.2, fig.cap = "", fig.alt = "Residual variogram of AR1 x AR1 with plot error"}
+v <- residvariogram(fits[["AR1xAR1 + plot error"]], row = "Row", col = "Column", plot = FALSE)
+autoplot(v)
+```
+
+**The model in full**, for the report (`pm_publish()` typesets it):
+
+```{r shf-equation}
+fit <- fits[["AR1xAR1 + plot error"]]
+pm_equation(fit)
+```
+
+**What it changes for the varieties.** The joint test and the comparisons, with Kenward-Roger df:
+
+```{r shf-means}
+pm_joint(fit, "Variety")
+sed <- function(f) mean(predictmeans(f, "Variety", adj = "none")$pairs$std.error)
+round(vapply(fits, sed, 0), 1)            # mean SE of a difference between two varieties
+p <- predictmeans(fit, "Variety", adj = "tukey")
+best <- p$pairs[order(p$pairs$p.adj), ]
+head(best[c("contrast", "estimate", "std.error", "df", "adj.conf.low", "adj.conf.high", "p.adj")], 4)
+```
+
+The structure is chosen by its likelihood, not by the smallest SE: AR1 x AR1 without plot error gives a smaller one, but
+fits worse (AIC 1358 against 1352).
+
+### The trend as a smooth surface
+
+The same model can be written with the trend as a random effect and the plot error as the residual. `ar1v()` is `ar1()`
+with a variance:
+
+```{r shf-surface}
+field <- converged(dwreml(yield ~ Rep + Variety, random = ~ ar1v(Row):ar1(Column), residual = ~ idv(units), data = shf))
+c(field$loglik, fit$loglik)               # the same model
+varcomp(field)
+```
+
+Now `se_ranef()` predicts the trend at every plot, smoothed over its neighbours (kriging), with its prediction error:
+
+```{r shf-map, fig.width = 9, fig.height = 2.8, fig.cap = "", fig.alt = "Maps of the field: yields, predicted trend, residuals"}
+trend <- se_ranef(field)
+i <- match(paste(shf$Row, shf$Column, sep = ":"), trend$level)
+maps <- data.frame(Row = as.integer(shf$Row), Column = as.integer(shf$Column),
+                   yield = shf$yield - mean(shf$yield), trend = trend$estimate[i], residual = residuals(field))
+long <- data.frame(maps[rep(seq_len(nrow(maps)), 3), 1:2], value = unlist(maps[3:5]),
+                   what = factor(rep(names(maps)[3:5], each = nrow(maps)), names(maps)[3:5],
+                                 c("yield - mean", "predicted field trend", "residual (plot error)")))
+ggplot(long, aes(Column, Row, fill = value)) +
+  geom_tile() +
+  facet_wrap(~ what) +
+  scale_fill_gradient2(low = "#2166AC", mid = "#F7F7F7", high = "#B2182B", name = NULL) +
+  scale_x_continuous(breaks = c(1, 5, 10, 15)) +
+  scale_y_reverse(breaks = c(1, 4, 7, 10)) +
+  coord_equal(expand = FALSE)
+```
+
+The large patches are the trend; what is left looks like noise. A plot without a yield gets its predicted trend too, from
+its neighbours: keep it in the data with `na.action = na.method(y = "include")`.
+
+### More than one description of the field
+
+Blocks and trend can both be in the model. A larger model can never have a lower maximum of the likelihood, but the first
+fit of dwreml does:
+
+```{r shf-start}
+first <- dwreml(yield ~ Rep + Variety, random = ~ RowBlk + ColBlk + units, residual = ~ ar1(Row):ar1(Column), data = shf)
+second <- dwreml(yield ~ Rep + Variety, random = ~ RowBlk + ColBlk + idv(units, init = 0.1),
+                 residual = ~ ar1(Row, init = 0.7):ar1(Column, init = 0.9), data = shf)
+compare(list(`AR1xAR1 + plot error` = fit, `+ blocks` = converged(first), `+ blocks, better start` = converged(second)))
+```
+
+The first fit stopped with the variances of the blocks and of `units` at zero, and `converged()` does not get it away from
+there. Starting near the values of the smaller model does (`init =`; variances relative to the residual variance). Always
+compare the log-likelihood of a model with those of the smaller models inside it. Here the blocks add little once the
+trend is in the model (AIC is not lower), so the trend with plot error is kept.
+
+Other smooth surfaces (tensor product splines, thin-plate splines, `semireg()`) are compared with AR1 x AR1 on the same
+trial in [spatial analysis of a field trial](spatial.html). Correlations that depend on the distance itself (exponential,
+spherical, Gaussian) are not in dwreml 1.0.95: use `gls()` or `lme()` with `corExp()`, `corSpher()` or `corGaus()`.
+
+## 2. Extraneous variation: sowing and spraying {#extraneous}
+
+Fields also have patterns that are not smooth: machines work in rows and columns. The South Australian wheat trial of
+Gilmour, Cullis and Verbyla (1997; `gilmour.serpentine` in the package agridat) has 107 varieties on 22 rows by 15
+columns. It was sown three rows at a time (left, middle and right row of the drill) and sprayed up and down the columns.
+
+```{r serp, fig.cap = "", fig.alt = "Residual variogram of the serpentine trial, with dips at 3 and 6 rows and at 4 columns"}
+g <- agridat::gilmour.serpentine
+g$Row <- factor(g$row)
+g$Col <- factor(g$col)
+g <- g[order(g$Col, g$Row), ]
+s1 <- converged(dwreml(yield ~ gen, random = ~ units, residual = ~ ar1(Col):ar1(Row), data = g))
+v <- residvariogram(s1, row = "Row", col = "Col", plot = FALSE)
+autoplot(v)
+```
+
+The semivariance dips at 3 and 6 rows and at 4 columns: those plots are more alike than their neighbours. The drill
+repeats every 3 rows, the sprayer (up one column, down the next) every 4 columns. These effects have a cause, so they go in the model as fixed factors. Starting
+values near those of `s1` (`varcomp(s1)`, relative to the residual variance) keep dwreml from stopping short:
+
+```{r serp-fixed}
+g$drill <- factor(ifelse(g$row %% 3 == 0, "middle", "outer"))
+g$spray <- factor((g$col - 1) %% 4 + 1)
+s2 <- converged(dwreml(yield ~ gen + drill + spray, random = ~ idv(units, init = 0.3),
+                       residual = ~ ar1(Col, init = 0.7):ar1(Row, init = 0.9), data = g))
+s3 <- converged(dwreml(yield ~ gen + drill + spray, random = ~ Row + Col + idv(units, init = 0.3),
+                       residual = ~ ar1(Col, init = 0.7):ar1(Row, init = 0.9), data = g))
+anova(s2)
+predictmeans(s2, "drill", adj = "none")
+compare(list(`drill and spray` = s2, `+ random rows and columns` = s3))
+```
+
+The middle rows of the drill yielded 31 less (SED 7, 60 df). The two means themselves have wide limits: with correlations
+this close to 1 the level of the whole field is poorly known, and it cancels in the difference. Random rows and columns
+catch patterns without a known cause; here they add nothing once the two known ones are in the model. (`anova()` judges
+the fixed terms: likelihoods or AIC of REML fits with different fixed terms are not comparable.)
+
+## 3. Several sites {#sites}
+
+A maize trial at 6 sites (counties), 64 genotypes in 3 replicates at each (`besag.met` in agridat). Each site has its own
+field trend and residual variance, `dsum(~ ar1(Row):ar1(Col) | Site)`; the question is how the genotype effects of the
+sites are related:
+
+```{r met}
+d <- agridat::besag.met
+d <- data.frame(Site = d$county, Rep = d$rep, Geno = d$gen, Row = factor(d$row), Col = factor(d$col), yield = d$yield)
+d <- d[order(d$Site, d$Row, d$Col), ]
+keep <- na.method(y = "include")                         # plots without a yield keep their place in the field
+met <- list(
+  `no field trend` = dwreml(yield ~ Site + Site:Rep, random = ~ diag(Site):Geno,
+                            residual = ~ dsum(~ units | Site), na.action = keep, data = d),
+  `diag: unrelated` = dwreml(yield ~ Site + Site:Rep, random = ~ diag(Site):Geno,
+                             residual = ~ dsum(~ ar1(Row):ar1(Col) | Site), na.action = keep, data = d),
+  `corh: one correlation` = dwreml(yield ~ Site + Site:Rep, random = ~ corh(Site):Geno,
+                                   residual = ~ dsum(~ ar1(Row):ar1(Col) | Site), na.action = keep, data = d),
+  `rr + diag: factor analytic` = dwreml(yield ~ Site + Site:Rep, random = ~ rr(Site, 1):Geno + diag(Site):Geno,
+                                        residual = ~ dsum(~ ar1(Row):ar1(Col) | Site), na.action = keep, data = d))
+met <- lapply(met, converged)
+compare(met)
+```
+
+The field trends matter most. The genotype effects are clearly correlated between sites; one correlation for all pairs of
+sites does as well as the factor analytic model. Its genetic variances, the correlation, and the field at the first site:
+
+```{r met-vc}
+corh <- met[["corh: one correlation"]]
+v <- varcomp(corh)
+v[grepl("Geno|C1", rownames(v)), ]
+```
+
+The site means, with SEs and df from each site's own errors and genotypes:
+
+```{r met-means}
+predictmeans(corh, "Site", adj = "tukey")
+```
+
+`pm_fa()` summarises the factor analytic fit: the loadings and the variance explained at each site, the genetic
+correlations, and for each genotype its overall performance (OP):
+
+```{r met-fa, fig.height = 4, fig.cap = "", fig.alt = "Overall performance of the best genotypes with prediction limits"}
+fa <- pm_fa(met[["rr + diag: factor analytic"]])
+fa$sites
+round(fa$correlation, 2)
+head(fa$genotypes, 3)
+autoplot(fa, type = "performance")
+```
+
+The factor explains most of the genetic variance at some sites and little at C6, whose ranking of the genotypes is its own.
+With two or more factors (`rr(Site, 2)`), `autoplot(fa)` is a biplot and `type = "stability"` shows OP against the stability
+of each genotype (RMSD).
+
+## 4. Repeated measures {#repeated}
+
+A distance in the skull (mm) of 16 boys and 11 girls at ages 8, 10, 12 and 14 (`nlme::Orthodont`). The errors of a child
+are correlated; children are independent, `id(Subject)`. The candidates, from the simplest to any covariance matrix:
+
+```{r rm}
+h <- as.data.frame(nlme::Orthodont)
+h <- h[order(h$Sex, as.character(h$Subject), h$age), ]
+h$Subject <- factor(h$Subject, levels = unique(h$Subject), ordered = FALSE)
+h$Age <- factor(h$age)
+rep_fits <- list(
+  `corv: one correlation` = dwreml(distance ~ Sex * Age, residual = ~ id(Subject):corv(Age), data = h),
+  `ar1v: falls with time` = dwreml(distance ~ Sex * Age, residual = ~ id(Subject):ar1v(Age), data = h),
+  `ar1h: + a variance per age` = dwreml(distance ~ Sex * Age, residual = ~ id(Subject):ar1h(Age), data = h),
+  `ante: antedependence` = dwreml(distance ~ Sex * Age, residual = ~ id(Subject):ante(Age, 1), data = h),
+  `us: any` = dwreml(distance ~ Sex * Age, residual = ~ id(Subject):us(Age), data = h),
+  `corv for each sex` = dwreml(distance ~ Sex * Age, residual = ~ dsum(~ id(Subject):corv(Age) | Sex), data = h))
+rep_fits <- lapply(rep_fits, converged)
+compare(rep_fits)
+```
+
+The best has one correlation between ages, but its own for each sex:
+
+```{r rm-best}
+best <- rep_fits[["corv for each sex"]]
+varcomp(best)
+predictmeans(best, "Sex:Age", atvar = "Age", adj = "none")
+```
+
+**Random slopes.** `str()` gives an intercept and a slope for each child, with a covariance between them (as
+`(t | Subject)` in lme4), and `pm_slopes()` compares the growth rates. Age is counted from 11, so the intercept is a child
+in the middle of the data, which also keeps the fit stable:
+
+```{r rm-slopes}
+h$t <- h$age - 11
+slopes <- converged(dwreml(distance ~ Sex * t, data = h,
+                           random = ~ str(~ Subject + Subject:t, ~ us(2, init = c(3, -0.1, 0.1)):id(27))))
+varcomp(slopes)
+pm_slopes(slopes, "t", "Sex")
+```
+
+## 5. Several traits {#traits}
+
+Barley lines of the cross Steptoe x Morex (150 lines, `steptoe.morex.pheno` in agridat), yield and height at 6 of its
+environments. The traits are stacked in one column, with the factor `trait` in the fixed terms and `us(trait)` for the
+lines and for the errors of a plot:
+
+```{r traits}
+data(steptoe.morex.pheno, package = "agridat")
+w <- subset(steptoe.morex.pheno, env %in% c("ID91", "MN92", "MTi91", "OR91", "SKo92", "WA91") &
+              !gen %in% c("Steptoe", "Morex"))
+w <- droplevels(w)
+w$plot <- factor(seq_len(nrow(w)))
+two <- data.frame(w[rep(seq_len(nrow(w)), each = 2), c("env", "gen", "plot")],
+                  trait = factor(rep(c("yield", "height"), nrow(w)), c("yield", "height")),
+                  y = as.vector(rbind(w$yield, w$height)))
+biv <- converged(dwreml(y ~ trait + trait:env, random = ~ us(trait, init = c(0.3, -1, 60)):gen,
+                        residual = ~ id(plot):us(trait, init = c(1, 0.5, 50)), data = two))
+v <- varcomp(biv)
+v
+g <- setNames(v$vcov, rownames(v))                             # the genetic correlation of the two traits:
+g[["trait:gen.height.yield"]]/sqrt(g[["trait:gen.yield"]] * g[["trait:gen.height"]])
+```
+
+A term without `trait` is taken for each trait, with its own plot scale, SED and letters; nothing is averaged over traits:
+
+```{r traits-means, fig.height = 3.2, fig.cap = "", fig.alt = "Means of yield and height by environment, a panel for each trait"}
+p <- predictmeans(biv, "env", adj = "tukey")
+p
+autoplot(p)
+```
+
+## 6. Related lines {#related}
+
+The same cross has 223 markers. They give a relationship matrix K of the lines, and `vm(gen, K)` its covariance to the line
+effects (genomic prediction, GBLUP). `ide(gen)` adds what the markers do not explain:
+
+```{r gblup}
+data(steptoe.morex.geno, package = "agridat")
+M <- do.call(cbind, lapply(steptoe.morex.geno$geno, function(chr) chr$data))
+M <- 2 * M - 3                                                 # -1, 1
+M[is.na(M)] <- 0
+rownames(M) <- as.character(steptoe.morex.geno$pheno$gen)
+K <- tcrossprod(M)/ncol(M) + diag(0.01, nrow(M))               # (a small ridge: K must be positive definite)
+b <- droplevels(subset(steptoe.morex.pheno, gen %in% rownames(M)))
+b$gen <- factor(b$gen, levels = rownames(M))
+assign("K", K, envir = globalenv())                            # dwreml looks for K in the global environment
+gs <- list(`gen: unrelated lines` = dwreml(yield ~ env, random = ~ gen, data = b),
+           `vm(gen, K): markers` = dwreml(yield ~ env, random = ~ vm(gen, K), data = b),
+           `both` = dwreml(yield ~ env, random = ~ vm(gen, K) + ide(gen), data = b))
+gs <- lapply(gs, converged)
+compare(gs)
+varcomp(gs$both)
+```
+
+The markers explain about 70% of the variance between lines (0.11 of 0.15). The heritability of the line means (both
+terms), and the five best lines by the marker part, with their predicted yields:
+
+```{r gblup-lines}
+heritability(gs$both, "gen", method = "cullis")
+u <- se_ranef(gs$both, predict = TRUE)
+u <- u[u$group == "vm(gen, K)", ]
+head(u[order(-u$prediction), c("level", "estimate", "std.error", "prediction", "prediction.std.error")], 5)
+```
+
+## What to check in every fit
+
+* **Convergence**: both elements of `fit$converge` are 1, and no larger model has a lower log-likelihood than a smaller one.
+  Else continue with `update()` or give starting values.
+* **Variances at zero, correlations at 1**: `varcomp()` says so. The structure asks for more than the data tell: take a
+  simpler one.
+* **The residuals**: `residvariogram()` for a field, `pm_check()` and `residplot()` for the rest.
+* **The structure**: AIC or a likelihood-ratio test between fits with the same fixed effects.
+* **Standard errors** of means, differences, predicted random effects (`se_ranef()`) and `pm_fa()` allow for the estimated
+  variance parameters (Kenward-Roger). Few levels or sites leave them wide: that is the information in the data.
+
+## References
+
+Gilmour AR, Cullis BR, Verbyla AP (1997). Accounting for natural and extraneous variation in the analysis of field
+experiments. *Journal of Agricultural, Biological, and Environmental Statistics* 2, 269-293.
+
+Kenward MG, Roger JH (1997). Small sample inference for fixed effects from restricted maximum likelihood. *Biometrics*
+53, 983-997.
+
+Smith A, Cullis B, Thompson R (2001). Analyzing variety by environment data using multiplicative mixed models and
+adjustments for spatial field trend. *Biometrics* 57, 1138-1147.

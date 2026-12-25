@@ -231,7 +231,8 @@ test_that("se_ranef() tables: blocks by term, the SE type in the notes, predicte
   expect_identical(t1$head, c("Term", "Level"))
   expect_identical(prd_cell(t1, "est"), rd$estimate[o])
   expect_identical(prd_cell(t1, "se"), rd$std.error[o])
-  expect_match(t1$notes$text[2], "prediction error")
+  expect_match(t1$notes$text[2], "prediction error.*allowing for the estimated variance parameters")
+  expect_match(t1$notes$text[2], paste0("(Satterthwaite df), df ", round(min(rd$df), 2)), fixed = TRUE)
   p <- se_ranef(lme4::lmer(Reaction ~ Days + (1 | Subject), lme4::sleepstudy), predict = TRUE,
                 type = "conditional")
   t2 <- pm_publish(p)
@@ -275,4 +276,56 @@ test_that("permmodels() tables: anova and coefficients with the permutation p-va
   k <- pm_publish(pm, "coefficients")
   expect_identical(k$rows$Term, rownames(pm$COEFFICENTS))
   expect_identical(k$cols$role[k$cols$label == "Estimate"], "estimate")
+})
+
+test_that("heritability() tables: the forms, their SEs where there are some, what print() says", {
+  skip_on_cran()
+  fm <- lme4::lmer(yield ~ nitro + (1 | Block) + (1 | Variety), oats_fac())
+  h <- quiet(heritability(fm, "Variety", method = "all", nsim = 500, seed = 1))
+  tb <- pm_publish(h)
+  expect_identical(tb$rows$Form, c("Standard", "Cullis", "Piepho", "Oakey", "Reliability", "Simulated"))
+  expect_identical(tb$cells$value[tb$cells$col == "est"], h$estimate)
+  expect_identical(tb$cells$value[tb$cells$col == "se"], h$std.error[1])               # (the others have none: blank)
+  n <- function(t, kind) t$notes$text[t$notes$kind == kind]
+  expect_match(n(tb, "se"), "^SE and limits of Standard: delta method")
+  expect_match(n(tb, "simulated"), "Monte Carlo SE .* \\(500 draws\\)")
+  expect_match(n(tb, "forms"), "Cullis: 1 - mean variance of a difference of two BLUPs", fixed = TRUE)
+  said <- capture.output(print(h))
+  expect_identical(paste0(said[2], "."), n(tb, "variances"))
+  expect_match(said[1], sub("\\.$", "", n(tb, "method")), fixed = TRUE)
+  expect_identical(pm_inline(tb, "Standard"), sprintf("%.2f (%.2f, %.2f)", h$estimate[1], h$conf.low[1],
+                                                      h$conf.high[1]))
+  one <- pm_publish(quiet(heritability(fm, "Variety")))                                # no SE at all: no such columns
+  expect_identical(one$cols$key, "est")
+  expect_length(n(one, "se"), 0)
+  # a limit near 0 takes no more decimals; an SE does (0.004 is not 0.00); bootstrap named
+  b <- h[2, ]
+  b[1, c("estimate", "std.error", "conf.low", "conf.high")] <- c(0.98, 0.004, 1e-9, 0.99)
+  attributes(b)[c("components", "conf_level", "genotype", "nboot")] <-
+    c(attributes(h)[c("components", "conf_level", "genotype")], list(50))
+  expect_match(format(pm_publish(b), "markdown")[3], "| Cullis | 0.98 | 0.0040 | 0.00 | 0.99 |", fixed = TRUE)
+  expect_identical(n(pm_publish(b), "se"), "SE and limits: 50 parametric bootstrap draws (percentile limits).")
+  expect_error(pm_publish(h[, 2:3]), "give the whole result")
+  expect_identical(sort(rownames(pm_h2_forms)), sort(setdiff(eval(formals(heritability)$method), "all")))
+})
+
+test_that("R2_model() tables: percentages as printed, for both methods and Bayesian fits", {
+  fm <- lme4::lmer(yield ~ nitro + (1 | Block) + (1 | Variety), oats_fac())
+  r <- quiet(R2_model(fm))
+  tb <- pm_publish(r)
+  expect_identical(tb$rows$Component, names(r))
+  expect_equal(tb$cells$value, 100 * unname(as.numeric(r)), tolerance = 1e-15)
+  expect_match(tb$notes$text[1], "^Adjusted R2 for mixed models \\(Piepho\\)\\.")
+  expect_identical(pm_inline(tb, "Total", "{estimate}%"), sprintf("%.2f%%", 100 * r[["Total"]]))
+  k <- pm_publish(quiet(R2_model(fm, "nakagawa")))
+  expect_identical(k$rows$Type, c("Marginal", "Conditional"))
+  expect_match(k$notes$text[1], "conditional: by the fixed and random effects", fixed = TRUE)
+  expect_match(pm_publish(R2_model(lm(yield ~ nitro, oats_fac())))$notes$text[1], "^Adjusted R2 \\(Piepho\\)\\.")
+  # a Bayesian result (its class made here: no sampler needed)
+  b <- structure(data.frame(R2 = c("Marginal", "Conditional"), estimate = c(0.3, 0.62), posterior.sd = c(0.05, 0.04),
+                            conf.low = c(1e-6, 0.5), conf.high = c(0.4, 0.7)), class = c("pm_bayes_r2", "data.frame"),
+                 draws = matrix(0, 400, 2), conf_level = 0.95)
+  tb <- pm_publish(b)
+  expect_identical(format(tb, "markdown")[3], "| Marginal | 0.30 | 0.05 | 0.00 | 0.40 |")
+  expect_identical(capture.output(print(b))[1], sub("\\. Marginal:.*", "", tb$notes$text[1]))
 })

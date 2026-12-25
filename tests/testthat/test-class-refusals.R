@@ -8,8 +8,8 @@ test_that("classes refused by permmodels() and varcomp() say so (pm_perm_check()
   expect_error(permmodels(fa, nperm = 5, method = "freedman-lane"), "does not handle aov models with Error")
   fg <- suppressWarnings(suppressMessages(lme4::glmer(cnt ~ a + (1 | b), data = d, family = poisson)))
   expect_error(permmodels(fg, nperm = 5, method = "raw"), "use method = \"freedman-lane\"")
-  expect_error(varcomp(lm(cbind(y, y2) ~ a, data = d)), "varcomp\\(\\) handles")
-  expect_error(varcomp(aov(cbind(y, y2) ~ a, data = d)), "varcomp\\(\\) handles")
+  expect_error(varcomp(lm(cbind(y, y2) ~ a, data = d)), "several responses")
+  expect_error(varcomp(aov(cbind(y, y2) ~ a, data = d)), "several responses")
 })
 
 test_that("R2_model() of 0/1 data with a cauchit link: the working variance, not a residual variance of 0", {

@@ -21,6 +21,7 @@
 ##   separated    sparse levels with no response of one kind (complete separation), and for semireg fits the
 ##                smooths of those levels (separated_smooths): curves fitted to no information
 ##   loglik_na    the fit's logLik() is NA (no AIC, BIC or likelihood-ratio test from it)
+##   short        an lmer() fit that stopped short of its REML (or ML) optimum (pm_lmm_short(), R/re-terms.R)
 ## Bayesian fits (draws, no Wald SEs) have no fit-health check.
 
 ## The coefficient blocks of a fit: list of list(part, est, V (covariance aligned with est, or NULL), link, X (design
@@ -267,7 +268,7 @@ pm_fit_health_ <- function(model) {
     tryCatch(suppressWarnings(as.numeric(stats::logLik(fit))), error = function(e) NULL)
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
        few_levels = if (length(few)) few, kind = kind, gam_reml = pm_health_gam_reml(fit),
-       collinear = pm_health_collinear(fit),
+       collinear = pm_health_collinear(fit), short = pm_lmm_short(fit),
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
        sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = coxc),               # (pm_separated_rows())
@@ -295,6 +296,7 @@ pm_health_gam_reml <- function(fit) {
 pm_health_aliased <- function(model, fit) {
   b <- tryCatch(pm_coef(if (inherits(model, "semireg")) fit else model), error = function(e) NULL)
   drop <- names(b)[is.na(b)]
+  if (inherits(model, "pm_mvfit")) drop <- unique(model$parts$xnames[model$parts$col[is.na(b)]])   # (in each response)
   if (inherits(fit, "merMod")) drop <- union(drop, names(attr(lme4::getME(fit, "X"), "col.dropped")))
   if (inherits(fit, "glmmTMB")) {
     z <- glmmTMB::fixef(fit)$zi
@@ -911,12 +913,20 @@ pm_separated_apply <- function(L, h, est, se) {
 }
 
 ## Singular fit of a mixed model (a variance component estimated as zero, or
-## a correlation as +-1), as lme4::isSingular(): TRUE or FALSE for lmer and
-## glmer fits, NA for other classes. SAS notes such fits as "Estimated G
-## matrix is not positive definite".
+## a correlation as +-1), as lme4::isSingular() with its tolerance, but on
+## theta x root mean square of the covariate (pm_theta_sd()): isSingular() calls
+## the slope of a covariate in minutes or years singular because it is a
+## small number. TRUE or FALSE for lmer, glmer, clmm and dwreml fits, NA for other classes.
+## SAS notes such fits as "Estimated G matrix is not positive definite".
 pm_singular <- function(model) {
   # clmm: a random-effect SD at 0 (below 1e-3, ordinal's own boundary), treated as known (pm_ord_vcov())
   if (inherits(model, "clmm")) return(any(vapply(model$ST, function(m) any(diag(as.matrix(m)) <= 1e-3), logical(1))))
+  # (B: at its bound; a correlation there has its own advice, pm_advice_dwreml())
+  if (inherits(model, "dwreml")) return(any(pm_dw_at_bound(model) & model$vparameters.type != "R"))
   if (!inherits(model, "merMod")) return(NA)
-  isTRUE(tryCatch(lme4::isSingular(model), error = function(e) FALSE))
+  # (relative to the residual SD: as Kenward-Roger leaves out a component, R/kr.R; a glmer fit without a dispersion has
+  # none, its SDs are on the link scale: lme4's own tolerance)
+  zero <- if (lme4::getME(model, "devcomp")$dims[["useSc"]]) pm_theta_zero(model) else
+    pm_theta_sd(model) < lme4::getSingTol()
+  isTRUE(any(zero, na.rm = TRUE))
 }

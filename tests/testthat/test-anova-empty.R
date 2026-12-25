@@ -164,3 +164,17 @@ test_that("a raw polynomial of the year is tested as the centred one (lm()'s tol
   # (until 2026-12-24: "not testable", 0 df, with an empty cell)
   expect_equal(f(lm(y ~ A*B + year + I(year^2), d)), f(lm(y ~ A*B + c + I(c^2), d)), tolerance = 1e-6)
 })
+
+test_that("Type III with an aliased covariate and no factor in the model", {
+  # (it stopped with lm()'s "0 (non-NA) cases" before 2026-12-24)
+  s <- lme4::sleepstudy
+  s$x2 <- as.integer(s$Subject)
+  s$x3 <- 2 * s$Days
+  a <- quiet(anova(lme4::lmer(Reaction ~ Days + x3 + x2 + (1 | Subject), s), advice = FALSE))
+  r <- quiet(anova(lme4::lmer(Reaction ~ Days + x2 + (1 | Subject), s), advice = FALSE))
+  expect_equal(unlist(a["x2", ]), unlist(r["x2", ]), tolerance = 1e-6)
+  expect_equal(a[c("Days", "x3"), "Df"], c(0, 0))                      # (each is the other's multiple: as SAS Type III)
+  b <- pm_anova(lm(Reaction ~ 0 + Days + x3 + x2, s), "III")
+  expect_equal(b["x2", "F value"], drop1(lm(Reaction ~ 0 + Days + x2, s), . ~ ., test = "F")["x2", "F value"],
+               tolerance = 1e-6)
+})

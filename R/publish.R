@@ -24,14 +24,17 @@
 #' \code{options(predictmeans.knit = "console")} gives the console view of \code{print()} for every result.
 #' @param x A result of \code{\link{predictmeans}}, \code{\link{contrastmeans}}, \code{\link{semipred}},
 #'   \code{\link{covariatemeans}}, \code{\link{pm_slopes}}, \code{\link{pm_joint}}, \code{\link{se_ranef}},
-#'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}}, \code{\link{pm_equation}}
+#'   \code{\link{permmodels}} (also \code{bootmodels()}), \code{\link{varcomp}},
+#'   \code{\link{heritability}}, \code{\link{R2_model}} (in percent, as printed), \code{\link{pm_fa}},
+#'   \code{\link{pm_equation}}
 #'   (\code{type = "fitted"} or \code{"by"}), or an \code{anova()} table (of a model fitted with lme4: the
 #'   package's own table; of a \code{\link{semireg}} fit).
 #' @param table For \code{predictmeans()} results: \code{"means"} (the default), \code{"pairs"} (the pairwise
 #'   comparisons: difference, SE, df, limits, p-values) or \code{"probs"} (the class probabilities of an ordinal fit);
 #'   for curves \code{"means"}, \code{"pairs"} (with \code{contr}) or \code{"slopes"} (\code{semipred(deriv = )});
 #'   for \code{pm_slopes()} \code{"slopes"} or \code{"pairs"}; for \code{permmodels()} \code{"anova"} or
-#'   \code{"coefficients"}; for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}.
+#'   \code{"coefficients"}; for \code{anova()} of a \code{semireg()} fit \code{"fixed"} or \code{"smooth"}; for
+#'   \code{pm_fa()} \code{"genotypes"}, \code{"sites"} or \code{"correlation"}.
 #' @param layout For means: \code{"auto"} (the default): one factor long (one row per mean); two factors and no
 #'   \code{atvar} wide (the first factor of \code{modelterm} down, the second across, the SE, SED and LSD in rows
 #'   under the means, as a Genstat table of means); with \code{atvar} nested: the \code{atvar} factors (in the
@@ -79,8 +82,8 @@ pm_publish <- function(x, ...) UseMethod("pm_publish")
 #' @export
 pm_publish.default <- function(x, ...) {
   stop("pm_publish() takes a result of predictmeans(), contrastmeans(), semipred(), covariatemeans(), pm_slopes(), ",
-       "pm_joint(), se_ranef(), permmodels(), pm_equation(), varcomp() or an anova table; not an object of class '", class(x)[1],
-       "'.", call. = FALSE)
+       "pm_joint(), se_ranef(), permmodels(), pm_equation(), varcomp(), heritability(), R2_model(), pm_fa() or an ",
+       "anova table; not an object of class '", class(x)[1], "'.", call. = FALSE)
 }
 
 ## The decimals of each role: 'digits' a number (estimates) or a named vector (roles); p-values 3, df 1.
@@ -277,7 +280,7 @@ pm_stepwise_note <- function(s, adjusted) {
 }
 
 ## Equal up to rounding error.
-pm_all_equal <- function(v) length(v) > 0 && diff(range(v)) <= 1e-8 * max(1, abs(v))
+pm_all_equal <- function(v) length(v) > 0 && diff(range(v)) <= 1e-8 * max(abs(v))
 
 ## ----- predictmeans() results -------------------------------------------------------------------------------
 
@@ -332,7 +335,16 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
           if (!is.null(s$vcov) && !identical(s$vcov, "model")) paste0("covariance ", s$vcov))
   vc <- if (length(vc)) paste0("SEs: ", paste(vc, collapse = ", "), ".")
   sed <- if (sedlsd_note && length(sl$sed)) {
-    paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
+    if (is.null(byr <- pm_pairs_response(x$pairs, s))) {
+      paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
+    } else {                                                   # (several responses: each one's own, R/multi-response.R)
+      paste(vapply(split(x$pairs, factor(byr, unique(byr))), function(p) {
+        k <- pm_pairs_sed_lsd(p)
+        r <- function(v) paste(unique(format(signif(range(v), 3), trim = TRUE)), collapse = " to ")
+        paste0(pm_pairs_response(p, s)[1], ": SED ", r(k$sed),
+               if (length(k$lsd)) paste0("; ", pm_publish_lsd_label(s, k), " ", r(k$lsd)), ".")
+      }, ""), collapse = " ")
+    }
   }
   # a step-wise adjustment has no LSD that goes with its p-values (the SED line already says "not adjusted")
   lsd_un <- if (length(sl$lsd)) pm_stepwise_note(s, sl$adjusted)
@@ -425,9 +437,10 @@ pm_publish_wide <- function(x, vars, digits, caption) {
                                      role = NA_character_, stringsAsFactors = FALSE))
   }
   # the rows under the means: the SE of the means, the SED and LSD of the pairs (in the first column)
-  sl <- pm_pairs_sed_lsd(x$pairs)
+  one <- is.null(s$response_factor)        # (several responses: SE, SED and LSD by response, in the notes)
+  sl <- if (one) pm_pairs_sed_lsd(x$pairs)
   lsd_lab <- pm_publish_lsd_label(s, sl)
-  extra <- list(SE = list(v = m$std.error[is.finite(m$std.error)], role = "std.error"),
+  extra <- list(SE = list(v = m$std.error[one & is.finite(m$std.error)], role = "std.error"),
                 SED = list(v = sl$sed, role = "sed"))
   extra[[lsd_lab]] <- list(v = sl$lsd, role = "lsd")
   n0 <- nrow(rows)
@@ -444,10 +457,16 @@ pm_publish_wide <- function(x, vars, digits, caption) {
                                        letters = NA_character_, role = extra[[lab]]$role, stringsAsFactors = FALSE))
     }
   }
-  notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), sedlsd_note = FALSE),
+  se_by <- if (!one) vapply(split(m$std.error, m[[s$response_factor]]), function(v) {
+    v <- v[is.finite(v)]
+    if (length(v)) paste(unique(format(signif(range(v), 3), trim = TRUE)), collapse = " to ") else "\u2013"
+  }, "")
+  notes <- pm_publish_note_df(pm_publish_means_notes(x, m, !is.null(lt), sedlsd_note = !one),
                               c(if (nrow(gone)) c(not_estimable = "\u2013 : no data for this combination."),
                                 c(limits = paste0("Confidence limits of the means: layout = \"long\"",
                                                   if (!is.null(m$response)) ", with the back-transformed means", ".")),
+                                if (!one) c(sed_lsd = paste0("SE of the means: ", paste(names(se_by), se_by,
+                                                                                        collapse = "; "), ".")),
                                 if (nrow(rows) > n0) c(sed_lsd = paste0(
                                 "SE, SED and LSD in the rows under the means",
                                 if (any(rows$kind == "summary" & grepl(" (min|max)$", rows[[a]])))

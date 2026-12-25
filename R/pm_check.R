@@ -25,12 +25,17 @@
 #' and miss large ones in small data sets; the plots say how large a departure is.
 #' \describe{
 #' \item{Fit}{singular fits (a variance component estimated as zero) and convergence warnings.}
+#' \item{Optimum}{(\code{lmer}; only when it happened) the fit stopped short of its REML or ML optimum: the
+#'   log-likelihoods, and the \code{update()} call that reaches the higher one.}
 #' \item{Outliers}{residuals beyond 3 (of the residuals \code{\link{residplot}} uses: standardized, normalized or
 #'   randomized quantile), against the number expected for normal residuals; worth a look when that many, or one as
 #'   large as the largest (Bonferroni over the observations), has probability below 0.01.}
 #' \item{Influence}{(\code{lm}, \code{aov}, \code{glm}) the largest Cook's distance; above 0.5 is worth a look
 #'   (\code{\link{CookD}} for mixed models).}
-#' \item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts).}
+#' \item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). \code{dwreml}
+#'   fits: tests among effects that are independent with one variance, e.g. the genotypes at each site for
+#'   \code{us(Site):Geno} (the smallest p-value, Holm-adjusted); none for effects the model correlates
+#'   (\code{vm(Geno, K)}, AR(1)): see their Q-Q plot.}
 #' \item{Transformation of the response}{(\code{lm} and \code{aov} with a positive response that is not
 #'   transformed in the formula) the Box-Cox power the residuals favour: the profile likelihood estimate of
 #'   \eqn{\lambda} and its 95\% interval (Box and Cox, 1964; as \code{MASS::boxcox()}). Worth a look when the
@@ -105,7 +110,7 @@ pm_id_count <- function(id) if (isTRUE(id)) 3L else if (isFALSE(id) || is.null(i
 
 #' @export
 pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL) {
-  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model, fun = "pm_check")    # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "pm_check()")
     return(pm_bayes_check(pm_bayes_wrap(model), plot))   # (R/bayes-checks.R)
@@ -130,6 +135,10 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
                                                                   "known; consider simplifying the random effects."),
                              look = TRUE)
   else add("Fit", "Fit", "no warnings")
+  short <- pm_lmm_short(model)                             # (R/re-terms.R)
+  if (!is.null(short)) {
+    add("Fit", "Optimum", "lmer() stopped short of it", note = pm_short_advice(short)$text, look = TRUE)
+  }
 
   ## outliers
   big <- which(ok & abs(r) > 3)
@@ -170,9 +179,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
 
   ## normality of the residuals and of the random effects
   if (n >= 3) {
-    rs <- r[ok]
-    if (n > 5000) rs <- rs[round(seq(1, n, length.out = 5000))]
-    sw <- stats::shapiro.test(rs)$p.value
+    sw <- pm_check_shapiro(r[ok])
     add("Residuals", paste0("Normality of residuals", if (identical(attr(d, "rlab"), "Randomized quantile residuals"))
       " (quantile)" else ""), "Shapiro-Wilk", sw,
       note = if (sw < 0.01) "See the Q-Q plot: skewness may call for a transformation or another distribution." else "",
@@ -196,11 +203,14 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
   for (j in seq_len(pm_check_nre(model))) {
     re <- quiet(pm_resid_ranef(model, j, FALSE))
-    v <- re$value
-    if (length(v) < 3 || length(unique(v)) < 3) next
-    sw <- stats::shapiro.test(v)$p.value
-    add("Residuals", paste0("Normality of random effects: ", re$term), paste0("Shapiro-Wilk, ", length(v), " levels"),
-        sw, note = if (length(v) < 10) "Few levels: little power." else "", look = sw < 0.01)
+    v <- if (is.null(re$set)) list(re$value) else split(re$value, re$set)
+    v <- v[vapply(v, function(x) length(unique(x)) >= 3, NA)]
+    if (!length(v)) next
+    sw <- min(stats::p.adjust(vapply(v, pm_check_shapiro, 0), "holm"))
+    m <- max(lengths(v))
+    add("Residuals", paste0("Normality of random effects: ", re$term),
+        paste0("Shapiro-Wilk, ", if (length(v) > 1) paste(length(v), "tests (Holm) of "), m, " levels"),
+        sw, note = if (m < 10) "Few levels: little power." else "", look = sw < 0.01)
   }
 
   ## equal variances by factor, and with the fitted values
@@ -218,9 +228,9 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
       ratio <- max(sds) / min(sds)
       add("Variance", paste0("Equal variances: ", f),
           paste0("SD ratio ", round(ratio, 2), " (", names(which.max(sds)), " / ", names(which.min(sds)), ")"), bf,
-          note = if (isTRUE(bf < 0.01)) paste0("The spread differs between levels of ", f, ": consider a variance ",
-                                               "model (nlme: weights = varIdent(form = ~ 1 | ", f, ")) or a ",
-                                               "transformation.") else "",
+          note = if (isTRUE(bf < 0.01)) paste0("The spread differs between levels of ", f,
+                                               ": consider a variance model (", pm_check_var_model(model, f),
+                                               ") or a transformation.") else "",
           look = isTRUE(bf < 0.01))
     }
   }
@@ -229,8 +239,9 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
     worth <- abs(sf$rho) >= 0.2 && sf$p < 0.01
     add("Variance", "Spread vs fitted values", paste0("Spearman rho ", format(round(sf$rho, 2), nsmall = 2)), sf$p,
         note = if (!worth) "" else paste("The spread of the residuals", if (sf$rho > 0) "grows" else "shrinks",
-                                         "with the fitted values: a log or square-root transformation, or a",
-                                         "variance function (nlme: weights = varPower()), may fit better."),
+                                         "with the fitted values: a log or square-root transformation",
+                                         if (inherits(model, "dwreml")) "may fit better." else
+                                           "or a variance function (nlme: weights = varPower()) may fit better."),
         look = worth)
   }
 
@@ -326,10 +337,11 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   tl <- tryCatch(attr(pm_fixed_terms(model), "term.labels"), error = function(e) NULL)
   if (inherits(model, "aovlist")) tl <- NULL
   inter <- tl[grepl(":", tl)]
+  say <- if (inherits(model, "dwreml")) suppressWarnings else quiet   # (its message says how long the df will take)
   if (length(inter)) {
-    test <- if (inherits(model, c("lmerMod", "lm")) && !inherits(model, "glm")) "F" else
+    test <- if (inherits(model, c("lmerMod", "lm", "dwreml")) && !inherits(model, "glm")) "F" else
       if (inherits(model, "glm")) "LR" else "Chisq"
-    a <- tryCatch(quiet(pm_anova(model, "III", test)), error = function(e) NULL)
+    a <- tryCatch(say(pm_anova(model, "III", test)), error = function(e) NULL)
     pcol <- if (!is.null(a)) grep("^Pr", colnames(a), value = TRUE)[1]
     for (it in inter) {
       p <- if (!is.null(a) && it %in% rownames(a)) a[it, pcol] else NA_real_
@@ -344,11 +356,8 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
   for (f in pm_check_numeric_factors(model, tl, frame)) {
     lev <- levels(factor(frame[[f]]))
-    x <- as.numeric(lev)
-    P <- stats::poly(x, length(lev) - 1)
-    C <- t(P[, -1, drop = FALSE])
-    colnames(C) <- lev
-    jt <- tryCatch(quiet(pm_joint(model, f, ctrmatrix = C)), error = function(e) NULL)
+    C <- pm_check_curvature(lev)
+    jt <- tryCatch(say(pm_joint(model, f, ctrmatrix = C)), error = function(e) NULL)
     if (is.null(jt)) next
     p <- jt$p.value[1]
     add("Terms", paste0("Straight line in ", f), paste0("curvature, ", length(lev) - 2, " df"), p,
@@ -423,6 +432,18 @@ summary.pm_check <- function(object, ...) {
   out
 }
 
+## Shapiro-Wilk p-value (at most 5000 values: an even selection of more)
+pm_check_shapiro <- function(v) {
+  if (length(v) > 5000) v <- v[round(seq(1, length(v), length.out = 5000))]
+  stats::shapiro.test(v)$p.value
+}
+
+## A variance per level of f, as the package of the fit writes it
+pm_check_var_model <- function(model, f) {
+  if (inherits(model, "dwreml")) paste0("residual = ~ dsum(~ units | ", f, ")") else
+    paste0("nlme: weights = varIdent(form = ~ 1 | ", f, ")")
+}
+
 ## Warnings about the fit: singular, not converged.
 pm_check_fit <- function(model) {
   out <- pm_fit_warnings(model)                       # R/diag-adapter.R
@@ -438,11 +459,9 @@ pm_check_re_levels <- function(model) tryCatch(pm_re_levels(model), error = func
 ## The data rows of the residuals (NULL if they cannot be matched).
 pm_check_frame <- function(model, n) {
   dat <- tryCatch({
-    if (inherits(model, c("lme", "gls"))) {
-      d <- pm_get_data(model)
-      v <- intersect(all.vars(stats::formula(model)), names(d))
-      d[stats::complete.cases(d[v]), , drop = FALSE]
-    } else stats::model.frame(model)
+    d <- pm_design_data(model)                                                            # (R/anova.R)
+    v <- if (inherits(model, c("lme", "gls"))) intersect(all.vars(stats::formula(model)), names(d))
+    if (is.null(v)) d else d[stats::complete.cases(d[v]), , drop = FALSE]
   }, error = function(e) NULL)
   if (is.null(dat) || nrow(dat) != n) NULL else dat
 }
@@ -462,6 +481,15 @@ pm_check_numeric_factors <- function(model, tl, frame) {
     lev <- levels(factor(frame[[v]]))
     length(lev) >= 3 && !anyNA(suppressWarnings(as.numeric(lev)))
   }, logical(1))]
+}
+
+## The contrasts of the means at the numeric levels that are 0 for a straight line: the polynomial ones above the
+## linear, or, when poly() cannot take that degree (25 varieties called 1 to 25), others that span the same space.
+pm_check_curvature <- function(lev) {
+  x <- as.numeric(lev)
+  C <- tryCatch(stats::poly(x, length(x) - 1)[, -1, drop = FALSE],
+                error = function(e) qr.Q(qr(cbind(1, x - mean(x))), complete = TRUE)[, -(1:2), drop = FALSE])
+  matrix(t(C), ncol = length(x), dimnames = list(NULL, lev))
 }
 
 ## The family name of a model ("gaussian" for lm, lme, gls, aov).
@@ -551,7 +579,7 @@ pm_check_gvif <- function(model) {
   b <- b[!is.na(b)]
   V <- as.matrix(pm_vcov(model))
   if (nrow(V) != length(b)) return(NULL)
-  X <- if (inherits(model, "merMod")) lme4::getME(model, "X") else stats::model.matrix(model)
+  X <- pm_design_X(model)                                                                   # (R/anova.R)
   asg <- attr(X, "assign")[match(names(b), colnames(X))]
   if (anyNA(asg) || !any(asg == 0)) return(NULL)
   keep <- asg != 0

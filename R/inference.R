@@ -61,7 +61,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
 
   ## df method and its ingredients (computed once, shared by all df)
   lmer <- inherits(model, "lmerMod")
-  nlme <- inherits(model, c("lme", "gls"))
+  nlme <- inherits(model, c("lme", "gls", "dwreml"))  # (df from the parts in vcov_adj, pm_nlme_df())
   aovl <- inherits(model, "pm_aovlist")               # aov() with Error(): by strata (R/aovlist.R)
   if (aovl) {
     if (df_method != "auto") warning("'df_method' is not used for aov models with Error(): they are analysed by ",
@@ -156,6 +156,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     beta <- mp$coef
     b <- L %*% beta
     wald <- function(Vb) pm_wald_quad(L, beta, Vb, Lb = b)/q
+    dj <- NULL
     if (identical(df_type, "Kenward-Roger") && !is.null(attr(vcov_adj, "P"))) {   # lmer, lme, gls
       kr <- pm_kr_ftest(model, L, PhiA = vcov_adj)
       ddf <- unname(kr["ddf"])
@@ -170,11 +171,14 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     } else {
       # a pm_df() method may give the df of the joint test (e.g. mmrm's df_md() through emmeans); else the smallest
       # (and its own F statistic: mmrm's Kenward-Roger F is scaled)
-      dj <- if (custom) tryCatch(pm_df(model, L, joint = TRUE), error = function(e) NULL)
+      # (a class's own stop, "pm_adapter_error", says that there is no such test: passed on)
+      dj <- if (custom) tryCatch(pm_df(model, L, joint = TRUE),
+                                 error = function(e) if (inherits(e, "pm_adapter_error")) stop(e) else NULL)
       ddf <- if (length(dj) == 1 && !is.na(dj)) as.numeric(dj) else min(df(L, terms))
       Fv <- if (length(dj) == 1 && is.numeric(attr(dj, "stat"))) attr(dj, "stat") else wald(mp$vcov)
     }
-    if (!is.null(V)) Fv <- wald(mp$vcov)    # the given covariance, with the df of the model's own test
+    # the given covariance, with the df of the model's own test (and its scale: Hotelling's T^2, R/multi-response.R)
+    if (!is.null(V)) Fv <- wald(mp$vcov) * (if (is.numeric(attr(dj, "scale"))) attr(dj, "scale") else 1)
     c(q, ddf, Fv, stats::pf(Fv, q, ddf, lower.tail = FALSE))
   }
 
@@ -184,6 +188,8 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     paste0("clusters - 1 (", G_cl, " clusters)")
   } else if (identical(df_type, "asymptotic")) {
     "asymptotic (z)"                                # glm with a known dispersion
+  } else if (!is.null(dfm$label)) {
+    dfm$label                                       # the information a class's rule used (dwreml)
   } else if (df_method %in% c("KR-expected", "KR-average") && identical(df_type, "Kenward-Roger")) {
     df_method                                       # Kenward-Roger with the expected or average information
   } else if (!is.null(df_type)) {
@@ -238,7 +244,8 @@ pm_df_method <- function(model, df_method) {
     return(pm_df_rule(model, "auto", kr_info))
   }
   if (identical(df_method, "residual")) {
-    if (inherits(model, "mmrm")) return(pm_df_rule(model, df_method, kr_info))   # the fit's own df (no df.residual())
+    # (mmrm: the fit's own df, no df.residual(); dwreml: the residual df on request, with advice)
+    if (inherits(model, c("mmrm", "dwreml"))) return(pm_df_rule(model, df_method, kr_info))
     if (inherits(model, c("lmerMod", "lme"))) {
       warning("'df_method = \"residual\"' is for models without random effects and GLMMs; use \"containment\". ",
               "Ignored.", call. = FALSE)

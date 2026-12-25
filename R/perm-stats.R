@@ -9,9 +9,7 @@ pm_satt_Fddf <- function(L, parts) {
   q <- nrow(L)
   if (q == 1) return(unname(pm_satt_ddf(L, parts)))
   eg <- eigen(L %*% parts$vcov_beta %*% t(L), symmetric = TRUE)
-  nu <- pm_satt_ddf(crossprod(eg$vectors, L), parts)
-  E <- sum((nu / (nu - 2))[nu > 2])
-  if (E > q) 2 * E / (E - q) else NA_real_
+  pm_satt_joint_ddf(pm_satt_ddf(crossprod(eg$vectors, L), parts))
 }
 
 ## Denominator df of the usual parametric test of each permutation test:

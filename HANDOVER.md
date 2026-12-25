@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-07)
+# Handover: predictmeans (state at 2026-12-25)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -9,6 +9,64 @@ into a log. Design notes for each block: `dev/review-*.md` (decisions agreed, th
 The next sessions may be run by an AI other than Claude. Everything needed is in these files; nothing depends on
 Claude-only tools except the review agent, whose checklist is in `.claude/agents/rule1-reviewer.md` and can be
 followed by hand (see "How a block is finished").
+
+## Status and next steps (2026-12-25): start here
+
+The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
+
+**State.** 2.0.2 is on CRAN; `main` is at PR #97 (`0fa2df0`); the cloud branch `claude/wizardly-gauss-gpqwr4` is active and
+ahead of `main` (PR #98 open since 2026-12-25). Done on it since PR #97: results independent of units, the dwreml adapter (means part),
+lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
+`se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
+`pm_fa()` and `pm_equation()` for dwreml fits; several responses (`lm(cbind())`, `vglm`, stacked `dwreml`);
+`pm_publish()` tables of `heritability()` and `R2_model()`.
+R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
+tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
+
+**dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
+`dev/review-dwreml.md`)
+
+| Function | dwreml fits |
+|---|---|
+| `predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`, `pm_joint()`, `Kmatrix()` | work, any variance structure, Kenward-Roger (first order) or Satterthwaite df |
+| `varcomp()` | works, any variance structure (2026-12-25, `R/varcomp-dwreml.R`); no `test = TRUE`, no SEs with `vcm` |
+| `se_ranef()`, predicted values of random terms (BLUPs) | work, any variance structure (2026-12-25, `R/ranef-dwreml.R`); SEs allow for the estimated parameters (default since 2026-12-25, as `lmer` and `lme`: `R/ranef-mse.R`); the total of `rr()` + `diag()`: `pm_fa()` |
+| `heritability()` | works (2026-12-25, `R/heritability-dwreml.R`), also with `vm()` and AR1 x AR1; delta-method SEs, no `nboot` |
+| `R2_model()` | works, both methods, any structure (2026-12-25, `pm_r2_parts.dwreml()`); a `units` term counts as residual |
+| `anova()`, `df_term()` | work, types I, II, III, Kenward-Roger or Satterthwaite df (2026-12-25, `R/anova-dwreml.R`) |
+| `pm_check()`, `residplot()`, `residvariogram()` | work, any structure (2026-12-25, `R/diag-dwreml.R`); the variogram has no envelope |
+| `pm_equation()` | works (2026-12-25, `R/equation-dwreml.R`): any structure of `varcomp()`; `pol()`, `lin()`, `own()`, ... stop |
+| Factor analytic summary, `pm_fa()` | works (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`): loadings, variance explained, OP, RMSD, effects by site, SEs that allow for the estimated parameters; biplot, PVE, stability and performance plots; `rr()` only, not `fa()` of ASReml-R |
+| Several responses | stacked in one column with `us(trait)`: every function above works but `R2_model()`, which stops (closed form, `test-dwreml.R`), means and tests by trait as for `lm(cbind())` and `vglm` (2026-12-25, `R/multi-response.R`); `cbind()` stops inside dwreml 1.0.95 |
+| `pm_publish()`, `pm_inline()`, `autoplot()`, `pm_figure()`, `pm_save()`, `tidy()`, `glance()` | work on every result above (run on an AR1 x AR1 and a factor analytic fit, 2026-12-25), since 2026-12-25 also of `heritability()` and `R2_model()` in every class (`R/publish-shares.R`) |
+| `permmodels()`, `bootmodels()`, `CookD()` | stop on purpose: they refit the model many times |
+
+**Next, in order** (the order of 1 is a proposal; the maintainer decides):
+
+1. dwreml, second part, one commit each: (a) `varcomp()`: done; (b) `se_ranef()`, BLUPs, `heritability()`: done;
+   (c) `R2_model()`: done; (d) `df_term()`, `anova()`, `pm_check()`, `residplot()`: done;
+   (e) factor analytic summary `pm_fa()`: done; (f) `pm_equation()`: done;
+   (g) `se_ranef(vcov_adjust = TRUE)`: done, the default since 2026-12-25, for `lmer`, `lme` and `semireg()` too;
+   (h) several responses: done, one rule for `lm(cbind())`, `vglm` and stacked `dwreml` (`dev/review-vglm.md`, part B5);
+   (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
+   (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
+2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
+   is open: merge (merge commit) when every check of its head commit is green and the maintainer says so.
+3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
+4. The paper outline and the Piepho note: with the maintainer.
+
+**Reviews (the maintainer, 2026-12-25: keep the necessary ones):** one Rule 1 review per finished block, before its PR.
+Its findings get the smallest fix and a test; the fixes are covered by the next block's review, not by a review of
+their own, unless the maintainer asks. A problem found on the way that is not part of the block goes in the list below.
+
+**Known problems, not fixed:**
+- `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE`: when the data were changed after the fit, the means are
+  of the changed data, without a word (also in `main`). A trial check stopped 4 right calls of 116 (`survreg()` with
+  `cluster()`), so it was not kept (dev log, 2026-12-25).
+- Prediction-error SEs of `se_ranef()` for ML fits, GLMMs and `glmmTMB` take the variance parameters as known, so their
+  limits are too short in small trials (REML fits allow for them since 2026-12-25). Not tried for GLMMs.
+- `semireg()` with a random slope: 2 of 396 simulated fits stop at a local optimum of their own (0.013 and 0.017 in the
+  deviance).
 
 ## Repository, branches and where you work
 
@@ -127,11 +185,47 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
   branch it starts on, then `git merge origin/claude/wizardly-gauss-gpqwr4` into it); read AGENTS.md, CLAUDE.md and
   this file; start with `git fetch`, `git merge origin/main`. State: 2.0.2 accepted by CRAN on 2026-12-23,
   DESCRIPTION 2.0.2.9000 (shared state above). PRs to `main` are possible again.
-  - PR #97 (all work since `90f156e`) is open and watched (2026-12-24): reviewed to `a3543ec` (6 findings, all
-    fixed in the commit after it, with the glmmTMB SEs of fits without overdispersion, see the dev log). Merge on "all
-    green, merge"; next Rule 1 review from `a3543ec`. Older problems found from now on go into the next, small PR.
+  - PR #97 (all work since `90f156e`) merged as `0fa2df0` (2026-12-24, all 9 checks green on `c8080be`, macOS after a
+    re-run started by the maintainer); `local-dev` and the cloud branch fast-forwarded to it. Reviewed to `a3543ec`;
+    the next Rule 1 review starts there, so it also covers the fixes after it (`a302cef`..`c8080be`: glmmTMB SEs
+    without overdispersion, `semireg()` with raw years). Older problems found from now on go into a new, small PR.
+  - Adapter for `dwreml` fits (2026-12-24): built (`R/adapter-dwreml.R`, `test-dwreml.R`; evidence and rules in
+    `dev/review-dwreml.md`), first-order Kenward-Roger by default; coverage 95.2-96.0% in simulated 4-site trials. Rule 1
+    reviews done to `40c2069` (15 findings, fixed in `a1950d9`; 11 more in the fixes, fixed in `6f51e42`, with four
+    found while testing them, the last in `787d75d`). Checks: R CMD check with `NOT_CRAN=true`, dwreml and sommer
+    installed, on `7bc57c4` 0/0/0 (12,208 tests passed, 4 skipped); the 52 snapshot calls unchanged. What is left:
+    "Status and next steps" at the top.
+    dwreml is not on CRAN: real fits are tested only where it is installed (CI replays a stored run).
+    That short review is done (2026-12-25, `40c2069..418e693`, 6 findings, all fixed; see the last reviewed commit).
+  - `lmer()`/`semireg()` variances that lme4's optimiser stops just above 0 now count as zero (the maintainer's decision,
+    2026-12-24; `pm_lmm_zero()`, `R/re-terms.R`): 51 df instead of 9 in the worst of 2,378 simulated fits.
+  - `diag()`, `cs()` and `ar1()` terms of `lmer()`/`glmer()` (lme4 >= 2.0) are read by their structure (the maintainer,
+    2026-12-24; `R/mer-cov.R`): Kenward-Roger, Satterthwaite, `varcomp()`, `permlmer()`, `pm_equation()` give the results
+    of the same model written with plain bars or `gls()`.
+  - Found while checking that, and fixed (2026-12-24): Kenward-Roger df of `(x | id)` fits with a correlation of +-1
+    (0.005 where 17 is right; `cee7cfa`), `varcomp()` SEs of singular `glmer()` fits, lme4 fits on rescaled columns
+    (`autoscale = TRUE`), Type III tests with an aliased covariate and no factor.
+  - `lmer()` fits that stopped short of their optimum are reported (the maintainer, 2026-12-24: "Add the lmer warning";
+    advice `optimum_not_reached`): with random slopes, at a correlation of +-1 or with a covariate in large or small
+    units, 255 of 574 simulated fits, 254 found. `semireg()` had the same fault and now searches on
+    (`pm_lmm_search_on()`, `dev/sim-lmer-optimum.R`). Bootstrap and permutation refits of `lmer()` fits still search
+    as `lmer()` does, like the observed statistic.
+    Checks: all 180 test files without a failure (12,383 checks), the 52 snapshot calls unchanged. R CMD check of
+    `ef451ef` had 1 error and 1 note, both fixed; on `418e693` 0/0/0 (12,370 tests passed, 4 skipped).
+  - Fixes of that review (2026-12-25): the suggested `update()` call works for `cs()`/`ar1()` terms and for other
+    optimisers (780 calls run as printed), saddle points are found, `heritability()`, `permmodels()`, `bootmodels()`,
+    `permlmer()` and `pm_check()` report a short fit too, and `ns(x, knots = KN)` with `KN` outside the data works.
+    Checks on `9e94946`: R CMD check 0/0/0 (12,398 tests passed, 4 skipped).
+  - Second review (2026-12-25, `418e693..9e94946`, 7 findings, all fixed): random slopes on years or dates reach the
+    optimum of the centred covariate; a constant of the formula changed after the fit stops (dev log).
+  - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
+    one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
+    2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Reviewed with the
+    adapter (above).
+  - CRAN release of `main` (suggested as 2.1.0: wrong numbers of 2.0.2 are fixed in PR #97): not yet (the maintainer,
+    2026-12-24); prepare it only when asked.
   - Type III of `permmodels()` (Freedman-Lane, treatment contrasts) gave wrong permutation p-values for main effects in
-    an interaction, also in 2.0.2 on CRAN: fixed in PR #97; a patch release is the maintainer's decision.
+    an interaction, also in 2.0.2 on CRAN: fixed in PR #97.
   - Coding check (2026-12-24): `test-contrast-coding-1.R`, `-2.R` (lists in `helper-messy.R`): every class and function
     gives the same results whatever the contrasts of the fit and the options of the session.
   - Messy-data test (2026-12-24, in PR #97): `helper-messy.R`, `test-messy-*.R`; every class and function on data with
@@ -289,11 +383,9 @@ Done since 2.0.1 (details: NEWS.md development section, `dev/NEWS-2.0-developmen
 Cloud-session notes: the maintainer's Nematode data (FEC_df) is private and not in the repo; the examples that use the
 same structure are simulated (`vignette("smooth")`, `tests/testthat/test-advice-ranges.R`).
 
-Next, in order (maintainer to confirm): (1) 2.0.2 is on CRAN (2026-12-23); the PR of the cloud branch to `main` when the maintainer says "open PR";
-  (2) the paper and the Piepho note (below);
-(3) a Rule no. 1 review of anything after the last reviewed commit (below) before the next PR.
+Next: "Status and next steps" at the top.
 
-## Open: next steps, in order
+## Longer list of open and closed items (current order: "Status and next steps" at the top)
 
 1. **Pull requests**: one PR per batch of finished blocks, only when the maintainer says "open PR" (small changes are
    committed and pushed to the dev branch meanwhile; later small changes are added to the open PR); merge only on
@@ -406,7 +498,7 @@ Design note `dev/review-plot-style.md` (decisions, audit table, Rule 1 review fi
 ## The Bayesian block (2026-11-30 to 2026-12-01): where things are
 
 Design note `dev/review-bayes.md`; user docs `?pm_draws` (sections "What is done", "What is not done", "Accuracy
-and checks") and the articles `vignettes/articles/bayesian.Rmd` and `survival.Rmd`.
+and checks") and the articles `vignettes/articles/bayesian.Rmd`, `survival.Rmd` and `variance-structures.Rmd`.
 
 - **Code**: `R/bayes-*.R` (core, fits, means, families, checks, survival, curves; split 2026-12-23). The fit is wrapped once by `pm_bayes_wrap()` (brmsfit,
   stanreg, MCMCglmm -> class `pm_bayesfit`: fixed formula, rows used, fit-time predvars, draws named as design
@@ -471,8 +563,8 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 1. Design note `dev/review-<topic>.md` with "Questions for an outside check" (yes/no claims); the maintainer
    agrees; then code, one step per message, related tests only.
 2. Each change: NEWS.md line (right section), dev-log entry, O16 update, roxygen + `devtools::document()`.
-3. Commit the block (one commit per small block, related tests only). The Rule no. 1 review is not run per block: it waits
-   until several blocks have accumulated (maintainer, 2026-12-04).
+3. Commit the block (one commit per small block, related tests only). The Rule no. 1 review is run once, before the pull
+   request, not after each commit or each round of fixes (maintainer, 2026-12-04 and 2026-12-25).
 4. Before the pull request to `main` (and always before a release): review against Rule no. 1, following
    `.claude/agents/rule1-reviewer.md` (read-only review of `git diff <last reviewed commit>..HEAD`: correct with an
    outside reference, accurate, robust on edge cases and other classes, effective, explained), at most 15 findings,
@@ -482,8 +574,16 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `a3543ec` (2026-12-24, cloud: review of `71447e5..a3543ec`; 6 findings, fixed in
-the next commit); before it `71447e5` (review of `f8109f2..71447e5`; 6 findings, fixed to `a3543ec`); before it `f8109f2` (review of `e3fadd3..f8109f2`; 7 findings, fixed in `74db603`); before it `e3fadd3` (review of `c16007e..e3fadd3`; 8 findings, fixed to `f8109f2`); before it `c16007e` (review of `478465f..c16007e`; 8 findings, fixed to `e3fadd3`); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
+**Last reviewed commit (Rule no. 1):** `bca57f8` (2026-12-25, cloud: review of `ae1b8f5..bca57f8`, the default of
+`se_ranef()` and sparse Kenward-Roger; 7 findings, all fixed in the second commit after it, which the review of the next
+block covers); before it `ae1b8f5` (2026-12-25, cloud: review of `9e94946..ae1b8f5`, dwreml second part and
+several responses; 10 findings, all fixed in the commit after `a51882f`, which the review of the next block covers); before
+it `9e94946` (2026-12-25, cloud: review of `418e693..9e94946`, the fixes of the review
+before; 7 findings, all fixed in the commit after it, which the review of the next block covers); before it `418e693` (2026-12-25, cloud: review of `40c2069..418e693`, structured lme4 terms,
+rescaled columns, short `lmer()` fits; 6 findings, all fixed in the commit after `357d9bc`); before it `40c2069`
+(2026-12-24, cloud: review of `48448a8..40c2069`, those fixes; 11 findings, fixed in `6f51e42`); before it `48448a8` (review of `a3543ec..48448a8`, the dwreml adapter and
+the units block; 15 findings, fixed in `a1950d9`); before it `a3543ec` (2026-12-24, cloud: review of `71447e5..a3543ec`; 6 findings, fixed in
+`a302cef`..`1741be5`); before it `71447e5` (review of `f8109f2..71447e5`; 6 findings, fixed to `a3543ec`); before it `f8109f2` (review of `e3fadd3..f8109f2`; 7 findings, fixed in `74db603`); before it `e3fadd3` (review of `c16007e..e3fadd3`; 8 findings, fixed to `f8109f2`); before it `c16007e` (review of `478465f..c16007e`; 8 findings, fixed to `e3fadd3`); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
 review before; 8 findings, fixed in `49bed1b`); before it `dbd6582` (review of `d9da4d2..dbd6582`, messy-data
 test and refits; 9 findings, fixed in `63e8ee1`); before it `d9da4d2` (review of `684aa02..d9da4d2`, the fixes of the limit
 search; 10 findings, no wrong number for ordinary fits; 1-7 fixed in `c5d601e` with tests, 8 answered by a simulation

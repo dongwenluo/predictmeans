@@ -1,6 +1,6 @@
 ---
 name: predictmeans
-description: Predicted (least-squares, marginal) means, pairwise comparisons, LSDs, letters, contrasts, joint tests, slopes, curves along a covariate, permutation and bootstrap tests, variance components and publication tables with the R package predictmeans. Use for any R analysis that compares treatments or factor levels from a designed experiment or a fitted aov, lm, glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg, ordinal, survival or Bayesian (brms, rstanarm, MCMCglmm) model; for choosing the model of a field trial, split plot, repeated measures, crossover or blocked design; for compact letter displays, LSD or SED, Kenward-Roger or Satterthwaite df, back-transformed means, ratios or odds ratios, differences of smooth curves, randomisation tests, tables and figures of means for a paper, or reproducing SAS LSMEANS or Genstat predictions in R.
+description: Predicted (least-squares, marginal) means, pairwise comparisons, LSDs, letters, contrasts, joint tests, slopes, curves along a covariate, permutation and bootstrap tests, variance components and publication tables with the R package predictmeans. Use for any R analysis that compares treatments or factor levels from a designed experiment or a fitted aov, lm, glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg, dwreml, ordinal, survival or Bayesian (brms, rstanarm, MCMCglmm) model; for choosing the model of a field trial, split plot, repeated measures, crossover or blocked design; for compact letter displays, LSD or SED, Kenward-Roger or Satterthwaite df, back-transformed means, ratios or odds ratios, differences of smooth curves, randomisation tests, tables and figures of means for a paper, or reproducing SAS LSMEANS or Genstat predictions in R.
 ---
 
 # predictmeans
@@ -43,7 +43,7 @@ Read only the files the task needs (paths relative to this file; installed copy:
 
 | Task | Read |
 |---|---|
-| Which model for this design: experimental units, split plots, repeated measures, covariates, blocks, overdispersion | [references/design.md](references/design.md) |
+| Which model for this design: experimental units, split plots, repeated measures, covariates, blocks, overdispersion, several responses, field and multi-site trials (dwreml) | [references/design.md](references/design.md) |
 | Arguments of `predictmeans()`, every column of `means`, `pairs`, `settings` | [references/results.md](references/results.md) |
 | GLM/GLMM, transformed response, response scale, ratios, empty cells, separation | [references/scales.md](references/scales.md) |
 | Contrasts, joint F tests (SAS SLICE), slopes, robust SEs, ANOVA, variance components, R2 | [references/contrasts.md](references/contrasts.md) |

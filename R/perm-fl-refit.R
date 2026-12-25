@@ -205,7 +205,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     list(permlist = NULL, COEFFICENTS = COEF, ANOVA = ANOVA, perm = perm),
     paste0("Note: Perm_p_value of t test is obtained using ", sQuote(nperm), " Freedman-Lane permutations", failnote, "."),
     paste0("Note: Perm_p_value of F test is obtained using ", sQuote(nperm), " Freedman-Lane permutations", failnote, "."),
-    nperm = nperm - failures, exact = exact, failures = failures)
+    nperm = nperm - failures, exact = exact, failures = failures, model = model0)
   out
 }
 

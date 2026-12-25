@@ -95,7 +95,7 @@ pm_clm_link_check <- function(model) {
 pm_ord_parts_vglm <- function(model) {
   fi <- pm_ord_vglm_info(model)
   cm <- VGAM::constraints(model)
-  pm_vglm_smart_stop(model)
+  pm_vglm_stop(model)
   J <- cm[["(Intercept)"]]
   cf <- VGAM::coef(model)
   ic <- grep("^\\(Intercept\\)", names(cf))
@@ -103,7 +103,7 @@ pm_ord_parts_vglm <- function(model) {
   b <- cf[-ic]
   V <- VGAM::vcov(model)
   nm <- c(names(b), names(alpha))
-  if (is.null(V) || anyNA(V) || !all(nm %in% rownames(V)) || nrow(J) < 1 || ncol(J) != length(alpha)) {
+  if (is.null(V) || anyNA(V) || !setequal(nm, rownames(V)) || nrow(J) < 1 || ncol(J) != length(alpha)) {
     stop("The vglm fit has no usable covariance matrix of its coefficients.", call. = FALSE)
   }
   # (two rows: VGAM's acat(reverse = TRUE) linkinv drops a one-row matrix)
@@ -128,8 +128,9 @@ pm_ord_vglm_info <- function(model) {
   fam <- model@family@vfamily[1]
   if (pm_cat_is(model)) pm_cat_stop(model)
   if (!fam %in% c("cumulative", "acat", "cratio", "sratio")) {
-    stop("predictmeans handles vglm fits of the families cumulative, propodds, acat, cratio, sratio and ",
-         "multinomial; not ", fam, " (vglm fits of other families are not supported).", call. = FALSE)
+    stop("This function takes no vglm fits of the family ", fam, ": for those predictmeans gives means, contrasts, ",
+         "curves and slopes (predictmeans(), contrastmeans(), covariatemeans(), pm_slopes(), pm_joint()).",
+         call. = FALSE)
   }
   list(family = fam, link = unname(sub("link$", "", model@misc$link[1])), reverse = isTRUE(model@misc$reverse),
        levels = colnames(model@y))
@@ -172,8 +173,14 @@ pm_class_opt_stop <- function(model, why, trans = NULL, bias_adjust = FALSE, sig
   }
 }
 
-## VGAM's smart terms are not rebuilt on the grid of the means: a stop.
-pm_vglm_smart_stop <- function(model) {
+## vglm fits predictmeans cannot use: a stop. Reduced-rank and ordination fits (rrvglm() and its relatives) are of
+## class "vglm" too, but their coefficients are products of loadings and slopes and vcov() is that of the factors, not
+## of the coefficients. VGAM's smart terms are not rebuilt on the grid of the means.
+pm_vglm_stop <- function(model) {
+  if (inherits(model, "rrvglm")) {
+    stop("Reduced-rank fits of VGAM (class '", class(model)[1], "') are not supported: vcov() of the fit is not the ",
+         "covariance of its regression coefficients (products of loadings and slopes). Use vglm().", call. = FALSE)
+  }
   if (any(grepl("^sm\\.", all.names(stats::formula(model))))) {
     stop("VGAM's smart terms (sm.bs, sm.ns, sm.poly, sm.scale) cannot be rebuilt on the grid of the means; refit ",
          "with bs(), ns(), poly() or scale().", call. = FALSE)

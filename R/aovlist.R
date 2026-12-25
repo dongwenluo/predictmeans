@@ -187,7 +187,7 @@ pm_aov_bases <- function(qe, grp, X) {
   lapply(sort(unique(grp)), function(g) {
     sel <- which(grp == g)
     Xi <- tX[sel, , drop = FALSE]
-    cols <- colSums(Xi^2) > 1e-8 * max(1, colSums(X^2))
+    cols <- colSums(Xi^2) > 1e-8 * colSums(X^2)
     U <- if (any(cols)) {
       qi <- qr(Xi[, cols, drop = FALSE])
       qr.Q(qi)[, seq_len(qi$rank), drop = FALSE]

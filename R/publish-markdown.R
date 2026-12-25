@@ -53,7 +53,8 @@ pm_knit_publish <- function(x, options = NULL, ...) {
 ## The tables of print(): one for most results; the class probabilities of an ordinal fit and the equivalence tests
 ## asked for alone with the means of predictmeans(); the means, differences or slopes of curves; the ANOVA and
 ## coefficients of permmodels()/bootmodels(), the slopes and their pairs of pm_slopes(), the fixed and smooth terms
-## of anova(<semireg>). The fit's advice is given once, under the last table.
+## of anova(<semireg>), the sites, correlations and genotypes of pm_fa(). The fit's advice is given once, under the
+## last table.
 pm_knit_tables <- function(x) {
   has <- function(v) !is.null(v) && NROW(v) > 0
   tabs <- if (inherits(x, "predictmeans")) {
@@ -74,6 +75,8 @@ pm_knit_tables <- function(x) {
     list(pm_publish(x), if (has(x$pairs)) pm_publish(x, "pairs"))
   } else if (inherits(x, "pm_semi_anova")) {
     list(pm_publish(x), if (has(x$smooth)) pm_publish(x, "smooth"))
+  } else if (inherits(x, "pm_fa")) {
+    lapply(c("sites", if (nrow(x$sites) > 1) "correlation", "genotypes"), pm_publish, x = x)
   } else list(pm_publish(x))
   tabs <- tabs[!vapply(tabs, is.null, logical(1))]
   k <- length(tabs)
@@ -102,8 +105,16 @@ knit_print.pm_joint <- pm_knit_publish
 #' @exportS3Method knitr::knit_print
 knit_print.pm_ranef <- pm_knit_publish
 #' @exportS3Method knitr::knit_print
+knit_print.pm_fa <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
 knit_print.pm_permmodels <- pm_knit_publish
 #' @exportS3Method knitr::knit_print
 knit_print.pm_varcomp <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_heritability <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_r2 <- pm_knit_publish
+#' @exportS3Method knitr::knit_print
+knit_print.pm_bayes_r2 <- pm_knit_publish
 #' @exportS3Method knitr::knit_print
 knit_print.pm_semi_anova <- pm_knit_publish

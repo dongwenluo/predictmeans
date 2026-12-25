@@ -97,7 +97,8 @@ pm_model_info <- function(model, data = NULL, exclude = NULL) {
 
   # (survival fits: the fixed part without strata/frailty terms, R/adapter-survival.R; other classes keep terms(),
   # whose 'predvars' rebuild poly()/scale() from the fit, not from the recovered data)
-  Terms_full <- if (pm_is_surv(model) || inherits(model, c("coxme", "mmes", "mmer"))) pm_fixed_terms(model) else
+  own <- c("coxme", "mmes", "mmer", "dwreml")
+  Terms_full <- if (pm_is_surv(model) || inherits(model, own)) pm_fixed_terms(model) else
     terms(model)
   envir <- attr(Terms_full, ".Environment")
   if (is.null(envir)) envir <- environment(formula(model))
@@ -207,7 +208,10 @@ pm_terms_drop <- function(tt, rows) {
 ## The model frame of a fit, or NULL when the class has none (an error, no rows: coxme; not a data frame: gee, whose
 ## model.frame() returns its settings list)
 pm_model_frame <- function(model) {
-  f <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
+  # (dwreml's model.frame() has the missing plots too: they would count in 'n' and in the weights)
+  if (inherits(model, "dwreml")) return(pm_dw_base(model)$frame)
+  f <- tryCatch(suppressWarnings(if (inherits(model, "vglm")) pm_vglm_frame(model) else stats::model.frame(model)),
+                error = function(e) NULL)
   # (an lme fit has no model frame: model.frame() gives its data, with the rows it dropped)
   if (inherits(model, "lme") && is.data.frame(f)) f <- tryCatch(pm_get_data(model), error = function(e) NULL)
   if (is.data.frame(f) && nrow(f) > 0) f
@@ -216,6 +220,7 @@ pm_model_frame <- function(model) {
 ## Recover the raw (untransformed) predictor data for the rows used in the fit.
 pm_recover_data <- function(info) {
   model <- info$model
+  if (inherits(model, "pm_mvfit")) return(pm_mv_recover(info))          # (stacked by response: R/multi-response.R)
   needed <- unique(c(info$rhs_vars, info$extra_vars))
   wanted <- unique(c(needed, info$resp_vars))
   safe <- function(expr) tryCatch(expr, error = function(e) NULL)
@@ -246,12 +251,23 @@ pm_recover_data <- function(info) {
     }
   }
 
-  # Names that are not data columns but scalars in the formula environment
-  # (e.g. 'pi' in I(pi * x)) are constants, not variables.
-  is_const <- function(v) {
+  # Names that are not data columns but in the formula's environment are constants, not variables: a scalar
+  # ('pi' in I(pi * x)), or a vector that is not one value per row, such as the knots in ns(x, knots = KN): each
+  # term with it still has a row for each row of the data 'd'.
+  terms_of <- as.list(attr(if (is.null(frame)) NULL else attr(frame, "terms"), "variables"))[-1]
+  is_const <- function(v, d) {
     val <- safe(get(v, envir = info$envir))
-    !is.null(val) && length(val) == 1 && !is.function(val)
+    if (is.null(val) || is.function(val)) return(FALSE)
+    if (length(val) == 1) return(TRUE)
+    with_v <- Filter(function(e) v %in% all.vars(e), terms_of)
+    is.atomic(val) && length(val) != nrow(d) && length(with_v) > 0 && all(vapply(with_v, function(e) {
+      identical(NROW(suppressWarnings(safe(eval(e, d, info$envir)))), nrow(d))
+    }, NA))
   }
+
+  # (mgcv's own predict() takes every name in the formula, also pi, for a variable, and stops)
+  gam_vector <- paste("mgcv cannot predict from such a gam; write the values in the formula, e.g.",
+                      "ns(x, knots = c(2, 5)), and refit.")
 
   dat <- NULL
   seen <- character(0)
@@ -263,7 +279,7 @@ pm_recover_data <- function(info) {
     if (!is.data.frame(d)) d <- as.data.frame(d, check.names = FALSE)
     seen <- union(seen, names(d))
     miss <- setdiff(needed, names(d))
-    if (length(miss) && all(vapply(miss, is_const, logical(1)))) constants <- miss
+    if (length(miss) && all(vapply(miss, is_const, logical(1), d = d))) constants <- miss
     if (all(setdiff(needed, constants) %in% names(d))) {
       dat <- d
       from_getData <- src == "getData"
@@ -277,8 +293,16 @@ pm_recover_data <- function(info) {
       stop("The offset of this fit uses ", paste(sQuote(missing_v), collapse = ", "), ", not a column of the data: ",
            "write it with the data's own variables, e.g. offset(log(x)), and refit.", call. = FALSE)
     }
+    # (a gam keeps no environment of its formula: one fitted inside a function has lost the vector)
+    in_calls <- setdiff(missing_v, vapply(Filter(is.name, terms_of), as.character, ""))
     stop("Can't find the variable(s) ", paste(sQuote(missing_v), collapse = ", "),
-         " used in the model. Please supply the data set used in model fitting via 'data'.")
+         " used in the model. Please supply the data set used in model fitting via 'data'.",
+         if (inherits(model, "gam") && length(in_calls)) {
+           paste0(" If ", paste(in_calls, collapse = ", "), " is no variable but a vector such as knots: ", gam_vector)
+         })
+  }
+  if (length(constants) && inherits(model, "gam")) {
+    stop(paste(constants, collapse = ", "), " in the formula is not in the data: ", gam_vector, call. = FALSE)
   }
   needed <- setdiff(needed, constants)
   wanted <- setdiff(wanted, constants)
@@ -290,6 +314,8 @@ pm_recover_data <- function(info) {
       dat <- pm_used_rows(dat, model)
       pm_check_nlme_data(dat, model)
     }
+  } else if (inherits(model, "dwreml")) {
+    if (dat_src != "pm_data") dat <- pm_dw_used_rows(dat, model)
   } else if (!is.null(frame) && nrow(frame) <= nrow(dat) && all(rownames(frame) %in% rownames(dat))) {
     dat <- dat[rownames(frame), , drop = FALSE]
   } else if (!is.null(frame) && identical(nrow(used <- safe(pm_used_rows(dat, model))), nrow(frame))) {
@@ -306,15 +332,19 @@ pm_recover_data <- function(info) {
   # data read again from the call or the formula's environment must be those of the fit (2026-12-10, outside
   # review F03: a data frame changed after the fit gave other means without a word)
   # (the user's data too, outside review 2026-12-21, item 2: other values or a reordered copy gave other means)
-  if (dat_src %in% c("data", "call", "env", "getData") && !is_nlme) pm_check_refit_data(dat, frame, info$envir)
+  if (dat_src %in% c("data", "call", "env", "getData") && !is_nlme) {
+    pm_check_refit_data(dat, frame, info$envir, constants)
+  }
   list(data = droplevels(dat), needed = needed, constants = constants)
 }
 
 ## Stop when data re-read for a fit differ from its model frame. Each column of the frame is computed again from the
 ## data: a raw variable as it is, a term such as log(x), factor(blk), poly(x, 2) or ns(x, 4) from its saved
 ## 'predvars' (the same knots and coefficients), and compared with the frame (factors as labels, numbers to 1e-10).
-## The weights and offset columns are left alone, and those with variables that are not in the data.
-pm_check_refit_data <- function(dat, frame, envir = globalenv()) {
+## 'constants', names in the formula that are no variables (the breaks B of cut(x, B)), have their values of now: when
+## one was changed after the fit, the term differs too. The weights and offset columns are left alone, and those with
+## variables that are neither.
+pm_check_refit_data <- function(dat, frame, envir = globalenv(), constants = character(0)) {
   if (is.null(frame)) return(invisible(TRUE))
   tt <- attr(frame, "terms")
   lookup <- list()
@@ -345,13 +375,19 @@ pm_check_refit_data <- function(dat, frame, envir = globalenv()) {
   for (nm in names(frame)[!names(frame) %in% c("(weights)", "(offset)")]) {
     e <- expr_of(nm)
     if (is.null(e) || !length(all.vars(e))) next
-    if (!all(all.vars(e) %in% names(dat))) next
+    if (!all(all.vars(e) %in% c(names(dat), constants))) next
     if (nrow(dat) != nrow(frame)) { bad <- c(bad, nm); next }
     val <- tryCatch(suppressWarnings(eval(e, dat, envir)), error = function(err) NULL)
     if (is.null(val) || is.function(val)) next
     if (!same(val, frame[[nm]], is.call(e))) bad <- c(bad, nm)
   }
   if (length(bad)) {
+    changed <- intersect(constants, unlist(lapply(bad, function(nm) all.vars(expr_of(nm)))))
+    if (length(changed) && nrow(dat) == nrow(frame)) {
+      stop("The term(s) ", paste(sQuote(bad), collapse = ", "), " computed again differ from those of the fit: ",
+           paste(sQuote(changed), collapse = ", "), ", or the data, have changed since the fit was made. Refit the ",
+           "model; with the values written in the formula this cannot happen.", call. = FALSE)
+    }
     # (cut(x, 3) keeps no breaks with the fit: from the rows used alone it can come out differently)
     whole <- c("cut", "quantile", "rank", "ave", "mean", "median", "sd", "min", "max", "range")
     of_all <- bad[vapply(bad, function(nm) any(all.names(expr_of(nm)) %in% whole), logical(1))]

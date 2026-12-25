@@ -6,6 +6,7 @@
 ##   KR             PhiA with its attributes P (dPhi pieces) and W: pm_kr_ddf() and pm_kr_ftest_parts()
 ##   Satterthwaite  lmerTest's pieces (class pm_satt): pm_satt_ddf() and pm_satt_ftest()
 ##   inner-outer    the df of each coefficient (GLMMs): pm_io_row_df()
+##   several responses  the residual (co)variances and (X'X)^-1: pm_mv_df() and pm_mv_ftest()
 ##   one df         the df of every row (residual, asymptotic, containment of the term, the user's df)
 ## A contrast C of the means is L = C K, so its df are those of the same functions the model path calls: exact. Other
 ## rules (a class's own df, permutation, posterior draws), or pieces over 'max_size' numbers: NULL, and
@@ -37,6 +38,9 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
     if (length(d) != 1) return(NULL)
     out$type <- "one"
     out$df <- d
+  } else if (inherits(model, "pm_mvfit")) {          # several responses (R/multi-response.R)
+    out$type <- "mv"
+    out$mv <- model$parts$mlm
   } else if (!is.null(inf$io)) {
     out$type <- "io"
     out$io <- inf$io
@@ -112,7 +116,7 @@ pm_basis_response <- function(e, m, o, bs) {
 pm_basis_df <- function(bs, C) {
   L <- if (identical(bs$space, "means")) rbind(C) else rbind(C) %*% bs$K
   switch(bs$type, one = rep(bs$df, nrow(L)), io = as.numeric(pm_io_row_df(bs$io, bs$coef_names, L, bs$terms)), KR = as.numeric(pm_kr_ddf(L, bs$Phi, bs$PhiA)),
-         S = as.numeric(pm_satt_ddf(L, bs$satt)))
+         S = as.numeric(pm_satt_ddf(L, bs$satt)), mv = pm_mv_df(L, bs$mv))
 }
 
 ## Joint F test of C b = 0 from a basis: c(df1, df2, F, p), as pm_inference()$ftest() of the model; V: the result's
@@ -137,13 +141,18 @@ pm_basis_ftest <- function(bs, C, V = NULL) {
     st <- pm_satt_ftest(Lk, bk, bs$satt)
     ddf <- st[["ddf"]]
     Fv <- st[["F"]]
+  } else if (bs$type == "mv") {
+    ddf <- pm_mv_ftest(L, bs$beta, bs$mv)
+    Fv <- attr(ddf, "stat")
+    scale <- attr(ddf, "scale")
+    ddf <- as.numeric(ddf)
   } else {
     ddf <- if (bs$type == "io") min(pm_basis_df(bs, rbind(C)[keep, , drop = FALSE])) else bs$df
     Fv <- pm_wald_quad(L, bs$beta, bs$Phi, Lb = Lb)/q
   }
   if (isTRUE(bs$user_vcov) && !is.null(V)) {
     Cq <- rbind(C)[keep, , drop = FALSE]
-    Fv <- sum(Lb * solve(Cq %*% tcrossprod(V, Cq), Lb))/q
+    Fv <- sum(Lb * solve(Cq %*% tcrossprod(V, Cq), Lb))/q * (if (bs$type == "mv") scale else 1)
   }
   c(q, ddf, Fv, stats::pf(Fv, q, ddf, lower.tail = FALSE))
 }

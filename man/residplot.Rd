@@ -49,13 +49,12 @@ the \pkg{plotly} widget.
 \description{
 Four diagnostic plots, drawn with \pkg{ggplot2}, for any model that \code{\link{predictmeans}} handles: \code{lm},
 \code{aov} (also with \code{Error()} strata), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
-\code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}} fits, and other classes with \code{fitted()} and
-\code{residuals()} methods. With \code{interactive = TRUE} they are shown with \pkg{plotly}: hovering a point gives
-its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two plots: deviance
-residuals against the
-linear predictor, and for a Cox model the proportional-hazards check of \code{survival::cox.zph()} (scaled
-Schoenfeld residuals against time, a panel per coefficient), for \code{survreg} the Cox-Snell plot (the
-cumulative hazard of the residuals follows the 45-degree line when the distribution fits).
+\code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}}, \code{dwreml} fits, and other classes with
+\code{fitted()} and \code{residuals()} methods. With \code{interactive = TRUE} they are shown with \pkg{plotly}:
+hovering a point gives its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two
+plots: deviance residuals against the linear predictor, and for a Cox model the proportional-hazards check of
+\code{survival::cox.zph()} (scaled Schoenfeld residuals against time, a panel per coefficient), for \code{survreg}
+the Cox-Snell plot (the cumulative hazard of the residuals follows the 45-degree line when the distribution fits).
 }
 \details{
 The plots:
@@ -74,13 +73,21 @@ The plots:
   0/1 response (also a two-level factor), the observed proportion against the mean fitted probability in tenths of
   the fitted values (calibration).
 }
-Residuals: standardized for \code{lm} (\code{rstandard()}), normalized for \code{gls} and \code{lme} (the
-correlation structure removed), scaled by the residual standard deviation for \code{lmer}. For Poisson, binomial and
-negative binomial models (\code{glm}, \code{glmer}, \code{glmmTMB}, \code{gam}) randomized quantile residuals
-(Dunn and Smyth, 1996): exactly normal when the model is right, so plots 1 and 2 are read as for a normal model
+Residuals: standardized for \code{lm} (\code{rstandard()}), normalized for \code{gls}, \code{lme} and
+\code{dwreml} (the correlation structure removed, in the order of the data), scaled by the residual standard
+deviation for \code{lmer}. For Poisson, binomial and negative binomial models (\code{glm}, \code{glmer},
+\code{glmmTMB}, \code{gam}) randomized quantile residuals (Dunn and Smyth, 1996): exactly normal when the model is
+right, so plots 1 and 2 are read as for a normal model
 (they use a fixed random seed, so the plots do not change between calls); fitted values are then on the link
 scale. Other families: standardized deviance residuals. \code{aov} with \code{Error()}: the residuals of the lowest
-stratum. The plots inform; they do not test. For a table of checks see \code{\link{pm_check}}; for Cook's
+stratum.
+
+\code{dwreml} fits: a random term of \code{units} (the nugget of a spatial model) is error of the plots, so it is in
+the residuals, not in the fitted values. Random effects whose variances differ (\code{us(Site):Geno}) are divided by
+their standard deviations. A smooth field trend written as residual (\code{ar1(Row):ar1(Column)}) is removed by the
+normalization: \code{\link{residvariogram}} shows whether some is left.
+
+The plots inform; they do not test. For a table of checks see \code{\link{pm_check}}; for Cook's
 distances of mixed models \code{\link{CookD}}.
 }
 \examples{

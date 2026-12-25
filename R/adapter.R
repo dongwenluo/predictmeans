@@ -154,7 +154,10 @@ pm_coef.lm <- function(model, ...) {
 #' @exportS3Method pm_coef lme
 pm_coef.lme <- function(model, ...) nlme::fixef(model)
 #' @exportS3Method pm_coef merMod
-pm_coef.merMod <- function(model, ...) lme4::fixef(model)
+pm_coef.merMod <- function(model, ...) {
+  pm_mer_finite(model)
+  lme4::fixef(model)
+}
 #' @exportS3Method pm_coef glmmTMB
 pm_coef.glmmTMB <- function(model, ...) {
   pm_need_tmb()
@@ -213,10 +216,13 @@ pm_basis.default <- function(model, newdata, terms = NULL, contrasts = NULL, xle
   if (is.null(terms)) terms <- stats::delete.response(stats::terms(model))
   m <- tryCatch(stats::model.frame(terms, newdata, na.action = stats::na.pass, xlev = xlev),
                 error = function(e) pm_grid_stop(e, terms, newdata, xlev))
-  # (only the fixed part's factors: lme keeps contrasts for the random factors too, which model.matrix()
-  # would ignore with a warning each)
-  if (length(contrasts)) contrasts <- contrasts[names(contrasts) %in% names(m)]
-  stats::model.matrix(terms, m, contrasts.arg = if (length(contrasts)) contrasts)
+  stats::model.matrix(terms, m, contrasts.arg = pm_contrasts_in(contrasts, m))
+}
+## The stored contrasts of the variables of a model frame: lme keeps those of the random factors too, which
+## model.matrix() would ignore with a warning each. NULL when none.
+pm_contrasts_in <- function(contrasts, frame) {
+  contrasts <- contrasts[names(contrasts) %in% names(frame)]
+  if (length(contrasts)) contrasts
 }
 #' @exportS3Method pm_basis gam
 pm_basis.gam <- function(model, newdata, exclude = NULL, lp = pm_gam_lp(model), ...) {
@@ -389,8 +395,15 @@ pm_fit <- function(model) if (inherits(model, "semireg")) model$semer else model
 pm_means_model <- function(model) {
   pm_check_model(model)
   model <- pm_unsupported_stop(model, means = TRUE)        # gss, SpATS, fields; scam passes (R/foreign.R)
-  if (inherits(model, "aovlist")) return(pm_aov_carrier(model))
+  if (inherits(model, "aovlist")) {
+    if (any(vapply(model, inherits, logical(1), "mlm"))) {
+      stop("aov fits with Error() strata and several responses, cbind(), are not supported: fit each response on its ",
+           "own.", call. = FALSE)
+    }
+    return(pm_aov_carrier(model))
+  }
   if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes-fits.R)
+  if (pm_mv_is(model)) return(pm_mv_model(model))          # several responses, VGAM's means (R/multi-response.R)
   pm_foreign(model)
 }
 

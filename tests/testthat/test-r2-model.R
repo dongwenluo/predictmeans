@@ -94,7 +94,7 @@ test_that("R2_model(): glm as the glmmTMB fit without random effects; binary on 
   XtPX <- crossprod(X) - tcrossprod(colSums(X))/n
   th <- (drop(b %*% XtPX %*% b) - sum(XtPX * vcov(b1)))/(n - 1)
   expect_equal(R2_model(b1)[["Fixed"]], th/(th + pi^2/3), tolerance = 1e-10)
-  expect_error(R2_model(b1, "nakagawa"), "lmer, glmer, glmmTMB and lme")
+  expect_error(R2_model(b1, "nakagawa"), "lmer, glmer, glmmTMB, lme and dwreml")
   expect_error(R2_model(lm(cbind(mpg, wt) ~ hp, mtcars)), "several responses")
 })
 
