@@ -302,3 +302,31 @@ test_that("plots of several responses: names, one LSD per panel, letters on ordi
   l <- Filter(function(l) inherits(l$geom, "GeomText"), one$layers)[[1]]$data
   expect_true(all(l$.ly > l$y))
 })
+
+test_that("strata with several responses stop; the observations and the band of a difference go by response", {
+  skip_on_cran()
+  d <- mr_data()
+  expect_error(predictmeans(aov(cbind(y1, y2) ~ g + Error(b), d), "g"), "several responses, cbind\\(\\)")
+  m <- lm(cbind(y1, y2) ~ g * x, d)
+  p <- ggplot2::autoplot(predictmeans(m, "g", adj = "none"), data = d)
+  expect_equal(max(vapply(p$layers, function(l) NROW(l$data), 0L)), 60L)          # (30 rows, two responses)
+  r <- covariatemeans(m, "g", "x", contr = c("y2:a", "y2:b"), plot = FALSE)
+  one <- covariatemeans(lm(y2 ~ g * x, d), "g", "x", contr = c("a", "b"), plot = FALSE)
+  cr <- tidy(r)
+  co <- tidy(one)
+  v <- intersect(c("x", cols), names(co))
+  expect_gt(length(v), 4)
+  expect_equal(as.data.frame(cr)[v], as.data.frame(co)[v], ignore_attr = TRUE)
+})
+
+test_that("vglm fits of binomial counts, cbind(successes, failures), equal glm()", {
+  skip_on_cran()
+  skip_if_not_installed("VGAM")
+  d <- data.frame(g = gl(3, 4), s = c(3, 5, 4, 6, 8, 9, 7, 8, 2, 1, 3, 2))
+  d$f <- 10 - d$s
+  a <- predictmeans(VGAM::vglm(cbind(s, f) ~ g, VGAM::binomialff, d), "g", adj = "none")
+  b <- predictmeans(glm(cbind(s, f) ~ g, binomial, d), "g", adj = "none")
+  v <- c("g", cols, "response", "response.conf.low", "response.conf.high")
+  expect_equal(a$means[v], b$means[v], ignore_attr = TRUE, tolerance = 1e-6)
+  expect_equal(a$pairs$p.value, b$pairs$p.value, tolerance = 1e-6)
+})
