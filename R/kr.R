@@ -36,6 +36,8 @@ pm_upper_sym <- function(A) {
 ## parameter k (G_k = Z E_k Z'), A = Z' Sigma^-1 Z and B = Z' Sigma^-2 Z,
 ##   tr(G_r Sigma^-1 G_s Sigma^-1) = tr(E_r A E_s A),
 ##   tr(G_r Sigma^-2) = tr(E_r B), and so on. Same results as pbkrtest.
+## With many levels in nested terms M is nearly all 0: then the q x q matrices stay sparse (pm_kr_woodbury(); 1500
+## subjects: 0.1 s instead of 29 s); in crossed designs, and below 200 columns, they are dense.
 ##
 ## Nearly collinear columns (year and year^2, not centred): the products of covariances below lose all their digits (SE
 ## 34 instead of 0.39), so they are computed for the orthonormal columns Q of X = Q R, whose coefficients are R beta,
@@ -66,22 +68,27 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   sw <- sqrt(w)
   U <- Z %*% Lambda
   Ut <- sw * U
-  K <- as.matrix(Matrix::crossprod(Ut))
-  M <- solve(diag(q) + K)
+  KM <- pm_kr_woodbury(Ut)
+  K <- KM$K
+  M <- KM$M
+  full <- if (KM$sparse) identity else as.matrix
   Sinv <- function(Y) {                       # Sigma^-1 %*% Y
     Y <- sw * as.matrix(Y)
     sw * (Y - as.matrix(Ut %*% (M %*% as.matrix(Matrix::crossprod(Ut, Y)))))/s2
   }
   SX <- Sinv(X)                               # Sigma^-1 X        (n x p)
   if (!is.null(basis)) Phi <- solve(pm_sym(crossprod(X, SX)))
-  SZ <- Sinv(Z)                               # Sigma^-1 Z        (n x q)
-  A <- as.matrix(Matrix::crossprod(Z, SZ))     # Z' Sigma^-1 Z     (q x q)
-  B <- crossprod(SZ, SZ/w)                    # Z' Sigma^-1 R Sigma^-1 Z (q x q)
+  SZ <- if (KM$sparse) {                      # Sigma^-1 Z        (n x q)
+    Zw <- sw * Z
+    sw * (Zw - Ut %*% (M %*% Matrix::crossprod(Ut, Zw)))/s2
+  } else Sinv(Z)
+  A <- full(Matrix::crossprod(Z, SZ))          # Z' Sigma^-1 Z     (q x q)
+  B <- Matrix::crossprod(SZ, SZ/w)            # Z' Sigma^-1 R Sigma^-1 Z (q x q)
   ZSX <- as.matrix(Matrix::crossprod(Z, SX))  # Z' Sigma^-1 X     (q x p)
-  ZS2X <- crossprod(SZ, SX/w)                 # Z' Sigma^-1 R Sigma^-1 X (q x p)
+  ZS2X <- as.matrix(Matrix::crossprod(SZ, SX/w))   # Z' Sigma^-1 R Sigma^-1 X (q x p)
   S2X <- Sinv(SX/w)                           # Sigma^-1 R Sigma^-1 X (n x p)
   MK <- M %*% K
-  trS2 <- (n - 2 * sum(diag(MK)) + sum(MK * t(MK)))/s2^2   # tr((Sigma^-1 R)^2)
+  trS2 <- (n - 2 * sum(Matrix::diag(MK)) + sum(MK * Matrix::t(MK)))/s2^2   # tr((Sigma^-1 R)^2)
 
   # derivative matrices E_k (q x q) for each random-effect (co)variance, or variance and correlation of a cs() or
   # ar1() term (R/mer-cov.R)
@@ -90,18 +97,10 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   # known, as SAS PROC MIXED); their near-singular information otherwise gave
   # nonsense df (e.g. 0.04 or 485371)
   # (pm_re_zero(): the one rule, the same in any unit of the response or a covariate)
-  Gp <- lme4::getME(model, "Gp")
   cov <- pm_mer_cov(model)
   vp <- pm_mer_deriv(model, cov)
   boundary <- vp$known
-  in_Z <- function(d) {
-    idx <- (Gp[d$term] + 1):Gp[d$term + 1]
-    Ek <- Matrix::sparseMatrix(i = integer(0), j = integer(0), x = numeric(0), dims = c(q, q))
-    Ek[idx, idx] <- Matrix::kronecker(Matrix::Diagonal(length(idx) / cov[[d$term]]$nc),
-                                      Matrix::Matrix(d$E, sparse = TRUE))
-    Ek
-  }
-  E <- lapply(vp$first, in_Z)
+  E <- pm_mer_dG(model, cov, vp$first)
   n_re <- length(E)
   n_g <- n_re + 1                             # last parameter: residual variance
 
@@ -115,14 +114,14 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   index <- function(i, j) if (i <= j) (i - 1) * (n_g - i/2) + j else (j - 1) * (n_g - j/2) + i
   QQ <- vector("list", n_g * (n_g + 1)/2)
   Ktrace <- matrix(NA, n_g, n_g)
-  AE <- lapply(E, function(Ek) as.matrix(A %*% Ek))
+  AE <- lapply(E, function(Ek) full(A %*% Ek))
   for (r in seq_len(n_g)) for (s in r:n_g) {
     if (s <= n_re) {
-      QQ[[index(r, s)]] <- crossprod(EZSX[[r]], A %*% EZSX[[s]])
-      Ktrace[r, s] <- Ktrace[s, r] <- sum(AE[[r]] * t(AE[[s]]))
+      QQ[[index(r, s)]] <- crossprod(EZSX[[r]], as.matrix(A %*% EZSX[[s]]))
+      Ktrace[r, s] <- Ktrace[s, r] <- sum(AE[[r]] * Matrix::t(AE[[s]]))
     } else if (r <= n_re) {
       QQ[[index(r, s)]] <- crossprod(EZSX[[r]], ZS2X)
-      Ktrace[r, s] <- Ktrace[s, r] <- sum(as.matrix(E[[r]]) * B)
+      Ktrace[r, s] <- Ktrace[s, r] <- sum(full(E[[r]]) * B)
     } else {
       QQ[[index(r, s)]] <- crossprod(SX/w, S2X)
       Ktrace[r, s] <- trS2
@@ -153,10 +152,10 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
     IO <- if (information == "observed") Yq - IE2/2 else Yq/2
     if (information == "observed" && length(vp$second)) {
       # a covariance that is not linear in its parameters: + (tr(P G_rs) - y'P G_rs P y) / 2
-      ZPZ <- A - ZSX %*% Phi %*% t(ZSX)
       for (d in vp$second) {
-        Ek <- in_Z(d)
-        IO[d$r, d$s] <- IO[d$r, d$s] + (sum(Ek * ZPZ) - sum(ZPy * as.matrix(Ek %*% ZPy))) / 2
+        Ek <- pm_mer_dG(model, cov, list(d))[[1]]
+        trP <- sum(Ek * A) - sum((as.matrix(Ek %*% ZSX) %*% Phi) * ZSX)                    # tr(E Z'P Z)
+        IO[d$r, d$s] <- IO[d$r, d$s] + (trP - sum(ZPy * as.matrix(Ek %*% ZPy))) / 2
         IO[d$s, d$r] <- IO[d$r, d$s]
       }
     }
@@ -198,6 +197,37 @@ pm_vcov_kr <- function(model, information = c("observed", "expected", "average")
   attr(PhiA, "information") <- information_used
   attr(PhiA, "boundary") <- boundary
   PhiA
+}
+
+## K = Ut'Ut and M = (I + K)^-1 of pm_vcov_kr(), sparse when M is (nested terms with many levels; the fill that counts
+## is that of the inverse: 1 for crossed terms), else base matrices
+pm_kr_woodbury <- function(Ut, min_q = 200, max_fill = 0.1) {
+  q <- ncol(Ut)
+  K <- Matrix::crossprod(Ut)
+  if (q > min_q && length(K@x) < max_fill * q^2) {
+    C <- Matrix::Cholesky(K, Imult = 1, LDL = FALSE)
+    if (length(C@x) < max_fill * q^2) {                      # (the factor of a crossed design is already full)
+      M <- Matrix::solve(C, Matrix::Diagonal(q), system = "A")
+      M <- methods::as(methods::as(M, "generalMatrix"), "CsparseMatrix")
+      if (length(M@x) < max_fill * q^2) return(list(K = K, M = M, sparse = TRUE))
+    }
+  }
+  K <- as.matrix(K)
+  list(K = K, M = solve(diag(q) + K), sparse = FALSE)
+}
+
+## The derivatives d (terms and matrices E of pm_mer_deriv()) of the covariance of an lmer fit's random effects as
+## q x q matrices: E for every level of its term
+pm_mer_dG <- function(model, cov = pm_mer_cov(model), d = pm_mer_deriv(model, cov)$first) {
+  Gp <- lme4::getME(model, "Gp")
+  q <- Gp[length(Gp)]
+  lapply(d, function(d) {
+    idx <- (Gp[d$term] + 1):Gp[d$term + 1]
+    Ek <- Matrix::sparseMatrix(i = integer(0), j = integer(0), x = numeric(0), dims = c(q, q))
+    Ek[idx, idx] <- Matrix::kronecker(Matrix::Diagonal(length(idx) / cov[[d$term]]$nc),
+                                      Matrix::Matrix(d$E, sparse = TRUE))
+    Ek
+  })
 }
 
 ## Nearly collinear columns of X: list(Q (orthonormal), R (X = Q R), Rinv, back()), 'back' taking a covariance of the
