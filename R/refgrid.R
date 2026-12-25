@@ -249,11 +249,26 @@ pm_recover_data <- function(info) {
     }
   }
 
-  # Names that are not data columns but scalars in the formula environment
-  # (e.g. 'pi' in I(pi * x)) are constants, not variables.
-  is_const <- function(v) {
+  # Names that are not data columns but in the formula's environment are constants, not variables: a scalar
+  # ('pi' in I(pi * x)), or a vector that is not one value per row, such as the knots in ns(x, knots = KN): each
+  # term with it still has a row for each row of the data 'd'.
+  terms_of <- as.list(attr(if (is.null(frame)) NULL else attr(frame, "terms"), "variables"))[-1]
+  is_const <- function(v, d) {
     val <- safe(get(v, envir = info$envir))
-    !is.null(val) && length(val) == 1 && !is.function(val)
+    if (is.null(val) || is.function(val)) return(FALSE)
+    if (length(val) == 1) return(TRUE)
+    with_v <- Filter(function(e) v %in% all.vars(e), terms_of)
+    is.atomic(val) && length(val) != nrow(d) && length(with_v) > 0 && all(vapply(with_v, function(e) {
+      identical(NROW(suppressWarnings(safe(eval(e, d, info$envir)))), nrow(d))
+    }, NA))
+  }
+
+  # (mgcv's own predict() takes such a vector for a variable, and stops; a gam keeps no environment of its formula, so
+  # one fitted inside a function has lost the vector: then the user's data show that it is no column)
+  stop_gam <- function(v) {
+    stop("mgcv cannot predict from a gam whose formula uses a vector that is not in the data (",
+         paste(v, collapse = ", "), "): write its values in the formula, e.g. ns(x, knots = c(2, 5)), and refit.",
+         call. = FALSE)
   }
 
   dat <- NULL
@@ -266,7 +281,7 @@ pm_recover_data <- function(info) {
     if (!is.data.frame(d)) d <- as.data.frame(d, check.names = FALSE)
     seen <- union(seen, names(d))
     miss <- setdiff(needed, names(d))
-    if (length(miss) && all(vapply(miss, is_const, logical(1)))) constants <- miss
+    if (length(miss) && all(vapply(miss, is_const, logical(1), d = d))) constants <- miss
     if (all(setdiff(needed, constants) %in% names(d))) {
       dat <- d
       from_getData <- src == "getData"
@@ -280,9 +295,13 @@ pm_recover_data <- function(info) {
       stop("The offset of this fit uses ", paste(sQuote(missing_v), collapse = ", "), ", not a column of the data: ",
            "write it with the data's own variables, e.g. offset(log(x)), and refit.", call. = FALSE)
     }
+    in_calls <- setdiff(missing_v, vapply(Filter(is.name, terms_of), as.character, ""))
+    if (inherits(model, "gam") && !is.null(info$data) && length(in_calls)) stop_gam(in_calls)
     stop("Can't find the variable(s) ", paste(sQuote(missing_v), collapse = ", "),
          " used in the model. Please supply the data set used in model fitting via 'data'.")
   }
+  vec <- Filter(function(v) length(get(v, envir = info$envir)) > 1, constants)
+  if (length(vec) && inherits(model, "gam")) stop_gam(vec)
   needed <- setdiff(needed, constants)
   wanted <- setdiff(wanted, constants)
 

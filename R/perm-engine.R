@@ -559,9 +559,9 @@ pm_perm_crit <- function(T, alpha, family = NULL, exact = FALSE, digits = 6) {
 ## 'nperm' the notes also give the smallest p-value the permutations can give
 ## (1/(nperm + 1), or 1/nperm when 'exact'), so that a permutation p-value at
 ## that floor next to a model p-value near 0 is read as "as small as it can
-## be", not as disagreement.
+## be", not as disagreement. 'model': an lmer fit, for the advice when it stopped short of its optimum.
 pm_permmodels_result <- function(out, coef_note, anova_note, coef_title = "Coefficients of (fixed) effects:",
-                                 nperm = NULL, exact = FALSE, failures = 0) {
+                                 nperm = NULL, exact = FALSE, failures = 0, model = NULL) {
   floor_note <- if (!is.null(nperm) && nperm > 0) {
     pmin <- if (isTRUE(exact)) 1/nperm else 1/(nperm + 1)
     paste0(" The smallest attainable p-value is ", if (isTRUE(exact)) paste0("1/", nperm) else paste0("1/(", nperm, " + 1)"),
@@ -573,7 +573,7 @@ pm_permmodels_result <- function(out, coef_note, anova_note, coef_title = "Coeff
   class(out) <- c("pm_permmodels", "list")
   if (failures > 0) attr(out, "failures") <- failures
   if (isTRUE(exact)) attr(out, "exact") <- TRUE    # (the refits are the complete enumeration: pm_perm_family())
-  pm_add_advice(out, pm_perm_advice(out, nperm, exact, failures))
+  pm_add_advice(out, pm_perm_advice(out, nperm, exact, failures), pm_short_advice(pm_lmm_short(model)))
 }
 
 ## The tables of permmodels() for printing: model p-values below 1e-4 (rounded

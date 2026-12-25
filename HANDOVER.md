@@ -138,6 +138,7 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     installed, on `7bc57c4` 0/0/0 (12,208 tests passed, 4 skipped); the 52 snapshot calls unchanged. Before the PR: a
     short review of `40c2069..HEAD`. Later, each its own plan: `varcomp()`, R2, factor analytic summary, BLUPs.
     dwreml is not on CRAN: real fits are tested only where it is installed (CI replays a stored run).
+    That short review is done (2026-12-25, `40c2069..418e693`, 6 findings, all fixed; see the last reviewed commit).
   - `lmer()`/`semireg()` variances that lme4's optimiser stops just above 0 now count as zero (the maintainer's decision,
     2026-12-24; `pm_lmm_zero()`, `R/re-terms.R`): 51 df instead of 9 in the worst of 2,378 simulated fits.
   - `diag()`, `cs()` and `ar1()` terms of `lmer()`/`glmer()` (lme4 >= 2.0) are read by their structure (the maintainer,
@@ -152,7 +153,10 @@ from 2026-12-10). `local-dev` is idle and equal to the cloud branch at the switc
     (`pm_lmm_search_on()`, `dev/sim-lmer-optimum.R`). Bootstrap and permutation refits of `lmer()` fits still search
     as `lmer()` does, like the observed statistic.
     Checks: all 180 test files without a failure (12,383 checks), the 52 snapshot calls unchanged. R CMD check of
-    `ef451ef` had 1 error and 1 note, both fixed since: run it again before the PR.
+    `ef451ef` had 1 error and 1 note, both fixed; on `418e693` 0/0/0 (12,370 tests passed, 4 skipped).
+  - Fixes of that review (2026-12-25): the suggested `update()` call works for `cs()`/`ar1()` terms and for other
+    optimisers (780 calls run as printed), saddle points are found, `heritability()`, `permmodels()`, `bootmodels()`,
+    `permlmer()` and `pm_check()` report a short fit too, and `ns(x, knots = KN)` with `KN` outside the data works.
   - New on the cloud branch since `0fa2df0` (2026-12-24): results independent of the units of y and x, and of the size of
     one large variance (`lme` fits with animals or blocks of SD above 100 residual SDs had df 130 instead of 22, also in
     2.0.2; `varcomp()` gave the residual variance as 0). Rules in CLAUDE.md, "Units". Reviewed with the
@@ -511,8 +515,9 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `40c2069` (2026-12-24, cloud: review of `48448a8..40c2069`, those fixes; 11 findings,
-fixed in `6f51e42`); before it `48448a8` (review of `a3543ec..48448a8`, the dwreml adapter and
+**Last reviewed commit (Rule no. 1):** `418e693` (2026-12-25, cloud: review of `40c2069..418e693`, structured lme4 terms,
+rescaled columns, short `lmer()` fits; 6 findings, all fixed in the commit after `357d9bc`); before it `40c2069`
+(2026-12-24, cloud: review of `48448a8..40c2069`, those fixes; 11 findings, fixed in `6f51e42`); before it `48448a8` (review of `a3543ec..48448a8`, the dwreml adapter and
 the units block; 15 findings, fixed in `a1950d9`); before it `a3543ec` (2026-12-24, cloud: review of `71447e5..a3543ec`; 6 findings, fixed in
 `a302cef`..`1741be5`); before it `71447e5` (review of `f8109f2..71447e5`; 6 findings, fixed to `a3543ec`); before it `f8109f2` (review of `e3fadd3..f8109f2`; 7 findings, fixed in `74db603`); before it `e3fadd3` (review of `c16007e..e3fadd3`; 8 findings, fixed to `f8109f2`); before it `c16007e` (review of `478465f..c16007e`; 8 findings, fixed to `e3fadd3`); before it `478465f` (review of `49bed1b..478465f`; 10 findings, fixed in `c16007e`); before it `49bed1b` (review of `63e8ee1..49bed1b`; 10 findings, fixed in `478465f`); before it `63e8ee1` (review of `dbd6582..63e8ee1`, the fixes of the
 review before; 8 findings, fixed in `49bed1b`); before it `dbd6582` (review of `d9da4d2..dbd6582`, messy-data

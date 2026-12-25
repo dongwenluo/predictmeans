@@ -1,0 +1,2869 @@
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   1          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(5)   Matrix format                           =         0
+ICNTL(6)   Maximum transversal                     =         7
+ICNTL(7)   Ordering                                =         7
+ICNTL(12)  LDLT ordering strat                     =         0
+ICNTL(13)  Parallel root (0=on, 1=off)             =         1
+ICNTL(15)  Analysis by block                       =         0
+ICNTL(18)  Distributed matrix                      =         0
+ICNTL(19)  Schur option ( 0=off,else=on )          =         0
+ICNTL(22)  Out-of-core option (1=on, off otherwise)=         0
+ICNTL(48)  Tree based multithreading               =         0
+ICNTL(58)  Symbolic factorization option           =         0
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(56)  Null space functionality                =         0
+ =================================================
+ MUMPS compiled with option -DGEMMT_AVAILABLE
+ MUMPS compiled with option -Dmetis
+ MUMPS compiled with option -Dpord
+ MUMPS compiled with option -Dscotch
+ This MUMPS version includes code for mixed precision BLR including memory accessors during solve
+ =================================================
+L D L^T Solver for general symmetric matrices
+Type of parallelism: Working host
+
+ ****** ANALYSIS STEP ********
+
+ Processing a graph of size:        15
+ Average density of rows/columns =   10
+ Ordering based on AMF 
+ Estimated INTEGER space for factors         :              50
+ INFO(3), est. real space to store factors   :             225
+ Estimated number of entries in factors      :             120
+ Current value of space relaxation parameter :              20
+ Estimated size of IS (In Core factorization):             130
+ Estimated size of S  (In Core factorization):            2685
+ Estimated size of S  (OOC factorization)    :            2685
+
+Leaving analysis phase with  ...
+ INFOG(1)                                       =               0
+ INFOG(2)                                       =               0
+ -- (20) Number of entries in factors (estim.)  =             120
+ --  (3) Real space for factors    (estimated)  =             225
+ --  (4) Integer space for factors (estimated)  =              50
+ --  (5) Maximum frontal size      (estimated)  =              15
+ --  (6) Number of nodes in the tree            =               1
+ -- (32) Type of analysis effectively used      =               1
+ --  (7) Ordering option effectively used       =               2
+ ICNTL (6) Maximum transversal option           =               0
+ ICNTL (7) Pivot order option                   =               7
+ ICNTL(12) Ordering symmetric indef. matrices   =               1
+ ICNTL(13) Parallelism/splitting of root node   =               1
+ ICNTL(14) Percentage of memory relaxation      =              20
+ ICNTL(15) Analysis by block effectively used   =               0
+ ICNTL(18) Distributed input matrix (on if >0)  =               0
+ ICNTL(32) Forward elimination during facto.    =               0
+ ICNTL(35) BLR activation                       =               0
+ ICNTL(48) Tree based multithreading (effective)=               0
+ ICNTL(58) Symbolic factorization option        =               2
+ Number of level 2 nodes                        =               0
+ Number of split nodes                          =               0
+ RINFOG(1) Operations during elimination (estim)= 1.225D+03
+
+ MEMORY ESTIMATIONS ... 
+ Estimations with standard Full-Rank (FR) factorization:
+ Estimated space in MBytes for IC factorization   (INFO(15)):               0
+    Total space in MBytes, IC factorization      (INFOG(17)):               0
+    Total space in MBytes,  OOC factorization    (INFOG(27)):               0
+
+ Elapsed time in analysis driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(5)   Matrix format                           =         0
+ICNTL(6)   Maximum transversal                     =         7
+ICNTL(7)   Ordering                                =         7
+ICNTL(12)  LDLT ordering strat                     =         0
+ICNTL(13)  Parallel root (0=on, 1=off)             =         1
+ICNTL(15)  Analysis by block                       =         0
+ICNTL(18)  Distributed matrix                      =         0
+ICNTL(19)  Schur option ( 0=off,else=on )          =         0
+ICNTL(22)  Out-of-core option (1=on, off otherwise)=         0
+ICNTL(48)  Tree based multithreading               =         0
+ICNTL(58)  Symbolic factorization option           =         0
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   2          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+
+****** FACTORIZATION STEP ********
+
+
+
+****** FACTORIZATION STEP ********
+
+ GLOBAL STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Number of working processes                =               1
+ ICNTL(22) Out-of-core option               =               0
+ ICNTL(35) BLR activation (eff. choice)     =               0
+ ICNTL(37) BLR CB compression (eff. choice) =               0
+ ICNTL(40) Mixed/adaptive precision BLR     =               0
+ ICNTL(49) Compact workarray S (end facto.) =               0
+ ICNTL(56) Effective value during facto.    =               0
+ ICNTL(14) Memory relaxation                =              20
+ INFOG(3) Real space for factors (estimated)=             225
+ INFOG(4) Integer space for factors (estim.)=              50
+ Maximum frontal size (estimated)           =              15
+ Number of nodes in the tree                =               1
+ ICNTL(23) Memory allowed (value on host)   =               0
+           Sum over all procs               =               0
+ Memory provided by user, sum of LWK_USER   =               0
+ Effective threshold for pivoting, CNTL(1)  =      0.1000D-01
+
+ Statistics on the scaling phase
+ Elapsed time for scaling                   =      0.0000
+ Max difference from 1 after scaling the entries for ONE-NORM (option 7/8)   = 0.15D+00
+
+ Effective size of S     (based on INFO(39))=                 2685
+
+ Redistrib: total data local/sent           =               0               0
+ Elapsed time to reformat/distribute matrix =      0.0000
+
+
+ Allocated buffers
+ ------------------
+ Size of reception buffer in bytes ...... =       220000
+ Size of async. emission buffer (bytes).. =       220012
+ Small emission buffer (bytes) .......... =           20
+ STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Size of internal working array S           =            2685
+ Size of internal working array IS          =             130
+ Minimum (ICNTL(14)=0) size of S            =            2225
+ Minimum (ICNTL(14)=0) size of IS           =              70
+ Real space for original matrix             =              88
+ Integer space for original matrix          =              88
+ INFO(3) Real space for factors (estimated) =             225
+ INFO(4) Integer space for factors (estim.) =              50
+ Maximum frontal size (estimated)           =              15
+
+ Start factorization with total estimated flops (RINFOG(1))                         =  1.225D+03
+
+ LEAVING FACTORIZATION PHASE WITH ...
+ INFO (1)                                      =              0
+  --- (2)                                      =              0
+           Number of nodes in the tree         =              1
+ INFO (9)  Real space for factors              =            225
+  --- (10) Integer space for factors           =             50
+  --- (11) Maximum size of frontal matrices    =             15
+  --- (12) Number of negative pivots           =              0
+  --- (13) Number of delayed pivots            =              0
+  --- (14) Number of memory compresses         =              0
+ RINFO(2)  Operations during node assembly     = 0.000D+00
+ -----(3)  Operations during node elimination  = 1.225D+03
+
+ ** Memory allocated, total in Mbytes           (INFOG(19)):           0
+ ** Eff. min. Space MBYTES for facto             (INFO(16)):           0
+ ** Memory effectively used, total in Mbytes    (INFOG(22)):           0
+
+ Elapsed time for factorization                     =      0.0001
+
+Leaving factorization with ...
+ RINFOG (2) Operations in node assembly             = 0.000D+00
+ ------ (3) Operations in node elimination          = 1.225D+03
+ ICNTL  (8) Scaling effectively used                =               7
+ INFOG  (9) Real space for factors                  =             225
+ INFOG (10) Integer space for factors               =              50
+ INFOG (11) Maximum front size                      =              15
+ INFOG (29) Number of entries in factors            =             120
+ INFOG (12) Number of negative pivots               =               0
+ INFOG (13) Number of delayed pivots                =               0
+ Number of 2x2 pivots in type 1 nodes               =               0
+ Number of 2x2 pivots in type 2 nodes               =               0
+ RINFOG(19) Smallest pivot WITH perturbed pivots    = 5.181D-03
+ RINFOG(20) Smallest pivot WITHOUT perturbed pivots = 5.181D-03
+ RINFOG(21) Largest pivot in absolute value         = 6.405D-01
+ INFOG (24) Effective value of ICNTL(12)            =               1
+ INFOG (14) Number of memory compress               =               0
+ RINFOG(12) Determinant (real part)                 =      0.62683445
+ INFOG(34)  Determinant (base 2 exponent)           =              63
+
+ Elapsed time in factorization driver               =      0.0002
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           0
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000006
+ Time in solution step (fwd/bwd)  =       0.000019
+  .. Time in forward (fwd) step   =          0.000011
+  .. Time in backward (bwd) step  =          0.000006
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000006
+ Time in solution step (fwd/bwd)  =       0.000019
+  .. Time in forward (fwd) step   =          0.000011
+  .. Time in backward (bwd) step  =          0.000006
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000009
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000009
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =          15
+ Blocking factor for multiple rhs              =          15
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           1
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000013
+  .. Time in forward (fwd) step   =          0.000008
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000002
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000013
+  .. Time in forward (fwd) step   =          0.000008
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000002
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   2          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+
+****** FACTORIZATION STEP ********
+
+
+
+****** FACTORIZATION STEP ********
+
+ GLOBAL STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Number of working processes                =               1
+ ICNTL(22) Out-of-core option               =               0
+ ICNTL(35) BLR activation (eff. choice)     =               0
+ ICNTL(37) BLR CB compression (eff. choice) =               0
+ ICNTL(40) Mixed/adaptive precision BLR     =               0
+ ICNTL(49) Compact workarray S (end facto.) =               0
+ ICNTL(56) Effective value during facto.    =               0
+ ICNTL(14) Memory relaxation                =              20
+ INFOG(3) Real space for factors (estimated)=             225
+ INFOG(4) Integer space for factors (estim.)=              50
+ Maximum frontal size (estimated)           =              15
+ Number of nodes in the tree                =               1
+ ICNTL(23) Memory allowed (value on host)   =               0
+           Sum over all procs               =               0
+ Memory provided by user, sum of LWK_USER   =               0
+ Effective threshold for pivoting, CNTL(1)  =      0.1000D-01
+
+ Statistics on the scaling phase
+ Elapsed time for scaling                   =      0.0000
+ Max difference from 1 after scaling the entries for ONE-NORM (option 7/8)   = 0.16D+00
+
+ Effective size of S     (based on INFO(39))=                 2685
+
+ Redistrib: total data local/sent           =               0               0
+ Elapsed time to reformat/distribute matrix =      0.0000
+
+
+ Allocated buffers
+ ------------------
+ Size of reception buffer in bytes ...... =       220000
+ Size of async. emission buffer (bytes).. =       220012
+ Small emission buffer (bytes) .......... =           20
+ STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Size of internal working array S           =            2685
+ Size of internal working array IS          =             130
+ Minimum (ICNTL(14)=0) size of S            =            2225
+ Minimum (ICNTL(14)=0) size of IS           =              70
+ Real space for original matrix             =              88
+ Integer space for original matrix          =              88
+ INFO(3) Real space for factors (estimated) =             225
+ INFO(4) Integer space for factors (estim.) =              50
+ Maximum frontal size (estimated)           =              15
+
+ Start factorization with total estimated flops (RINFOG(1))                         =  1.225D+03
+
+ LEAVING FACTORIZATION PHASE WITH ...
+ INFO (1)                                      =              0
+  --- (2)                                      =              0
+           Number of nodes in the tree         =              1
+ INFO (9)  Real space for factors              =            225
+  --- (10) Integer space for factors           =             50
+  --- (11) Maximum size of frontal matrices    =             15
+  --- (12) Number of negative pivots           =              0
+  --- (13) Number of delayed pivots            =              0
+  --- (14) Number of memory compresses         =              0
+ RINFO(2)  Operations during node assembly     = 0.000D+00
+ -----(3)  Operations during node elimination  = 1.225D+03
+
+ ** Memory allocated, total in Mbytes           (INFOG(19)):           0
+ ** Eff. min. Space MBYTES for facto             (INFO(16)):           0
+ ** Memory effectively used, total in Mbytes    (INFOG(22)):           0
+
+ Elapsed time for factorization                     =      0.0001
+
+Leaving factorization with ...
+ RINFOG (2) Operations in node assembly             = 0.000D+00
+ ------ (3) Operations in node elimination          = 1.225D+03
+ ICNTL  (8) Scaling effectively used                =               7
+ INFOG  (9) Real space for factors                  =             225
+ INFOG (10) Integer space for factors               =              50
+ INFOG (11) Maximum front size                      =              15
+ INFOG (29) Number of entries in factors            =             120
+ INFOG (12) Number of negative pivots               =               0
+ INFOG (13) Number of delayed pivots                =               0
+ Number of 2x2 pivots in type 1 nodes               =               0
+ Number of 2x2 pivots in type 2 nodes               =               0
+ RINFOG(19) Smallest pivot WITH perturbed pivots    = 4.808D-03
+ RINFOG(20) Smallest pivot WITHOUT perturbed pivots = 4.808D-03
+ RINFOG(21) Largest pivot in absolute value         = 6.116D-01
+ INFOG (24) Effective value of ICNTL(12)            =               1
+ INFOG (14) Number of memory compress               =               0
+ RINFOG(12) Determinant (real part)                 =      0.79561066
+ INFOG(34)  Determinant (base 2 exponent)           =              60
+
+ Elapsed time in factorization driver               =      0.0003
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           0
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000003
+ Time in solution step (fwd/bwd)  =       0.000009
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000003
+ Time in solution step (fwd/bwd)  =       0.000009
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =          15
+ Blocking factor for multiple rhs              =          15
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           1
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000013
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000013
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   2          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+
+****** FACTORIZATION STEP ********
+
+
+
+****** FACTORIZATION STEP ********
+
+ GLOBAL STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Number of working processes                =               1
+ ICNTL(22) Out-of-core option               =               0
+ ICNTL(35) BLR activation (eff. choice)     =               0
+ ICNTL(37) BLR CB compression (eff. choice) =               0
+ ICNTL(40) Mixed/adaptive precision BLR     =               0
+ ICNTL(49) Compact workarray S (end facto.) =               0
+ ICNTL(56) Effective value during facto.    =               0
+ ICNTL(14) Memory relaxation                =              20
+ INFOG(3) Real space for factors (estimated)=             225
+ INFOG(4) Integer space for factors (estim.)=              50
+ Maximum frontal size (estimated)           =              15
+ Number of nodes in the tree                =               1
+ ICNTL(23) Memory allowed (value on host)   =               0
+           Sum over all procs               =               0
+ Memory provided by user, sum of LWK_USER   =               0
+ Effective threshold for pivoting, CNTL(1)  =      0.1000D-01
+
+ Statistics on the scaling phase
+ Elapsed time for scaling                   =      0.0000
+ Max difference from 1 after scaling the entries for ONE-NORM (option 7/8)   = 0.16D+00
+
+ Effective size of S     (based on INFO(39))=                 2685
+
+ Redistrib: total data local/sent           =               0               0
+ Elapsed time to reformat/distribute matrix =      0.0000
+
+
+ Allocated buffers
+ ------------------
+ Size of reception buffer in bytes ...... =       220000
+ Size of async. emission buffer (bytes).. =       220012
+ Small emission buffer (bytes) .......... =           20
+ STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Size of internal working array S           =            2685
+ Size of internal working array IS          =             130
+ Minimum (ICNTL(14)=0) size of S            =            2225
+ Minimum (ICNTL(14)=0) size of IS           =              70
+ Real space for original matrix             =              88
+ Integer space for original matrix          =              88
+ INFO(3) Real space for factors (estimated) =             225
+ INFO(4) Integer space for factors (estim.) =              50
+ Maximum frontal size (estimated)           =              15
+
+ Start factorization with total estimated flops (RINFOG(1))                         =  1.225D+03
+
+ LEAVING FACTORIZATION PHASE WITH ...
+ INFO (1)                                      =              0
+  --- (2)                                      =              0
+           Number of nodes in the tree         =              1
+ INFO (9)  Real space for factors              =            225
+  --- (10) Integer space for factors           =             50
+  --- (11) Maximum size of frontal matrices    =             15
+  --- (12) Number of negative pivots           =              0
+  --- (13) Number of delayed pivots            =              0
+  --- (14) Number of memory compresses         =              0
+ RINFO(2)  Operations during node assembly     = 0.000D+00
+ -----(3)  Operations during node elimination  = 1.225D+03
+
+ ** Memory allocated, total in Mbytes           (INFOG(19)):           0
+ ** Eff. min. Space MBYTES for facto             (INFO(16)):           0
+ ** Memory effectively used, total in Mbytes    (INFOG(22)):           0
+
+ Elapsed time for factorization                     =      0.0001
+
+Leaving factorization with ...
+ RINFOG (2) Operations in node assembly             = 0.000D+00
+ ------ (3) Operations in node elimination          = 1.225D+03
+ ICNTL  (8) Scaling effectively used                =               7
+ INFOG  (9) Real space for factors                  =             225
+ INFOG (10) Integer space for factors               =              50
+ INFOG (11) Maximum front size                      =              15
+ INFOG (29) Number of entries in factors            =             120
+ INFOG (12) Number of negative pivots               =               0
+ INFOG (13) Number of delayed pivots                =               0
+ Number of 2x2 pivots in type 1 nodes               =               0
+ Number of 2x2 pivots in type 2 nodes               =               0
+ RINFOG(19) Smallest pivot WITH perturbed pivots    = 4.377D-03
+ RINFOG(20) Smallest pivot WITHOUT perturbed pivots = 4.377D-03
+ RINFOG(21) Largest pivot in absolute value         = 5.815D-01
+ INFOG (24) Effective value of ICNTL(12)            =               1
+ INFOG (14) Number of memory compress               =               0
+ RINFOG(12) Determinant (real part)                 =      0.89315937
+ INFOG(34)  Determinant (base 2 exponent)           =              57
+
+ Elapsed time in factorization driver               =      0.0002
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           0
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000003
+ Time in solution step (fwd/bwd)  =       0.000008
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000003
+ Time in solution step (fwd/bwd)  =       0.000008
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000006
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000006
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =          15
+ Blocking factor for multiple rhs              =          15
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           1
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000013
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000013
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   2          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+
+****** FACTORIZATION STEP ********
+
+
+
+****** FACTORIZATION STEP ********
+
+ GLOBAL STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Number of working processes                =               1
+ ICNTL(22) Out-of-core option               =               0
+ ICNTL(35) BLR activation (eff. choice)     =               0
+ ICNTL(37) BLR CB compression (eff. choice) =               0
+ ICNTL(40) Mixed/adaptive precision BLR     =               0
+ ICNTL(49) Compact workarray S (end facto.) =               0
+ ICNTL(56) Effective value during facto.    =               0
+ ICNTL(14) Memory relaxation                =              20
+ INFOG(3) Real space for factors (estimated)=             225
+ INFOG(4) Integer space for factors (estim.)=              50
+ Maximum frontal size (estimated)           =              15
+ Number of nodes in the tree                =               1
+ ICNTL(23) Memory allowed (value on host)   =               0
+           Sum over all procs               =               0
+ Memory provided by user, sum of LWK_USER   =               0
+ Effective threshold for pivoting, CNTL(1)  =      0.1000D-01
+
+ Statistics on the scaling phase
+ Elapsed time for scaling                   =      0.0000
+ Max difference from 1 after scaling the entries for ONE-NORM (option 7/8)   = 0.17D+00
+
+ Effective size of S     (based on INFO(39))=                 2685
+
+ Redistrib: total data local/sent           =               0               0
+ Elapsed time to reformat/distribute matrix =      0.0000
+
+
+ Allocated buffers
+ ------------------
+ Size of reception buffer in bytes ...... =       220000
+ Size of async. emission buffer (bytes).. =       220012
+ Small emission buffer (bytes) .......... =           20
+ STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Size of internal working array S           =            2685
+ Size of internal working array IS          =             130
+ Minimum (ICNTL(14)=0) size of S            =            2225
+ Minimum (ICNTL(14)=0) size of IS           =              70
+ Real space for original matrix             =              88
+ Integer space for original matrix          =              88
+ INFO(3) Real space for factors (estimated) =             225
+ INFO(4) Integer space for factors (estim.) =              50
+ Maximum frontal size (estimated)           =              15
+
+ Start factorization with total estimated flops (RINFOG(1))                         =  1.225D+03
+
+ LEAVING FACTORIZATION PHASE WITH ...
+ INFO (1)                                      =              0
+  --- (2)                                      =              0
+           Number of nodes in the tree         =              1
+ INFO (9)  Real space for factors              =            225
+  --- (10) Integer space for factors           =             50
+  --- (11) Maximum size of frontal matrices    =             15
+  --- (12) Number of negative pivots           =              0
+  --- (13) Number of delayed pivots            =              0
+  --- (14) Number of memory compresses         =              0
+ RINFO(2)  Operations during node assembly     = 0.000D+00
+ -----(3)  Operations during node elimination  = 1.225D+03
+
+ ** Memory allocated, total in Mbytes           (INFOG(19)):           0
+ ** Eff. min. Space MBYTES for facto             (INFO(16)):           0
+ ** Memory effectively used, total in Mbytes    (INFOG(22)):           0
+
+ Elapsed time for factorization                     =      0.0001
+
+Leaving factorization with ...
+ RINFOG (2) Operations in node assembly             = 0.000D+00
+ ------ (3) Operations in node elimination          = 1.225D+03
+ ICNTL  (8) Scaling effectively used                =               7
+ INFOG  (9) Real space for factors                  =             225
+ INFOG (10) Integer space for factors               =              50
+ INFOG (11) Maximum front size                      =              15
+ INFOG (29) Number of entries in factors            =             120
+ INFOG (12) Number of negative pivots               =               0
+ INFOG (13) Number of delayed pivots                =               0
+ Number of 2x2 pivots in type 1 nodes               =               0
+ Number of 2x2 pivots in type 2 nodes               =               0
+ RINFOG(19) Smallest pivot WITH perturbed pivots    = 4.093D-03
+ RINFOG(20) Smallest pivot WITHOUT perturbed pivots = 4.093D-03
+ RINFOG(21) Largest pivot in absolute value         = 5.645D-01
+ INFOG (24) Effective value of ICNTL(12)            =               1
+ INFOG (14) Number of memory compress               =               0
+ RINFOG(12) Determinant (real part)                 =      0.52222012
+ INFOG(34)  Determinant (base 2 exponent)           =              56
+
+ Elapsed time in factorization driver               =      0.0002
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           0
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000002
+ Time in solution step (fwd/bwd)  =       0.000006
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000002
+ Time in solution step (fwd/bwd)  =       0.000006
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =          15
+ Blocking factor for multiple rhs              =          15
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           1
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000011
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000011
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   2          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+
+****** FACTORIZATION STEP ********
+
+
+
+****** FACTORIZATION STEP ********
+
+ GLOBAL STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Number of working processes                =               1
+ ICNTL(22) Out-of-core option               =               0
+ ICNTL(35) BLR activation (eff. choice)     =               0
+ ICNTL(37) BLR CB compression (eff. choice) =               0
+ ICNTL(40) Mixed/adaptive precision BLR     =               0
+ ICNTL(49) Compact workarray S (end facto.) =               0
+ ICNTL(56) Effective value during facto.    =               0
+ ICNTL(14) Memory relaxation                =              20
+ INFOG(3) Real space for factors (estimated)=             225
+ INFOG(4) Integer space for factors (estim.)=              50
+ Maximum frontal size (estimated)           =              15
+ Number of nodes in the tree                =               1
+ ICNTL(23) Memory allowed (value on host)   =               0
+           Sum over all procs               =               0
+ Memory provided by user, sum of LWK_USER   =               0
+ Effective threshold for pivoting, CNTL(1)  =      0.1000D-01
+
+ Statistics on the scaling phase
+ Elapsed time for scaling                   =      0.0000
+ Max difference from 1 after scaling the entries for ONE-NORM (option 7/8)   = 0.17D+00
+
+ Effective size of S     (based on INFO(39))=                 2685
+
+ Redistrib: total data local/sent           =               0               0
+ Elapsed time to reformat/distribute matrix =      0.0000
+
+
+ Allocated buffers
+ ------------------
+ Size of reception buffer in bytes ...... =       220000
+ Size of async. emission buffer (bytes).. =       220012
+ Small emission buffer (bytes) .......... =           20
+ STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Size of internal working array S           =            2685
+ Size of internal working array IS          =             130
+ Minimum (ICNTL(14)=0) size of S            =            2225
+ Minimum (ICNTL(14)=0) size of IS           =              70
+ Real space for original matrix             =              88
+ Integer space for original matrix          =              88
+ INFO(3) Real space for factors (estimated) =             225
+ INFO(4) Integer space for factors (estim.) =              50
+ Maximum frontal size (estimated)           =              15
+
+ Start factorization with total estimated flops (RINFOG(1))                         =  1.225D+03
+
+ LEAVING FACTORIZATION PHASE WITH ...
+ INFO (1)                                      =              0
+  --- (2)                                      =              0
+           Number of nodes in the tree         =              1
+ INFO (9)  Real space for factors              =            225
+  --- (10) Integer space for factors           =             50
+  --- (11) Maximum size of frontal matrices    =             15
+  --- (12) Number of negative pivots           =              0
+  --- (13) Number of delayed pivots            =              0
+  --- (14) Number of memory compresses         =              0
+ RINFO(2)  Operations during node assembly     = 0.000D+00
+ -----(3)  Operations during node elimination  = 1.225D+03
+
+ ** Memory allocated, total in Mbytes           (INFOG(19)):           0
+ ** Eff. min. Space MBYTES for facto             (INFO(16)):           0
+ ** Memory effectively used, total in Mbytes    (INFOG(22)):           0
+
+ Elapsed time for factorization                     =      0.0001
+
+Leaving factorization with ...
+ RINFOG (2) Operations in node assembly             = 0.000D+00
+ ------ (3) Operations in node elimination          = 1.225D+03
+ ICNTL  (8) Scaling effectively used                =               7
+ INFOG  (9) Real space for factors                  =             225
+ INFOG (10) Integer space for factors               =              50
+ INFOG (11) Maximum front size                      =              15
+ INFOG (29) Number of entries in factors            =             120
+ INFOG (12) Number of negative pivots               =               0
+ INFOG (13) Number of delayed pivots                =               0
+ Number of 2x2 pivots in type 1 nodes               =               0
+ Number of 2x2 pivots in type 2 nodes               =               0
+ RINFOG(19) Smallest pivot WITH perturbed pivots    = 3.956D-03
+ RINFOG(20) Smallest pivot WITHOUT perturbed pivots = 3.956D-03
+ RINFOG(21) Largest pivot in absolute value         = 5.563D-01
+ INFOG (24) Effective value of ICNTL(12)            =               1
+ INFOG (14) Number of memory compress               =               0
+ RINFOG(12) Determinant (real part)                 =      0.56242103
+ INFOG(34)  Determinant (base 2 exponent)           =              55
+
+ Elapsed time in factorization driver               =      0.0004
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           0
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000002
+ Time in solution step (fwd/bwd)  =       0.000009
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000002
+ Time in solution step (fwd/bwd)  =       0.000009
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000006
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000006
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =          15
+ Blocking factor for multiple rhs              =          15
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           1
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000012
+  .. Time in forward (fwd) step   =          0.000008
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000012
+  .. Time in forward (fwd) step   =          0.000008
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   2          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+
+****** FACTORIZATION STEP ********
+
+
+
+****** FACTORIZATION STEP ********
+
+ GLOBAL STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Number of working processes                =               1
+ ICNTL(22) Out-of-core option               =               0
+ ICNTL(35) BLR activation (eff. choice)     =               0
+ ICNTL(37) BLR CB compression (eff. choice) =               0
+ ICNTL(40) Mixed/adaptive precision BLR     =               0
+ ICNTL(49) Compact workarray S (end facto.) =               0
+ ICNTL(56) Effective value during facto.    =               0
+ ICNTL(14) Memory relaxation                =              20
+ INFOG(3) Real space for factors (estimated)=             225
+ INFOG(4) Integer space for factors (estim.)=              50
+ Maximum frontal size (estimated)           =              15
+ Number of nodes in the tree                =               1
+ ICNTL(23) Memory allowed (value on host)   =               0
+           Sum over all procs               =               0
+ Memory provided by user, sum of LWK_USER   =               0
+ Effective threshold for pivoting, CNTL(1)  =      0.1000D-01
+
+ Statistics on the scaling phase
+ Elapsed time for scaling                   =      0.0000
+ Max difference from 1 after scaling the entries for ONE-NORM (option 7/8)   = 0.17D+00
+
+ Effective size of S     (based on INFO(39))=                 2685
+
+ Redistrib: total data local/sent           =               0               0
+ Elapsed time to reformat/distribute matrix =      0.0000
+
+
+ Allocated buffers
+ ------------------
+ Size of reception buffer in bytes ...... =       220000
+ Size of async. emission buffer (bytes).. =       220012
+ Small emission buffer (bytes) .......... =           20
+ STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Size of internal working array S           =            2685
+ Size of internal working array IS          =             130
+ Minimum (ICNTL(14)=0) size of S            =            2225
+ Minimum (ICNTL(14)=0) size of IS           =              70
+ Real space for original matrix             =              88
+ Integer space for original matrix          =              88
+ INFO(3) Real space for factors (estimated) =             225
+ INFO(4) Integer space for factors (estim.) =              50
+ Maximum frontal size (estimated)           =              15
+
+ Start factorization with total estimated flops (RINFOG(1))                         =  1.225D+03
+
+ LEAVING FACTORIZATION PHASE WITH ...
+ INFO (1)                                      =              0
+  --- (2)                                      =              0
+           Number of nodes in the tree         =              1
+ INFO (9)  Real space for factors              =            225
+  --- (10) Integer space for factors           =             50
+  --- (11) Maximum size of frontal matrices    =             15
+  --- (12) Number of negative pivots           =              0
+  --- (13) Number of delayed pivots            =              0
+  --- (14) Number of memory compresses         =              0
+ RINFO(2)  Operations during node assembly     = 0.000D+00
+ -----(3)  Operations during node elimination  = 1.225D+03
+
+ ** Memory allocated, total in Mbytes           (INFOG(19)):           0
+ ** Eff. min. Space MBYTES for facto             (INFO(16)):           0
+ ** Memory effectively used, total in Mbytes    (INFOG(22)):           0
+
+ Elapsed time for factorization                     =      0.0001
+
+Leaving factorization with ...
+ RINFOG (2) Operations in node assembly             = 0.000D+00
+ ------ (3) Operations in node elimination          = 1.225D+03
+ ICNTL  (8) Scaling effectively used                =               7
+ INFOG  (9) Real space for factors                  =             225
+ INFOG (10) Integer space for factors               =              50
+ INFOG (11) Maximum front size                      =              15
+ INFOG (29) Number of entries in factors            =             120
+ INFOG (12) Number of negative pivots               =               0
+ INFOG (13) Number of delayed pivots                =               0
+ Number of 2x2 pivots in type 1 nodes               =               0
+ Number of 2x2 pivots in type 2 nodes               =               0
+ RINFOG(19) Smallest pivot WITH perturbed pivots    = 3.913D-03
+ RINFOG(20) Smallest pivot WITHOUT perturbed pivots = 3.913D-03
+ RINFOG(21) Largest pivot in absolute value         = 5.538D-01
+ INFOG (24) Effective value of ICNTL(12)            =               1
+ INFOG (14) Number of memory compress               =               0
+ RINFOG(12) Determinant (real part)                 =      0.91803771
+ INFOG(34)  Determinant (base 2 exponent)           =              54
+
+ Elapsed time in factorization driver               =      0.0002
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           0
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000003
+ Time in solution step (fwd/bwd)  =       0.000005
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000003
+ Time in solution step (fwd/bwd)  =       0.000005
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =          15
+ Blocking factor for multiple rhs              =          15
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           1
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000011
+  .. Time in forward (fwd) step   =          0.000006
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000011
+  .. Time in forward (fwd) step   =          0.000006
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   2          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+
+****** FACTORIZATION STEP ********
+
+
+
+****** FACTORIZATION STEP ********
+
+ GLOBAL STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Number of working processes                =               1
+ ICNTL(22) Out-of-core option               =               0
+ ICNTL(35) BLR activation (eff. choice)     =               0
+ ICNTL(37) BLR CB compression (eff. choice) =               0
+ ICNTL(40) Mixed/adaptive precision BLR     =               0
+ ICNTL(49) Compact workarray S (end facto.) =               0
+ ICNTL(56) Effective value during facto.    =               0
+ ICNTL(14) Memory relaxation                =              20
+ INFOG(3) Real space for factors (estimated)=             225
+ INFOG(4) Integer space for factors (estim.)=              50
+ Maximum frontal size (estimated)           =              15
+ Number of nodes in the tree                =               1
+ ICNTL(23) Memory allowed (value on host)   =               0
+           Sum over all procs               =               0
+ Memory provided by user, sum of LWK_USER   =               0
+ Effective threshold for pivoting, CNTL(1)  =      0.1000D-01
+
+ Statistics on the scaling phase
+ Elapsed time for scaling                   =      0.0000
+ Max difference from 1 after scaling the entries for ONE-NORM (option 7/8)   = 0.17D+00
+
+ Effective size of S     (based on INFO(39))=                 2685
+
+ Redistrib: total data local/sent           =               0               0
+ Elapsed time to reformat/distribute matrix =      0.0000
+
+
+ Allocated buffers
+ ------------------
+ Size of reception buffer in bytes ...... =       220000
+ Size of async. emission buffer (bytes).. =       220012
+ Small emission buffer (bytes) .......... =           20
+ STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Size of internal working array S           =            2685
+ Size of internal working array IS          =             130
+ Minimum (ICNTL(14)=0) size of S            =            2225
+ Minimum (ICNTL(14)=0) size of IS           =              70
+ Real space for original matrix             =              88
+ Integer space for original matrix          =              88
+ INFO(3) Real space for factors (estimated) =             225
+ INFO(4) Integer space for factors (estim.) =              50
+ Maximum frontal size (estimated)           =              15
+
+ Start factorization with total estimated flops (RINFOG(1))                         =  1.225D+03
+
+ LEAVING FACTORIZATION PHASE WITH ...
+ INFO (1)                                      =              0
+  --- (2)                                      =              0
+           Number of nodes in the tree         =              1
+ INFO (9)  Real space for factors              =            225
+  --- (10) Integer space for factors           =             50
+  --- (11) Maximum size of frontal matrices    =             15
+  --- (12) Number of negative pivots           =              0
+  --- (13) Number of delayed pivots            =              0
+  --- (14) Number of memory compresses         =              0
+ RINFO(2)  Operations during node assembly     = 0.000D+00
+ -----(3)  Operations during node elimination  = 1.225D+03
+
+ ** Memory allocated, total in Mbytes           (INFOG(19)):           0
+ ** Eff. min. Space MBYTES for facto             (INFO(16)):           0
+ ** Memory effectively used, total in Mbytes    (INFOG(22)):           0
+
+ Elapsed time for factorization                     =      0.0001
+
+Leaving factorization with ...
+ RINFOG (2) Operations in node assembly             = 0.000D+00
+ ------ (3) Operations in node elimination          = 1.225D+03
+ ICNTL  (8) Scaling effectively used                =               7
+ INFOG  (9) Real space for factors                  =             225
+ INFOG (10) Integer space for factors               =              50
+ INFOG (11) Maximum front size                      =              15
+ INFOG (29) Number of entries in factors            =             120
+ INFOG (12) Number of negative pivots               =               0
+ INFOG (13) Number of delayed pivots                =               0
+ Number of 2x2 pivots in type 1 nodes               =               0
+ Number of 2x2 pivots in type 2 nodes               =               0
+ RINFOG(19) Smallest pivot WITH perturbed pivots    = 3.908D-03
+ RINFOG(20) Smallest pivot WITHOUT perturbed pivots = 3.908D-03
+ RINFOG(21) Largest pivot in absolute value         = 5.536D-01
+ INFOG (24) Effective value of ICNTL(12)            =               1
+ INFOG (14) Number of memory compress               =               0
+ RINFOG(12) Determinant (real part)                 =      0.89533510
+ INFOG(34)  Determinant (base 2 exponent)           =              54
+
+ Elapsed time in factorization driver               =      0.0002
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           0
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000003
+ Time in solution step (fwd/bwd)  =       0.000010
+  .. Time in forward (fwd) step   =          0.000006
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000003
+ Time in solution step (fwd/bwd)  =       0.000010
+  .. Time in forward (fwd) step   =          0.000006
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000000
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000005
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =          15
+ Blocking factor for multiple rhs              =          15
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           1
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000012
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000004
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000012
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000004
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   2          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+
+****** FACTORIZATION STEP ********
+
+
+
+****** FACTORIZATION STEP ********
+
+ GLOBAL STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Number of working processes                =               1
+ ICNTL(22) Out-of-core option               =               0
+ ICNTL(35) BLR activation (eff. choice)     =               0
+ ICNTL(37) BLR CB compression (eff. choice) =               0
+ ICNTL(40) Mixed/adaptive precision BLR     =               0
+ ICNTL(49) Compact workarray S (end facto.) =               0
+ ICNTL(56) Effective value during facto.    =               0
+ ICNTL(14) Memory relaxation                =              20
+ INFOG(3) Real space for factors (estimated)=             225
+ INFOG(4) Integer space for factors (estim.)=              50
+ Maximum frontal size (estimated)           =              15
+ Number of nodes in the tree                =               1
+ ICNTL(23) Memory allowed (value on host)   =               0
+           Sum over all procs               =               0
+ Memory provided by user, sum of LWK_USER   =               0
+ Effective threshold for pivoting, CNTL(1)  =      0.1000D-01
+
+ Statistics on the scaling phase
+ Elapsed time for scaling                   =      0.0000
+ Max difference from 1 after scaling the entries for ONE-NORM (option 7/8)   = 0.17D+00
+
+ Effective size of S     (based on INFO(39))=                 2685
+
+ Redistrib: total data local/sent           =               0               0
+ Elapsed time to reformat/distribute matrix =      0.0000
+
+
+ Allocated buffers
+ ------------------
+ Size of reception buffer in bytes ...... =       220000
+ Size of async. emission buffer (bytes).. =       220012
+ Small emission buffer (bytes) .......... =           20
+ STATISTICS PRIOR NUMERICAL FACTORIZATION ...
+ Size of internal working array S           =            2685
+ Size of internal working array IS          =             130
+ Minimum (ICNTL(14)=0) size of S            =            2225
+ Minimum (ICNTL(14)=0) size of IS           =              70
+ Real space for original matrix             =              88
+ Integer space for original matrix          =              88
+ INFO(3) Real space for factors (estimated) =             225
+ INFO(4) Integer space for factors (estim.) =              50
+ Maximum frontal size (estimated)           =              15
+
+ Start factorization with total estimated flops (RINFOG(1))                         =  1.225D+03
+
+ LEAVING FACTORIZATION PHASE WITH ...
+ INFO (1)                                      =              0
+  --- (2)                                      =              0
+           Number of nodes in the tree         =              1
+ INFO (9)  Real space for factors              =            225
+  --- (10) Integer space for factors           =             50
+  --- (11) Maximum size of frontal matrices    =             15
+  --- (12) Number of negative pivots           =              0
+  --- (13) Number of delayed pivots            =              0
+  --- (14) Number of memory compresses         =              0
+ RINFO(2)  Operations during node assembly     = 0.000D+00
+ -----(3)  Operations during node elimination  = 1.225D+03
+
+ ** Memory allocated, total in Mbytes           (INFOG(19)):           0
+ ** Eff. min. Space MBYTES for facto             (INFO(16)):           0
+ ** Memory effectively used, total in Mbytes    (INFOG(22)):           0
+
+ Elapsed time for factorization                     =      0.0001
+
+Leaving factorization with ...
+ RINFOG (2) Operations in node assembly             = 0.000D+00
+ ------ (3) Operations in node elimination          = 1.225D+03
+ ICNTL  (8) Scaling effectively used                =               7
+ INFOG  (9) Real space for factors                  =             225
+ INFOG (10) Integer space for factors               =              50
+ INFOG (11) Maximum front size                      =              15
+ INFOG (29) Number of entries in factors            =             120
+ INFOG (12) Number of negative pivots               =               0
+ INFOG (13) Number of delayed pivots                =               0
+ Number of 2x2 pivots in type 1 nodes               =               0
+ Number of 2x2 pivots in type 2 nodes               =               0
+ RINFOG(19) Smallest pivot WITH perturbed pivots    = 3.908D-03
+ RINFOG(20) Smallest pivot WITHOUT perturbed pivots = 3.908D-03
+ RINFOG(21) Largest pivot in absolute value         = 5.535D-01
+ INFOG (24) Effective value of ICNTL(12)            =               1
+ INFOG (14) Number of memory compress               =               0
+ RINFOG(12) Determinant (real part)                 =      0.89477819
+ INFOG(34)  Determinant (base 2 exponent)           =              54
+
+ Elapsed time in factorization driver               =      0.0002
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ CNTL(1)   Threshold for numerical pivoting        =      0.1000D-01
+ CNTL(3)   Threshold to detect singularities       =      0.0000D+00
+ CNTL(4)   Threshold for static pivoting           =     -0.1000D+01
+ CNTL(5)   Fixation for null pivots                =      0.0000D+00
+ CNTL(7)   Dropping threshold for BLR compression  =      0.0000D+00
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(8)   Scaling strategy                        =        77
+ICNTL(14)  Percent of memory increase              =        20
+ICNTL(24)  Null pivot detection (0=off)            =         0
+ICNTL(31)  Discard factors (0=off, else=on)        =         0
+ICNTL(32)  Forward elimination during facto (0=off)=         0
+ICNTL(33)  Compute determinant (0=off)             =         1
+ICNTL(35)  Block Low Rank (BLR, 0=off >0=on)       =         0
+ICNTL(36)  BLR variant                             =         1
+ICNTL(49)  Compact workarray S (end of facto.)     =         0
+ICNTL(56)  Null space functionality                =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           0
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000002
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000002
+ Time in solution step (fwd/bwd)  =       0.000007
+  .. Time in forward (fwd) step   =          0.000004
+  .. Time in backward (bwd) step  =          0.000002
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         0
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =           1
+ Blocking factor for multiple rhs              =           1
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           0
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000005
+  .. Time in forward (fwd) step   =          0.000003
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000005
+  .. Time in forward (fwd) step   =          0.000003
+  .. Time in backward (bwd) step  =          0.000001
+ Time to gather solution(cent.sol)=       0.000000
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0000
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+Entering DMUMPS 5.9.1 from C interface with JOB, N, NNZ =   3          15             88
+      executing #MPI =      1 and #OMP =      1
+
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0
+
+
+ ****** SOLVE & CHECK STEP ********
+
+
+
+ ****** SOLVE & CHECK STEP ********
+
+ GLOBAL STATISTICS PRIOR SOLVE PHASE ...........
+ Number of right-hand-sides                    =          15
+ Blocking factor for multiple rhs              =          15
+ ICNTL (9)                                     =           1
+  --- (10)                                     =           0
+  --- (11)                                     =           0
+  --- (20)                                     =           1
+  --- (21)                                     =           0
+  --- (30)                                     =           1
+  --- (35)                                     =           0
+  --- (48) (effective)                         =           0
+ ** Space in MBYTES used for solve                        :         0
+
+ Leaving solve with ...
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000012
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Local statistics
+ Time to build/scatter RHS        =       0.000001
+ Time in solution step (fwd/bwd)  =       0.000012
+  .. Time in forward (fwd) step   =          0.000007
+  .. Time in backward (bwd) step  =          0.000003
+ Time to gather solution(cent.sol)=       0.000001
+ Time for distributed solution    =       0.000000
+
+ Elapsed time in solve driver=       0.0001
+
+***********CONTROL PARAMETERS (ICNTL)**************
+
+ICNTL(1)   Output stream for error messages        =         7
+ICNTL(2)   Output stream for diagnostic messages   =         7
+ICNTL(3)   Output stream for global information    =         7
+ICNTL(4)   Level of printing                       =         2
+ICNTL(9)   Solve A x=b (1) or A'x = b (else)       =         1
+ICNTL(10)  Max steps iterative refinement          =         0
+ICNTL(11)  Error analysis (1=all,2=some,else=off)  =         0
+ICNTL(20)  Den.(0)/sparse(1,2,3)/dist.(10,11) RHS  =         1
+ICNTL(21)  Gathered (0) or distributed(1) solution =         0
+ICNTL(26)  Solution step                           =         0

@@ -126,7 +126,7 @@ pm_advice_get <- function(x) {
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr
 #'   \code{reml_restart} \tab semireg \tab lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used \cr
-#'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units: both log-likelihoods, and the \code{update()} call that reaches the higher one \cr
+#'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units: both log-likelihoods, and the \code{update()} call that reaches the higher one \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
@@ -605,16 +605,20 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
 
 ## ---- One wording per fact: the text builders shared by the rules of several front ends ----
 
-## optimum_not_reached: 'short' of pm_lmm_short() (R/re-terms.R), or NULL (no row)
-pm_short_advice <- function(short) {
+## optimum_not_reached: 'short' of pm_lmm_short() (R/re-terms.R), or NULL (no row). 'fit': what the user calls the fit;
+## 'args': other arguments of its update() (permlmer() compares ML fits).
+pm_short_advice <- function(short, fit = "fit", args = "") {
   if (is.null(short)) return(NULL)
   crit <- if (short$reml) "REML" else "maximum likelihood"
   ll <- function(x) format(round(x, 3), nsmall = 3)
   pm_advice("optimum_not_reached", paste0(
     "lmer() stopped short of the ", crit, " optimum: log-likelihood ", ll(short$fit), ", but ", ll(short$best),
     " is reached by searching on (lme4 can stop too early at a correlation of +-1, or with a random slope in very ",
-    "large or small units). These results are those of the fit as given; better refit it: update(fit, start = c(",
-    paste(short$start, collapse = ", "), "))."),
+    "large or small units). These results are those of the fit as given; better refit it: update(", fit, ", ", args,
+    "start = c(", paste(short$start, collapse = ", "), ")", if (!is.null(short$control)) paste0(", control = ",
+      paste(trimws(deparse(short$control, 500L)), collapse = " ")), ")",
+    if (isTRUE(short$stay)) " (lme4 then warns of its iteration limit: the start is the optimum, no search needed)",
+    "."),
     "caution")
 }
 
@@ -1717,8 +1721,8 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
 
 ## heritability(): the standard form on unbalanced data, forms that disagree,
 ## a family heritability above 1, mixed-model forms without SEs.
-pm_heritability_advice <- function(x, comp, nboot) {
-  rows <- list()
+pm_heritability_advice <- function(x, comp, nboot, model) {
+  rows <- list(short = pm_short_advice(pm_lmm_short(model)))
   m <- x$method
   if (comp$s2g <= 0) {
     rows$zero <- pm_advice("h2_genotype_zero", paste(

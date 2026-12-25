@@ -174,7 +174,7 @@ heritability <- function(model, genotype,
                    components = comp[c("s2g", "terms", "s2e", "n_terms", "n_plots", "within")], relationship = relationship,
                    genotype = genotype, mc_se = mc_se, nsim = nsim,
                    nboot = if (!is.null(bt)) sum(stats::complete.cases(bt)) else 0)
-  pm_add_advice(out, tryCatch(pm_heritability_advice(out, comp, nboot), error = function(e) NULL))
+  pm_add_advice(out, tryCatch(pm_heritability_advice(out, comp, nboot, model), error = function(e) NULL))
 }
 
 ## The estimates of the requested forms from one fit (also each bootstrap refit).

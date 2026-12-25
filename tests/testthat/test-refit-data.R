@@ -131,3 +131,28 @@ test_that("gls and lme: data that already lack the NA rows; one check per call; 
   d2$y <- d2$y + 1
   expect_error(Kmatrix(nlme::gls(y ~ g + x, data = dc), "g", data = d2), "their response differs")
 })
+
+test_that("a vector in the formula's environment, such as knots, is a constant, not a missing variable", {
+  set.seed(3)
+  d <- data.frame(x = runif(60), f = factor(rep(1:2, 30)), g = gl(6, 10))
+  d$y <- sin(5 * d$x) + (d$f == "2") * 0.4 + rnorm(60, 0, 0.3)
+  KN <- c(0.3, 0.6)
+  means <- function(m, ...) quiet(predictmeans(m, "f", adj = "none", ...))$means
+  ref <- means(lm(y ~ f + splines::ns(x, knots = c(0.3, 0.6)), d))
+  m <- lm(y ~ f + splines::ns(x, knots = KN), d)
+  expect_equal(means(m)[c("estimate", "std.error")], ref[c("estimate", "std.error")], tolerance = 1e-10)
+  expect_equal(means(m, data = d)$estimate, ref$estimate, tolerance = 1e-10)
+  # a variable that the user's data lack is still missing, also when another object has its name
+  z <- 1:7
+  d2 <- d
+  d2$z <- rnorm(60)
+  for (fo in list(y ~ f + z, y ~ f + exp(z))) {
+    expect_error(means(lm(fo, d2), data = d), "Can't find the variable(s)", fixed = TRUE)
+  }
+  # mgcv's predict() cannot use such a vector
+  g <- mgcv::gam(y ~ f + splines::ns(x, knots = KN), data = d)
+  expect_error(quiet(predictmeans(g, "f", adj = "none", data = d)), "not in the data (KN): write its", fixed = TRUE)
+  # (a variable that the data lack keeps the message about the data)
+  g <- mgcv::gam(y ~ f + z, data = d2)
+  expect_error(quiet(predictmeans(g, "f", adj = "none", data = d)), "Can't find the variable(s)", fixed = TRUE)
+})

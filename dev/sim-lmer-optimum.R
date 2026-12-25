@@ -9,6 +9,11 @@
 ## a like design 254 of 255 short fits in 574; the one missed is a separate local optimum, 0.011 higher, which a
 ## first-order test cannot see.) semireg() with a random
 ## slope beside s(t): 0 of 229 short (max 0.005); 26 of 119, by up to 29, before it searched on (pm_sr_search_again()).
+## Again after the review of 40c2069..418e693 (2026-12-25; every term tested, also near a saddle point; seeds from 1,
+## 301, 901 and 1301): all 211 short fits of 478 found, 7 times a better point than the random starts; semireg() 2 of
+## 396 short, by 0.013 and 0.017, both at a local optimum of their own (starts 0.001 away come back to it). The call as
+## the advice prints it, with cs() and diag() terms, other optimisers and autoscale (2,081 fits): 780 short, each call
+## ran, gave finite coefficients and SEs, reached the stated log-likelihood to 0.0013 and was not reported again.
 ## Run from the package root (seconds, first seed): Rscript dev/sim-lmer-optimum.R 60 0
 suppressMessages({
   library(lme4)

@@ -338,7 +338,8 @@
 
 * `semireg()` fits with a random slope of your own, `(x | id)`, could stop short of their REML optimum: at a correlation
   of ±1, and mostly when `x` has very large or small units (26 of 119 simulated fits, by up to 29 in the deviance; also
-  in 2.0.2). The search now goes on in parameters without units, so the fit is the same in any units of `x`; advice
+  in 2.0.2). The search now goes on in parameters without units and also leaves saddle points, so the fit is the same in
+  any units of `x` (211 simulated data sets in three units: deviances equal to 0.007); advice
   `reml_restart` says when this changed the fit.
 
 ## Changes to the result tables
@@ -365,11 +366,18 @@
 
 ## New features
 
-* `lmer()` fits that stopped short of their REML (or ML) optimum are now reported (advice `optimum_not_reached`), by
-  every function that takes such a fit. It happens with random slopes, at a correlation of ±1 or when the covariate has
-  very large or small units, often without a convergence warning from lme4. The line gives both log-likelihoods and the
-  `update(fit, start = ...)` call that reaches the higher one; the results stay those of your fit. In 574 simulated
-  fits 254 of the 255 short ones were found, none without cause (`dev/sim-lmer-optimum.R`).
+* `lmer()` fits that stopped short of their REML (or ML) optimum are now reported (advice `optimum_not_reached`) with
+  the means, contrasts, slopes, tests, permutation and bootstrap tests, `varcomp()`, `heritability()`, `R2_model()` and
+  `se_ranef()` of the fit, and by `pm_check()` (`df_term()`, `CookD()` and `Kmatrix()` return plain numbers and do not
+  say it). It happens with random slopes, at a correlation of ±1 or when the covariate has very large or small units,
+  often without a convergence warning from lme4. The line gives both log-likelihoods and the `update(fit, start = ...)`
+  call that reaches the higher one; the results stay those of your fit. In simulations of such models about 4 in 10
+  fits were short; all but one of them (at a separate local optimum) were found, and each of 780 calls run as printed
+  reached the log-likelihood it names (`dev/sim-lmer-optimum.R`).
+
+* A formula may use a vector that is not in the data, such as the knots in `ns(x, knots = KN)` or the breaks in
+  `cut(x, B)`: `lm()`, `glm()`, `lmer()`, `glmmTMB()` and `semireg()` fits give the results of the values written out
+  (they stopped, asking for the data). `mgcv` cannot predict from such a `gam()`: the message says so.
 
 * Advice for `gam()` fits by REML with empty cells or collinear terms: `mgcv` then counts the coefficients it cannot
   estimate, so its smoothing parameters and SEs are slightly off. The advice (`gam_reml_aliased`) says how to refit.

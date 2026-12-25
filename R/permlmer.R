@@ -231,6 +231,10 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   aod <- anova(lmer0, lmer1, refit=!ref)
   aod$'Perm-p' <- c(NA, perm_p)
   aod <- pm_permlmer_class(aod, lrtest1, lrtest, perm_p)
+  # (the statistic is that of the fits as they are, or of their ML refits: it is wrong when one stopped short)
+  ml <- function(m) if (lme4::isREML(m) && !ref) "REML = FALSE, " else ""
+  aod <- pm_add_advice(aod, pm_short_advice(pm_lmm_short(lmer0), lmernames[1], ml(model0)),
+                       pm_short_advice(pm_lmm_short(lmer1), lmernames[2], ml(model1)))
   if (failures > 0) attr(aod, "failures") <- failures
   if (nconv > 0) {
     attr(aod, "convergence") <- nconv
@@ -254,6 +258,14 @@ pm_permlmer_class <- function(aod, obs, lrt, p, resample = "permutation", stat =
   attr(aod, "perm_dist") <- pm_perm_dist(obs, lrt, p, paste(rownames(aod), collapse = " vs "), stat, FALSE, resample)
   class(aod) <- c("pm_permlmer", class(aod))
   aod
+}
+
+## lme4's table, then the advice
+#' @exportS3Method print pm_permlmer
+print.pm_permlmer <- function(x, ...) {
+  NextMethod()
+  pm_print_advice(x)
+  invisible(x)
 }
 
 ## Removed in 2.0 (they were permlmer() itself): permlmer().

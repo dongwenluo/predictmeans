@@ -165,13 +165,12 @@ pm_re_zero <- function(model) {
 ## 2.4 in the deviance; dev/sim-lmer-optimum.R). The exact first-order test: at an optimum no variance t w w' added to
 ## the covariance matrix G of a term lowers the criterion, so its derivative D by G has no negative eigenvalue. D is
 ## found from the directions e_i and e_i + e_j (matrices that stay covariance matrices), nc (nc + 1) / 2 evaluations per
-## singular term.
+## term. Every term is tested, not only one at its bound: close to it the criterion has a saddle point where one
+## parameter at a time gains nothing (pm_par_gain()); of 1,275 semireg fits one stopped there, 0.15 short.
 ## 'f': the criterion by lme4's parameters 'par' (value 'd0'); 'terms' of pm_us_terms(). The best point along the
 ## steepest direction, as a start for a new search; NULL when nothing is gained.
 pm_cov_descent <- function(f, par, terms, d0 = f(par)) {
-  terms <- Filter(function(tm) pm_us_at_bound(par, tm), terms)
   start <- NULL
-  if (!length(terms)) return(start)                                    # ('f' and 'd0' not evaluated)
   best <- d0 - 1e-4
   for (tm in terms) {
     p <- length(tm$one)
@@ -213,10 +212,13 @@ pm_us_terms <- function(Zt, Gp, cnms, cov) {
   unlist(terms, recursive = FALSE)
 }
 
-## Is a term of pm_us_terms() at or near a bound: a component with (almost) no variance of its own, given those before?
-pm_us_at_bound <- function(par, tm) {
-  p <- length(tm$one)
-  any(par[tm$par[cumsum(c(1, rev(seq_len(p))[-p]))]] <= 1e-2 * tm$one)
+## The random effects of a term so large that they leave no residual variation (an SD over 1e4 times the residual one)?
+## The criterion then has no finite optimum: it grows without end towards a perfect fit.
+pm_no_residual <- function(par, terms) {
+  any(vapply(terms, function(tm) {
+    low <- lower.tri(diag(length(tm$one)), diag = TRUE)
+    any(abs(par[tm$par]) > 1e4 * tm$one[row(low)[low]])
+  }, NA))
 }
 
 ## About how much the criterion 'f' (value 'd0') falls from 'par' to its optimum, one parameter at a time: the Newton
@@ -251,17 +253,41 @@ pm_lmm_short <- function(model) {
     cov <- pm_mer_cov(model)
     terms <- pm_us_terms(g("Zt"), g("Gp"), g("cnms"), cov)
     if (!pm_us_hard(terms)) return(NULL)
-    found <- pm_lmm_search_on(pm_lmm_devfun(model), pm_mer_par(model, cov), pm_mer_bounds(cov), terms)
-    if (found$first - found$dev < 0.01) return(NULL)
+    f <- pm_lmm_devfun(model)
+    found <- pm_lmm_search_on(f, pm_mer_par(model, cov), pm_mer_bounds(cov), terms)
+    rho <- pm_mer_has_rho(cov)
     zero <- abs(found$par) < 1e-4 * pm_par_size(found$par, terms)
-    list(fit = -found$first / 2, best = -found$dev / 2, start = ifelse(zero, 0, signif(found$par, 3)),
-         reml = lme4::isREML(model))
+    start <- ifelse(zero, 0, signif(found$par, if (rho) 5 else 3))
+    for (tm in cov) if (!is.null(tm$rho)) start[tm$rho] <- min(max(start[tm$rho], tm$lower + 1e-4), 1 - 1e-4)
+    best <- if (rho) f(start) else found$dev                          # (the refit stays at such a start)
+    if (found$first - best < 0.01) return(NULL)
+    other <- !identical(as.character(model@optinfo$optimizer), "nloptwrap")
+    list(fit = -found$first / 2, best = -best / 2, start = start, reml = lme4::isREML(model), stay = rho,
+         control = if (rho || other) pm_nlminb_control(model@call$control, rho))
   }, error = function(e) NULL)
 }
 
-## The search itself, from 'par': list(par, dev, first). Without a gain it costs two evaluations of the criterion 'f'
-## per parameter. nlminb(): the first step of lme4's default optimiser is the distance to the bound, so next to a bound
-## it hardly moves. 'bounds' of pm_mer_bounds(), 'terms' of pm_us_terms().
+## The 'control' of a refit that must stay near its start, from the user's own settings: lme4's nlminbwrap. For a fit by
+## another optimiser than the default: "bobyqa" moves away from a start at the optimum and stops short again (20 of 614
+## suggested calls, all with "bobyqa"). 'stay': no further search, for a cs() or ar1() term: one trial step to a
+## correlation at its bound leaves lme4's fit with NaN coefficients, whatever the optimiser (49 to 118 of 680 short fits
+## with a cs() term; none when only the start is evaluated).
+pm_nlminb_control <- function(control, stay = FALSE) {
+  opt <- if (stay) quote(list(iter.max = 0))                           # (not the settings of the other optimiser)
+  own <- is.call(control) && identical(sub(".*::", "", deparse(control[[1]])[1]), "lmerControl")
+  if (!is.null(control) && !own) {                                     # (a variable, control = my)
+    if (is.null(opt)) opt <- quote(list())
+    return(bquote(replace(.(control), c("optimizer", "optCtrl"), list("nlminbwrap", .(opt)))))
+  }
+  control <- if (own) match.call(lme4::lmerControl, control) else quote(lmerControl())
+  control$optimizer <- "nlminbwrap"
+  control$optCtrl <- opt
+  control
+}
+
+## The search itself, from 'par': list(par, dev, first). Without a gain it costs about three evaluations of the
+## criterion 'f' per parameter. nlminb(): the first step of lme4's default optimiser is the distance to the bound, so
+## next to a bound it hardly moves. 'bounds' of pm_mer_bounds(), 'terms' of pm_us_terms().
 pm_lmm_search_on <- function(f, par, bounds, terms) {
   first <- dev <- f(par)
   for (i in 1:10) {
@@ -272,7 +298,7 @@ pm_lmm_search_on <- function(f, par, bounds, terms) {
       start <- par
     }
     o <- stats::nlminb(start / size, function(u) f(u * size), lower = bounds$lower / size, upper = bounds$upper / size)
-    if (!(o$objective < dev - 1e-4)) break
+    if (!(o$objective < dev - 1e-4) || pm_no_residual(o$par * size, terms)) break
     par <- o$par * size
     dev <- o$objective
   }

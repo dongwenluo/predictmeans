@@ -6363,3 +6363,21 @@ branch.
   each call (since `cee7cfa`, never in `main`): `getME(fit, "theta")` read after the derivatives is the last point
   evaluated, because lme4 shares that memory. It now restores a copy; a test checks that no function moves a fit. The
   NOTE on `of_theta` in `pm_lmm_devfun()` is gone (`pm_devfun_par()`).
+- 2026-12-25: Rule 1 review of `40c2069..418e693`: 6 findings, all fixed.
+  (1) The `update()` call of `optimum_not_reached` failed for `cs()` and `ar1()` terms: a trial step of lme4's
+  optimiser to a correlation at its bound leaves NaN coefficients, with any optimiser (49 to 118 of 680 short fits;
+  the log-likelihood looks right, so a check of that alone misses it). The start is now 1e-4 inside the bounds, with
+  5 digits, and the call only evaluates it (`pm_nlminb_control(stay = TRUE)`: `nlminbwrap`, `iter.max = 0`). Fits by
+  another optimiser get `nlminbwrap` too: `bobyqa` leaves a start at the optimum and stopped short again (20 of 614).
+  The user's other `lmerControl()` settings are kept, also from a variable (`control = my`: 74 of 74 calls right).
+  780 calls run as printed: all right to 0.0013.
+  (2) A saddle point just off a correlation of 1 was missed because the first-order test ran only for terms at the
+  bound; it now runs for every term (`pm_cov_descent()`; 10-17% more evaluations). One `semireg()` fit of 138 had
+  depended on the units of `x`; 211 data sets in three units now agree to 0.007 in the deviance, SEs to 0.08%.
+  (3), (4) `heritability()`, `permmodels()`, `bootmodels()`, `permlmer()` (new `print.pm_permlmer()`) and `pm_check()`
+  (row "Optimum") report it too; NEWS and `?advice` name the functions instead of "every function".
+  (5) A fit without residual variation has no finite optimum: nothing is suggested (`pm_no_residual()`).
+  (6) A vector in the formula's environment (`ns(x, knots = KN)`) is a constant in `pm_recover_data()` when it is not
+  one value per row and its terms still have one row per data row; it was a missing variable, also in `main`. `gam()`
+  stops with what to do. `pm_check()` prints lme4's convergence message without its links. Tests: `test-optimum.R`,
+  `test-refit-data.R`.

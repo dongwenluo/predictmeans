@@ -256,7 +256,9 @@ effective**. Check every change against all four before it is done:
   optimum (a correlation of +-1; a covariate in large or small units). One search, `pm_lmm_search_on()`
   (`R/re-terms.R`: a first-order test, then `nlminb()` in unit-free parameters): `semireg()` and its refits use its
   result, an `lmer()` fit is only reported (advice `optimum_not_reached`, `pm_lmm_short()`), never refitted; lmer
-  refits of permutation and bootstrap tests search as `lmer()` does, like the observed statistic.
+  refits of permutation and bootstrap tests search as `lmer()` does, like the observed statistic. The printed
+  `update()` call must run as printed (`pm_nlminb_control()`); judge a refit by finite coefficients and SEs too: lme4's
+  `cs()` fits can have a right log-likelihood with NaN coefficients.
   Never restore a deviance function from `getME(fit, "theta")` read again: lme4 shares that memory; keep a copy.
 - gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use
   `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
