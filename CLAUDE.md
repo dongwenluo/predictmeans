@@ -223,6 +223,8 @@ effective**. Check every change against all four before it is done:
   plus 2 x the variance the estimated parameters add, the first-order Kenward-Roger rule (coverage 94-96%; parameters as
   known, `vcov_adjust = FALSE`: 85-93%). `se_ranef()` stays SAS's Std Err Pred. Labels of plots are placed when drawn
   (`pm_geom_labels()`), no ggrepel.
+  `pm_equation()` (2026-12-25, `R/equation-dwreml.R`): one matrix per factor from `G.param`/`R.param`; a new variance
+  model gets its words in `pm_dw_eq_models`, else it stops.
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.

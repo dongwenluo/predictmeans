@@ -17,8 +17,8 @@ The one list of open work; the sections below give branches, background and hist
 **State.** 2.0.2 is on CRAN; `main` is at PR #97 (`0fa2df0`); the cloud branch `claude/wizardly-gauss-gpqwr4` is active and
 ahead of `main` (no PR open). Done on it since PR #97: results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
-`se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`
-and `pm_fa()` for dwreml fits.
+`se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
+`pm_fa()` and `pm_equation()` for dwreml fits.
 R CMD check of `43703cf`: 0 errors, 0 warnings, 0 notes, 12,408
 tests without a failure.
 
@@ -34,7 +34,7 @@ tests without a failure.
 | `R2_model()` | works, both methods, any structure (2026-12-25, `pm_r2_parts.dwreml()`); a `units` term counts as residual |
 | `anova()`, `df_term()` | work, types I, II, III, Kenward-Roger or Satterthwaite df (2026-12-25, `R/anova-dwreml.R`) |
 | `pm_check()`, `residplot()`, `residvariogram()` | work, any structure (2026-12-25, `R/diag-dwreml.R`); the variogram has no envelope |
-| `pm_equation()` | not yet |
+| `pm_equation()` | works (2026-12-25, `R/equation-dwreml.R`): any structure of `varcomp()`; `pol()`, `lin()`, `own()`, ... stop |
 | Factor analytic summary, `pm_fa()` | works (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`): loadings, variance explained, OP, RMSD, effects by site, SEs that allow for the estimated parameters; biplot, PVE, stability and performance plots; `rr()` only, not `fa()` of ASReml-R |
 | Several responses (`cbind()`) | not yet |
 | `permmodels()`, `bootmodels()`, `CookD()` | stop on purpose: they refit the model many times |
@@ -43,7 +43,7 @@ tests without a failure.
 
 1. dwreml, second part, one commit each: (a) `varcomp()`: done; (b) `se_ranef()`, BLUPs, `heritability()`: done;
    (c) `R2_model()`: done; (d) `df_term()`, `anova()`, `pm_check()`, `residplot()`: done;
-   (e) factor analytic summary `pm_fa()`: done; (f) `pm_equation()`.
+   (e) factor analytic summary `pm_fa()`: done; (f) `pm_equation()`: done.
 2. One Rule 1 review of `9e94946..HEAD`, R CMD check, then the PR to `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.

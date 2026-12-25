@@ -303,8 +303,7 @@ unadjusted SEs.
 dwreml takes `weights`, `offset()` and `family` without a word and ignores them, so predictmeans stops for such fits. It
 also stops when a fixed term cannot be rebuilt in R (`pol()` crossed with a factor: write `poly()`), and for several
 responses. A transformed response must be a column of the data: give `trans =` for back-transformed means. The
-functions that refit the model many times (`permmodels()`, `bootmodels()`, `CookD()`) and `pm_equation()` stop, as for
-`scam` and `sommer`.
+functions that refit the model many times (`permmodels()`, `bootmodels()`, `CookD()`) stop, as for `scam` and `sommer`.
 
 ## predictmeans' spline bases in other classes
 

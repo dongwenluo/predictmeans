@@ -48,7 +48,7 @@ pm_means_only <- list(scam = c("shape-constrained smooths (scam)",
 
 ## Functions beyond the means that have code for one of these classes
 pm_means_also <- list(dwreml = c("varcomp", "se_ranef", "heritability", "R2_model", "anova", "df_term", "pm_check",
-                                 "residplot", "residvariogram", "pm_fa"))
+                                 "residplot", "residvariogram", "pm_fa", "pm_equation"))
 
 pm_unsupported_stop <- function(model, means = FALSE, fun = "") {
   pm_class_ns(model)                              # (a glmmTMB fit: glmmTMB loaded, R/refgrid.R)

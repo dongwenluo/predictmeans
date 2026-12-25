@@ -468,6 +468,9 @@
   performance against stability and the best genotypes; `pm_publish()` gives the tables for a paper. SEs and
   t limits allow for the estimated loadings and variances: in simulated trials the 95% limits covered 94 to 96%, against
   85 to 93% with these taken as known (`vcov_adjust = FALSE`).
+* `pm_equation()` for `dwreml` fits writes any variance structure as a direct product of one matrix per factor, e.g.
+  AR(1) x AR(1) errors with a nugget, a section per site, `us(Site):Geno`, reduced rank terms and relationship matrices,
+  with a sentence on each matrix and the estimates of `varcomp()`.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference

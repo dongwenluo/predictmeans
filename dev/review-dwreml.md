@@ -482,6 +482,22 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
 | 288 random fits with 1 to 3 factors, 6 to 8 sites, 15 missing plots (*): 277 converged; effects and SEs against the joint covariance of `se_ranef()` | 1e-14 |
 | `agridat::besag.met`, two factors: 62.5% and 11.4%, as another AI's code from the same model | as printed |
 
+## pm_equation() (2026-12-25, `R/equation-dwreml.R`)
+
+A term is written as the direct product of one covariance matrix per factor, read from `G.param` / `R.param` (every factor,
+also `id()` and `vm()`), never from parameter names. Independent effects keep the scalar form of the other classes
+(`u_jk ~ N(0, sigma^2_j)`, one variance per level for `diag()` and `at()`); anything else is written with the vector of
+the effects or errors, and one sentence per matrix. `str(~ id + id:x, ~ us(2):id(n))` is lmer's `(x | id)`. Sections of
+`dsum()` get the index s; sections of different models a line each. The numbers are those of `varcomp()`; nothing is
+evaluated again. No words yet, so a stop: `pol`, `lin`, `own`, `mvar1`, `mbf`, `hm`, `pvm`, `grp`.
+
+| Check | Agreement |
+|---|---|
+| Oats (blocks and plots), Orthodont with random slopes against `lmer()`: symbols, regression, by level | identical text |
+| the same: coefficients, SEs, df, p-values; variances and correlations | 1e-4; 1e-3 |
+| 10 structures (AR1 x AR1 with nugget, AR1 x AR1 per site, us, corh, corgh x vm, rr + diag, ar1h, us of errors): value of the fitted equation = X b | 1e-10 |
+| the same: variances and correlations = `varcomp()`, none left out | 1e-8 |
+
 ## Risks
 
 - dwreml is young: names and behaviour may change. The check after the evaluation turns that into a stop, not a wrong
@@ -497,6 +513,8 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
 
 ## Questions for an outside check
 
+- Check: in `residual = ~ ar1(Row):ar1(Col)`, is the covariance of two plots sigma^2 rho_Row^|r - r'| rho_Col^|c - c'|, and
+  is `Sigma_Row (x) Sigma_Col` the right order when columns change fastest within rows?
 - Check: is sigma2 times the fixed block of the inverse coefficient matrix of the mixed model equations the covariance
   of the fixed effects for any G and R structure, reduced rank included?
 - Check: is the inverse of the average information a valid covariance of the REML variance parameters for Satterthwaite

@@ -6454,3 +6454,9 @@ branch.
   df 5e-3). Coverage of the 95% limits over 241 simulated trials of 5 designs 94 to 96%, before 85 to 93%
   (`dev/dwreml-probe/sim-fa.R`). Advice `fa_se_unadjusted` when the correction cannot be computed. `se_ranef()` is
   unchanged (SAS's Std Err Pred).
+- 2026-12-25: `pm_equation()` for `dwreml` fits (`R/equation-dwreml.R`, hooks in `R/equation.R`, nodes for bold
+  matrices and direct products in `R/equation-views.R`): random terms and residuals of any structure of `varcomp()` as
+  direct products of one matrix per factor, with a sentence on each matrix; `at()` terms merged, sections of `dsum()`
+  indexed, `str()` of intercepts and slopes as lmer's. Equations and numbers equal lmer's for the same models;
+  estimates equal `varcomp()` (1e-8); the fitted equation equals X b (1e-10) for 10 structures
+  (`test-equation-dwreml.R`). `pol()`, `lin()`, `own()` and other models stop, naming the model.
