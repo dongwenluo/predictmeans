@@ -48,4 +48,4 @@ sl$slopes; sl$pairs
   `adj = "mvt"`, as above.
 - `R2_model(fm)`, `R2_model(fm, method = "nakagawa")`; non-gaussian models: R2 on the link scale.
 - Also: `se_ranef()` (SEs of random effects), `heritability()`, `pm_fa()` (factor analytic summary
-  of `rr(Site, k):Geno` in `dwreml` fits), `residvariogram()` (spatial checks), `CookD()`, `df_term()`.
+  of a multi-site `dwreml` fit), `residvariogram()` (spatial checks), `CookD()`, `df_term()`.
