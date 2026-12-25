@@ -1,9 +1,7 @@
 ## heritability() of dwreml fits: the random genotype term is Geno, vm(Geno, K) or both (their sum, the total genotypic
 ## effect). Everything is computed from two covariance matrices of the genotypes with data, at the fit's variance
 ## parameters: G, of their effects g, and C, of the prediction errors g_hat - g (mixed model equations, pm_dw_mme()).
-##  * G is read from the equations, so it is right for any relationship matrix, however it was given: when every plot
-##    has a free effect of its own the data say nothing about g, and what the precision A of pm_dw_omega() then leaves
-##    for g is G^-1 (its Schur complement over the plots).
+##  * G is read from the equations (pm_dw_split()), so it is right for any relationship matrix, however it was given.
 ##  * Mean variance of a difference of two genotypes: 2 sigma^2_g for independent ones, so Cullis is 1 - v_BLUP / v_G
 ##    in general and "sigma^2_g" half of v_G.
 ##  * SEs: the delta method on the variance parameters, by differences of the forms over evaluations of the fit
@@ -95,14 +93,8 @@ pm_dw_h2_genotype <- function(tm, genotype) {
 ## G and C (x sigma^2) of the genotypes J u, for dwreml's effects u named 'own'
 pm_dw_h2_matrices <- function(omega, X, own, J, s2) {
   k <- seq_len(ncol(X))
-  mv <- which(startsWith(omega$other, "mv_") | omega$other == "mv")
-  rows <- c(seq_len(nrow(X)), nrow(X) + mv)
-  g <- nrow(X) + match(own, omega$other)
-  A <- omega$A
-  P <- as.matrix(A[g, g] - Matrix::crossprod(A[rows, g, drop = FALSE],
-                                             Matrix::solve(A[rows, rows], A[rows, g, drop = FALSE])))
   as_g <- function(V) unname(pm_sym(as.matrix(J %*% V %*% Matrix::t(J))))
-  list(G = as_g(chol2inv(chol(pm_sym(P))) * s2),
+  list(G = as_g(chol2inv(chol(as.matrix(pm_dw_split(omega, nrow(X), own)$precision))) * s2),
        C = as_g(pm_dw_mme(omega, X, own, s2)$V[-k, -k, drop = FALSE]))
 }
 

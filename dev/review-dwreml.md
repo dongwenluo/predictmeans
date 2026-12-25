@@ -137,8 +137,8 @@ used through the real functions. Largest relative difference from the same model
 | the same, `vp.tol = 1e-9`, `ll.tol = 1e-12` | `gls` | 5e-7 | 2e-6 | 1e-5 |
 
 So what is left is where the two optimisers stop. Fits made in a wrapper function and kept in a list work too.
-Same NA pattern and warnings for empty cells as `lmer`. `CookD()`, `R2_model()`, `permmodels()` and `residplot()` stop
-with the means-only message; `anova()` with its own.
+Same NA pattern and warnings for empty cells as `lmer`. `CookD()`, `permmodels()` and `residplot()` stop with the
+means-only message; `anova()` with its own.
 
 What it changed in this plan:
 - **Coefficients need no parsing of dwreml's names.** With Sigma^-1 at hand they are generalised least squares on R's
@@ -320,8 +320,8 @@ limits miss instead of 5%, most between sites.
 5. Coverage simulation: AR1 x AR1 and one multi-site case, both above.
 6. Block checks and the Rule 1 review, then a small PR when asked.
 
-Later, each its own plan: multivariate responses, Piepho's R2, factor analytic summary and plots (with the total
-genotype effects of `rr() + diag()`), equations. (`varcomp()`, `se_ranef()`, `heritability()`: done, below.)
+Later, each its own plan: multivariate responses, factor analytic summary and plots (with the total genotype effects of
+`rr() + diag()`), equations. (`varcomp()`, `se_ranef()`, `heritability()`, `R2_model()`: done, below.)
 
 ## varcomp() (2026-12-25, `R/varcomp-dwreml.R`)
 
@@ -376,6 +376,26 @@ genotype effects of `rr() + diag()`), equations. (`varcomp()`, `se_ranef()`, `he
 - Not covered: the total genotype effect of `rr() + diag()` (with the factor analytic summary); effects that differ
   between sites have no single heritability (stop).
 
+## R2_model() (2026-12-25, `pm_r2_parts.dwreml()`, `R/r2-classes.R`)
+
+- **Definition:** that of the other classes (Piepho 2023; Nakagawa with mean variances). Only the traces of Z G Z' and R
+  are needed. The equations of the means hold them for any structure (`pm_dw_split()`): the plots' block is R^-1, the one
+  between plots and effects R^-1 Z, and what is left for the effects is G^-1. Traces by blocks of 500 columns, never a
+  plots x plots matrix kept: 0.4 s for 4800 plots and 3700 effects.
+- **`units` is residual.** In ASReml-R syntax the nugget beside AR1 x AR1 residuals is a random term, one effect per plot.
+  Counted as random it would be "explained" variation. It is recognised by dwreml's own factor `units`, not by "one plot
+  per level", which is also true of the varieties of an unreplicated trial.
+- **A limit of the definition, not of the code:** the same trend is residual in `residual = ~ ar1(Row):ar1(Col)` and
+  random in `random = ~ ar1v(Row):ar1(Col)`. In a simulated field the two fits had the same log-likelihood (-134.0788)
+  and the same fixed share (20%), but Total 20% and 83%. The advice `r2_correlated_residuals` says so.
+
+| Check (`test-dwreml-r2.R`, or by hand *) | Agreement |
+|---|---|
+| `lmer`: split plot with missing plots, empty cell, random slopes; both methods | 1e-6 |
+| `lme` with AR(1), `gls` with AR(1); `lme` with a variance per age | 1e-5; 1e-4 |
+| Formulas written out: `us` = `chol`, `rr` + `diag` with missing plots, `vm` with untested lines, AR1 x AR1 + `units` | 1e-6 |
+| `lmer`, 316 random fits, variances often 0 (*, `random-fits.R`) | median 3e-6, largest 5e-4 (dwreml's default stopping rule in half of them) |
+
 ## Risks
 
 - dwreml is young: names and behaviour may change. The check after the evaluation turns that into a stop, not a wrong
@@ -406,3 +426,5 @@ genotype effects of `rr() + diag()`), equations. (`varcomp()`, `se_ranef()`, `he
   on the genotypes in the model with genotypes fixed, the variance parameters being the same?
 - Check: for genotypes related by G, is 1 - v_BLUP/v_G, with v_G the mean variance of a difference under G, the natural
   extension of Cullis's heritability 1 - v_BLUP/(2 sigma_g^2)?
+- Check: in a spatial model with AR1 x AR1 residuals and a random `units` term, is the variance of `units` error of the
+  plots, so that an R2 should not count it as explained?

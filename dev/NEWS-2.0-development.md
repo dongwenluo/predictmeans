@@ -6415,3 +6415,12 @@ branch.
   (`dev/dwreml-probe/random-fits.R`), `lme` for a stored run (`_data/dwreml-ranef.rds`), published heritabilities. The
   random fits showed a wrong stop: with `rr() + diag()` the fit's stored effects of a variance at its bound can be a
   step behind; they are now left out of the check.
+- 2026-12-25: `R2_model()` for dwreml fits, both methods (`pm_r2_parts.dwreml()`, `R/r2-classes.R`). Z, G and R of any
+  structure are read from the equations of the means by `pm_dw_split()` (`R/ranef-dwreml.R`, now also behind the G of
+  `heritability()`); traces by blocks of columns. A random term of `units` counts as residual (advice
+  `r2_plot_error`); the singular-fit advice does not speak of it. One model written with the field trend as residual
+  or as a random term has the same fixed share but another Total (20% and 83% in an example): advice
+  `r2_correlated_residuals`. One helper `pm_r2_nakagawa()` for the three places that built that result. Checks: `lmer`
+  (also 316 random fits), `lme` and `gls` with AR(1), `lme` with a variance per age, the formulas written out for
+  `us`, `chol`, `rr` + `diag`, `vm` and AR1 x AR1 + `units`; `lme` for the stored run. Test helpers `re_*()` that
+  several files use moved to `helper-dwreml.R`.

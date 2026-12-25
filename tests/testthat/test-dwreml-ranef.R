@@ -10,10 +10,6 @@ re_hand <- function(X, Z, G, R, y) {
   list(u = drop(GZ %*% P %*% y), C = C, se = sqrt(pmax(diag(C), 0)),
        cond = sqrt(pmax(diag(G - GZ %*% Vi %*% t(GZ)), 0)))
 }
-re_dummy <- function(f, lev = levels(f)) outer(as.character(f), lev, "==") * 1
-re_cross <- function(A, B) {
-  t(vapply(seq_len(nrow(A)), function(i) kronecker(A[i, ], B[i, ]), numeric(ncol(A) * ncol(B))))
-}
 re_same <- function(m, h, tolerance = 1e-6) {
   a <- se_ranef(m)
   expect_equal(a$estimate, h$u, tolerance = tolerance)
@@ -36,22 +32,6 @@ re_lmer <- function(m, l, tolerance = 1e-6, ...) {
   expect_false(anyNA(i) || nrow(a) != nrow(b))
   num <- names(a)[vapply(a, is.numeric, NA)]
   expect_equal(a[num], b[i, num], tolerance = tolerance, ignore_attr = TRUE)
-}
-re_sites <- function() {                              # 4 sites x 30 genotypes x 3 replicates
-  set.seed(12)                                        # (a seed whose us() fit converges in dwreml)
-  d <- expand.grid(Rep = factor(1:3), Geno = factor(paste0("g_", 1:30)), Site = factor(paste0("S", 1:4)))
-  G <- tcrossprod(c(2, 1.5, 1, 2.5)) + diag(c(1, 0.5, 1.5, 1))
-  u <- t(chol(G)) %*% matrix(rnorm(120), 4)
-  d$y <- as.integer(d$Site) + u[cbind(as.integer(d$Site), as.integer(d$Geno))] + rnorm(360, 0, 2)
-  d$x <- as.integer(d$Rep) - 2
-  d
-}
-re_K <- function(geno) {                              # a relationship matrix: 5 lines without data, in another order
-  set.seed(2)
-  A <- matrix(rnorm(35 * 60), 35)
-  K <- cov2cor(tcrossprod(A) + diag(35) * 5)
-  dimnames(K) <- rep(list(sample(c(levels(geno), paste0("new", 1:5)))), 2)
-  K
 }
 re_vdiff <- function(C) mean(outer(diag(C), diag(C), "+")[lower.tri(C)] - 2 * C[lower.tri(C)])
 

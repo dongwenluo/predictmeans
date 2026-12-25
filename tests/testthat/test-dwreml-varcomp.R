@@ -184,7 +184,7 @@ test_that("varcomp() of dwreml fits: at a bound, a given sigma^2, a relationship
   expect_equal(k["g", "SE"], sqrt(h$W[1]), tolerance = 1e-3)
   # a weighted fit stops here too: dwreml ignored the weights
   expect_error(varcomp(dw_fit(y ~ x, random = ~ g, weights = w, data = d)), "weights")
-  expect_error(R2_model(m), "and varcomp\\(\\), se_ranef\\(\\), heritability\\(\\), not this")
+  expect_error(CookD(m), "and varcomp\\(\\), se_ranef\\(\\), heritability\\(\\), R2_model\\(\\), not this")
   # a correlation at its bound; ties by vcm; the names of str() with correlations
   set.seed(3)
   z <- expand.grid(Time = factor(1:4), Subj = factor(1:10))

@@ -86,6 +86,8 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
   \code{failed_resamples} \tab permmodels, bootmodels \tab 5\% or more of the refits to resampled data failed and were left out: the p-values come from the others (none at all: an error, never p = 1) \cr
   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
+  \code{r2_correlated_residuals} \tab R2_model \tab a dwreml fit with correlated residuals, e.g. AR(1) x AR(1): their trend counts as residual, as a random term it would not \cr
+  \code{r2_plot_error} \tab R2_model \tab a dwreml fit with a random term of \code{units} (one effect per plot): it counts as residual \cr
   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
   \code{few_re_levels} \tab varcomp, se_ranef, and every front end of a mixed model \tab a random effect with fewer than 5 levels \cr
   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr

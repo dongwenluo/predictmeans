@@ -164,6 +164,14 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' stratum variance components of \code{\link{varcomp}}. In \code{gam} models the smooths are part of the fixed share,
 #' except random-effect smooths (\code{bs = "re"}).
 #'
+#' \code{dwreml} models (ASReml-R syntax): any random and residual structure, by both methods. The components are the
+#' random terms as written (\code{rr(Site, 1):Geno} and \code{diag(Site):Geno} apart), with the intercept and slopes of
+#' \code{str()} each on its own. A random term of \code{units}, the nugget beside correlated residuals, has one effect
+#' per plot: it is plot error and counts as residual (a note says so). As in \code{gls} and \code{lme} fits, a trend
+#' modelled in the residual (AR(1) x AR(1)) is not explained variation; the same trend written as a random term is in
+#' \code{Random}, in what can be the same model with the same likelihood. So compare R-squared values only between
+#' fits that write such a trend in the same way (a note says so).
+#'
 #' For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models and the variance
 #' of the latent distribution for binomial models: \eqn{\pi^2/3} (logit), 1 (probit) or \eqn{\pi^2/6} (cloglog). Other
 #' families have several competing approximations; use \code{method = "piepho"} for them.
@@ -178,11 +186,11 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' @usage
 #' R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
 #' @param model A model of any class \code{\link{predictmeans}} handles: \code{lm}, \code{aov} (also with
-#' \code{Error()}), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam} or a
-#' \code{\link{semireg}} fit.
-#' @param method \code{"piepho"} (every class) or \code{"nakagawa"} (\code{lmer}, \code{glmer}, \code{glmmTMB} and
-#'   \code{lme}; for \code{lme} with a variance or correlation structure the observation-level variance is the mean
-#'   residual variance).
+#' \code{Error()}), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam},
+#' \code{\link{semireg}} or \code{dwreml} fit.
+#' @param method \code{"piepho"} (every class) or \code{"nakagawa"} (\code{lmer}, \code{glmer}, \code{glmmTMB},
+#'   \code{lme} and \code{dwreml}; with a variance or correlation structure in \code{lme} and \code{dwreml} the
+#'   observation-level variance is the mean residual variance).
 #' @param over_disp For \code{"piepho"} with \code{lmer}, \code{glmer} and \code{glmmTMB} models: \code{TRUE}
 #'   leaves an observation-level random effect (one level per observation, modelling overdispersion) out of the
 #'   random share; the model must have one. Default \code{FALSE}.
@@ -217,7 +225,7 @@ NULL
 
 #' @export
 R2_model <- function(model, method = c("piepho", "nakagawa"), over_disp = FALSE) {
-  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
+  model <- pm_unsupported_stop(model, fun = "R2_model")    # scam, gss, SpATS, fields, rms (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {                 # (Bayesian fits: Nakagawa per draw, R/bayes-checks.R)
     if (!missing(method) && !identical(match.arg(method), "nakagawa")) {
       stop("A Bayesian fit has R2_model(method = \"nakagawa\"), computed for each posterior draw.", call. = FALSE)
@@ -226,19 +234,29 @@ R2_model <- function(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
     return(pm_bayes_r2(pm_bayes_wrap(model)))
   }
   method <- match.arg(method)
-  pm_add_advice(pm_r2_model(model, method, over_disp), pm_r2_advice(model, method))
+  r2 <- pm_r2_model(model, method, over_disp)
+  notes <- attr(r2, "notes")
+  attr(r2, "notes") <- NULL
+  pm_add_advice(r2, pm_r2_advice(model, method, notes))
 }
 
 ## R2_model() without the advice.
 pm_r2_model <- function(model, method, over_disp) {
   model <- pm_fit(model)
-  if (method == "nakagawa" && inherits(model, "lme")) return(pm_r2_nakagawa_lme(model))
   if (!inherits(model, c("lmerMod", "glmerMod", "glmmTMB"))) {
-    if (method == "nakagawa") {
-      stop("method = \"nakagawa\" is for lmer, glmer, glmmTMB and lme models; use method = \"piepho\".", call. = FALSE)
+    if (over_disp && method == "piepho") {
+      stop("'over_disp = TRUE' is for lmer, glmer and glmmTMB models.", call. = FALSE)
     }
-    if (over_disp) stop("'over_disp = TRUE' is for lmer, glmer and glmmTMB models.", call. = FALSE)
-    return(structure(pm_r2_shares(pm_r2_parts(model)), class = "pm_r2", method = "piepho"))
+    if (method == "nakagawa" && inherits(model, "lme")) return(pm_r2_nakagawa_lme(model))
+    if (method == "nakagawa" && !inherits(model, "dwreml")) {
+      stop("method = \"nakagawa\" is for lmer, glmer, glmmTMB, lme and dwreml models; use method = \"piepho\".",
+           call. = FALSE)
+    }
+    p <- pm_r2_parts(model)
+    r2 <- if (method == "piepho") structure(pm_r2_shares(p), class = "pm_r2", method = "piepho") else
+      pm_r2_nakagawa(stats::var(drop(p$X %*% p$beta)), p$mean_random, p$mean_resid)
+    attr(r2, "notes") <- p$notes
+    return(r2)
   }
   if (method == "piepho") {
     return(structure(pm_r2_piepho(model, over_disp)/100, class = "pm_r2", method = "piepho"))
@@ -262,6 +280,11 @@ pm_r2_model <- function(model, method, over_disp) {
   } else {
     stop("method = \"nakagawa\" is available for gaussian and binomial models; use method = \"piepho\".", call. = FALSE)
   }
+  pm_r2_nakagawa(var_fixed, var_random, var_obs)
+}
+
+## The result from the three variances
+pm_r2_nakagawa <- function(var_fixed, var_random, var_obs) {
   tot <- var_fixed + var_random + var_obs
   structure(c(Marginal = var_fixed/tot, Conditional = (var_fixed + var_random)/tot), class = "pm_r2",
             method = "nakagawa", variances = c(fixed = var_fixed, random = var_random, observation = var_obs))
@@ -296,7 +319,5 @@ pm_r2_nakagawa_lme <- function(model) {
     mean(Matrix::rowSums((Z %*% G) * Z))
   }, numeric(1)))
   var_obs <- mean(s2*Matrix::diag(Srel(stats::coef(model$modelStruct)))) - var_random
-  tot <- var_fixed + var_random + var_obs
-  structure(c(Marginal = var_fixed/tot, Conditional = (var_fixed + var_random)/tot), class = "pm_r2",
-            method = "nakagawa", variances = c(fixed = var_fixed, random = var_random, observation = var_obs))
+  pm_r2_nakagawa(var_fixed, var_random, var_obs)
 }

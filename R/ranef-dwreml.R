@@ -152,6 +152,44 @@ pm_dw_mme <- function(omega, X, own, s2, y = NULL) {
   list(V = as.matrix(Matrix::solve(M, E))[col, , drop = FALSE] * s2, b = y)
 }
 
+## What the equations say of the design and the covariances, relative to sigma^2: in A (pm_dw_omega()) the block of the
+## plots (observed and missing) is the precision of the residuals and that between plots and effects is this times Z, so
+## what A leaves for the effects when every plot is free is G^-1. residual: the Cholesky factor of the plots' block
+## (observed plots first), 'correlated' when it is not diagonal; Z: of the observed plots, for dwreml's effects 'own';
+## precision: G^-1. Rounding errors are taken out of Z and G^-1, which are sparse for all but relationship matrices.
+pm_dw_split <- function(omega, n, own) {
+  A <- omega$A
+  plots <- c(seq_len(n), n + which(startsWith(omega$other, "mv_") | omega$other == "mv"))
+  g <- n + match(own, omega$other)
+  if (anyNA(g)) pm_adapter_stop("The random effects of the dwreml fit could not be read from its equations.")
+  R <- Matrix::forceSymmetric(A[plots, plots])
+  off <- max(0, abs((R - Matrix::Diagonal(x = Matrix::diag(R)))@x))
+  out <- list(plots = length(plots), correlated = off > 1e-8 * max(Matrix::diag(R)))
+  out$residual <- R <- Matrix::Cholesky(R, LDL = FALSE)
+  if (!length(g)) return(out)
+  B <- A[plots, g, drop = FALSE]
+  Z <- do.call(cbind, lapply(pm_dw_columns(length(g)), function(k) {
+    z <- methods::as(Matrix::solve(R, B[, k, drop = FALSE]), "CsparseMatrix")
+    z <- methods::as(z, "generalMatrix")
+    top <- vapply(split(abs(z@x), factor(rep(seq_along(k), diff(z@p)), seq_along(k))), max, 0, 0)
+    z@x[abs(z@x) < 1e-9 * rep(top, diff(z@p))] <- 0
+    Matrix::drop0(z)
+  }))
+  D <- Matrix::diag(A)[g]
+  P <- methods::as(methods::as(A[g, g] - Matrix::crossprod(B, Z), "generalMatrix"), "TsparseMatrix")
+  keep <- abs(P@x) > 1e-12 * sqrt(D[P@i + 1] * D[P@j + 1])
+  P <- Matrix::sparseMatrix(i = P@i[keep] + 1, j = P@j[keep] + 1, x = P@x[keep], dims = dim(P))
+  c(out, list(Z = Z[seq_len(n), , drop = FALSE], precision = Matrix::forceSymmetric((P + Matrix::t(P))/2)))
+}
+pm_dw_columns <- function(q, size = 500) unname(split(seq_len(q), (seq_len(q) - 1) %/% size))
+
+## tr(M^-1 W) from the Cholesky factor of M, a block of columns at a time (never the whole inverse)
+pm_dw_trace <- function(chol, W) {
+  sum(vapply(pm_dw_columns(ncol(W)), function(k) {
+    sum(Matrix::solve(chol, W[, k, drop = FALSE])[cbind(k, seq_along(k))])
+  }, 0))
+}
+
 #' @exportS3Method NULL
 pm_ranef_cov.dwreml <- function(model) {
   if (!length(model$coefficients$random)) {

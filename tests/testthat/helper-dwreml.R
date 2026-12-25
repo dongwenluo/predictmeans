@@ -1,4 +1,4 @@
-# Shared by test-dwreml.R, test-dwreml-varcomp.R and test-dwreml-ranef.R.
+# Shared by test-dwreml.R, test-dwreml-varcomp.R, test-dwreml-ranef.R and test-dwreml-r2.R.
 
 dw_fit <- function(...) {                             # tight convergence, so that references agree to 1e-4 or better
   opt <- getExportedValue("dwreml", "dwreml.options")
@@ -60,6 +60,28 @@ dw_hand <- function(Sigma, theta, X, y, L) {
        df = 2 * v^2/diag(g %*% W %*% t(g)), W = W)
 }
 dw_ar <- function(r, n) r^abs(outer(seq_len(n), seq_len(n), "-"))
+
+## Designs by hand (indicators of a factor's levels; of the combinations of two factors) and simulated data
+re_dummy <- function(f, lev = levels(f)) outer(as.character(f), lev, "==") * 1
+re_cross <- function(A, B) {
+  t(vapply(seq_len(nrow(A)), function(i) kronecker(A[i, ], B[i, ]), numeric(ncol(A) * ncol(B))))
+}
+re_sites <- function() {                              # 4 sites x 30 genotypes x 3 replicates
+  set.seed(12)                                        # (a seed whose us() fit converges in dwreml)
+  d <- expand.grid(Rep = factor(1:3), Geno = factor(paste0("g_", 1:30)), Site = factor(paste0("S", 1:4)))
+  G <- tcrossprod(c(2, 1.5, 1, 2.5)) + diag(c(1, 0.5, 1.5, 1))
+  u <- t(chol(G)) %*% matrix(rnorm(120), 4)
+  d$y <- as.integer(d$Site) + u[cbind(as.integer(d$Site), as.integer(d$Geno))] + rnorm(360, 0, 2)
+  d$x <- as.integer(d$Rep) - 2
+  d
+}
+re_K <- function(geno) {                              # a relationship matrix: 5 lines without data, in another order
+  set.seed(2)
+  A <- matrix(rnorm(35 * 60), 35)
+  K <- cov2cor(tcrossprod(A) + diag(35) * 5)
+  dimnames(K) <- rep(list(sample(c(levels(geno), paste0("new", 1:5)))), 2)
+  K
+}
 
 # A stored run (dev/dwreml-probe/make-stored-run.R): the fit and dwreml's answers to each evaluation, so the arithmetic
 # (Omega from the coefficient matrix, GLS, observed information, Kenward-Roger, Satterthwaite) is tested without dwreml.

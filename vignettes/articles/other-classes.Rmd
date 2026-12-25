@@ -218,6 +218,18 @@ hand for `us()`, `rr() + diag()`, a relationship matrix and AR1 x AR1 fields (`t
 `rr(Site, k):Geno` the effects by site are shown, not the scores. With a relationship matrix, `vm(Geno, K)`, the
 heritabilities compare differences between the related lines (see `?heritability`).
 
+`R2_model()` gives Piepho's adjusted R2 (fixed, random and each random term) or Nakagawa's for these fits: = `lmer`,
+`lme` and `gls` for the models those can fit, = the formulas written out for the others (`test-dwreml-r2.R`). A `units`
+term, the nugget beside AR1 x AR1 residuals, is plot error and counts as residual; so does the AR1 x AR1 trend itself.
+Written as a random term, `ar1v(Row):ar1(Column)`, the trend would be in the random part: compare R2 only between fits
+that write it alike (the output says so).
+
+```r
+R2_model(ran)
+#>   Total   Fixed  Random Variety
+#>  31.27%      0%  31.27%  31.27%
+```
+
 In a multi-site trial the df matter most for what is tested between sites or blocks:
 
 ```r
@@ -232,7 +244,7 @@ unadjusted SEs.
 dwreml takes `weights`, `offset()` and `family` without a word and ignores them, so predictmeans stops for such fits. It
 also stops when a fixed term cannot be rebuilt in R (`pol()` crossed with a factor: write `poly()`), and for several
 responses. A transformed response must be a column of the data: give `trans =` for back-transformed means. The other
-functions (those that refit the model or use its residuals, `R2_model()`) stop, as for `scam` and `sommer`.
+functions (those that refit the model or use its residuals) stop, as for `scam` and `sommer`.
 
 ## predictmeans' spline bases in other classes
 

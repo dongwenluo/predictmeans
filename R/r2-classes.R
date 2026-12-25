@@ -36,7 +36,7 @@ pm_r2_shares <- function(p) {
   c(Total = fixed + random, Fixed = fixed, Random = random, tr_random/(n - 1)/full)
 }
 
-## One method per class: aovlist, gam, glm, lm (and aov), lme and gls.
+## One method per class: aovlist, gam, glm, lm (and aov), lme and gls, dwreml.
 pm_r2_parts <- function(model) UseMethod("pm_r2_parts")
 #' @exportS3Method NULL
 pm_r2_parts.mlm <- function(model) stop("R2_model() does not handle models with several responses.", call. = FALSE)
@@ -44,8 +44,8 @@ pm_r2_parts.mlm <- function(model) stop("R2_model() does not handle models with 
 pm_r2_parts.gls <- function(model) pm_r2_parts.lme(model)
 #' @exportS3Method NULL
 pm_r2_parts.default <- function(model) {
-  stop("R2_model() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam and semireg models.",
-       call. = FALSE)
+  stop("R2_model() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and dwreml ",
+       "models.", call. = FALSE)
 }
 
 #' @exportS3Method NULL
@@ -171,4 +171,51 @@ pm_r2_parts.aovlist <- function(model) {
   }, numeric(1))
   list(X = X, beta = b, covB = res$mp$vcov, tr_resid = pm_trP_diag(vc["residual", "vcov"], n),
        tr_random = tr_random)
+}
+
+## dwreml: Z, G and R of any structure from the fit's equations (pm_dw_split()). A component is a term, or its intercept
+## and slopes (str()); effects of a variance at its bound count as 0. The term of dwreml's factor 'units', one
+## independent effect per plot beside correlated residuals (the nugget), is error of the plots: it counts as residual.
+## mean_random, mean_resid: the mean variances for the Nakagawa form; notes: for pm_r2_advice().
+#' @exportS3Method NULL
+pm_r2_parts.dwreml <- function(model) {
+  p <- pm_dw_parts(model)
+  s2 <- pm_dw_s2(model)
+  n <- nrow(p$X)
+  re <- if (length(model$coefficients$random)) pm_dw_ranef_terms(model, pm_dw_base(model)$data)
+  e <- pm_dw_split(p$omega, n, re$own)
+  quad <- function(chol, v) sum(v * as.vector(Matrix::solve(chol, v)))
+  seen <- rep(1:0, c(n, e$plots - n))
+  # (sum of the variances and 1'R1, over the observed plots)
+  R <- s2 * c(pm_dw_trace(e$residual, Matrix::Diagonal(x = seen)[, seq_len(n), drop = FALSE]), quad(e$residual, seen))
+  random <- total <- list()
+  error <- character(0)
+  for (g in unique(re$tab$group)) {
+    rows <- re$tab$group == g
+    k <- which(Matrix::colSums(re$load[rows, , drop = FALSE] != 0) > 0)
+    Z <- e$Z[, k, drop = FALSE]
+    chol <- Matrix::Cholesky(Matrix::forceSymmetric(e$precision[k, k, drop = FALSE]), LDL = FALSE)
+    share <- function(rows) {                                                        # (as R, for some of its effects)
+      on <- Matrix::colSums(re$load[rows & !(re$tab$variance %in% 0), k, drop = FALSE] != 0) > 0
+      if (!any(on)) return(c(0, 0))
+      Zj <- Z %*% Matrix::Diagonal(x = as.numeric(on))
+      s2 * c(pm_dw_trace(chol, Matrix::crossprod(Zj)), quad(chol, Matrix::colSums(Zj)))
+    }
+    if ("units" %in% names(re$cells) && !anyNA(re$cells$units[rows]) && all(Matrix::colSums(Z != 0) <= 1)) {
+      R <- R + share(rows)
+      error <- c(error, g)
+      next
+    }
+    comps <- unique(re$tab$term[rows])
+    total[[g]] <- share(rows)
+    random <- c(random, if (length(comps) == 1) total[g] else
+      stats::setNames(lapply(comps, function(j) share(rows & re$tab$term == j)),
+                      sub("\\.\\(Intercept\\)$", "", paste(g, comps, sep = "."))))
+  }
+  trP <- function(v) v[1] - v[2]/n
+  all <- Reduce(`+`, unname(total), c(0, 0))
+  list(X = p$X, beta = p$coef[colnames(p$X)], covB = p$vcov, tr_resid = trP(R), tr_random = vapply(random, trP, 0),
+       tr_random_total = trP(all), mean_random = all[1]/n, mean_resid = R[1]/n,
+       notes = list(error = error, correlated = e$correlated,
+                    singular = any(re$tab$variance[!re$tab$group %in% error] %in% 0)))
 }

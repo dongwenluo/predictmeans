@@ -449,6 +449,9 @@
 * `heritability()` for `dwreml` fits, with any residual structure and with related genotypes (`vm(Geno, K)`: the forms
   then compare the mean variance of a difference of two genotypes). Every form but the simulated one has a standard
   error by the delta method, without a bootstrap.
+* `R2_model()` for `dwreml` fits, by both methods and for any structure: equal to `lmer`, `lme` and `gls` where those
+  fit the same model. A random term of `units` (the nugget of a spatial model) and the trend of correlated residuals
+  count as residual, with a note.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference

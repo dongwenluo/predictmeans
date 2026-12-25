@@ -119,6 +119,8 @@ pm_advice_get <- function(x) {
 #'   \code{few_permutations} \tab permmodels, bootmodels \tab fewer than 999 resamples and a p-value at the floor or near 0.05 \cr
 #'   \code{failed_resamples} \tab permmodels, bootmodels \tab 5\% or more of the refits to resampled data failed and were left out: the p-values come from the others (none at all: an error, never p = 1) \cr
 #'   \code{r2_latent_scale} \tab R2_model \tab a non-gaussian model: R2 on the link scale \cr
+#'   \code{r2_correlated_residuals} \tab R2_model \tab a dwreml fit with correlated residuals, e.g. AR(1) x AR(1): their trend counts as residual, as a random term it would not \cr
+#'   \code{r2_plot_error} \tab R2_model \tab a dwreml fit with a random term of \code{units} (one effect per plot): it counts as residual \cr
 #'   \code{variance_at_zero} \tab varcomp, se_ranef \tab a variance estimated as zero \cr
 #'   \code{few_re_levels} \tab varcomp, se_ranef, and every front end of a mixed model \tab a random effect with fewer than 5 levels \cr
 #'   \code{variance_test_boundary} \tab varcomp \tab how to test a variance against zero (\code{test = TRUE}) \cr
@@ -1310,8 +1312,9 @@ pm_advice_joint_mixture <- function(sm, gaussian = TRUE) {
     "). For a p-value near your level use anova(fit, joint_method = \"bootstrap\")."))
 }
 
-## R2_model(): what the numbers are and are not.
-pm_r2_advice <- function(model, method) {
+## R2_model(): what the numbers are and are not. 'notes' of a dwreml fit (pm_r2_parts.dwreml()): 'error', its random
+## terms of plot error, 'singular' without those, and 'correlated' residuals.
+pm_r2_advice <- function(model, method, notes = NULL) {
   model <- pm_fit(model)
   rows <- list()
   fam <- tryCatch(stats::family(model)$family, error = function(e) "gaussian")
@@ -1320,11 +1323,23 @@ pm_r2_advice <- function(model, method) {
       "For a non-gaussian model the R2 is on the link (latent) scale: not comparable with",
       "an lm R2 or across families and links; use it to compare models of the same family."), "note")
   }
-  if (isTRUE(pm_singular(model))) {
+  if (if (is.null(notes)) isTRUE(pm_singular(model)) else notes$singular) {
     rows$sing <- pm_advice("singular_fit", pm_singular_text(
       "that random effect gets no share, so the random part of R2 may be understated"), "caution")
   }
   rows$short <- pm_short_advice(pm_lmm_short(model))
+  rows$conv <- pm_advice_dwreml(model, NULL)$dwreml_conv
+  if (length(notes$error)) {
+    rows$units <- pm_advice("r2_plot_error", paste0(
+      "The random term ", paste0("'", notes$error, "'", collapse = ", "), " has one effect per plot: it is plot error ",
+      "(a nugget) and counts as residual, not as explained by the random effects."), "note")
+  }
+  if (isTRUE(notes$correlated)) {
+    rows$trend <- pm_advice("r2_correlated_residuals", paste(
+      "The residuals are correlated: the trend or covariance they describe counts as residual. Written as a random",
+      "term it would be in the random part, in the same model: compare R2 only between fits that write it alike."),
+      "note")
+  }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
 }

@@ -1,5 +1,5 @@
 ## Random data sets, dwreml's default stopping rule or maxit = 60. Used after every change of R/adapter-dwreml.R.
-##  lmer:       y ~ trt with random bl + Row + Col, variances often 0: estimates, SEs and df against lmer()
+##  lmer:       y ~ trt with random bl + Row + Col, variances often 0: estimates, SEs, df and R2 against lmer()
 ##  structures: us, corgh, corv, rr + diag, AR1 x AR1 by site: does predictmeans refuse a good fit, and how far do the
 ##              coefficients' variances the fit stores lag behind an evaluation at its parameters? se_ranef() against
 ##              the effects (in SEs) and prediction error SEs the fit stores (which lag in the same way)
@@ -29,13 +29,18 @@ one_lmer <- function(s) {
   m <- q(dw(y ~ trt, random = ~ bl + Row + Col, data = g))
   l <- q(lme4::lmer(y ~ trt + (1 | bl) + (1 | Row) + (1 | Col), g,
                     control = lme4::lmerControl(optimizer = "bobyqa", optCtrl = list(rhoend = 1e-9))))
-  if (bad(m) || bad(l)) return(data.frame(s, model = "lmer", result = "no fit", con = NA, est = NA, se = NA, df = NA))
+  if (bad(m) || bad(l)) {
+    return(data.frame(s, model = "lmer", result = "no fit", con = NA, est = NA, se = NA, df = NA, r2 = NA))
+  }
   p <- pairs_of(m)
   r <- pairs_of(l)
-  if (bad(p)) return(data.frame(s, model = "lmer", result = substr(p[1], 1, 100), con = NA, est = NA, se = NA, df = NA))
+  if (bad(p)) {
+    return(data.frame(s, model = "lmer", result = substr(p[1], 1, 100), con = NA, est = NA, se = NA, df = NA, r2 = NA))
+  }
+  r2 <- unclass(R2_model(m))
   data.frame(s, model = "lmer", result = "ok", con = paste(m$vparameters.con, collapse = ""),
              est = max(abs(p$estimate - r$estimate)/r$std.error), se = max(abs(p$std.error/r$std.error - 1)),
-             df = max(abs(p$df/r$df - 1)))
+             df = max(abs(p$df/r$df - 1)), r2 = max(abs(r2 - unclass(R2_model(l))[names(r2)])))
 }
 G <- 3 * matrix(c(1, 0.8, 0.5, 0.8, 1.5, 0.7, 0.5, 0.7, 2), 3)
 root <- function(n, r) t(chol(r^abs(outer(1:n, 1:n, "-"))))
@@ -86,7 +91,7 @@ while (proc.time()[[3]] - t0 < secs) {
 }
 print(table(out$model, out$result))
 if (a[1] == "lmer") {
-  print(summary(out[c("est", "se", "df")]))
+  print(summary(out[c("est", "se", "df", "r2")]))
   print(utils::head(out[order(-out$se), ], 5), digits = 3)
 } else {
   print(stats::aggregate(lag ~ model, out, max))

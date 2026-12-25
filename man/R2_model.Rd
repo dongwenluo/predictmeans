@@ -8,12 +8,12 @@ R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
 }
 \arguments{
 \item{model}{A model of any class \code{\link{predictmeans}} handles: \code{lm}, \code{aov} (also with
-\code{Error()}), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam} or a
-\code{\link{semireg}} fit.}
+\code{Error()}), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam},
+\code{\link{semireg}} or \code{dwreml} fit.}
 
-\item{method}{\code{"piepho"} (every class) or \code{"nakagawa"} (\code{lmer}, \code{glmer}, \code{glmmTMB} and
-\code{lme}; for \code{lme} with a variance or correlation structure the observation-level variance is the mean
-residual variance).}
+\item{method}{\code{"piepho"} (every class) or \code{"nakagawa"} (\code{lmer}, \code{glmer}, \code{glmmTMB},
+\code{lme} and \code{dwreml}; with a variance or correlation structure in \code{lme} and \code{dwreml} the
+observation-level variance is the mean residual variance).}
 
 \item{over_disp}{For \code{"piepho"} with \code{lmer}, \code{glmer} and \code{glmmTMB} models: \code{TRUE}
 leaves an observation-level random effect (one level per observation, modelling overdispersion) out of the
@@ -45,6 +45,14 @@ measured on the link scale (working variances; the latent distribution for a bin
 \code{lme} models with any correlation and variance structure; \code{aov} models with \code{Error()} from the
 stratum variance components of \code{\link{varcomp}}. In \code{gam} models the smooths are part of the fixed share,
 except random-effect smooths (\code{bs = "re"}).
+
+\code{dwreml} models (ASReml-R syntax): any random and residual structure, by both methods. The components are the
+random terms as written (\code{rr(Site, 1):Geno} and \code{diag(Site):Geno} apart), with the intercept and slopes of
+\code{str()} each on its own. A random term of \code{units}, the nugget beside correlated residuals, has one effect
+per plot: it is plot error and counts as residual (a note says so). As in \code{gls} and \code{lme} fits, a trend
+modelled in the residual (AR(1) x AR(1)) is not explained variation; the same trend written as a random term is in
+\code{Random}, in what can be the same model with the same likelihood. So compare R-squared values only between
+fits that write such a trend in the same way (a note says so).
 
 For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models and the variance
 of the latent distribution for binomial models: \eqn{\pi^2/3} (logit), 1 (probit) or \eqn{\pi^2/6} (cloglog). Other
