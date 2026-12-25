@@ -15,7 +15,7 @@ followed by hand (see "How a block is finished").
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
 **State.** 2.0.2 is on CRAN; `main` is at PR #97 (`0fa2df0`); the cloud branch `claude/wizardly-gauss-gpqwr4` is active and
-ahead of `main` (no PR open). Done on it since PR #97: results independent of units, the dwreml adapter (means part),
+ahead of `main` (PR #98 open since 2026-12-25). Done on it since PR #97: results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
 `se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
 `pm_fa()` and `pm_equation()` for dwreml fits; several responses (`lm(cbind())`, `vglm`, stacked `dwreml`);
@@ -50,8 +50,8 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
    (h) several responses: done, one rule for `lm(cbind())`, `vglm` and stacked `dwreml` (`dev/review-vglm.md`, part B5);
    (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
-2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). Left: the PR to
-   `main` when the maintainer says "open PR".
+2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
+   is open: merge (merge commit) when every check of its head commit is green and the maintainer says so.
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.
 

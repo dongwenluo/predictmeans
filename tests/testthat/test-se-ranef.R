@@ -108,10 +108,14 @@ test_that("the default for lme with random slopes, AR(1) errors and a variance p
   expect_equal(a$estimate, k$estimate, tolerance = 1e-6)
   expect_equal(a$std.error, k$se, tolerance = 1e-4)
   expect_equal(a$df, k$df, tolerance = 1e-3)
-  # X with nearly collinear columns: the same effects
-  d$year <- 2000 + d$age
+  # X with nearly collinear columns: the same effects (years near 2000: nlme's own optimiser gave up on 3 of 40 like
+  # data sets)
+  d$year <- 200 + d$age
+  expect_false(is.null(pm_x_basis(model.matrix(~ year + I(year^2), d))))
+  ctrl <- nlme::lmeControl(opt = "optim")
   e <- lapply(list(distance ~ year + I(year^2), distance ~ age + I(age^2)), function(z) {
-    as.data.frame(se_ranef(eval(bquote(nlme::lme(.(z), random = ~ 1 | Subject, data = d))), predict = TRUE))[4:12]
+    fit <- eval(bquote(nlme::lme(.(z), random = ~ 1 | Subject, data = d, control = ctrl)))
+    as.data.frame(se_ranef(fit, predict = TRUE))[4:12]
   })
   expect_equal(e[[1]], e[[2]], tolerance = 1e-4)
 })

@@ -6553,3 +6553,5 @@ branch.
 - 2026-12-25: `test-optimum.R` on PR #98's CI: how far `lmer()` stops short depends on the platform (macOS), so the
   corrected heritability is compared with the model in units of 1 instead of a minimum gain; for data without residual
   variation `lmer()` itself stopped (R-devel), so the check runs at given parameters. No package code changed.
+- 2026-12-25: `test-se-ranef.R` on PR #98's CI (R 4.4): `nlme`'s optimiser gave up on a quadratic in years near 2000;
+  the test uses years near 200 and `optim`, still with nearly collinear columns. No package code changed.
