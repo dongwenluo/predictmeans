@@ -248,14 +248,14 @@ pm_par_basis <- function(terms, n) {
   B
 }
 
-## Do the random effects leave no residual variation? Then the criterion 'f' (value 'd0' at 'u') has no finite optimum:
-## with SDs over 1e5 times the residual one it still falls, or lme4 cannot compute it, when they are three times larger.
-## (With a residual SD that is only small, 1e-6 beside random SDs of 1, it rises.)
-pm_no_residual <- function(f, u, terms, d0 = f(u)) {
+## Do the random effects leave no residual variation? Then the criterion 'f' has no finite optimum: the search has come
+## to SDs over 5e6 times the residual one (the squares differ by more than 1e13: rounding error), or over 1e5 times and
+## lme4 cannot compute it when they are three times larger. A residual SD that is only small, 1e-6 beside random SDs of
+## 1, has its optimum before that.
+pm_no_residual <- function(f, u, terms) {
   at <- unlist(lapply(terms, `[[`, "par"))
-  if (sqrt(sum(u[at]^2)) <= 1e5) return(FALSE)
-  d <- f(replace(u, at, 3 * u[at]))
-  !(is.finite(d) && d > d0)
+  size <- sqrt(sum(u[at]^2))
+  size > 5e6 || (size > 1e5 && !is.finite(f(replace(u, at, 3 * u[at]))))
 }
 
 ## About how much the criterion 'f' (value 'd0') falls from 'par' to its optimum, one parameter at a time: the Newton
@@ -340,16 +340,23 @@ pm_lmm_search_on <- function(f, par, bounds, terms) {
   unit <- lapply(terms, function(tm) list(par = tm$par, one = rep(1, length(tm$one))))
   u <- forwardsolve(B, par)
   first <- dev <- f(par)
-  for (i in 1:10) {
+  at <- unlist(lapply(unit, `[[`, "par"))
+  # (nlminb() can stop on the way to a very small residual variance, or to none: then on from three times the SDs while
+  # that is better. Without a finite optimum the parameters stay as they were: a point on the way is none)
+  for (i in 1:20) {
     size <- pm_par_size(u, unit)                                       # (again: it can have moved far)
-    start <- pm_cov_descent(fu, u, unit, dev)
+    start <- if (dev < first) replace(u, at, 3 * u[at])
+    if (is.null(start) || !(fu(start) < dev - 1e-4)) start <- pm_cov_descent(fu, u, unit, dev)
     if (is.null(start)) {
       if (!(pm_par_gain(fu, u, dev, bounds$lower, bounds$upper, size) > 1e-3)) break
       start <- u
     }
     o <- stats::nlminb(start / size, function(v) fu(v * size), lower = bounds$lower / size, upper = bounds$upper / size)
-    if (!(o$objective < dev - 1e-4) || pm_no_residual(fu, o$par * size, unit, o$objective)) break
+    now <- fu(start)
+    if (now < o$objective) o <- list(par = start / size, objective = now)      # (it can end above its start)
+    if (!(o$objective < dev - 1e-4)) break
     u <- o$par * size
+    if (pm_no_residual(fu, u, unit)) return(list(par = par, dev = first, first = first, short = par))
     dev <- o$objective
   }
   short <- ifelse(abs(u) < 1e-4 * pm_par_size(u, unit), 0, u)

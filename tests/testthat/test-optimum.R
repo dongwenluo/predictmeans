@@ -244,12 +244,13 @@ test_that("a fit without residual variation has no finite optimum: nothing is su
   d <- expand.grid(t = 1:5, id = factor(1:15))
   mu <- rnorm(15)[d$id] + rnorm(15)[d$id] * d$t
   d$y <- mu
-  # (at given parameters: the likelihood rises without end, and on some platforms lmer() itself stops with an error)
-  for (k in c(100, 1e4, 1e6)) {
+  # (at given parameters: the likelihood rises without end, and on some platforms lmer() itself stops with an error; a
+  # point the search passed on its way was suggested before 2026-12-25)
+  for (k in c(1, 10, 100, 1e4, 1e6)) {
     m <- quiet(lme4::lmer(y ~ t + (t | id), d, start = c(k, 0, k), control = lme4::lmerControl(optimizer = NULL)))
     expect_null(predictmeans:::pm_lmm_short(m))
   }
-  # (a small residual variance is an optimum like any other)
+  # (a small residual variance is an optimum like any other, also from far away)
   d$y <- mu + 1e-4 * rnorm(75)
   m <- quiet(lme4::lmer(y ~ t + (t | id), d))
   sh <- predictmeans:::pm_lmm_short(m)
@@ -258,6 +259,14 @@ test_that("a fit without residual variation has no finite optimum: nothing is su
   d$y4 <- d$y * 1e4
   g <- nlme::lme(y4 ~ t, random = ~ t | id, data = d, control = nlme::lmeControl(opt = "optim"))
   expect_equal(best, as.numeric(logLik(g)) + 73 * log(1e4), tolerance = 1e-5)
+  # from far away (within the 0.01 in the deviance that pm_lmm_short() leaves)
+  d$y <- mu + 1e-3 * rnorm(75)
+  d$y4 <- d$y * 1e3
+  ref <- as.numeric(logLik(update(g))) + 73 * log(1e3)
+  for (k in c(1, 100)) {
+    m <- quiet(lme4::lmer(y ~ t + (t | id), d, start = c(k, 0, k), control = lme4::lmerControl(optimizer = NULL)))
+    expect_lt(abs(predictmeans:::pm_lmm_short(m)$best - ref), 0.005)
+  }
 })
 
 test_that("a slope on years or dates: the optimum of the centred covariate (Rule 1 review)", {

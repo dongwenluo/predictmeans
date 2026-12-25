@@ -6550,8 +6550,12 @@ branch.
   of `se_ranef(predict = TRUE)` gives the df of both sets of limits. (6) Gaussian `glmmTMB` fits get the advice
   `blup_se_unadjusted`. (7) Weights of 0 in an `lmer` fit are named as the reason. Also: `se_ranef(predict = TRUE)` of
   a `semireg()` fit gives NA for the spline coefficients of its smooths.
-- 2026-12-25: `test-optimum.R` on PR #98's CI: how far `lmer()` stops short depends on the platform (macOS), so the
-  corrected heritability is compared with the model in units of 1 instead of a minimum gain; for data without residual
-  variation `lmer()` itself stopped (R-devel), so the check runs at given parameters. No package code changed.
+- 2026-12-25: `test-optimum.R` on PR #98's CI (macOS, R-devel, R release): how far `lmer()` stops short depends on the
+  platform, so the corrected heritability is compared with the model in units of 1; without residual variation `lmer()`
+  itself can stop, so that check runs at given parameters. It then showed a fault of the search (`pm_lmm_search_on()`):
+  where the likelihood has no finite optimum it kept a point from its way there and suggested it (up to 23 of 25 data
+  sets from fixed starts; none from `lmer()`'s own fits here). Now the parameters stay as they were (0 of 320), and the
+  search goes on from three times the SDs while that is better, so a residual SD 1e-3 of the random ones is still
+  found. Ordinary fits: the same results (`dev/sim-lmer-optimum.R`, same seeds, old and new code: 48 of 48 found).
 - 2026-12-25: `test-se-ranef.R` on PR #98's CI (R 4.4): `nlme`'s optimiser gave up on a quadratic in years near 2000;
   the test uses years near 200 and `optim`, still with nearly collinear columns. No package code changed.
