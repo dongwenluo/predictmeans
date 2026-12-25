@@ -167,18 +167,18 @@ pm_re_zero <- function(model) {
 ## found from the directions e_i and e_i + e_j (matrices that stay covariance matrices), nc (nc + 1) / 2 evaluations per
 ## term. Every term is tested, not only one at its bound: close to it the criterion has a saddle point where one
 ## parameter at a time gains nothing (pm_par_gain()); of 1,275 semireg fits one stopped there, 0.15 short.
-## 'f': the criterion by lme4's parameters 'par' (value 'd0'); 'terms' of pm_us_terms(). The best point along the
-## steepest direction, as a start for a new search; NULL when nothing is gained.
-pm_cov_descent <- function(f, par, terms, d0 = f(par)) {
+## 'f': the criterion by the parameters 'u' of pm_par_basis() (value 'd0'); 'terms' of pm_us_terms(). The best point
+## along the steepest direction, as a start for a new search; NULL when nothing is gained.
+pm_cov_descent <- function(f, u, terms, d0 = f(u)) {
   start <- NULL
   best <- d0 - 1e-4
   for (tm in terms) {
     p <- length(tm$one)
     low <- lower.tri(diag(p), diag = TRUE)
     L <- matrix(0, p, p)
-    L[low] <- par[tm$par]
+    L[low] <- u[tm$par]
     G <- tcrossprod(L)
-    add <- function(w, t) replace(par, tm$par, pm_chol_lower(G + t * tcrossprod(w * tm$one))[low])
+    add <- function(w, t) replace(u, tm$par, pm_chol_lower(G + t * tcrossprod(w))[low])
     slope <- function(k) (f(add(replace(numeric(p), k, 1), 1e-4)) - d0) / 1e-4
     D <- diag(vapply(seq_len(p), slope, numeric(1)), nrow = p)
     for (i in seq_len(p)) for (j in seq_len(i - 1)) D[i, j] <- D[j, i] <- (slope(c(i, j)) - D[i, i] - D[j, j]) / 2
@@ -197,28 +197,65 @@ pm_cov_descent <- function(f, par, terms, d0 = f(par)) {
   start
 }
 
-## The random terms of an lme4 model for pm_cov_descent(), from 'cov' of pm_mer_cov(): 'par', where the factor of a
-## covariance matrix is among the parameters, and 'one', the relative SDs that add the residual SD to an observation.
-## Each SD of a diag(), cs() or ar1() term counts as a term of its own (its variance alone can grow).
+## The random terms of an lme4 model for the search below, from 'cov' of pm_mer_cov(): 'par', where the factor of a
+## covariance matrix is among the parameters; 'one', the relative SDs that add the residual SD to an observation; and
+## 'base', which takes the factor in an orthonormal basis of the term's columns (mean square 1, mean products 0) to
+## lme4's. (x | id) is the same model for any units and any origin of x, so the search must not see them: with x a year
+## the intercept is the value at year 0, its SD 2,000 times the slope's and their correlation -0.99999. 'base' is lower
+## triangular: with the mean products M = A A', A upper triangular, the factor A' L is lower triangular as L is, with
+## the same bounds. Each SD of a diag(), cs() or ar1() term counts as a term of its own (its variance alone can grow).
 pm_us_terms <- function(Zt, Gp, cnms, cov) {
-  ss <- Matrix::rowSums(Zt^2) / ncol(Zt)
+  n <- ncol(Zt)
+  ss <- Matrix::rowSums(Zt^2) / n
   terms <- lapply(seq_along(cnms), function(k) {
     tm <- cov[[k]]
-    ms <- rowSums(matrix(ss[seq(Gp[k] + 1, Gp[k + 1])], nrow = tm$nc))
+    rows <- seq(Gp[k] + 1, Gp[k + 1])
+    ms <- rowSums(matrix(ss[rows], nrow = tm$nc))
     one <- function(ms) 1 / sqrt(ifelse(ms > 0, ms, 1))
-    if (tm$code == "us") return(list(list(par = tm$par, one = one(ms))))
-    lapply(unique(tm$sd), function(i) list(par = i, one = one(sum(ms[tm$sd == i]))))
+    if (tm$code == "us") {
+      base <- if (tm$nc > 1) pm_term_base(Zt[rows, , drop = FALSE], tm$nc, one(ms)) else matrix(one(ms))
+      return(list(list(par = tm$par, one = one(ms), base = base)))
+    }
+    lapply(unique(tm$sd), function(i) {
+      list(par = i, one = one(sum(ms[tm$sd == i])), base = matrix(one(sum(ms[tm$sd == i]))))
+    })
   })
   unlist(terms, recursive = FALSE)
 }
 
-## The random effects of a term so large that they leave no residual variation (an SD over 1e4 times the residual one)?
-## The criterion then has no finite optimum: it grows without end towards a perfect fit.
-pm_no_residual <- function(par, terms) {
-  any(vapply(terms, function(tm) {
-    low <- lower.tri(diag(length(tm$one)), diag = TRUE)
-    any(abs(par[tm$par]) > 1e4 * tm$one[row(low)[low]])
-  }, NA))
+## 'base' of a term with 'nc' components, 'Zt' its rows, 'one' its scales; only the scales when its columns are
+## collinear.
+pm_term_base <- function(Zt, nc, one) {
+  z <- Matrix::summary(methods::as(Zt, "CsparseMatrix"))
+  Z <- matrix(0, nc, ncol(Zt))                             # (one level per observation: its row of the term's columns)
+  Z[cbind((z$i - 1) %% nc + 1, z$j)] <- z$x
+  M <- tcrossprod(Z * one) / ncol(Zt)
+  rev <- nc:1
+  U <- tryCatch(chol(M[rev, rev]), error = function(e) NULL)
+  if (is.null(U) || min(diag(U)) < 1e-7) return(diag(one))
+  one * forwardsolve(t(t(U)[rev, rev]), diag(nc))
+}
+
+## lme4's parameters from those of the search: par = B u, 'u' the factors in the orthonormal bases of pm_us_terms()
+## (a correlation is itself).
+pm_par_basis <- function(terms, n) {
+  B <- diag(n)
+  for (tm in terms) {
+    p <- length(tm$one)
+    low <- which(lower.tri(diag(p), diag = TRUE))
+    B[tm$par, tm$par] <- kronecker(diag(p), tm$base)[low, low]
+  }
+  B
+}
+
+## Do the random effects leave no residual variation? Then the criterion 'f' (value 'd0' at 'u') has no finite optimum:
+## with SDs over 1e5 times the residual one it still falls, or lme4 cannot compute it, when they are three times larger.
+## (With a residual SD that is only small, 1e-6 beside random SDs of 1, it rises.)
+pm_no_residual <- function(f, u, terms, d0 = f(u)) {
+  at <- unlist(lapply(terms, `[[`, "par"))
+  if (sqrt(sum(u[at]^2)) <= 1e5) return(FALSE)
+  d <- f(replace(u, at, 3 * u[at]))
+  !(is.finite(d) && d > d0)
 }
 
 ## About how much the criterion 'f' (value 'd0') falls from 'par' to its optimum, one parameter at a time: the Newton
@@ -229,7 +266,7 @@ pm_par_gain <- function(f, par, d0, lower, upper, size) {
     e <- 1e-3 * size[i]
     d <- vapply(par[i] + c(-e, e), function(v) if (v < lower[i] || v > upper[i]) NA_real_ else f(replace(par, i, v)),
                 numeric(1)) - d0
-    if (anyNA(d)) return(max(0, -d, na.rm = TRUE))
+    if (!all(is.finite(d))) return(max(0, -d[is.finite(d)]))
     ((d[2] - d[1]) / 2e-3)^2 / (2 * max(sum(d) / 1e-6, 1e-2))
   }, numeric(1)))
 }
@@ -253,15 +290,19 @@ pm_lmm_short <- function(model) {
     cov <- pm_mer_cov(model)
     terms <- pm_us_terms(g("Zt"), g("Gp"), g("cnms"), cov)
     if (!pm_us_hard(terms)) return(NULL)
-    f <- pm_lmm_devfun(model)
+    f <- pm_lmm_search_devfun(function(X) pm_lmm_devfun(model, X), g("X"), lme4::isREML(model))
     found <- pm_lmm_search_on(f, pm_mer_par(model, cov), pm_mer_bounds(cov), terms)
+    if (found$first - found$dev < 0.01) return(NULL)
     rho <- pm_mer_has_rho(cov)
-    zero <- abs(found$par) < 1e-4 * pm_par_size(found$par, terms)
-    start <- ifelse(zero, 0, signif(found$par, if (rho) 5 else 3))
-    for (tm in cov) if (!is.null(tm$rho)) start[tm$rho] <- min(max(start[tm$rho], tm$lower + 1e-4), 1 - 1e-4)
-    best <- if (rho) f(start) else found$dev                          # (the refit stays at such a start)
-    if (found$first - best < 0.01) return(NULL)
-    other <- !identical(as.character(model@optinfo$optimizer), "nloptwrap")
+    # as few digits as keep the optimum (three, but with x a year the parts of a random line nearly cancel)
+    for (digits in c(if (!rho) 3, 5, 7, 10, 15)) {
+      start <- signif(if (digits < 10) found$short else found$par, digits)
+      for (tm in cov) if (!is.null(tm$rho)) start[tm$rho] <- min(max(start[tm$rho], tm$lower + 1e-4), 1 - 1e-4)
+      best <- f(start)                                                # (the refit starts here, or stays: 'rho')
+      if (is.finite(best) && best < found$dev + 2e-3) break
+    }
+    if (!is.finite(best) || found$first - best < 0.01) return(NULL)
+    other <- !identical(model@optinfo$optimizer, "nloptwrap")          # (it can be a function)
     list(fit = -found$first / 2, best = -best / 2, start = start, reml = lme4::isREML(model), stay = rho,
          control = if (rho || other) pm_nlminb_control(model@call$control, rho))
   }, error = function(e) NULL)
@@ -285,24 +326,45 @@ pm_nlminb_control <- function(control, stay = FALSE) {
   control
 }
 
-## The search itself, from 'par': list(par, dev, first). Without a gain it costs about three evaluations of the
-## criterion 'f' per parameter. nlminb(): the first step of lme4's default optimiser is the distance to the bound, so
-## next to a bound it hardly moves. 'bounds' of pm_mer_bounds(), 'terms' of pm_us_terms().
+## The search itself, from 'par': list(par, dev, first, short), 'short' being 'par' without its negligible parts (for
+## printing). Without a gain it costs about three evaluations of the criterion 'f' per parameter. nlminb(): the first
+## step of lme4's default optimiser is the distance to the bound, so next to a bound it hardly moves. 'bounds' of
+## pm_mer_bounds(), 'terms' of pm_us_terms().
 pm_lmm_search_on <- function(f, par, bounds, terms) {
+  B <- pm_par_basis(terms, length(par))
+  # (lme4 stops, or gives NaN, where there is nearly no residual variation or a correlation is at its bound)
+  fu <- function(u) {
+    d <- tryCatch(f(drop(B %*% u)), error = function(e) Inf)
+    if (is.nan(d)) Inf else d
+  }
+  unit <- lapply(terms, function(tm) list(par = tm$par, one = rep(1, length(tm$one))))
+  u <- forwardsolve(B, par)
   first <- dev <- f(par)
   for (i in 1:10) {
-    size <- pm_par_size(par, terms)                                    # (again: it can have moved far)
-    start <- pm_cov_descent(f, par, terms, dev)
+    size <- pm_par_size(u, unit)                                       # (again: it can have moved far)
+    start <- pm_cov_descent(fu, u, unit, dev)
     if (is.null(start)) {
-      if (!(pm_par_gain(f, par, dev, bounds$lower, bounds$upper, size) > 1e-3)) break
-      start <- par
+      if (!(pm_par_gain(fu, u, dev, bounds$lower, bounds$upper, size) > 1e-3)) break
+      start <- u
     }
-    o <- stats::nlminb(start / size, function(u) f(u * size), lower = bounds$lower / size, upper = bounds$upper / size)
-    if (!(o$objective < dev - 1e-4) || pm_no_residual(o$par * size, terms)) break
-    par <- o$par * size
+    o <- stats::nlminb(start / size, function(v) fu(v * size), lower = bounds$lower / size, upper = bounds$upper / size)
+    if (!(o$objective < dev - 1e-4) || pm_no_residual(fu, o$par * size, unit, o$objective)) break
+    u <- o$par * size
     dev <- o$objective
   }
-  list(par = par, dev = dev, first = first)
+  short <- ifelse(abs(u) < 1e-4 * pm_par_size(u, unit), 0, u)
+  list(par = drop(B %*% u), dev = dev, first = first, short = drop(B %*% short))
+}
+
+## The criterion for the search: 'make(X)' builds lme4's for a fixed-effects matrix. With nearly collinear columns (a
+## date beside the intercept) its rounding errors, 1e-4 and more, stop a search far from the optimum: then the
+## criterion of their orthonormal basis (pm_x_basis()), plus the constant by which REML differs between the two.
+pm_lmm_search_devfun <- function(make, X, reml) {
+  basis <- pm_x_basis(X)
+  if (is.null(basis)) return(make(X))
+  f <- make(basis$Q)
+  add <- if (reml) 2 * as.numeric(determinant(basis$R)$modulus) else 0
+  function(par) f(par) + add
 }
 
 ## The deviance function (REML or ML) of a gaussian merMod fit from what the fit holds, no refit from its call: at

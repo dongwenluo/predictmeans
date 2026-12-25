@@ -14,6 +14,9 @@
 ## 396 short, by 0.013 and 0.017, both at a local optimum of their own (starts 0.001 away come back to it). The call as
 ## the advice prints it, with cs() and diag() terms, other optimisers and autoscale (2,081 fits): 780 short, each call
 ## ran, gave finite coefficients and SEs, reached the stated log-likelihood to 0.0013 and was not reported again.
+## Covariate far from 0 (2026-12-25, not in this script: test-optimum.R has one case): 12 fits of (year | id) and 12 of
+## (date | id), slope SDs 0.3, 1 and 3: lmer() over 100 log-likelihood units short of the centred model; pm_lmm_short()
+## names the centred model's log-likelihood and semireg() reaches it, with its SEs, each time.
 ## Run from the package root (seconds, first seed): Rscript dev/sim-lmer-optimum.R 60 0
 suppressMessages({
   library(lme4)

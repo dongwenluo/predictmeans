@@ -911,8 +911,10 @@ pm_mer_refit <- function(model, y, check = FALSE) {
     }
     now <- function(m) list(par = lme4::getME(m, "theta") + 0, dev = -2 * as.numeric(stats::logLik(m)), fit = m)
     terms <- pm_sr_terms(lme4::getME(fit, "Zt"), lme4::getME(fit, "Gp"), fit@cnms)
+    search <- function() pm_lmm_search_devfun(function(X) pm_lmm_devfun(fit, X), lme4::getME(fit, "X"),
+                                              lme4::isREML(fit))
     fit <- pm_sr_search_again(now(fit), lme4::getME(fit, "lower"), terms, function(start) now(from(model, start)),
-                              keep, pm_lmm_devfun(fit))$fit
+                              keep, search())$fit
   }
   fit
 }

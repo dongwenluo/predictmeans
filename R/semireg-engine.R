@@ -253,7 +253,9 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
     here <- function(fn, par, lower, upper, control) list(par = par, fval = fn(par), feval = 1L, convergence = 0L)
     lme4::optimizeLmer(devfun, start = st, optimizer = here, calc.derivs = calc)
   }
-  opt <- pm_sr_restart(devfun, run(start), run, keep, pm_sr_terms(reTrms$Zt, reTrms$Gp, reTrms$cnms))
+  opt <- pm_sr_restart(devfun, run(start), run, keep, pm_sr_terms(reTrms$Zt, reTrms$Gp, reTrms$cnms),
+                       pm_lmm_search_devfun(function(X) do.call(lme4::mkLmerDevfun, replace(dfl, "X", list(X))),
+                                            dfl$X, dfl$REML))
   list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt)),
        devfun = devfun, restart = attr(opt, "pm_restart"))
 }
@@ -267,11 +269,12 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
 ## -56.958 (missed on Windows and with y changed by 1e-11 of itself), and in 109 other fits, 6 of them short, either
 ## start alone missed 3, both 2. Run only when some but not all variances are 0. The better fit is kept; 'pm_restart'
 ## records both REMLs when the restart won (advice 'reml_restart'). 'run(start)' optimises from 'start'; the deviance
-## function is evaluated last at the parameters kept (mkMerMod() reads its state).
-pm_sr_restart <- function(devfun, opt, run, keep, terms) {
+## function is evaluated last at the parameters kept (mkMerMod() reads its state). 'search': pm_lmm_search_devfun(),
+## made only when it is needed.
+pm_sr_restart <- function(devfun, opt, run, keep, terms, search) {
   now <- function(o) list(par = o$par, dev = o$fval, fit = o)
   found <- pm_sr_search_again(now(opt), environment(devfun)$lower, terms, function(start) now(run(start)),
-                              function(par) now(keep(par)), devfun)
+                              function(par) now(keep(par)), search)
   if (found$dev < opt$fval) {
     first <- opt$fval
     for (a in c("optimizer", "control")) attr(found$fit, a) <- attr(opt, a)
@@ -286,8 +289,8 @@ pm_sr_restart <- function(devfun, opt, run, keep, terms) {
 ## its zero variances at 1 and 0.1 (above), then pm_lmm_search_on() (R/re-terms.R), for a random slope of the user,
 ## (x | id): lme4 can stop short at a correlation of +-1, and far short when x has large or small units (up to 29 in the
 ## deviance; dev/sim-lmer-optimum.R). 'now', and what 'run(start)' (search from there) and 'keep(par)' (the fit at
-## that point) return: list(par, dev, fit); 'terms' of pm_sr_terms(). The best one.
-pm_sr_search_again <- function(now, lower, terms, run, keep, devfun) {
+## that point) return: list(par, dev, fit); 'terms' of pm_sr_terms(), 'search' of pm_lmm_search_devfun(). The best one.
+pm_sr_search_again <- function(now, lower, terms, run, keep, search) {
   try_from <- function(start, run) {
     o <- tryCatch(run(start), error = function(e) NULL)
     if (!is.null(o) && o$dev < now$dev - 2e-4) now <<- o
@@ -296,7 +299,7 @@ pm_sr_search_again <- function(now, lower, terms, run, keep, devfun) {
   zero <- lower == 0 & th < 1e-4
   if (length(th) > 1 && any(zero) && !all(zero[lower == 0])) for (v in c(1, 0.1)) try_from(replace(th, zero, v), run)
   if (!pm_us_hard(terms$terms)) return(now)
-  on <- tryCatch(pm_lmm_search_on(devfun, now$par, terms$bounds, terms$terms), error = function(e) NULL)
+  on <- tryCatch(pm_lmm_search_on(search, now$par, terms$bounds, terms$terms), error = function(e) NULL)
   if (!is.null(on) && on$dev < now$dev - 2e-4) try_from(on$par, keep)
   now
 }

@@ -151,8 +151,34 @@ test_that("a vector in the formula's environment, such as knots, is a constant, 
   }
   # mgcv's predict() cannot use such a vector
   g <- mgcv::gam(y ~ f + splines::ns(x, knots = KN), data = d)
-  expect_error(quiet(predictmeans(g, "f", adj = "none", data = d)), "not in the data (KN): write its", fixed = TRUE)
+  expect_error(quiet(predictmeans(g, "f", adj = "none", data = d)), "mgcv cannot predict from such a gam")
   # (a variable that the data lack keeps the message about the data)
   g <- mgcv::gam(y ~ f + z, data = d2)
   expect_error(quiet(predictmeans(g, "f", adj = "none", data = d)), "Can't find the variable(s)", fixed = TRUE)
+})
+
+test_that("a constant of the formula changed after the fit stops, never means of another model (Rule 1 review)", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(x = runif(60), f = gl(2, 1, 60), id = gl(10, 6))
+  d$y <- sin(5 * d$x) + 0.4 * (d$f == "2") + rnorm(60, 0, 0.3)
+  B <- c(0, 0.3, 0.6, 1)
+  TH <- 0.5
+  fits <- list(lm(y ~ f + cut(x, B), d), lm(y ~ f + pmax(x - TH, 0), d),
+               quiet(lme4::lmer(y ~ f + pmax(x - TH, 0) + (1 | id), d)))
+  before <- lapply(fits, function(m) quiet(predictmeans(m, "f", adj = "none"))$means$estimate)
+  same <- quiet(predictmeans(lm(y ~ f + pmax(x - 0.5, 0), d), "f", adj = "none"))$means$estimate
+  expect_equal(before[[2]], same)
+  B <- c(0, 0.1, 0.2, 1)
+  TH <- 0.2
+  for (m in fits) expect_error(quiet(predictmeans(m, "f", adj = "none")), "'(B|TH)', or the data, have changed")
+})
+
+test_that("a gam: a covariate missing from 'data' is asked for, not taken for knots only (Rule 1 review)", {
+  skip_on_cran()
+  set.seed(3)
+  d <- data.frame(x = runif(60), z = runif(60), f = gl(2, 1, 60))
+  d$y <- d$x + rnorm(60)
+  g <- mgcv::gam(y ~ f + log(z) + s(x, k = 4), data = d)
+  expect_error(quiet(predictmeans(g, "f", adj = "none", data = d[c("x", "f", "y")])), "supply the data set used")
 })

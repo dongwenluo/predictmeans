@@ -236,9 +236,52 @@ test_that("a fit without residual variation has no finite optimum: nothing is su
   skip_on_cran()
   set.seed(4)
   d <- expand.grid(t = 1:5, id = factor(1:15))
-  d$y <- rnorm(15)[d$id] + rnorm(15)[d$id] * d$t + 1e-6 * rnorm(75)
-  m <- quiet(lme4::lmer(y ~ t + (poly(t, 2) | id), d))
-  expect_null(predictmeans:::pm_lmm_short(m))
-  expect_true(predictmeans:::pm_no_residual(c(1, 2e4, 0), list(list(par = 1:3, one = c(1, 1)))))
-  expect_false(predictmeans:::pm_no_residual(c(1, 2e4, 0), list(list(par = 1:3, one = c(1, 10)))))
+  mu <- rnorm(15)[d$id] + rnorm(15)[d$id] * d$t
+  d$y <- mu
+  expect_null(predictmeans:::pm_lmm_short(quiet(lme4::lmer(y ~ t + (t | id), d))))
+  # (a small residual variance is an optimum like any other)
+  d$y <- mu + 1e-4 * rnorm(75)
+  m <- quiet(lme4::lmer(y ~ t + (t | id), d))
+  sh <- predictmeans:::pm_lmm_short(m)
+  best <- if (is.null(sh)) as.numeric(logLik(m)) else sh$best
+  # (nlme on the same data times 1e4, where the residual SD is 1: the log-likelihood moves by 73 log(1e4))
+  d$y4 <- d$y * 1e4
+  g <- nlme::lme(y4 ~ t, random = ~ t | id, data = d, control = nlme::lmeControl(opt = "optim"))
+  expect_equal(best, as.numeric(logLik(g)) + 73 * log(1e4), tolerance = 1e-5)
+})
+
+test_that("a slope on years or dates: the optimum of the centred covariate (Rule 1 review)", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(t = 1:8, id = factor(1:12))
+  d$x <- 19700 + (d$t - 1) * 7 + sample(0:3, 96, TRUE)
+  d$xc <- d$x - 19725
+  d$z <- rnorm(96)
+  d$y <- 20 + rnorm(12)[d$id] * 3 + rnorm(12)[d$id] * d$xc + rnorm(96)
+  mc <- quiet(lme4::lmer(y ~ xc + (xc | id), d))
+  expect_null(predictmeans:::pm_lmm_short(mc))
+  m <- quiet(lme4::lmer(y ~ x + (x | id), d))
+  sh <- predictmeans:::pm_lmm_short(m)
+  best <- if (is.null(sh)) as.numeric(logLik(m)) else sh$best
+  expect_equal(best, as.numeric(logLik(mc)), tolerance = 1e-5)
+  s1 <- quiet(semireg(y ~ x + s(z, k = 4) + (x | id), data = d))$semer
+  s2 <- quiet(semireg(y ~ xc + s(z, k = 4) + (xc | id), data = d))$semer
+  expect_equal(as.numeric(logLik(s1)), as.numeric(logLik(s2)), tolerance = 1e-5)
+  expect_equal(sqrt(vcov(s1)["x", "x"]), sqrt(vcov(s2)["xc", "xc"]), tolerance = 1e-3)
+})
+
+test_that("an optimiser given as a function is reported too; permlmer() names the models by argument", {
+  skip_on_cran()
+  set.seed(2)
+  d <- expand.grid(t = 1:5, id = factor(1:15))
+  d$x <- d$t * 1000
+  d$y <- rnorm(15)[d$id] + rnorm(15)[d$id] * d$t + rnorm(75)
+  # an optimiser that does nothing: the fit stays at the start
+  stay <- function(fn, par, lower, upper, control) list(par = par, fval = fn(par), conv = 0, message = "", feval = 1)
+  m <- quiet(lme4::lmer(y ~ x + (x | id), d, control = lme4::lmerControl(optimizer = stay, calc.derivs = FALSE)))
+  sh <- predictmeans:::pm_lmm_short(m)
+  expect_gt(sh$best, as.numeric(logLik(m)) + 0.1)
+  small <- lme4::lmer(y ~ t + (1 | id), d)
+  large <- quiet(lme4::lmer(y ~ t + (t | id), d))
+  expect_error(permlmer(model1 = small, model0 = large, nperm = 9), "model large must be nested within the model small")
 })

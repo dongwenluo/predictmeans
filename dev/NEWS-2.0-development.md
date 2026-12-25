@@ -6381,3 +6381,17 @@ branch.
   one value per row and its terms still have one row per data row; it was a missing variable, also in `main`. `gam()`
   stops with what to do. `pm_check()` prints lme4's convergence message without its links. Tests: `test-optimum.R`,
   `test-refit-data.R`.
+- 2026-12-25: Rule 1 review of `418e693..9e94946` (the fixes of the review before): 7 findings, all right, all fixed.
+  (1) A vector or a constant of the formula (`B` in `cut(x, B)`, `TH` in `pmax(x - TH, 0)`) changed after the fit gave
+  the means of another model: `pm_check_refit_data(constants =)` computes the term again and stops, naming it.
+  (2) `(x | id)` with x far from 0 (years, dates): `semireg()` and the advice of `lmer()` fits stopped over 100
+  log-likelihood units short. The search runs in an orthonormal basis of each term's columns (`pm_term_base()`,
+  `pm_par_basis()`) and of X (`pm_lmm_search_devfun()`): 24 of 24 fits equal those of the centred covariate, SEs too.
+  (3) `pm_no_residual()` called fits with a small residual variance unbounded; now only when the criterion still falls
+  with the random effects three times larger. (4) The printed start gets the digits it needs (3 to 15, by the
+  criterion). (5) `permlmer()` names its models by argument (`match.call()`), not by position. (6) A fit with an
+  optimiser given as a function is reported too. (7) `gam()` without a covariate in `data` is asked for the data.
+  Not fixed (older, in `main` too): `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE` keep no data;
+  when their data changed after the fit, the means are of the changed data without a word. A trial check (fitted
+  values computed again) found every case but stopped 4 right calls of 116 (`survreg()` with `cluster()`), so it was
+  not kept.

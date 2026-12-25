@@ -130,12 +130,15 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   lmer0 <- pm_unpad(model0)
   lmer1 <- pm_unpad(model1)
 
-  c_deparse <- function (...)
-    paste(deparse(..., width.cutoff = 500), collapse = "")
-  lmernames <- vapply(as.list(sys.call()[-1L]), c_deparse, "")
+  # what the user calls the two models, however the arguments are given ('model0' for an object or a long call)
+  mc <- match.call()
+  lmernames <- vapply(c("model0", "model1"), function(arg) {
+    nm <- paste(deparse(mc[[arg]], width.cutoff = 500L), collapse = "")
+    if (nchar(nm) > 80) arg else nm
+  }, "", USE.NAMES = FALSE)
   if (inherits(lmer0, c("glmerMod", "glmmTMB")) || inherits(lmer1, c("glmerMod", "glmmTMB"))) {
     return(pm_permglmm(lmer0, lmer1, nperm, ncore, if (missing(seed)) NULL else seed, perms,
-                       match.arg(method), plot, lmernames[1:2]))
+                       match.arg(method), plot, lmernames))
   }
   if (any(!inherits(lmer0, "lmerMod"), !inherits(lmer1, "lmerMod"))) {
     stop("The models must be lmer, glmer or glmmTMB fits!")
