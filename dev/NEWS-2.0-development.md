@@ -6517,3 +6517,6 @@ branch.
   table (`pm_h2_kind()`, `pm_h2_variances()`, `pm_r2_title()`, `pm_bayes_r2_title()`; the printed output is
   unchanged). Shares have no units, so an estimate or limit near 0 takes no more decimals than the others; an SE does.
   The articles `variance-structures` and `bayesian` were rebuilt: they show the tables.
+- 2026-12-25: last check before the pull request. Timings against `main` (`dev/benchmarks-ci.R`): none clearly slower.
+  The four articles that now show the new tables render. README, the main vignette and the agent skill name `dwreml`,
+  `scam`, `sommer` and several responses (the skill still said that scam fits stop; `design.md` has two new sections).

@@ -60,6 +60,25 @@ get one treatment or several?).
 - In a GLMM, decide whether the question is about a typical cluster (the default) or the population
   (`bias_adjust = TRUE`), and say which.
 
+## Several responses measured on the same units
+
+- `lm(cbind(y1, y2) ~ block + trt, data = d)`: the responses become the levels of a factor `trait`.
+  `predictmeans(fit, "trt", adj = "tukey")` gives means, tests and letters for each response, never averaged over
+  them; `"trait:trt"` also compares the responses, which makes sense only in the same unit (years, sites, methods).
+- `lm()` drops a row when one of its responses is missing: with many gaps fit each response alone, or say so.
+- One family of tests per response: an adjustment does not cover the number of responses. Say so in the report.
+- Permutation tests, `varcomp()`, `residplot()` and `CookD()` take one response at a time.
+
+## Field layouts and several sites (dwreml)
+
+- `dwreml::dwreml()` fits any variance structure in ASReml-R syntax: a trend along rows and columns
+  (`residual = ~ ar1(Row):ar1(Column)`, with `random = ~ units` for plot error), one variance per site, factor analytic
+  models (`rr(Site, 2):Geno + diag(Site):Geno`), relationship matrices (`vm(Geno, K)`). Means have Kenward-Roger df.
+- Check the spatial model with `residvariogram(fit, row = "Row", col = "Column", data = d)`: values near 1.
+- Genotypes as random: `se_ranef(fit, vcov_adjust = TRUE)` (limits that allow for the estimated variances),
+  `heritability(fit, "Geno")`; a factor analytic fit: `pm_fa(fit)`.
+- `permmodels()`, `bootmodels()` and `CookD()` stop for these fits.
+
 ## Skewed positive responses
 
 - Analyse `log(y)` when the spread grows with the mean; back-transformed means are geometric means (medians), and

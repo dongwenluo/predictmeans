@@ -181,6 +181,7 @@ lists what each class writes.
 | Model | Default df | Other choices of `df_method` |
 |---|---|---|
 | REML `lmer`, `lme`, `gls` | Kenward–Roger, with adjusted SEs (as SAS `DDFM=KR`) | `"Satterthwaite"`, `"containment"`, `"between-within"`, `"KR-expected"`, `"KR-average"` |
+| `dwreml` | Kenward–Roger, first order (as SAS `KR(FIRSTORDER)`) | `"Satterthwaite"`, `"KR-average"`, `"residual"` |
 | ML `lmer`, `lme`, `gls` | Satterthwaite, from the ML likelihood | `"containment"`, `"between-within"` |
 | `glmer`, `glmmTMB` | `"inner-outer"`: the df of the grouping level at which each effect varies | `"containment"`, `"between-within"` (`glmer`), `"residual"` |
 | `glm`, `gam`: Poisson, binomial, negative binomial | none: z tests (`"asymptotic (z)"`), as emmeans and SAS GLIMMIX | `"residual"` (t tests, as 1.x) |
@@ -274,8 +275,8 @@ predictmeans' means, SEs and pairs equal emmeans' (checked in the tests).
 
 **Where emmeans or marginaleffects is the better choice.**
 
-- *Many more model classes.* predictmeans has its own code for about 20 (see the table below, plus `mmrm` and
-  `betareg`); others are handled through emmeans' basis (the article
+- *Many more model classes.* predictmeans has its own code for about 20 (`?predictmeans` names them);
+  others are handled through emmeans' basis (the article
   [Other model classes](https://dongwenluo.github.io/predictmeans/articles/other-classes.html)), with
   means, pairs and contrasts but not permutation tests, `varcomp()` or R².
 - *Quantities that are not linear in the coefficients*: marginaleffects gives response-scale contrasts, ratios,
@@ -317,5 +318,5 @@ checked against emmeans.
 - `vignette("sas", package = "predictmeans")`: matching SAS PROC MIXED.
 - Articles on the [website](https://dongwenluo.github.io/predictmeans/articles/): one trial from
   the plan to the report, a gallery of plots by question, ordinal and
-  categorical responses, survival, spatial field trials, tree improvement, Bayesian fits, other
-  model classes, and worked semiparametric examples.
+  categorical responses, survival, spatial field trials, variance structures with `dwreml`, tree
+  improvement, Bayesian fits, other model classes (also several responses in one fit), and worked semiparametric examples.
