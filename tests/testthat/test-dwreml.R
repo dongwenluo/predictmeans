@@ -297,7 +297,8 @@ test_that("dwreml: fits it silently changes stop (weights, family, offset), and 
   m <- dw_fit(y ~ Variety + x, random = ~ Block, data = x, na.action = dw_na(x = "include"))
   expect_error(predictmeans(m, "Variety"), "missing values in 'x'")
   m <- dw_fit(y ~ Variety, random = ~ Block, data = O)
-  expect_error(predictmeans(replace(m, "formulae", list(list(fixed = cbind(y, w) ~ trait))), "Variety"), "one response")
+  expect_error(predictmeans(replace(m, "formulae", list(list(fixed = cbind(y, w) ~ trait))), "Variety"),
+               "one response: stack the responses")
   m$converge[[1]] <- 0
   expect_error(predictmeans(m, "Variety"), "had not converged")
   expect_error(CookD(m), "For class 'dwreml' \\(a dwreml mixed model\\) predictmeans gives means")
@@ -475,4 +476,35 @@ test_that("the dwreml arithmetic on a stored run equals gls with the same AR(1) 
   }
   dw_same(pm_joint(r$fit, "Group:Time"), pm_joint(g, "Group:Time"))
   expect_error(CookD(r$fit), "For class 'dwreml'")
+})
+
+test_that("several responses, stacked: a balanced design in closed form (the mean squares and products of manova())", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  a <- 25
+  n <- 4
+  set.seed(3)
+  w <- expand.grid(Rep = factor(seq_len(n)), Geno = factor(seq_len(a)))
+  u <- matrix(rnorm(2 * a), a) %*% chol(matrix(c(1, 0.6, 0.6, 2), 2))
+  Y <- u[w$Geno, ] + matrix(rnorm(2 * a * n), a * n) %*% chol(matrix(c(1, 0.3, 0.3, 1), 2)) +
+    rep(c(10, 20), each = a * n)
+  d <- data.frame(y = as.vector(t(Y)), trait = factor(rep(c("y1", "y2"), a * n)), Geno = rep(w$Geno, each = 2),
+                  plot = factor(rep(seq_len(a * n), each = 2)))
+  m <- dw_fit(y ~ trait, random = ~ us(trait):Geno, residual = ~ id(plot):us(trait), data = d)
+  s <- summary(stats::manova(Y ~ w$Geno))$SS
+  E <- unname(s$Residuals)/(a * (n - 1))
+  H <- unname(s[[1]])/(a - 1)
+  G <- (H - E)/n
+  low <- function(M) M[upper.tri(M, diag = TRUE)]
+  expect_equal(varcomp(m)$vcov, c(low(G), low(E)), tolerance = 1e-4)
+  pm <- quiet(predictmeans(m, "trait", adj = "none"))
+  expect_equal(pm$means$estimate, colMeans(Y), tolerance = 1e-8)
+  expect_equal(pm$means$std.error, sqrt(diag(H)/(a * n)), tolerance = 1e-5)
+  expect_equal(pm$means$df, rep(a - 1, 2), tolerance = 1e-3)
+  expect_equal(pm$pairs$std.error, sqrt(sum(H * c(1, -1, -1, 1))/(a * n)), tolerance = 1e-5)
+  # BLUPs of both traits use both: u_hat = (ybar_i - ybar) H^-1 G n
+  b <- (rowsum(Y, w$Geno)/n - rep(colMeans(Y), each = a)) %*% solve(H, n * G)
+  r <- se_ranef(m)
+  expect_equal(r$estimate[match(paste0(rep(c("y1", "y2"), each = a), ":", rep(seq_len(a), 2)), r$level)], as.vector(b),
+               tolerance = 1e-4)
 })

@@ -6467,3 +6467,7 @@ branch.
   `pm_fa()`. Coverage of 95% limits 95 to 98.5% in 9 one-way designs (known parameters 87 to 94%) and 95.2% in small
   AR(1) x AR(1) trials (91.0%) (`dev/dwreml-probe/sim-ranef.R`). Advice `fa_se_unadjusted` is now
   `blup_se_unadjusted`, for both functions.
+- 2026-12-25: several responses in `dwreml` fits: `cbind()` and `as.multivariate` stop inside dwreml 1.0.95; the
+  stacked model (`us(trait)` for the genotypes and the errors of a plot) works in every function and equals the closed
+  form of a balanced design (`manova()` mean squares and products: (co)variances 1e-4, SEs 1e-5, df 1e-3, BLUPs 1e-4).
+  The message of a `cbind()` fit gives the stacked call.

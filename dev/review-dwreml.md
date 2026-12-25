@@ -55,8 +55,11 @@ Also found:
 - Joint covariance of fixed effects and a random term (Slate Hall, varieties random): exact too (1e-15, by `CinvFull`;
   the same C holds it). So means of random varieties (BLUPs) are possible (done, below).
 - With default settings several spatial fits end with "parameter convergence false" though the likelihood converged.
-- `cbind(y1, y2) ~ trait` failed in my one try, so multivariate fits are not covered yet. The same model with the data
-  stacked and `us(trait)` in the residual works.
+- Several responses: `cbind(y1, y2) ~ trait` (4 forms tried, 2026-12-25) stops inside dwreml 1.0.95 ("cannot coerce type
+  'closure'"), and `as.multivariate =` too ("implies 400 observations"), so no such fit can reach predictmeans (it would
+  stop, `pm_dw_check()`). The same model stacked, `y ~ trait, random = ~ us(trait):Geno, residual = ~ id(plot):us(trait)`,
+  works in every function: (co)variances, means, SEs, df and BLUPs equal the closed form of a balanced design (mean
+  squares and products of `manova()`, 1e-4 or better, `test-dwreml.R`).
 
 ## Kenward-Roger for every structure, AR1 included
 

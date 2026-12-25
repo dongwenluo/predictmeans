@@ -36,7 +36,7 @@ tests without a failure.
 | `pm_check()`, `residplot()`, `residvariogram()` | work, any structure (2026-12-25, `R/diag-dwreml.R`); the variogram has no envelope |
 | `pm_equation()` | works (2026-12-25, `R/equation-dwreml.R`): any structure of `varcomp()`; `pol()`, `lin()`, `own()`, ... stop |
 | Factor analytic summary, `pm_fa()` | works (2026-12-25, `R/fa-dwreml.R`, `R/autoplot-fa.R`): loadings, variance explained, OP, RMSD, effects by site, SEs that allow for the estimated parameters; biplot, PVE, stability and performance plots; `rr()` only, not `fa()` of ASReml-R |
-| Several responses (`cbind()`) | not yet |
+| Several responses | stacked in one column with `us(trait)`: every function works (closed form, `test-dwreml.R`); `cbind()` stops inside dwreml 1.0.95 |
 | `permmodels()`, `bootmodels()`, `CookD()` | stop on purpose: they refit the model many times |
 
 **Next, in order** (the order of 1 is a proposal; the maintainer decides):
@@ -44,7 +44,8 @@ tests without a failure.
 1. dwreml, second part, one commit each: (a) `varcomp()`: done; (b) `se_ranef()`, BLUPs, `heritability()`: done;
    (c) `R2_model()`: done; (d) `df_term()`, `anova()`, `pm_check()`, `residplot()`: done;
    (e) factor analytic summary `pm_fa()`: done; (f) `pm_equation()`: done;
-   (g) `se_ranef(vcov_adjust = TRUE)`: done.
+   (g) `se_ranef(vcov_adjust = TRUE)`: done;
+   (h) several responses (stacked): done.
 2. One Rule 1 review of `9e94946..HEAD`, R CMD check, then the PR to `main` when the maintainer says "open PR".
 3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
 4. The paper outline and the Piepho note: with the maintainer.

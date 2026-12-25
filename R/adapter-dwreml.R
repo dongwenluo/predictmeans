@@ -58,8 +58,8 @@ pm_dw_check <- function(m) {
   pm_need("dwreml", "'dwreml' models")
   lhs <- m$formulae$fixed[[2]]
   if (is.call(lhs) && identical(lhs[[1]], quote(cbind))) {
-    pm_adapter_stop("predictmeans takes dwreml fits of one response; stack the responses in one column (residual with ",
-                    "us(trait)) or fit each on its own.")
+    pm_adapter_stop("predictmeans takes dwreml fits of one response: stack the responses in one column, sorted by trait ",
+                    "within plot, and fit y ~ trait, random = ~ us(trait):Geno, residual = ~ id(plot):us(trait).")
   }
   off <- pm_dw_offset(m)
   if (off %in% c("missing", "other")) {
