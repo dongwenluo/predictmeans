@@ -231,7 +231,13 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
 
-  model <- pm_means_model(model)
+  mv <- pm_mv_front(pm_means_model(model), if (missing(modelterm)) NULL else modelterm)
+  model <- mv$model
+  if (mv$auto) {
+    term0 <- modelterm
+    ctr0 <- if (!missing(ctrmatrix)) ctrmatrix
+    modelterm <- mv$modelterm
+  }
 
   if (is.null(ctrnames) || all(ctrnames%in%c("NULL", ""))) {
     ctrnames <- NULL
@@ -273,7 +279,11 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
       stop("\n", "Please check the row",  sQuote(which(rowSums(ctrmatrix)!=0)), "of the contrast matrix!\n\n")
     }
   } else {
-    ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, termsLabel, km, ctrnames)
+    if (mv$auto) {                     # (several responses: the contrasts of the term, made for each response)
+      ctrmatrix <- pm_mv_ctrmatrix(ctrmatrix, mv, termsLabel, ctrnames)
+      fam_lab <- attr(ctrmatrix, "family")
+      fam_by <- attr(ctrmatrix, "family_by")
+    } else ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, termsLabel, km, ctrnames)
     attr(ctrmatrix, "family") <- attr(ctrmatrix, "family_by") <- NULL       # (read above: fam_lab, fam_by)
     nctr <- nrow(ctrmatrix)
   }
@@ -319,6 +329,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     return(pm_bayes_contrasts(model, K, rK, ctrmatrix, cr, modelterm, adj, level, equivalence, joint = isTRUE(joint)))
   }
   if (missing(permlist) && !df_user) Df <- inf$df(rK, modelterm)
+  if (!mv$auto) pm_mv_scheffe(model, adj, rK)
 
   cm <- rK%*%mp$coef
   vcovm <- mp$vcov
@@ -388,7 +399,8 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   if (isTRUE(joint)) {
     # all the contrasts together: the F test of pm_joint(), and with a
     # permlist the permutation p-value of the joint Wald F
-    jt <- pm_joint(model, modelterm, ctrmatrix = ctrmatrix, df_method = if (df_user) Df[1] else df_method,
+    jt <- pm_joint(model, if (mv$auto) term0 else modelterm, ctrmatrix = if (mv$auto) ctr0 else ctrmatrix,
+                   df_method = if (df_user) Df[1] else df_method,
                    weights = weights, vcov = vcov, advice = FALSE)
     if (!missing(permlist)) jt$Perm_p_value <- pm_perm_p(fam$Fobs, fam$F, fam$exact)
     jj <- pm_contrast_joint(jt, nrow(ctrmatrix), if (!missing(permlist)) nsim)
@@ -407,13 +419,15 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                        source = pm_fb_label(model), mean_type = mean_type,
                        covariates = pm_cov_fixed(km$fctnames, unlist(strsplit(modelterm, ":"))),
                        equivalence = eqm, nperm = if (!missing(permlist)) nsim else NA_integer_,
-                       model_class = class(model)[1], version = as.character(utils::packageVersion("predictmeans")),
+                       model_class = pm_class_label(model),
+                       version = as.character(utils::packageVersion("predictmeans")),
                        weights = pm_weights_label(weights))
+  out$settings <- c(out$settings, pm_mv_settings(model))      # (several responses: R/multi-response.R)
   out$settings$user_weights <- km$user_weights     # (weights = your own: the combinations and their scaled weights)
   class(out) <- "contrastmeans"
   out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health),
                        pm_advice_survey(model, utils::modifyList(out$settings, list(weights = pm_weights_label(weights))),
-                                        NULL))
+                                        NULL), if (!mv$auto) pm_advice_responses(out$settings, ctrmatrix))
   out
 }
 
@@ -422,7 +436,7 @@ pm_contrast_joint <- function(jt, nctr, nsim = NULL) {
   raw <- jt
   rownames(raw) <- NULL
   jt[] <- lapply(jt, function(v) if (is.numeric(v)) round(v, 4) else v)
-  rownames(jt) <- "all contrasts"
+  rownames(jt) <- paste0("all contrasts", if (nrow(jt) > 1) paste0(" (", jt[[1]], ")"))      # (one test per response)
   attr(jt, "Note") <- paste0("F test of all the contrasts together (", nctr, " contrasts, rank ", jt$df1,
                              "; denominator df: ", attr(jt, "df_method"),
                              if (!is.null(attr(jt, "vcov"))) paste0("; covariance: ", attr(jt, "vcov")), ")",
@@ -474,6 +488,7 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   ses <- sqrt(diag(vc))
   cm[up | dn] <- ifelse(up & dn, NA, ifelse(up, Inf, -Inf))[up | dn]
   ses[up | dn] <- NA
+  pm_mv_scheffe(NULL, adj, ctrmatrix %*% bs$K, bs$mv, s$response_factor)      # (R/multi-response.R)
   Df <- pm_basis_df(bs, ctrmatrix)
   if (length(fam_lab) != nr) fam_lab <- fam_by <- NULL
   fam_vec <- if (is.null(fam_lab)) rep("all", nr) else as.character(fam_lab)
@@ -506,7 +521,7 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   out$settings$survey_margins <- s$survey_margins
   class(out) <- "contrastmeans"
   adv <- tryCatch(pm_contrast_advice(NULL, tt$tab, adj, s$df_cases, s$vcov, health = FALSE), error = function(e) NULL)
-  pm_add_advice(out, adv, pm_survey_advice(x))
+  pm_add_advice(out, adv, pm_survey_advice(x), pm_advice_responses(s, ctrmatrix))
 }
 
 ## The t tests of contrastmeans(), of a model or of a predictmeans() result: unadjusted and adjusted p-values within
@@ -671,10 +686,14 @@ print.contrastmeans <- function(x, digits = getOption("predictmeans.digits", 4),
   print(tab, digits = digits, row.names = FALSE)
   jt <- x$joint
   if (!is.null(jt)) {
-    cat("Joint F test: F(", jt$df1, ", ", format(round(jt$df2, 1)), ") = ", format(round(jt$statistic, 3)), ", p = ",
-        format.pval(jt$p.value, digits = 3), if (!is.null(jt$Perm_p_value)) paste0("; permutation p = ",
-                                                                                     format.pval(jt$Perm_p_value, digits = 3)),
-        "\n", sep = "")
+    # (several responses: a line for each, its name in the first column)
+    cat(paste0("Joint F test", if (nrow(jt) > 1) paste0(" (", jt[[1]], ")"), ": F(", jt$df1, ", ",
+               vapply(jt$df2, function(d) format(round(d, 1)), ""), ") = ",
+               vapply(jt$statistic, function(v) format(round(v, 3)), ""), ", p = ",
+               vapply(jt$p.value, format.pval, "", digits = 3),
+               if (!is.null(jt$Perm_p_value)) paste0("; permutation p = ",
+                                                     vapply(jt$Perm_p_value, format.pval, "", digits = 3)),
+               "\n"), sep = "")
   }
   eqt <- pm_equiv_text(s, x$contrasts, what = "contrasts")
   if (!is.null(eqt)) cat(eqt, " (p.equiv, not adjusted).\n", sep = "")

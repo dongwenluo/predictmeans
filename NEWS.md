@@ -373,6 +373,14 @@
 
 ## New features
 
+* **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose
+  means have a linear predictor (`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`, `betaff`,
+  `gamma2`, ...; one or several responses), and `dwreml` fits of responses stacked with a factor `trait`, work alike
+  in `predictmeans()`, `contrastmeans()`, `pm_joint()`, `covariatemeans()`, `pm_slopes()` and `Kmatrix()`. The
+  responses are the levels of a factor `trait`; `predictmeans(fit, "A")` gives the means, tests and letters of each
+  response, `"trait:A"` also compares responses with the right covariance. One contrast tested over several responses
+  jointly is Hotelling's T². See the section *Several responses* of `?predictmeans`.
+
 * `lmer()` fits that stopped short of their REML (or ML) optimum are now reported (advice `optimum_not_reached`) with
   the means, contrasts, slopes, tests, permutation and bootstrap tests, `varcomp()`, `heritability()`, `R2_model()`
   and `se_ranef()` of the fit, and by `pm_check()` (`df_term()`, `CookD()` and `Kmatrix()` return plain numbers and do

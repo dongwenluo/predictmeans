@@ -257,6 +257,9 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   if (is.null(modelterm) || all(modelterm%in%c("NULL", ""))) {
     modelterm <- covariate
   }
+  # several responses: a curve for each (R/multi-response.R)
+  mv <- pm_mv_front(model, if (!setequal(modelterm, covariate)) modelterm)
+  if (mv$auto) modelterm <- mv$modelterm
   typed <- NULL
   if (!setequal(modelterm, covariate)) {
     given <- modelterm
@@ -526,6 +529,7 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   # pointwise: t; simultaneous over the covariate: Scheffe with the rank of L
   # (straight lines: Working-Hotelling), from pm_adjust_crit() (R/p-adjust.R)
   crit <- if (band == "simultaneous") {
+    pm_mv_scheffe(model, "scheffe", L)
     pm_adjust_crit("scheffe", level, df, list(list(idx = seq_len(nrow(L)), ok = seq_len(nrow(L)),
                                                      m = nrow(L), k = 2, r = r)))
   } else stats::qt(1 - level/2, df = df)

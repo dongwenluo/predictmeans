@@ -156,6 +156,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     beta <- mp$coef
     b <- L %*% beta
     wald <- function(Vb) pm_wald_quad(L, beta, Vb, Lb = b)/q
+    dj <- NULL
     if (identical(df_type, "Kenward-Roger") && !is.null(attr(vcov_adj, "P"))) {   # lmer, lme, gls
       kr <- pm_kr_ftest(model, L, PhiA = vcov_adj)
       ddf <- unname(kr["ddf"])
@@ -170,11 +171,14 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     } else {
       # a pm_df() method may give the df of the joint test (e.g. mmrm's df_md() through emmeans); else the smallest
       # (and its own F statistic: mmrm's Kenward-Roger F is scaled)
-      dj <- if (custom) tryCatch(pm_df(model, L, joint = TRUE), error = function(e) NULL)
+      # (a class's own stop, "pm_adapter_error", says that there is no such test: passed on)
+      dj <- if (custom) tryCatch(pm_df(model, L, joint = TRUE),
+                                 error = function(e) if (inherits(e, "pm_adapter_error")) stop(e) else NULL)
       ddf <- if (length(dj) == 1 && !is.na(dj)) as.numeric(dj) else min(df(L, terms))
       Fv <- if (length(dj) == 1 && is.numeric(attr(dj, "stat"))) attr(dj, "stat") else wald(mp$vcov)
     }
-    if (!is.null(V)) Fv <- wald(mp$vcov)    # the given covariance, with the df of the model's own test
+    # the given covariance, with the df of the model's own test (and its scale: Hotelling's T^2, R/multi-response.R)
+    if (!is.null(V)) Fv <- wald(mp$vcov) * (if (is.numeric(attr(dj, "scale"))) attr(dj, "scale") else 1)
     c(q, ddf, Fv, stats::pf(Fv, q, ddf, lower.tail = FALSE))
   }
 

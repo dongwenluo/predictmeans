@@ -23,7 +23,8 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
 responses \code{MASS::polr}, \code{ordinal::clm}, \code{ordinal::clmm}, \code{VGAM::vglm} and
 \code{nnet::multinom}. Other classes: see \code{\link{pm_coef}}; Bayesian fits: \code{\link{pm_draws}}.
 \code{aov} fits with \code{Error()} and \code{semireg} fits have rules of their own, in the section
-\emph{Models with strata or smooths}.}
+\emph{Models with strata or smooths}. Fits of several responses (\code{lm(cbind(y1, y2) ~ ...)}, \code{vglm}):
+the section \emph{Several responses}.}
 
 \item{modelterm}{Name (in "quotes") for indicating which factor term's predicted mean to be calculated:
 factors of the model joined by ":", e.g. "A" or "A:B". A combination of factors that is not a term of the
@@ -509,6 +510,27 @@ can take (\code{sqrt(y)}, a sqrt link: not below 0); they are NA when the interv
 or
 contains the pole of \code{1/y}, and \code{response.std.error} is NA for a mean outside them. Odd powers (\code{y^3},
 \code{y^-1} = \code{1/y}) allow negative \code{y}.
+}
+
+\section{Several responses}{
+
+\code{lm} and \code{aov} fits of \code{cbind(y1, y2, ...)}, and \code{VGAM::vglm} fits of families whose fitted mean
+is a parameter with a linear predictor of its own (\code{poissonff}, \code{binomialff}, \code{negbinomial},
+\code{uninormal}, \code{binormal}, \code{betaff}, \code{gamma2}, ...; one or several responses). The responses
+become the levels of a factor \code{trait} of the means. The same holds for \pkg{dwreml} fits of responses stacked in
+one column with a factor \code{trait} in the fixed terms (\code{y ~ trait + trait:A, random = ~ us(trait):Block,
+residual = ~ id(plot):us(trait)}; \code{cbind()} does not work in dwreml 1.0.95).
+
+For a \code{modelterm} without \code{trait} (\code{"A"}) the means are given, and the pairs, letters, contrasts and
+joint tests made, for each response; nothing is averaged over responses. \code{"trait:A"} compares the responses
+too, with their estimated covariance: useful when they are in the same unit (years, sites or methods).
+
+For \code{lm} the tests are exact t tests with the residual df for one response and for the same contrast between
+two of them (as \code{lm(y1 - y2 ~ ...)}), with Satterthwaite df otherwise. \code{\link{pm_joint}} of one contrast
+over several responses is Hotelling's \eqn{T^2} (exact); for several contrasts over several responses use the
+multivariate tests of \code{anova(fit)}. \code{vglm} fits have z tests, \pkg{dwreml} fits their Kenward-Roger df
+for every comparison. The other functions (\code{residplot()}, \code{varcomp()}, \code{permmodels()}, ...) take
+\code{lm} and \code{vglm} fits of one response; those that handle \pkg{dwreml} fits also take stacked responses.
 }
 
 \section{Class probabilities}{

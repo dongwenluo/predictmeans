@@ -84,6 +84,8 @@ pm_advice_get <- function(x) {
 #'   \code{scam_constraint} \tab pm_slopes \tab a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74\% for 95\% there in a simulation \cr
 #'   \code{sommer_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) \cr
 #'   \code{dwreml_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a dwreml fit tested with residual df or z and unadjusted SEs (asked for, or no Kenward-Roger df could be computed) \cr
+#'   \code{across_responses} \tab predictmeans, contrastmeans \tab a fit of several responses (\code{cbind()}) compared between its responses \cr
+#'   \code{vglm_normal} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{vglm} fit of a normal family (\code{uninormal}, \code{binormal}): ML standard deviations and normal limits, at least 3\% narrower than t limits \cr
 #'   \code{gee_few_clusters} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{geeglm} or \code{gee} fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11\% of true nulls rejected at 5\% with 10 clusters) \cr
 #'   \code{survey_margins_fixed} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "rows"}, \code{"proportional"}, \code{"cells"} or \code{"outer"} whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83\% in a simulation) \cr
 #'   \code{survey_covariates_fixed} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab a \code{svyglm} fit with \code{weights = "proportional"}, \code{"outer"} or \code{"cells"} and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (\code{weights = "rows"} averages over them) \cr
@@ -751,6 +753,7 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
     list()
   rows$foreign <- pm_advice_foreign(model)
   rows$gam_lp <- pm_advice_gam_lp(model, component, has_mean_type = what %in% c("pairs", "curves"))
+  rows$vglm <- pm_advice_vglm_normal(model)                      # (R/multi-response.R)
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
   rows$sommer <- pm_advice_sommer(model, df, user_vcov = !identical(vcov, "model"))
   rows <- c(rows, pm_advice_dwreml(model, df))
@@ -1186,6 +1189,8 @@ pm_means_advice <- function(v, parts) {
     keep <- is.finite(pr$estimate) & is.finite(own)
     if (!is.null(pr$by)) keep <- keep & !is.na(pr$by)
     avg <- lsd[["Aveg.LSD"]]
+    byr <- pm_pairs_response(pr, s)               # (several responses: the average of each one's LSDs)
+    if (!is.null(byr)) avg <- unname(tapply(ifelse(keep, own, NA), byr, mean, na.rm = TRUE)[byr])
     wrong <- sum(keep & ((abs(pr$estimate) > avg) != (abs(pr$estimate) > own)))
     if (wrong > 0) {
       rows$lsd <- pm_advice("lsd_varies", paste0(
@@ -1195,6 +1200,8 @@ pm_means_advice <- function(v, parts) {
     }
   }
   pairs <- parts$pairs
+  if (isTRUE(v$compare) && !is.null(s$response_factor) && !s$response_factor %in% s$atvar)
+    rows$across <- pm_advice_responses(s)                       # (R/multi-response.R)
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
   rows$rmat <- pm_advice_matrix_random(model, "means")

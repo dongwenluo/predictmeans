@@ -81,6 +81,7 @@ pm_vcov_cluster <- function(model, f) {
 ## (names(mp$coef)); attribute "label" describes it for the settings table.
 pm_vcov_resolve <- function(model, vcov, coef_names) {
   if (is.null(vcov)) return(NULL)
+  if (inherits(model, "pm_mvfit")) vcov <- pm_mv_vcov(model, vcov)          # (R/multi-response.R)
   if (is.logical(vcov)) {
     stop("'vcov' takes \"HC0\" to \"HC3\", ~cluster, a matrix or a function; for Kenward-Roger standard errors ",
          "use 'vcov_adjust'.", call. = FALSE)

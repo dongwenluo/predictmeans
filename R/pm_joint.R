@@ -118,8 +118,10 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
                       df_method = if (!is.null(dfa$Df)) dfa$Df else df_method)
     return(pm_joint(r, by = by, ctrmatrix = ctrmatrix, advice = advice))
   }
-  model <- pm_means_model(model)
-  modelterm <- pm_modelterm_arg(model, modelterm)
+  mv <- pm_mv_front(pm_means_model(model), modelterm, by)      # (several responses: a test for each)
+  model <- mv$model
+  if (mv$auto && is.null(ctrmatrix)) by <- mv$by
+  modelterm <- pm_modelterm_arg(model, mv$modelterm)
   km <- Kmatrix(model, modelterm, weights = weights)
   KK <- km$K
   levs <- rownames(KK)
@@ -130,12 +132,17 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   ## The sets of contrasts (over the means), one per test
   if (!is.null(ctrmatrix)) {
     if (!is.null(by)) stop("Give either 'by' or 'ctrmatrix', not both.")
-    ctrmatrix <- pm_ctrmatrix_arg(ctrmatrix, levs, km)
+    ctrmatrix <- if (mv$auto) pm_mv_ctrmatrix(ctrmatrix, mv, levs) else pm_ctrmatrix_arg(ctrmatrix, levs, km)
     if (any(colSums(abs(ctrmatrix[, !est_flag, drop = FALSE])) > 0)) {
       stop("The contrast(s) use mean(s) that cannot be estimated: ", paste(levs[!est_flag], collapse = ", "))
     }
     sets <- list(ctrmatrix)
     by_tab <- NULL
+    if (mv$auto) {
+      fam <- factor(attr(ctrmatrix, "family"), levels = mv$responses)
+      sets <- lapply(split(seq_len(nrow(ctrmatrix)), fam), function(i) ctrmatrix[i, , drop = FALSE])
+      by_tab <- stats::setNames(data.frame(levels(fam)), mv$var)
+    }
   } else {
     fam <- suppressMessages(contrast_family(km, "consec", by = by))
     if (is.null(by)) {

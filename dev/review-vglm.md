@@ -76,3 +76,59 @@ added and checked.
 B3a: small (adapter methods, sign, families; about B1's size). B3b: larger (a
 mean is a vector; the pairs, letters and plots work per class), one or two days
 of the B1 kind with its review.
+
+# Part B5: several responses, and vglm families with a mean (2026-12-25)
+
+The maintainer: "For several responses, it is better to make predictmeans can handle even limited, since VGAM also has
+similar requirement." Done in `R/multi-response.R`; tests `test-multi-response.R`. The same rule serves `dwreml` fits
+of stacked responses (the maintainer: "should be consider together").
+
+**What it is.** One carrier (class `pm_mvfit`, as `pm_catfit` for the categorical families) writes the fit as a model of
+the stacked responses, `.y ~ trait * (terms)`, with the fit's own coefficients theta and covariance V. The design row of
+response j at x is x (each coefficient's column) times H[k(j), ], H the constraint matrices of the vglm side by side and
+k(j) the linear predictor of the mean of response j; for `lm` H picks the block of response j. k(j) is found from the
+fit: the parameter whose value (`predictvglm(untransform = TRUE)`) equals `fitted()` in every row. No list of families
+is needed, and a family without such a parameter stops (zipoisson, weibullR, binom2.or).
+
+**One rule for three classes.** `pm_response_factor()` alone says whether a fit has several responses and which factor
+holds them: the carrier's factor, or `trait` in the fixed terms of a `dwreml` fit (the name ASReml-R reserves for the
+responses). Everything after it (`pm_mv_front()`, families, SEDs, contrasts, joint tests by response, plots, notes) is
+the same code. A `dwreml` fit keeps its own coefficients, covariance and Kenward-Roger df, so no stop is needed for
+tests over several responses. In `lmer`, `gls`, ... a factor called `trait` is a factor like any other: there the
+means of `"A"` are averaged over it, as over any factor.
+
+**Rules.**
+- A term without `trait` is taken by response: never an average over responses. Pairs and tests within a response are
+  those of its own fit (one family per response for `adj`).
+- `lm`: V = Sigma-hat (x) (X'X)^-1, nu residual df. A contrast of one response, or of one combination of the
+  responses, is an exact t with nu df. Any other row a has the variance tr(Sigma G), G = A'(X'X)^-1 A (A: the row as a
+  p x q matrix): Satterthwaite df = nu tr(Sigma G)^2 / tr((Sigma G)^2), from the Wishart distribution of Sigma-hat;
+  never below nu.
+- Joint tests: all rows of one combination of the responses, exact F(r, nu); all rows the same contrast of the
+  coefficients, Hotelling's T^2, F(r, nu - r + 1); anything else stops and names `anova(fit)`.
+- Scheffe within a response only. Robust covariances, offsets and `bias_adjust` (several responses) stop.
+- `vglm`: z tests. Normal families (`uninormal`, `binormal`) have ML standard deviations: advice `vglm_normal` gives the
+  loss of width of the limits against t limits when it is 3% or more.
+- SED and LSD summaries, plot scales and the forest panels are per response; `glance()` leaves the SED columns NA.
+
+**Checks.** Each response's own `lm` (means, limits, pairs, letters, slopes, curves, contrasts, joint F; with weights
+and missing values): 1e-8. `lm(y1 - y2)` for the pairs of one level between responses: 1e-8. The Satterthwaite df from
+the matrices by hand. `summary(manova(), test = "Hotelling")` for one hypothesis df: F and df equal. emmeans `~ g |
+rep.meas`. `glm()` for `poissonff` and `binomialff` (1e-6), `glm()` of the stacked data for `parallel = TRUE`,
+`MASS::glm.nb()` (means 1e-5, SEs 1e-3), `betareg()` (1e-5). `dwreml` with `residual = ~ id(plot):us(trait)` against
+`lm(cbind())` of the same data: means, SEs, df, letters, slopes, curves, contrasts and joint F of each response
+(1e-5); between responses the same estimates and SEs (1e-4), df within 5% (REML information against the Wishart).
+
+**Not covered.** `aov()` with `Error()` and `cbind()`; brms multivariate formulas and mgcv's `mvn` (one predictor at a
+time, `mean_type = "lp2"`); sommer and MCMCglmm fits of several responses; dwreml `cbind()` (stops inside dwreml: stack
+the responses).
+
+## Questions for an outside check
+
+1. For `lm(cbind(y1, y2) ~ ...)`: is the difference between the means of y1 and y2 at the same level of a factor an
+   exact t test with the residual df of the fit?
+2. For a contrast that uses different design rows for the two responses: is nu tr(Sigma G)^2 / tr((Sigma G)^2) the
+   Satterthwaite df of its estimated variance when nu Sigma-hat is Wishart?
+3. One contrast tested jointly over r responses: is T^2 (nu - r + 1) / (nu r) exactly F(r, nu - r + 1)?
+4. Is Scheffe's method with the F quantile on the residual df wrong for the union of contrasts over responses and
+   treatments (it would need the largest root of a Wishart ratio)?

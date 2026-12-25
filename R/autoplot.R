@@ -130,6 +130,13 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   interval_given <- !missing(interval)
   interval <- match.arg(interval)
   scale <- match.arg(scale)
+  # (several responses, each with its own unit: a scale for each panel, no LSD bar for the whole chart)
+  resp <- object$settings$response_factor
+  if (!is.null(resp) && missing(scales)) scales <- "free_y"
+  if (!is.null(resp) && !interval_given && (isTRUE(letters) || is.null(object$pairs))) {
+    interval <- "none"
+    interval_given <- TRUE
+  }
   scales <- match.arg(scales)
   # (scale "auto" is the model scale for bar charts, the only type with letters)
   if (isTRUE(letters)) interval <- pm_letters_check(object, type, interval, interval_given, scale, scales)
@@ -226,9 +233,9 @@ autoplot.predictmeans <- function(object, type = c("means", "bar", "ci", "pvalue
   } else {
     pm_plot_means(means, lay, obs, type, interval, lines, jitter, bar, free = scales == "free_y" && length(lay$panel) > 0)
   }
-  if (isTRUE(letters)) p <- p + pm_letters_layer(means, lay, type, obs, interval)
+  if (isTRUE(letters)) p <- p + pm_letters_layer(means, lay, type, obs, interval, free = scales == "free_y")
   if (length(lay$panel)) {
-    fs <- if (type == "ci") "free_y" else scales
+    fs <- if (type != "ci") scales else if (is.null(resp)) "free_y" else "free"
     p <- p + if (length(lay$panel) == 2 && type != "ci") {
       ggplot2::facet_grid(stats::as.formula(paste(sprintf("`%s`", lay$panel), collapse = " ~ ")),
                           labeller = ggplot2::label_both, scales = fs)
@@ -324,13 +331,17 @@ pm_plot_bars <- function(object, means, lay, interval, one = FALSE) {
   agg <- tapply(val[keep], k1[keep], mean)
   panels$value <- unname(agg[if (length(lay$panel) && !one) key_of(panels) else "all"])
   r <- if (any(keep)) range(val[keep]) else c(0, 0)
+  # (several responses have their own units: only whether the pairs of a panel differ)
+  resp <- !is.null(s$response_factor) && any(keep)
+  spread <- if (resp) max(tapply(val[keep], k1[keep], function(v) diff(range(v))/max(v))) else
+    diff(r)/max(abs(r), 1)
   what <- if (interval == "sed") "SED" else paste0("LSD (", s$level * 100, "%",
                                                   if (adjusted) paste0(", ", s$adjust), ")")
   caption <- paste0("vertical bar: the average ", what, if (length(lay$panel) && !one) " of the pairs within each panel",
-                    if (diff(r) > 1e-8 * max(abs(r), 1))
-                      paste0("; the pairs' ", if (interval == "sed") "SEDs" else "LSDs", " range from ",
-                             format(signif(r[1], 4)), " to ", format(signif(r[2], 4)), ": use the pairs for each ",
-                             "comparison"))
+                    if (spread > 1e-8)
+                      paste0("; the pairs' ", if (interval == "sed") "SEDs" else "LSDs", if (resp) " differ" else
+                        paste0(" range from ", format(signif(r[1], 4)), " to ", format(signif(r[2], 4))),
+                        ": use the pairs for each comparison"))
   list(data = panels, adjusted = adjusted && interval == "lsd", caption = caption, range = r)
 }
 
@@ -345,7 +356,7 @@ pm_plot_data <- function(object, data, vars, scale) {
     return(NULL)
   }
   if (is.data.frame(data)) {
-    d <- data
+    d <- if (is.null(object$settings$response_factor)) data else pm_mv_plot_data(data, object$settings)
     if (is.null(d$.y)) {
       nm <- if (!is.null(r)) r$name else NA
       if (is.na(nm) || !nm %in% names(d)) stop("The data must have the response '", nm, "'.", call. = FALSE)
@@ -600,6 +611,14 @@ pm_equiv_text <- function(s, p, fmt = function(v) format(signif(v, 4)), what = "
          " at the ", s$level * 100, "% level")
 }
 
+## "SED: 0.38 (equal for all pairs)" or "SED: min 0.38, mean 0.47, max 0.56"; NULL without a finite value
+pm_range_text <- function(lab, v, fmt, differ = NULL) {
+  r <- suppressWarnings(range(v, na.rm = TRUE))
+  if (!all(is.finite(r))) return(NULL)
+  if (diff(r) <= 1e-8 * max(abs(r))) return(paste0(lab, ": ", fmt(r[1]), " (equal for all pairs)"))
+  paste0(lab, ": min ", fmt(r[1]), ", mean ", fmt(mean(v, na.rm = TRUE)), ", max ", fmt(r[2]), differ)
+}
+
 #' @exportS3Method print summary.predictmeans
 print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE, ...) {
   x$digits <- digits
@@ -663,21 +682,19 @@ print.summary.predictmeans <- function(x, digits = x$digits, pairs_table = TRUE,
       pm_print_pairs(p, x$digits, s$adjust)
       cat("\n")
     }
-    if (ne + nb < nrow(p)) {
-      se <- range(p$std.error, na.rm = TRUE)
-      if (diff(se) <= 1e-8 * max(abs(se))) cat("SED: ", fmt(se[1]), " (equal for all pairs)\n", sep = "") else
-        cat("SED: min ", fmt(se[1]), ", mean ", fmt(mean(p$std.error, na.rm = TRUE)), ", max ", fmt(se[2]), "\n", sep = "")
+    # (several responses: a line for each, never one summary over their units; R/multi-response.R)
+    byr <- pm_pairs_response(p, s)
+    for (k in if (is.null(byr)) "" else unique(byr)) {
+      pk <- if (is.null(byr)) p else p[byr == k, , drop = FALSE]
+      if (all(is.na(pk$std.error))) next
+      of <- if (nzchar(k)) paste0(" of ", k)
+      cat(pm_range_text(paste0("SED", of), pk$std.error, fmt), "\n", sep = "")
+      # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
+      lsd <- pm_pairs_lsd(pk)
+      lab <- paste0(pm_publish_lsd_label(s, list(adjusted = isTRUE(attr(lsd, "adjusted")))), of)     # (R/publish.R)
+      lsd <- pm_range_text(lab, as.numeric(lsd), fmt, if (asked) " (they differ: use each pair's p-value or LSD)")
+      if (!is.null(lsd)) cat(lsd, "\n", sep = "")
     }
-    # the LSDs that go with the p-values: adjusted when 'adj' has a critical value
-    lsd <- pm_pairs_lsd(p)
-    lab <- pm_publish_lsd_label(s, list(adjusted = isTRUE(attr(lsd, "adjusted"))))     # (R/publish.R)
-    lsd <- as.numeric(lsd)
-    r <- suppressWarnings(range(lsd, na.rm = TRUE))
-    if (!all(is.finite(r))) NULL else if (diff(r) <= 1e-8 * max(abs(r))) {
-      cat(lab, ": ", fmt(r[1]), " (equal for all pairs)\n", sep = "")
-    } else
-      cat(lab, ": min ", fmt(r[1]), ", mean ", fmt(mean(lsd, na.rm = TRUE)), ", max ", fmt(r[2]),
-          if (asked) " (they differ: use each pair's p-value or LSD)", "\n", sep = "")
     if (!asked) cat("No comparisons asked for: adj = \"none\" (or a method, e.g. \"tukey\") compares the ",
                     if (nrow(p) == 1) "two means" else paste(nrow(p), "pairs"), ".\n", sep = "")
     # equivalence asked for without comparisons: the TOST p-values only
@@ -797,7 +814,7 @@ pm_pairs_plot <- function(object, scale = "auto") {
                     if (!adj && !identical(s$adjust, "none")) "; the limits are not adjusted")
   pm_forest(d, ref = if (ratio) 1 else 0, log = ratio,
             xlab = if (ratio) paste0(what, " (log axis)") else paste("difference,", pm_scale_label(s, "model")),
-            title = title, caption = caption, ncol = if (!is.null(d$by)) 1)
+            title = title, caption = caption, ncol = if (!is.null(d$by)) 1, free_x = !is.null(s$response_factor))
 }
 
 ## A forest plot: one row per estimate ('d': est, lo, hi, row (a factor, top to bottom in reverse level order),
@@ -886,7 +903,8 @@ pm_letters_note <- function(object, noun = "Means") {
 
 ## The letters as a text layer, above the highest point drawn for each mean (its upper limit when limits are
 ## drawn), dodged as the means are; below the bar for a negative bar.
-pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
+## free: each panel its own y scale, so the letters' distance is a part of the panel's range.
+pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd", free = FALSE) {
   d <- means
   d$.lab <- gsub(" ", "", as.character(pm_letters_of(d)), fixed = TRUE)
   # every mean stays in the data, so the letters dodge as the means; those without a letter are dropped after
@@ -896,12 +914,23 @@ pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
   drawn <- interval %in% c("ci", "comparison")
   top <- if (drawn) pmax(d$y, d$hi, na.rm = TRUE) else d$y
   bot <- if (drawn) pmin(d$y, d$lo, na.rm = TRUE) else d$y
-  rng <- diff(range(c(means$y, if (drawn) c(means$lo, means$hi), if (type == "bar") 0, obs$.yplot),
-                    na.rm = TRUE, finite = TRUE))
-  if (!is.finite(rng) || rng == 0) rng <- 1
+  key <- function(e) {
+    if (!free || !length(lay$panel)) return(rep("", NROW(e)))
+    do.call(paste, c(lapply(e[lay$panel], as.character), sep = "\r"))
+  }
+  k <- key(d)
+  ko <- if (!is.null(obs)) key(obs)
+  one <- vapply(unique(k), function(j) {
+    m <- means[k == j, , drop = FALSE]
+    v <- c(m$y, if (drawn) c(m$lo, m$hi), if (type == "bar") 0, obs$.yplot[ko == j])
+    v <- v[is.finite(v)]
+    r <- if (length(v)) diff(range(v)) else 0
+    if (r == 0) 1 else r
+  }, 0)
+  d$.rng <- unname(one)[match(k, unique(k))]
   neg <- type == "bar" & d$y < 0
   neg[is.na(neg)] <- FALSE
-  d$.ly <- ifelse(neg, bot - 0.03 * rng, top + 0.03 * rng)
+  d$.ly <- ifelse(neg, bot - 0.03 * d$.rng, top + 0.03 * d$.rng)
   d$.lab[d$.lab == ""] <- NA
   d$.vj <- ifelse(neg, 1, 0)
   x <- lay$x
@@ -913,6 +942,7 @@ pm_letters_layer <- function(means, lay, type, obs = NULL, interval = "lsd") {
     ggplot2::aes(x = .data[[x]], y = .data$.ly, label = .data$.lab, vjust = .data$.vj, group = .data[[grp]])
   list(ggplot2::geom_text(aes, data = d, inherit.aes = FALSE, position = pos, size = 3.2, colour = "black",
                           na.rm = TRUE),
-       ggplot2::geom_blank(ggplot2::aes(x = .data[[x]], y = .data$.ly + ifelse(.data$.vj == 0, 0.05, -0.05) * rng),
+       ggplot2::geom_blank(ggplot2::aes(x = .data[[x]],
+                                        y = .data$.ly + ifelse(.data$.vj == 0, 0.05, -0.05) * .data$.rng),
                            data = d[!is.na(d$.ly), , drop = FALSE], inherit.aes = FALSE))
 }

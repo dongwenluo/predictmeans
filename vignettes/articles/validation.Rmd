@@ -39,6 +39,7 @@ another R package are compared to 1e-6 or tighter.
 | Slopes | emmeans `emtrends()` | 1e-8 | `test-pm-slopes.R` |
 | Robust and clustered SEs | sandwich, car | 1e-8 | `test-vcov.R` |
 | Ordinal models (`clm`, `vglm`, `clmm`) | SAS (Newton and Fisher scoring; GLIMMIX Laplace for `clmm`), emmeans | 1e-6 | `test-ordinal-sas.R`, `test-ordinal.R` |
+| Several responses, `lm(cbind())`, `vglm` and stacked `dwreml` | each response's own fit; `lm(y1 - y2)`; `manova()` (Hotelling); emmeans; `glm`, `glm.nb`, `betareg`; `dwreml` against `lm(cbind())` | 1e-8; `vglm`, `dwreml` 1e-5, `glm.nb` SEs 1e-3 | `test-multi-response.R` |
 | Survival models | SAS PROC PHREG / LIFEREG, survival | 1e-8 | `test-survival.R` |
 | mmrm and betareg | SAS `DDFM=KR`, emmeans | 1e-6 | `test-mmrm-betareg.R` |
 | `dwreml` | SAS `DDFM=KR(FIRSTORDER)` and `SATTERTHWAITE` for an AR(1) model with missing values; `lmer`, `gls` and `lme` for the models they can fit; several sites by hand | SAS as printed; 1e-4, df 1e-3 | `test-dwreml.R` |

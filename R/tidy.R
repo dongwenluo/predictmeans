@@ -396,9 +396,10 @@ pm_tidy_settings <- function(e, m) {
     nperm = if (perm) pm_perm_n(permlist) else NA_integer_,
     covariates = if (length(cov_cols)) unique(e$label[cov_cols]) else NULL,
     component = if (is.null(pm_zi_component(model)) && !pm_is_ziplss(model)) NA_character_ else e$mean_type,
-    model_class = class(pm_cat_fit(model))[1],     # (the fit, not predictmeans' carrier: R/categorical.R)
+    model_class = pm_class_label(model),
     version = as.character(utils::packageVersion("predictmeans"))
   )
+  settings[c("response_factor", "responses")] <- pm_mv_settings(model)        # (several responses: R/multi-response.R)
   settings$user_weights <- e$ctr.matrix$user_weights   # (weights = your own: combinations, scaled weights)
   # whose mean each row is, in one line (B3; NULL when there is nothing to say)
   settings$estimand <- pm_estimand(settings, pm_over_factors(model, e$ctr.matrix$preddf, vars),
@@ -734,7 +735,8 @@ glance.predictmeans <- function(x, ...) {
              adjust = chr(s$adjust), level = num(s$level), vcov = chr(s$vcov), vcov.adjust = isTRUE(s$vcov_adjust),
              sed.min = sed[1], sed.mean = if (is.null(p)) NA_real_ else mean(p$std.error[is.finite(p$std.error)]),
              sed.max = sed[2], lsd.mean = lsd, nperm = num(s$nperm), model.class = chr(s$model_class),
-             stringsAsFactors = FALSE)
+             stringsAsFactors = FALSE) |>
+    pm_mv_glance(s)
 }
 
 ## Means that cannot be estimated: NA in every column computed from them (estimate, SE, df, limits and comparison

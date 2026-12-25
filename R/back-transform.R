@@ -100,6 +100,7 @@ pm_default_trans <- function(model) {
 ## known here. Returns list(fun (the inverse; exp itself for log(y), so that
 ## differences are also given as ratios), label (the response as written)).
 pm_response_trans <- function(model) {
+  if (inherits(model, "pm_mvfit")) return(model$trans)          # (the same for every response: R/multi-response.R)
   tt <- tryCatch(stats::terms(model), error = function(e) NULL)
   if (is.null(tt) || !isTRUE(attr(tt, "response") > 0)) return(NULL)
   e <- attr(tt, "variables")[[attr(tt, "response") + 1]]

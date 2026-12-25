@@ -16,7 +16,8 @@ library(ggplot2)
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
 `glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg`, the survival
 models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits, single-trait gaussian `sommer` fits
-(`mmes()`, `mmer()`) and `dwreml` fits, and Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
+(`mmes()`, `mmer()`) and `dwreml` fits, several responses in one fit (`lm(cbind(y1, y2) ~ ...)`, `VGAM::vglm`), and
+Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
 `pm_joint()`, `Kmatrix()`) take the linear basis from another package, chosen once in this order:
 
@@ -155,6 +156,45 @@ residuals (`residplot()`, `permmodels()`, `varcomp()`, ...) stop and name what t
 to a flat stretch (the edge of its constraint) have normal limits that cover poorly (74% for 95% in a simulation);
 the advice `scam_constraint` says when. Their tests are in `test-unsupported-smooths.R` and `test-sommer.R`, not in
 the table below.
+
+## Several responses in one fit: lm(cbind()), VGAM and dwreml
+
+`lm()` and `aov()` fit several responses at once with `cbind()`; `VGAM::vglm()` does so for many distributions. The
+responses become the levels of a factor `trait`, as in ASReml-R. A term given without it is taken for each response:
+the means, pairs and letters are those of a fit of that response alone, and nothing is averaged over responses.
+
+```{r mlm}
+fm <- lm(cbind(Sepal.Length, Petal.Length) ~ Species, data = iris)
+predictmeans(fm, "Species", adj = "tukey")
+```
+
+`"trait:Species"` also compares the responses, with their estimated covariance (here lengths, in one unit). The same
+contrast of two responses is the exact t test of `lm(y1 - y2 ~ ...)`; other pairs have Satterthwaite df. One
+contrast tested jointly over the responses is Hotelling's T²:
+
+```{r mlm-joint}
+contrastmeans(fm, "trait:Species", ctrmatrix = list("Sepal - Petal, setosa" = c(1, 0, 0, -1, 0, 0)))
+pm_joint(fm, "trait:Species", ctrmatrix = rbind(c(0, 1, -1, 0, 0, 0), c(0, 0, 0, 0, 1, -1)))
+```
+
+A `vglm()` fit works when the mean of each response has a linear predictor of its own: `poissonff`, `binomialff`,
+`negbinomial`, `uninormal`, `binormal`, `betaff`, `gamma2` and others, also with constraints (`parallel = `). The
+tests are z tests. For normal responses `lm()` is better: its t tests are exact, while `vglm()` uses the
+maximum-likelihood standard deviation (the advice says how much too narrow its limits are). Families whose mean is
+computed from several parameters (`zipoisson`, `weibullR`) stop with a message, and the categorical families have
+their [own article](ordinal.html).
+
+With random effects or spatial correlation, stack the responses in one column with a factor `trait` and fit the mixed
+model with `dwreml` (next section; `cbind()` does not work in dwreml 1.0.95). The same rule applies, with Kenward-Roger
+df: `"Variety"` means the varieties for each trait, `"trait:Variety"` also compares the traits.
+
+```r
+fit <- dwreml(y ~ trait + trait:Variety, random = ~ us(trait):Block, residual = ~ id(plot):us(trait), data = d)
+predictmeans(fit, "Variety", adj = "tukey")
+```
+
+The other functions (`residplot()`, `varcomp()`, `permmodels()`, ...) take `lm` and `vglm` fits of one response; for
+`dwreml` fits they work with stacked responses too. Tests: `test-multi-response.R`.
 
 ## dwreml (ASReml-R syntax): field trials, multi-site trials, any variance structure
 
@@ -302,8 +342,9 @@ unadjusted SEs.
 
 dwreml takes `weights`, `offset()` and `family` without a word and ignores them, so predictmeans stops for such fits. It
 also stops when a fixed term cannot be rebuilt in R (`pol()` crossed with a factor: write `poly()`). Several
-responses are stacked in one column (`y ~ trait`, `us(trait)`); `cbind()` does not work in dwreml 1.0.95. A transformed response must be a column of the data: give `trans =` for back-transformed means. The
-functions that refit the model many times (`permmodels()`, `bootmodels()`, `CookD()`) stop, as for `scam` and `sommer`.
+responses are stacked in one column, as in the section before. A transformed response must be a column of the data: give
+`trans =` for back-transformed means. The functions that refit the model many times (`permmodels()`, `bootmodels()`,
+`CookD()`) stop, as for `scam` and `sommer`.
 
 ## predictmeans' spline bases in other classes
 

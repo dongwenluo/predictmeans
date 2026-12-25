@@ -395,8 +395,15 @@ pm_fit <- function(model) if (inherits(model, "semireg")) model$semer else model
 pm_means_model <- function(model) {
   pm_check_model(model)
   model <- pm_unsupported_stop(model, means = TRUE)        # gss, SpATS, fields; scam passes (R/foreign.R)
-  if (inherits(model, "aovlist")) return(pm_aov_carrier(model))
+  if (inherits(model, "aovlist")) {
+    if (any(vapply(model, inherits, logical(1), "mlm"))) {
+      stop("aov fits with Error() strata and several responses, cbind(), are not supported: fit each response on its ",
+           "own.", call. = FALSE)
+    }
+    return(pm_aov_carrier(model))
+  }
   if (inherits(model, pm_bayes_classes)) return(pm_bayes_wrap(model))          # (R/bayes-fits.R)
+  if (pm_mv_is(model)) return(pm_mv_model(model))          # several responses, VGAM's means (R/multi-response.R)
   pm_foreign(model)
 }
 

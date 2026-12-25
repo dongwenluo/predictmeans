@@ -17,7 +17,7 @@
 ## Classes with their own methods in predictmeans (any class that inherits one is native too)
 pm_native_classes <- c("lm", "gls", "lme", "merMod", "glmmTMB", "gam", "semireg", "aovlist", "polr", "clm", "clmm",
                        "vglm", "multinom", "pm_catfit", "pm_lm_reml", "mmrm", "betareg", "coxph", "coxme", "survreg",
-                       "pm_bayesfit", "mmes", "mmer", "dwreml")
+                       "pm_bayesfit", "mmes", "mmer", "dwreml", "pm_mvfit")
 pm_adapter_generics <- c("pm_coef", "pm_vcov", "pm_basis", "pm_df", "pm_linkinv", "pm_contrasts", "pm_data")
 ## emmeans' arguments for classes whose default basis is not the linear predictor of the mean
 pm_fb_emm_args <- list(betareg = list(mode = "link"))
@@ -44,7 +44,8 @@ pm_means_only <- list(scam = c("shape-constrained smooths (scam)",
                                "its own predict(), plot() and summary(), or the smooth without its constraint in mgcv::gam()"),
                       mmes = c("a sommer mixed model", "sommer's own summary(), predict() and residuals, or lme4::lmer()"),
                       mmer = c("a sommer mixed model", "sommer's own summary(), predict() and residuals, or lme4::lmer()"),
-                      dwreml = c("a dwreml mixed model", "dwreml's own summary(), residuals() and lrt()"))
+                      dwreml = c("a dwreml mixed model", "dwreml's own summary(), residuals() and lrt()"),
+                      mlm = c("a linear model of several responses, cbind()", "a fit of each response on its own"))
 
 ## Functions beyond the means that have code for one of these classes
 pm_means_also <- list(dwreml = c("varcomp", "se_ranef", "heritability", "R2_model", "anova", "df_term", "pm_check",

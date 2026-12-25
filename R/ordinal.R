@@ -128,7 +128,7 @@ pm_ord_vglm_info <- function(model) {
   fam <- model@family@vfamily[1]
   if (pm_cat_is(model)) pm_cat_stop(model)
   if (!fam %in% c("cumulative", "acat", "cratio", "sratio")) {
-    stop("predictmeans handles vglm fits of the families cumulative, propodds, acat, cratio, sratio and ",
+    stop("This function handles vglm fits of the families cumulative, propodds, acat, cratio, sratio and ",
          "multinomial; not ", fam, " (vglm fits of other families are not supported).", call. = FALSE)
   }
   list(family = fam, link = unname(sub("link$", "", model@misc$link[1])), reverse = isTRUE(model@misc$reverse),

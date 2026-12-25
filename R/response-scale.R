@@ -40,6 +40,10 @@ pm_bias_setup <- function(bias_adjust, sigma, model, link_scale, need = TRUE, ex
   s2 <- 0
   terms <- NULL
   if (on && need) {
+    if (inherits(model, "pm_mvfit") && !is.null(model$var)) {
+      stop("bias_adjust is not available for a fit of several responses (each has its own variance); fit each ",
+           "response on its own.", call. = FALSE)
+    }
     # without random effects the inverse link of the linear predictor already is the mean (glm, betareg, ...)
     if (link_scale && !is.null(model) && !inherits(model, c("merMod", "glmmTMB", "lme", "semireg", "clmm"))) {
       if (!is.null(pm_scale_name(model))) {

@@ -48,9 +48,12 @@ pm_check_atvar <- function(atvar, vars) {
 ## predictmeans() ('a') as they
 ## are used by the later stages.
 pm_setup <- function(a) {
-  model <- a$model
-  modelterm <- a$modelterm
-  modelterm <- a$modelterm <- pm_modelterm_arg(model, modelterm)
+  # several responses: means of the term for each response, compared within it (R/multi-response.R)
+  mv <- pm_mv_front(a$model, a$modelterm, a$atvar)
+  model <- mv$model
+  atvar_given <- !is.null(a$atvar)
+  if (mv$auto) a["atvar"] <- list(if (identical(mv$modelterm, mv$var)) NULL else mv$by)
+  modelterm <- a$modelterm <- pm_modelterm_arg(model, mv$modelterm)
   pm_trans_arg(a$trans)
   # (class probabilities are not additive across factors that do not interact; their predictors are)
   if (!pm_cat_is(model) || identical(a$mean_type, "link")) pm_note_not_a_term(model, modelterm)
@@ -153,10 +156,11 @@ pm_setup <- function(a) {
     stop("adj = \"westfall\" (step-down max-|t|) needs permutation p-values ('permlist'); without them use ",
          "\"mvt\" (single step) or \"holm\".", call. = FALSE)
   }
+  if (inherits(model, "pm_mvfit") && !any(model$var %in% atvar)) pm_mv_scheffe(model, adj)
   # letters by overlap of the comparison intervals (R/comparison.R); 'level'
   # is the significance level of the comparisons, as everywhere
   if (a$letter_ci) adj <- "none"
-  compare <- adj_given || !is.null(atvar) || pm_perm_given(permlist) || a$letter_ci
+  compare <- adj_given || atvar_given || pm_perm_given(permlist) || a$letter_ci
   pairwise <- if (isFALSE(pw)) FALSE else compare
   if (a$letter_ci) pairwise <- TRUE                   # the letters asked for are shown
 
@@ -433,12 +437,13 @@ pm_compare <- function(opt, est) {
   }
   SED.out <- s[["SED.out"]]
   dses.m <- s[["dses.m"]]
-  if (inherits(opt$model, "pm_catfit") && opt$model$var %in% colnames(dses.m)) {
-    # class probabilities: the SEDs of pairs within a class only (R/categorical.R)
-    SED.out[c("Max.SED", "Min.SED", "Aveg.SED")] <- dses.m[c("Max.SED", "Min.SED", "Aveg.SED"), opt$model$var]
+  one_unit <- if (inherits(opt$model, "pm_catfit")) opt$model$var else pm_response_factor(opt$model)$var
+  if (any(one_unit %in% colnames(dses.m))) {
+    # class probabilities: the SEDs of pairs within a class only (R/categorical.R); several responses: within one
+    SED.out[c("Max.SED", "Min.SED", "Aveg.SED")] <- dses.m[c("Max.SED", "Min.SED", "Aveg.SED"), one_unit]
     # the same level of another factor means two classes: those columns are left out (the LSDs: by class, attr
     # "Within levels of atvar")
-    dses.m <- dses.m[, opt$model$var, drop = FALSE]
+    dses.m <- dses.m[, one_unit, drop = FALSE]
     attr(SED.out, "For the Same Level of Factor") <- dses.m
   }
   atvar <- s[["atvar"]]              # NULL when a factor has no pairs within its levels (nested factors)

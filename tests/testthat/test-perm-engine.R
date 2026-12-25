@@ -88,7 +88,7 @@ test_that("permmodels(): seeds, response variables, failures", {
   r4 <- permmodels(m4, method = "raw", nperm = 19, seed = 1, ncore = 1)
   expect_identical(r4$ANOVA$Perm_p_value, r3$ANOVA$Perm_p_value)
   expect_error(permmodels(lm(cbind(yield, nitro) ~ Variety, Oats), method = "raw", nperm = 9, ncore = 1),
-               "one response")
+               "several responses")
   # a seed leaves the user's random number stream as it was
   set.seed(5); a <- runif(1)
   set.seed(5); invisible(permmodels(m3, method = "raw", nperm = 9, seed = 2, ncore = 1, data = Oats)); b <- runif(1)

@@ -210,7 +210,8 @@ pm_terms_drop <- function(tt, rows) {
 pm_model_frame <- function(model) {
   # (dwreml's model.frame() has the missing plots too: they would count in 'n' and in the weights)
   if (inherits(model, "dwreml")) return(pm_dw_base(model)$frame)
-  f <- tryCatch(suppressWarnings(stats::model.frame(model)), error = function(e) NULL)
+  f <- tryCatch(suppressWarnings(if (inherits(model, "vglm")) pm_vglm_frame(model) else stats::model.frame(model)),
+                error = function(e) NULL)
   # (an lme fit has no model frame: model.frame() gives its data, with the rows it dropped)
   if (inherits(model, "lme") && is.data.frame(f)) f <- tryCatch(pm_get_data(model), error = function(e) NULL)
   if (is.data.frame(f) && nrow(f) > 0) f
@@ -219,6 +220,7 @@ pm_model_frame <- function(model) {
 ## Recover the raw (untransformed) predictor data for the rows used in the fit.
 pm_recover_data <- function(info) {
   model <- info$model
+  if (inherits(model, "pm_mvfit")) return(pm_mv_recover(info))          # (stacked by response: R/multi-response.R)
   needed <- unique(c(info$rhs_vars, info$extra_vars))
   wanted <- unique(c(needed, info$resp_vars))
   safe <- function(expr) tryCatch(expr, error = function(e) NULL)

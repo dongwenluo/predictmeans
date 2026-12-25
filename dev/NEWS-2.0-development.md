@@ -6471,3 +6471,17 @@ branch.
   stacked model (`us(trait)` for the genotypes and the errors of a plot) works in every function and equals the closed
   form of a balanced design (`manova()` mean squares and products: (co)variances 1e-4, SEs 1e-5, df 1e-3, BLUPs 1e-4).
   The message of a `cbind()` fit gives the stacked call.
+- 2026-12-25: several responses in one fit (the maintainer's request; `R/multi-response.R`, `test-multi-response.R`,
+  rules and checks in `dev/review-vglm.md`, part B5): `lm()`/`aov()` with `cbind()` and `vglm()` fits whose means are
+  linear predictors, with one or several responses, through a carrier `pm_mvfit` in every means front end, and `dwreml`
+  fits of responses stacked as `trait` by the same rule (`pm_response_factor()`), so `"Geno"` is no longer averaged over
+  the traits there; the
+  responses are a factor `trait`, terms are taken by response, never averaged over. Exact t and F within a response and
+  for one combination of the responses, Satterthwaite df otherwise, Hotelling's T^2 for one contrast over responses.
+  Summaries, plot scales and forest panels by response. Advice `across_responses` and `vglm_normal`. The model frame of
+  a vglm fit is now read without VGAM attached (`pm_vglm_frame()`).
+  Plots of `dwreml` fits name the response (they said "response").
+- 2026-12-25: `varcomp()` of `dwreml` fits with a residual structure that has its own variances in each group,
+  `dsum(~ id(Subject):corv(Age) | Sex)` (also `ar1v`, `ar1h`, `us`, `ante`, ...): variances and correlations by group
+  instead of dwreml's raw parameters and a residual variance of 1 (which the rule for a zero variance also read); =
+  `gls()` of each group, SEs and limits included. `pm_equation()` of such a fit gives the matrix the index of the group.

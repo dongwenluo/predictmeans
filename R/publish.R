@@ -334,7 +334,16 @@ pm_publish_means_notes <- function(x, means, has_letters, sedlsd_note = TRUE, ba
           if (!is.null(s$vcov) && !identical(s$vcov, "model")) paste0("covariance ", s$vcov))
   vc <- if (length(vc)) paste0("SEs: ", paste(vc, collapse = ", "), ".")
   sed <- if (sedlsd_note && length(sl$sed)) {
-    paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
+    if (is.null(byr <- pm_pairs_response(x$pairs, s))) {
+      paste0("SED: {sed}", if (length(sl$lsd)) paste0("; ", pm_publish_lsd_label(s, sl), ": {lsd}"), ".")
+    } else {                                                   # (several responses: each one's own, R/multi-response.R)
+      paste(vapply(split(x$pairs, factor(byr, unique(byr))), function(p) {
+        k <- pm_pairs_sed_lsd(p)
+        r <- function(v) paste(unique(format(signif(range(v), 3), trim = TRUE)), collapse = " to ")
+        paste0(pm_pairs_response(p, s)[1], ": SED ", r(k$sed),
+               if (length(k$lsd)) paste0("; ", pm_publish_lsd_label(s, k), " ", r(k$lsd)), ".")
+      }, ""), collapse = " ")
+    }
   }
   # a step-wise adjustment has no LSD that goes with its p-values (the SED line already says "not adjusted")
   lsd_un <- if (length(sl$lsd)) pm_stepwise_note(s, sl$adjusted)
@@ -427,7 +436,7 @@ pm_publish_wide <- function(x, vars, digits, caption) {
                                      role = NA_character_, stringsAsFactors = FALSE))
   }
   # the rows under the means: the SE of the means, the SED and LSD of the pairs (in the first column)
-  sl <- pm_pairs_sed_lsd(x$pairs)
+  sl <- if (is.null(s$response_factor)) pm_pairs_sed_lsd(x$pairs)      # (several responses: no SED over their units)
   lsd_lab <- pm_publish_lsd_label(s, sl)
   extra <- list(SE = list(v = m$std.error[is.finite(m$std.error)], role = "std.error"),
                 SED = list(v = sl$sed, role = "sed"))

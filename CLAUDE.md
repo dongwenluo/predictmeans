@@ -226,6 +226,13 @@ effective**. Check every change against all four before it is done:
   Labels of plots are placed when drawn (`pm_geom_labels()`), no ggrepel.
   `pm_equation()` (2026-12-25, `R/equation-dwreml.R`): one matrix per factor from `G.param`/`R.param`; a new variance
   model gets its words in `pm_dw_eq_models`, else it stops.
+- Several responses (maintainer, 2026-12-25, `R/multi-response.R`; `dev/review-vglm.md` part B5): `lm(cbind())` and
+  `vglm` fits whose means are linear predictors become a carrier `pm_mvfit` with a factor `trait`; `dwreml` fits stacked
+  with `trait` follow the same rule. Which fits have several responses: `pm_response_factor()` only. A term without the
+  factor is taken by response (`pm_mv_front()`), never averaged over. df and joint tests only from `pm_mv_df()` and
+  `pm_mv_ftest()` (exact t, Hotelling, else Satterthwaite or a stop). The predictor of a vglm mean is found from the fit
+  (`pm_mv_match()`), not from a list of families. Never `model$var` without `inherits(model, "pm_mvfit")` (partial
+  matching: `gls$varBeta`).
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.
