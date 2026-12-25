@@ -117,9 +117,7 @@ Values are those the result stores:
 and
 [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
 store their tables rounded to 4 decimals (a p-value below 0.00005 is 0;
-printed `<1e-04`),
-[`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
-its table to 4 decimals; the others are unrounded.
+printed `<1e-04`); the others are unrounded.
 
 ## See also
 
@@ -138,10 +136,10 @@ its table to 4 decimals; the others are unrounded.
   Oats$nitro <- factor(Oats$nitro)
   fm <- lmer(yield ~ nitro*Variety + (1|Block/Variety), data = Oats)
   tidy(varcomp(fm))
-#>                        term estimate std.error conf.low conf.high
-#> 1 Variety:Block.(Intercept) 106.0618   67.8754  40.9773  657.7703
-#> 2         Block.(Intercept) 214.4810  168.8381  70.8628 2575.3156
-#> 3                  residual 177.0831   37.3324 121.8272  280.9241
+#>                        term estimate std.error  conf.low conf.high
+#> 1 Variety:Block.(Intercept) 106.0618  67.87543  40.97733  657.7703
+#> 2         Block.(Intercept) 214.4810 168.83810  70.86280 2575.3156
+#> 3                  residual 177.0831  37.33237 121.82724  280.9241
   tidy(anova(fm))
 #>            term  statistic df1       df2      p.value
 #> 1   (Intercept) 245.137360   1  4.999855 1.932331e-05

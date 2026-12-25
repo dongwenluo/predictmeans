@@ -90,6 +90,7 @@ repeating it.
 | Ordinal and categorical responses | [Ordinal and categorical responses](https://dongwenluo.github.io/predictmeans/articles/ordinal.md) |
 | Survival models (Cox, frailty, parametric, Bayesian) | [Survival analysis](https://dongwenluo.github.io/predictmeans/articles/survival.md) |
 | Field trials with spatial trends | [Spatial analysis](https://dongwenluo.github.io/predictmeans/articles/spatial.md) |
+| Complex variance structures (dwreml: AR1 x AR1 fields, several sites, traits, related lines) | [Variance structures](https://dongwenluo.github.io/predictmeans/articles/variance-structures.md) |
 | Breeding trials: heritability, genetic values | [Tree improvement](https://dongwenluo.github.io/predictmeans/articles/tree-improvement.md) |
 | Bayesian fits (brms, rstanarm, MCMCglmm) | [Bayesian fits](https://dongwenluo.github.io/predictmeans/articles/bayesian.md) |
 | mmrm, betareg and other classes | [Other model classes](https://dongwenluo.github.io/predictmeans/articles/other-classes.md) |
@@ -135,6 +136,7 @@ and
 | Repeated measurements | `lmer(y ~ A * B * time + (1 \| heart))` | Example 1 below |
 | Several sites, unequal entries per site | `lm(ht ~ site * seedlot)` on plot means | [Tree improvement, Example 5.1](https://dongwenluo.github.io/predictmeans/articles/tree-improvement.html#example-5.1-p.-68) |
 | Field trial with a spatial trend | [`corAR1xAR1()`](https://dongwenluo.github.io/predictmeans/reference/corAR1xAR1.md), [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) surfaces | [Spatial analysis](https://dongwenluo.github.io/predictmeans/articles/spatial.md) |
+| Several sites, each with its own spatial trend | `dwreml(..., residual = ~ dsum(~ ar1(Row):ar1(Col) \| Site))` | [Variance structures](https://dongwenluo.github.io/predictmeans/articles/variance-structures.html#sites) |
 
 The two examples below are not covered elsewhere: repeated measurements
 over time, and a GLM with a covariate.
@@ -317,9 +319,15 @@ Code
 R2_model(mod)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##  Total  Fixed Random  heart 
-    ## 74.28% 64.23% 10.04% 10.04%
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |  74.28 |
+| Fixed     |  64.23 |
+| Random    |  10.04 |
+| heart     |  10.04 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.
 
 ### Predicted Means
 

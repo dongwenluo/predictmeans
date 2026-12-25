@@ -140,11 +140,16 @@ Code
 R2_model(mod_BodyL)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##                Total                Fixed               Random 
-    ##               73.39%               40.09%                33.3% 
-    ## Container:Population           Population 
-    ##               5.175%               28.13%
+| Component            | R2 (%) |
+|:---------------------|-------:|
+| Total                |  73.39 |
+| Fixed                |  40.09 |
+| Random               |  33.30 |
+| Container:Population |   5.18 |
+| Population           |  28.13 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.
 
 The values agree with the paper exactly. For comparison, Nakagawa and
 Schielzeth’s marginal (fixed effects) and conditional (fixed and random
@@ -160,9 +165,13 @@ Code
 R2_model(mod_BodyL, method = "nakagawa")
 ```
 
-    ## # R2 for mixed models (Nakagawa and Schielzeth)
-    ##    Marginal Conditional 
-    ##      39.16%      74.09%
+| Type        | R2 (%) |
+|:------------|-------:|
+| Marginal    |  39.16 |
+| Conditional |  74.09 |
+
+R2 for mixed models (Nakagawa and Schielzeth). Marginal: explained by
+the fixed effects; conditional: by the fixed and random effects.
 
 ## Example 2: egg counts (Poisson GLMM with overdispersion)
 
@@ -236,14 +245,17 @@ Code
 R2_model(mod_poisson, over_disp = TRUE)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##  Total  Fixed Random 
-    ## 50.93% 9.135% 41.79% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |  50.93 |
+| Fixed     |   9.13 |
+| Random    |  41.79 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 ## Example 3: colour morph (binary GLMM)
 
@@ -310,16 +322,19 @@ Code
 R2_model(mod_color)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##                Total                Fixed               Random 
-    ##               29.46%               7.465%               21.99% 
-    ## Container:Population           Population 
-    ##              0.1233%               21.87% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component            | R2 (%) |
+|:---------------------|-------:|
+| Total                |  29.46 |
+| Fixed                |   7.46 |
+| Random               |  21.99 |
+| Container:Population |   0.12 |
+| Population           |  21.87 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 ## Example 4: clinical trial (binomial GLMM, three links)
 
@@ -391,16 +406,19 @@ Code
 R2_model(mod_clinic_logit)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##            Total            Fixed           Random Treatment:Clinic 
-    ##           75.73%           4.688%           71.04%          0.2254% 
-    ##           Clinic 
-    ##           70.81% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component        | R2 (%) |
+|:-----------------|-------:|
+| Total            |  75.73 |
+| Fixed            |   4.69 |
+| Random           |  71.04 |
+| Treatment:Clinic |   0.23 |
+| Clinic           |  70.81 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 Code
 
@@ -409,16 +427,19 @@ Code
 R2_model(fit_clinic("probit"))
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##            Total            Fixed           Random Treatment:Clinic 
-    ##            77.9%               5%            72.9%         0.05358% 
-    ##           Clinic 
-    ##           72.84% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component        | R2 (%) |
+|:-----------------|-------:|
+| Total            |  77.90 |
+| Fixed            |   5.00 |
+| Random           |  72.90 |
+| Treatment:Clinic |   0.05 |
+| Clinic           |  72.84 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 Code
 
@@ -427,19 +448,23 @@ Code
 R2_model(fit_clinic("cloglog"))
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##            Total            Fixed           Random Treatment:Clinic 
-    ##           72.63%           3.537%           69.09%       1.179e-08% 
-    ##           Clinic 
-    ##           69.09% 
-    ## 
-    ## Advice:
-    ## ! The fit is singular (a variance estimated as zero or a correlation as
-    ##   +-1): that random effect gets no share, so the random part of R2 may be
-    ##   understated. Consider simplifying the random effects.
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component        | R2 (%) |
+|:-----------------|-------:|
+| Total            |  72.63 |
+| Fixed            |   3.54 |
+| Random           |  69.09 |
+| Treatment:Clinic |   0.00 |
+| Clinic           |  69.09 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Caution: The fit is singular (a variance estimated as zero or a
+correlation as +-1): that random effect gets no share, so the random
+part of R2 may be understated. Consider simplifying the random
+effects.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 Piepho (2023, Table 3) gives, at the clinic-by-treatment level (fixed /
 random / total):
@@ -507,16 +532,19 @@ fit_patient <- function(link) {
 R2_model(fit_patient("logit"))
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##            Total            Fixed           Random Treatment:Clinic 
-    ##           34.57%           2.228%           32.34%           0.105% 
-    ##           Clinic 
-    ##           32.24% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component        | R2 (%) |
+|:-----------------|-------:|
+| Total            |  34.57 |
+| Fixed            |   2.23 |
+| Random           |  32.34 |
+| Treatment:Clinic |   0.11 |
+| Clinic           |  32.24 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 Code
 
@@ -525,16 +553,19 @@ Code
 R2_model(fit_patient("probit"))
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##            Total            Fixed           Random Treatment:Clinic 
-    ##           37.48%           2.505%           34.97%         0.02575% 
-    ##           Clinic 
-    ##           34.95% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component        | R2 (%) |
+|:-----------------|-------:|
+| Total            |  37.48 |
+| Fixed            |   2.50 |
+| Random           |  34.97 |
+| Treatment:Clinic |   0.03 |
+| Clinic           |  34.95 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 Code
 
@@ -543,19 +574,23 @@ Code
 R2_model(fit_patient("cloglog"))
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##            Total            Fixed           Random Treatment:Clinic 
-    ##           37.65%            1.91%           35.74%       2.106e-08% 
-    ##           Clinic 
-    ##           35.74% 
-    ## 
-    ## Advice:
-    ## ! The fit is singular (a variance estimated as zero or a correlation as
-    ##   +-1): that random effect gets no share, so the random part of R2 may be
-    ##   understated. Consider simplifying the random effects.
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component        | R2 (%) |
+|:-----------------|-------:|
+| Total            |  37.65 |
+| Fixed            |   1.91 |
+| Random           |  35.74 |
+| Treatment:Clinic |   0.00 |
+| Clinic           |  35.74 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Caution: The fit is singular (a variance estimated as zero or a
+correlation as +-1): that random effect gets no share, so the random
+part of R2 may be understated. Consider simplifying the random
+effects.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 ## Example 5: foot shape of lambs (binomial GLMM with probit link)
 
@@ -657,14 +692,18 @@ Code
 R2_model(mod_sire_k1)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##  Total  Fixed Random   sire 
-    ## 82.82%  50.2% 32.62% 32.62% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |  82.82 |
+| Fixed     |  50.20 |
+| Random    |  32.62 |
+| sire      |  32.62 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 Code
 
@@ -710,14 +749,18 @@ Code
 R2_model(mod_sire_k12)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##  Total  Fixed Random   sire 
-    ## 68.47% 59.49% 8.986% 8.986% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |  68.47 |
+| Fixed     |  59.49 |
+| Random    |   8.99 |
+| sire      |   8.99 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 ### Data at lamb level
 
@@ -759,14 +802,18 @@ mod_lamb_k1 <- glmer(y ~ yr + b1 + b2 + b3 + (1 | sire),
 R2_model(mod_lamb_k1)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##  Total  Fixed Random   sire 
-    ## 9.902% 5.569% 4.333% 4.333% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |   9.90 |
+| Fixed     |   5.57 |
+| Random    |   4.33 |
+| sire      |   4.33 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 Code
 
@@ -777,14 +824,18 @@ mod_lamb_k12 <- glmer(y ~ yr + b1 + b2 + b3 + (1 | sire),
 R2_model(mod_lamb_k12)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##  Total  Fixed Random   sire 
-    ## 23.32% 20.25% 3.074% 3.074% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |  23.32 |
+| Fixed     |  20.25 |
+| Random    |   3.07 |
+| sire      |   3.07 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 ### Ordinal model at lamb level
 

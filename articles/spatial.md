@@ -9,7 +9,10 @@ library(ggplot2)
 
 Neighbouring plots in a field are usually more alike than plots far
 apart. A model that ignores this gives wrong standard errors and less
-precise variety comparisons. This article works through one trial:
+precise variety comparisons. This article works through one trial (AR1 x
+AR1 with plot error, several fields and other variance structures:
+[Variance structures with
+dwreml](https://dongwenluo.github.io/predictmeans/articles/variance-structures.md)):
 
 1.  check the block analysis for spatial correlation with a residual
     variogram

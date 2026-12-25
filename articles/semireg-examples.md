@@ -147,9 +147,15 @@ Code
 R2_model(mod1$semer)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##               Total               Fixed              Random s_construction_date 
-    ##              86.14%            0.03166%              86.11%              86.11%
+| Component           | R2 (%) |
+|:--------------------|-------:|
+| Total               |  86.14 |
+| Fixed               |   0.03 |
+| Random              |  86.11 |
+| s_construction_date |  86.11 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.
 
 ### Prediction
 
@@ -241,15 +247,18 @@ Code
 R2_model(mod2$semer)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##                                   Total                                   Fixed 
-    ##                                  89.98%                                 0.6879% 
-    ##                                  Random     s_construction_date_districtMokotow 
-    ##                                  89.29%                                  31.79% 
-    ## s_construction_date_districtSrodmiescie        s_construction_date_districtWola 
-    ##                                  55.42%                                 0.2726% 
-    ##    s_construction_date_districtZoliborz 
-    ##                                  1.814%
+| Component                               | R2 (%) |
+|:----------------------------------------|-------:|
+| Total                                   |  89.98 |
+| Fixed                                   |   0.69 |
+| Random                                  |  89.29 |
+| s_construction_date_districtMokotow     |  31.79 |
+| s_construction_date_districtSrodmiescie |  55.42 |
+| s_construction_date_districtWola        |   0.27 |
+| s_construction_date_districtZoliborz    |   1.81 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.
 
 ### Prediction with Group
 
@@ -414,11 +423,19 @@ Code
 R2_model(mod$semer)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##        Total        Fixed       Random       county       grspan    s_calwpct 
-    ##        72.6%       50.87%       21.73%       8.899%     0.02849%       9.116% 
-    ## s_log_avginc    s_compstu 
-    ##       2.966%      0.7191%
+| Component    | R2 (%) |
+|:-------------|-------:|
+| Total        |  72.60 |
+| Fixed        |  50.87 |
+| Random       |  21.73 |
+| county       |   8.90 |
+| grspan       |   0.03 |
+| s_calwpct    |   9.12 |
+| s_log_avginc |   2.97 |
+| s_compstu    |   0.72 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.
 
 ### Prediction
 
@@ -618,14 +635,19 @@ Code
 R2_model(mod1$semer)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##  Total  Fixed Random  idnum  s_age 
-    ##  33.8% 17.33% 16.47% 13.99% 2.478% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |  33.80 |
+| Fixed     |  17.33 |
+| Random    |  16.47 |
+| idnum     |  13.99 |
+| s_age     |   2.48 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 ### Prediction
 
@@ -710,16 +732,20 @@ Code
 R2_model(mod2$semer)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##           Total           Fixed          Random           idnum   s_age_sexmale 
-    ##          33.67%          16.27%           17.4%           14.7%          2.703% 
-    ## s_age_sexfemale 
-    ##      3.073e-08% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component       | R2 (%) |
+|:----------------|-------:|
+| Total           |  33.67 |
+| Fixed           |  16.27 |
+| Random          |  17.40 |
+| idnum           |  14.70 |
+| s_age_sexmale   |   2.70 |
+| s_age_sexfemale |   0.00 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 ### Prediction with Group
 
@@ -876,18 +902,23 @@ Code
 R2_model(mod$semer)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##                  Total                  Fixed                 Random 
-    ##                 60.26%                 16.37%                 43.89% 
-    ## s_dayInSeason_year1991 s_dayInSeason_year1992 s_dayInSeason_year1993 
-    ##                 13.61%                 11.43%                 12.32% 
-    ## s_dayInSeason_year1994  s_temperatureResidual            s_windSpeed 
-    ##                 6.534%             2.599e-09%             4.768e-10% 
-    ## 
-    ## Advice:
-    ## i For a non-gaussian model the R2 is on the link (latent) scale: not
-    ##   comparable with an lm R2 or across families and links; use it to compare
-    ##   models of the same family.
+| Component              | R2 (%) |
+|:-----------------------|-------:|
+| Total                  |  60.26 |
+| Fixed                  |  16.37 |
+| Random                 |  43.89 |
+| s_dayInSeason_year1991 |  13.61 |
+| s_dayInSeason_year1992 |  11.43 |
+| s_dayInSeason_year1993 |  12.32 |
+| s_dayInSeason_year1994 |   6.53 |
+| s_temperatureResidual  |   0.00 |
+| s_windSpeed            |   0.00 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 ### Prediction by Day in Season
 
@@ -1030,9 +1061,16 @@ Code
 R2_model(mod$semer)
 ```
 
-    ## # Adjusted R2 for mixed models (Piepho)
-    ##           Total           Fixed          Random s_xcoord_ycoord        s_zcoord 
-    ##           79.2%         -135.6%          214.8%          196.8%             18%
+| Component       |  R2 (%) |
+|:----------------|--------:|
+| Total           |   79.20 |
+| Fixed           | -135.63 |
+| Random          |  214.83 |
+| s_xcoord_ycoord |  196.83 |
+| s_zcoord        |   18.00 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.
 
 ### Semiparametric prediction
 

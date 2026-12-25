@@ -85,6 +85,15 @@ pm_publish(x, table = c("slopes", "pairs"), digits = 2, caption = NULL, ...)
 # S3 method for class 'pm_ranef'
 pm_publish(x, digits = 2, caption = NULL, ...)
 
+# S3 method for class 'pm_fa'
+pm_publish(
+  x,
+  table = c("genotypes", "sites", "correlation"),
+  digits = 2,
+  caption = NULL,
+  ...
+)
+
 # S3 method for class 'pm_joint'
 pm_publish(x, digits = 2, caption = NULL, ...)
 
@@ -99,6 +108,15 @@ pm_publish(
 )
 
 # S3 method for class 'pm_equation'
+pm_publish(x, digits = 2, caption = NULL, ...)
+
+# S3 method for class 'pm_heritability'
+pm_publish(x, digits = 2, caption = NULL, ...)
+
+# S3 method for class 'pm_r2'
+pm_publish(x, digits = 2, caption = NULL, ...)
+
+# S3 method for class 'pm_bayes_r2'
 pm_publish(x, digits = 2, caption = NULL, ...)
 
 pm_publish(x, ...)
@@ -130,6 +148,10 @@ pm_publish(
   (also
   [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)),
   [`varcomp`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+  [`heritability`](https://dongwenluo.github.io/predictmeans/reference/heritability.md),
+  [`R2_model`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  (in percent, as printed),
+  [`pm_fa`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md),
   [`pm_equation`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
   (`type = "fitted"` or `"by"`), or an
   [`anova()`](https://rdrr.io/r/stats/anova.html) table (of a model
@@ -151,7 +173,9 @@ pm_publish(
   `"anova"` or `"coefficients"`; for
   [`anova()`](https://rdrr.io/r/stats/anova.html) of a
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-  fit `"fixed"` or `"smooth"`.
+  fit `"fixed"` or `"smooth"`; for
+  [`pm_fa()`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md)
+  `"genotypes"`, `"sites"` or `"correlation"`.
 
 - digits:
 

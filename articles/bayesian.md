@@ -358,10 +358,14 @@ varcomp(fit)
 R2_model(fit)
 ```
 
-    ## Nakagawa R2 of each posterior draw (4000 draws): median, posterior SD and 95% equal-tailed interval
-    ##           R2 estimate posterior.sd conf.low conf.high
-    ##     Marginal  0.09439      0.03984  0.03768    0.1918
-    ##  Conditional  0.21710      0.06197  0.12300    0.3614
+| Type        | R2 (median) | Posterior SD | Lower 95% | Upper 95% |
+|:------------|------------:|-------------:|----------:|----------:|
+| Marginal    |        0.09 |         0.04 |      0.04 |      0.19 |
+| Conditional |        0.22 |         0.06 |      0.12 |      0.36 |
+
+Nakagawa R2 of each posterior draw (4000 draws): median, posterior SD
+and 95% equal-tailed interval. Marginal: explained by the fixed effects;
+conditional: by the fixed and random effects.
 
 ## Are the draws good enough?
 

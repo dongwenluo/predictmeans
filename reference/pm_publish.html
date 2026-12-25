@@ -76,6 +76,7 @@ options(predictmeans.knit = &quot;console&quot;) gives the console view of print
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -92,7 +93,7 @@ options(predictmeans.knit = &quot;console&quot;) gives the console view of print
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Tables for a Paper</h1>
-      <small class="dont-index">Source: <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/publish-bayes.R" class="external-link"><code>R/publish-bayes.R</code></a>, <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/publish-readers.R" class="external-link"><code>R/publish-readers.R</code></a>, <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/publish.R" class="external-link"><code>R/publish.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/publish-bayes.R" class="external-link"><code>R/publish-bayes.R</code></a>, <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/publish-readers.R" class="external-link"><code>R/publish-readers.R</code></a>, <a href="https://github.com/dongwenluo/predictmeans/blob/main/R/publish-shares.R" class="external-link"><code>R/publish-shares.R</code></a>, and 1 more</small>
       <div class="d-none name"><code>pm_publish.Rd</code></div>
     </div>
 
@@ -164,6 +165,15 @@ console view. Results of Bayesian fits give the same tables with the posterior m
 <span><span class="co"># S3 method for class 'pm_ranef'</span></span>
 <span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S3 method for class 'pm_fa'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  table <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"genotypes"</span>, <span class="st">"sites"</span>, <span class="st">"correlation"</span><span class="op">)</span>,</span>
+<span>  digits <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  caption <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S3 method for class 'pm_joint'</span></span>
 <span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
@@ -178,6 +188,15 @@ console view. Results of Bayesian fits give the same tables with the posterior m
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'pm_equation'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'pm_heritability'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'pm_r2'</span></span>
+<span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'pm_bayes_r2'</span></span>
 <span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2</span>, caption <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">pm_publish</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
@@ -200,7 +219,9 @@ console view. Results of Bayesian fits give the same tables with the posterior m
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A result of <code><a href="predictmeans.html">predictmeans</a></code>, <code><a href="contrastmeans.html">contrastmeans</a></code>, <code><a href="semipred.html">semipred</a></code>,
 <code><a href="covariatemeans.html">covariatemeans</a></code>, <code><a href="pm_slopes.html">pm_slopes</a></code>, <code><a href="pm_joint.html">pm_joint</a></code>, <code><a href="se_ranef.html">se_ranef</a></code>,
-<code><a href="permmodels.html">permmodels</a></code> (also <code><a href="bootmodels.html">bootmodels()</a></code>), <code><a href="varcomp.html">varcomp</a></code>, <code><a href="pm_equation.html">pm_equation</a></code>
+<code><a href="permmodels.html">permmodels</a></code> (also <code><a href="bootmodels.html">bootmodels()</a></code>), <code><a href="varcomp.html">varcomp</a></code>,
+<code><a href="heritability.html">heritability</a></code>, <code><a href="R2_model.html">R2_model</a></code> (in percent, as printed), <code><a href="pm_fa.html">pm_fa</a></code>,
+<code><a href="pm_equation.html">pm_equation</a></code>
 (<code>type = "fitted"</code> or <code>"by"</code>), or an <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> table (of a model fitted with lme4: the
 package's own table; of a <code><a href="semireg.html">semireg</a></code> fit).</p></dd>
 
@@ -210,7 +231,8 @@ package's own table; of a <code><a href="semireg.html">semireg</a></code> fit).<
 comparisons: difference, SE, df, limits, p-values) or <code>"probs"</code> (the class probabilities of an ordinal fit);
 for curves <code>"means"</code>, <code>"pairs"</code> (with <code>contr</code>) or <code>"slopes"</code> (<code>semipred(deriv = )</code>);
 for <code><a href="pm_slopes.html">pm_slopes()</a></code> <code>"slopes"</code> or <code>"pairs"</code>; for <code><a href="permmodels.html">permmodels()</a></code> <code>"anova"</code> or
-<code>"coefficients"</code>; for <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of a <code><a href="semireg.html">semireg()</a></code> fit <code>"fixed"</code> or <code>"smooth"</code>.</p></dd>
+<code>"coefficients"</code>; for <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of a <code><a href="semireg.html">semireg()</a></code> fit <code>"fixed"</code> or <code>"smooth"</code>; for
+<code><a href="pm_fa.html">pm_fa()</a></code> <code>"genotypes"</code>, <code>"sites"</code> or <code>"correlation"</code>.</p></dd>
 
 
 <dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>

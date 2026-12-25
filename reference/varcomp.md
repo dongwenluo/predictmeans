@@ -5,10 +5,12 @@ confidence intervals, for every model class that
 [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
 handles: the random-effect variances and covariances and the residual
 variance of `lmer`, `lme` and `glmmTMB` models (also with correlation
-and variance structures and random slopes), the random-effect
-(co)variances of `glmer` models, the correlation and variance-function
-parameters of `gls` and `lme` models, the stratum variance components of
-`aov` models with `Error()`, the smoothing variance components of
+and variance structures, such as `ar1()` terms, and random slopes),
+those of `dwreml` models (ASReml-R syntax; see ‘dwreml fits’), the
+random-effect (co)variances of `glmer` models, the correlation and
+variance-function parameters of `gls` and `lme` models, the stratum
+variance components of `aov` models with `Error()`, the smoothing
+variance components of
 [`mgcv::gam`](https://rdrr.io/pkg/mgcv/man/gam.html) models and
 [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
 fits, and the error term of `lm`, `aov` and `glm` models (residual
@@ -55,11 +57,12 @@ varcomp(model, ci = TRUE, conf_level = 0.95,
 
 - information:
 
-  For REML fits of `lmer`, `lme` and `gls` models: the information
-  matrix of the variance parameters behind the SEs: `"observed"` (the
-  default, as SAS PROC MIXED), `"average"` (the average information of
-  Genstat's and ASReml's REML: Genstat's s.e.) or `"expected"`; the same
-  choices as for the Kenward-Roger df (`df_method` of
+  For REML fits of `lmer`, `lme`, `gls` and `dwreml` models: the
+  information matrix of the variance parameters behind the SEs:
+  `"observed"` (the default, as SAS PROC MIXED), `"average"` (the
+  average information of Genstat's, ASReml's and dwreml's REML: their
+  s.e.) or `"expected"` (not for `dwreml`); the same choices as for the
+  Kenward-Roger df (`df_method` of
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)).
   Other fits use the observed information.
 
@@ -98,12 +101,12 @@ A data frame with one row per component (random-effect variances and
 covariances by group, named `group.term` and `group.term1.term2`;
 correlation and variance-function parameters named `cor.name` and
 `var.name`; `residual`) and columns `vcov` (the estimate), `SE` and,
-with `ci = TRUE`, the limits. Values are rounded to 4 decimals;
-attribute `"ci_method"` says how the intervals were made. With
-`test = TRUE` also `LRT` and `p.value`, and class `"pm_varcomp"`
-(printed with the hypotheses). Notes on this fit (e.g. a variance
-estimated at zero, few levels) are kept in `attr(, "advice")`; read them
-with
+with `ci = TRUE`, the limits. Values are not rounded (printed to 4
+significant digits); attribute `"ci_method"` says how the intervals were
+made. With `test = TRUE` also `LRT` and `p.value`, and class
+`"pm_varcomp"` (printed with the hypotheses). Notes on this fit (e.g. a
+variance estimated at zero, few levels) are kept in `attr(, "advice")`;
+read them with
 [`advice`](https://dongwenluo.github.io/predictmeans/reference/advice.md).
 
 ## Details
@@ -182,7 +185,7 @@ and reference distributions are printed below the table and kept in
 | slope variance in `(1 + x | g)` (k components) | `(1 | g)` | \\\frac12\chi^2\_{k-1} + \frac12\chi^2_k\\ |
 | intercept variance of `(1 + x | g)`, variance of `ar1()` etc. | the whole term dropped | \\\chi^2\\ with the term's number of parameters (conservative) |
 | covariance in `(1 + x | g)` | `(1 + x || g)` (glmmTMB: [`diag()`](https://rdrr.io/r/base/diag.html)) | \\\chi^2\\ with the number of covariances |
-| correlation of `ar1()`, `ou()`, `cs()` | `homdiag()` / [`diag()`](https://rdrr.io/r/base/diag.html) | \\\chi^2_1\\ |
+| correlation of `ar1()`, `ou()`, `cs()` | independent components ([`diag()`](https://rdrr.io/r/base/diag.html); one variance: `homdiag()`, lme4: `diag(hom = TRUE)`) | \\\chi^2_1\\ |
 | residual variance; a structure that is the residual covariance (`dispformula = ~0`) | no test |  |
 
 A variance is on the boundary of its range under the hypothesis, so its
@@ -211,8 +214,8 @@ non-significant row needs some 40-400 refits, a significant one all
 `nboot` pairs. Each draw has its own seed, so the p-values repeat, with
 or without `ncore`. Run time: a few seconds to a minute for usual `lmer`
 and `glmer` models; `glmmTMB` fits are slower (each refit rebuilds the
-model). For `lme`, `gls`, `gam` and models without random effects
-`test = TRUE` is not available.
+model). For `lme`, `gls`, `gam`, `dwreml` and models without random
+effects `test = TRUE` is not available.
 
 Which method: in a simulation of seven designs
 ([`dev/sim-vc-defaults.R`](https://github.com/dongwenluo/predictmeans/blob/main/dev/sim-vc-defaults.R))
@@ -223,6 +226,42 @@ at the 5% level: it was never liberal. For GLMMs it was conservative
 real components. Use the default for gaussian models and as a quick
 first look; use the bootstrap for GLMMs, small data sets, the rows a
 warning names, and a p-value near the cut-off.
+
+## dwreml fits
+
+The rows are the variances themselves, for every structure: dwreml holds
+them as ratios to the residual variance when it estimates that one
+(`fit$vparameters`).
+
+- [`diag()`](https://rdrr.io/r/base/diag.html), `idh()`, `ar1()`,
+  `sar()`, `ear()`, [`cor()`](https://rdrr.io/r/stats/cor.html),
+  `corg()` (also `ar1v()`, `ar1h()`, ...): the variances
+  (`Site:Geno.S1`) and the correlations (`cor.Site:Geno.Site`;
+  `cor.residual.Row` in the residual).
+
+- `us()`, [`chol()`](https://rdrr.io/r/base/chol.html), `ante()`,
+  `rr()`: every variance and covariance the structure implies
+  (`Site:Geno.S2.S1`), so the same model written in different ways has
+  the same table. With `rr(Site, 1)` all correlations are \\\pm 1\\ by
+  definition: its covariances have an SE but no interval.
+
+- `dsum()`: one residual per section (`residual.Site_1`).
+
+- `str(~ id + id:x, ~ us(2):id(40))`, a random intercept and slope:
+  named as `(x | id)` of `lmer`.
+
+- Other parameters (`mvar1()`, the weights of `hm()`, `vw()`, `pvm()`):
+  as dwreml holds them, in rows `par.name`, with a message.
+
+The SEs need two evaluations of the fit per variance parameter, done
+once and shared with the Kenward-Roger df; `information = "average"`
+takes dwreml's own matrix without a new evaluation. A parameter at its
+bound counts as known, a fixed one (also `dispersion =`) has SE 0, and
+parameters tied by `vcm` have no SE. For
+[`chol()`](https://rdrr.io/r/base/chol.html) the variances differ from
+the `component` column of dwreml's
+[`summary()`](https://rdrr.io/r/base/summary.html) (1.0.95), which holds
+elements of the Cholesky factor.
 
 ## References
 

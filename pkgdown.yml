@@ -25,7 +25,8 @@ articles:
   articles/survival: survival.html
   articles/tree-improvement: tree-improvement.html
   articles/validation: validation.html
-last_built: 2026-12-24T13:15Z
+  articles/variance-structures: variance-structures.html
+last_built: 2026-12-25T21:04Z
 urls:
   reference: https://dongwenluo.github.io/predictmeans/reference
   article: https://dongwenluo.github.io/predictmeans/articles

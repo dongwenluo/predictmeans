@@ -1,8 +1,9 @@
-# Denominator Degrees of Freedom of the Means or Contrasts of an lmer Model
+# Denominator Degrees of Freedom of the Means or Contrasts of an lmer or dwreml Model
 
 The denominator df of each mean of a model term, or of each row of a
-contrast matrix, for an `lmer` fit: Kenward-Roger (default),
-Satterthwaite, containment or between-within.
+contrast matrix, for an `lmer` or `dwreml` fit: Kenward-Roger (default),
+Satterthwaite, containment or between-within (the last two only for
+`lmer`).
 
 ## Usage
 
@@ -16,7 +17,7 @@ df_term(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL,
 
 - model:
 
-  Model object returned by `lmer`.
+  Model object returned by `lmer` or `dwreml`.
 
 - modelterm:
 
@@ -31,8 +32,9 @@ df_term(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL,
 - ctrmatrix:
 
   A contrast matrix on the fixed-effect coefficients (one column per
-  coefficient of `fixef(model)`). When given, `modelterm` is ignored
-  (except for "containment" and "between-within", which need it).
+  coefficient of `fixef(model)`; `dwreml`: per estimable coefficient of
+  `pm_coef(model)`). When given, `modelterm` is ignored (except for
+  "containment" and "between-within", which need it).
 
 - ctrnames:
 

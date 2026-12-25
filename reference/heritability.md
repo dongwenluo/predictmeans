@@ -32,13 +32,14 @@ heritability(
 
 - model:
 
-  An `lmer` fit, or a gaussian `semireg` fit, with a random genotype
-  term `(1 | genotype)`. A genotypic variance estimated as 0 gives 0 for
-  every form, with a note.
+  An `lmer`, gaussian `semireg` or `dwreml` fit with a random genotype
+  term (`(1 | genotype)`). A genotypic variance estimated as 0 gives 0
+  for every form, with a note.
 
 - genotype:
 
-  Name of the genotype (line, entry, family) factor.
+  Name of the genotype (line, entry, family) factor; for `dwreml` also
+  of its term, `"vm(Geno, K)"`.
 
 - method:
 
@@ -82,8 +83,9 @@ heritability(
 
   For the mixed-model forms (Cullis to simulated): parametric bootstrap
   draws for their standard error and percentile limits (each draw refits
-  the model; 0, the default, gives none). The other forms get theirs by
-  the delta method from the covariance of the variance parameters, as
+  the model; 0, the default, gives none). The other forms, and all of
+  them for `dwreml` fits, get theirs by the delta method from the
+  covariance of the variance parameters, as
   [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md).
 
 - ncore:
@@ -125,7 +127,7 @@ With \\\sigma^2_g\\ the genotypic variance:
   \\1 - \bar v\_{BLUP}/(2\sigma^2_g)\\, \\\bar v\_{BLUP}\\ the mean
   variance of a difference of two genotype BLUPs (prediction error
   variance, from the inverse of the mixed model equations, as
-  `se_ranef(type = "prediction")`).
+  `se_ranef(vcov_adjust = FALSE)`).
 
 - `"piepho"`:
 
@@ -189,12 +191,42 @@ The four line-mean forms agree for balanced data with independent
 genotypes; with imbalance, incomplete blocks or spatial errors they
 differ, and Schmidt et al. (2019) recommend the mixed-model forms.
 Narrow-sense heritability from a pedigree or genomic relationship matrix
-needs a model with that matrix, which lme4 cannot fit: heritable
-computes these forms (and the per-genotype \\H^2\_\Delta\\ of Schmidt et
-al. 2019) from asreml fits with a relationship matrix. Its standard,
+needs a model with that matrix, which lme4 cannot fit but `dwreml` can
+(next section); heritable computes these forms (and the per-genotype
+\\H^2\_\Delta\\ of Schmidt et al. 2019) from asreml fits. Its standard,
 Cullis and Oakey values for lmer fits are those of this function
 (tested); this function adds standard errors, the family and
 repeatability forms, and advice.
+
+## dwreml fits
+
+The genotype needs a term of its own with one variance, `Geno` or
+`vm(Geno, K)`, beside any other terms and any residual structure (AR(1)
+x AR(1), a variance per site). All forms rest on two covariance matrices
+of the genotypes with data: \\G\\ of their effects and \\C\\ of their
+prediction errors.
+
+- With a relationship matrix the genotypes are related, so
+  \\\sigma^2_g\\ is replaced by half the mean variance of a difference
+  of two genotypes under \\G\\: Cullis \\1 - \bar v\_{BLUP}/\bar v_G\\,
+  Piepho with \\\bar v_G/2\\, Oakey the eigenvalues of \\I - G^{-1}C\\,
+  reliability \\1 - C\_{ii}/G\_{ii}\\. For independent genotypes these
+  are the forms above.
+
+- `vm(Geno, K) + ide(Geno)`: `genotype = "Geno"` takes both (total
+  genotypic value); `genotype = "vm(Geno, K)"` the additive part alone
+  (narrow sense).
+
+- The forms that count plots or add single variances (standard, family,
+  repeatability) have no meaning for related genotypes or correlated
+  residuals: `"all"` leaves out the standard form, the others stop.
+
+- A genotype effect that differs between sites (`us(Site):Geno`) has no
+  single heritability: the function stops.
+
+- Standard errors of every form but the simulated one are by the delta
+  method on the variance parameters (no refit), so `nboot` and
+  `piepho = "refit"` are not available.
 
 ## References
 

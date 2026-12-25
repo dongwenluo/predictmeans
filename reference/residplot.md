@@ -5,8 +5,8 @@ Four diagnostic plots, drawn with ggplot2, for any model that
 handles: `lm`, `aov` (also with `Error()` strata), `glm`, `gls`, `lme`,
 `lmer`, `glmer`, `glmmTMB`,
 [`mgcv::gam`](https://rdrr.io/pkg/mgcv/man/gam.html),
-[`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-fits, and other classes with
+[`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
+`dwreml` fits, and other classes with
 [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
 [`residuals()`](https://rdrr.io/r/stats/residuals.html) methods. With
 `interactive = TRUE` they are shown with plotly: hovering a point gives
@@ -126,16 +126,25 @@ The plots:
 
 Residuals: standardized for `lm`
 ([`rstandard()`](https://rdrr.io/r/stats/influence.measures.html)),
-normalized for `gls` and `lme` (the correlation structure removed),
-scaled by the residual standard deviation for `lmer`. For Poisson,
-binomial and negative binomial models (`glm`, `glmer`, `glmmTMB`, `gam`)
-randomized quantile residuals (Dunn and Smyth, 1996): exactly normal
-when the model is right, so plots 1 and 2 are read as for a normal model
-(they use a fixed random seed, so the plots do not change between
-calls); fitted values are then on the link scale. Other families:
-standardized deviance residuals. `aov` with `Error()`: the residuals of
-the lowest stratum. The plots inform; they do not test. For a table of
-checks see
+normalized for `gls`, `lme` and `dwreml` (the correlation structure
+removed, in the order of the data), scaled by the residual standard
+deviation for `lmer`. For Poisson, binomial and negative binomial models
+(`glm`, `glmer`, `glmmTMB`, `gam`) randomized quantile residuals (Dunn
+and Smyth, 1996): exactly normal when the model is right, so plots 1 and
+2 are read as for a normal model (they use a fixed random seed, so the
+plots do not change between calls); fitted values are then on the link
+scale. Other families: standardized deviance residuals. `aov` with
+`Error()`: the residuals of the lowest stratum.
+
+`dwreml` fits: a random term of `units` (the nugget of a spatial model)
+is error of the plots, so it is in the residuals, not in the fitted
+values. Random effects whose variances differ (`us(Site):Geno`) are
+divided by their standard deviations. A smooth field trend written as
+residual (`ar1(Row):ar1(Column)`) is removed by the normalization:
+[`residvariogram`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
+shows whether some is left.
+
+The plots inform; they do not test. For a table of checks see
 [`pm_check`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md);
 for Cook's distances of mixed models
 [`CookD`](https://dongwenluo.github.io/predictmeans/reference/CookD.md).

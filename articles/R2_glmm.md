@@ -16,12 +16,18 @@ data(Body_length)
 fm <- lmer(BodyL ~ Treatment + Habitat + Sex + (1 | Population/Container),
            data = Body_length)
 R2_model(fm)
-#> # Adjusted R2 for mixed models (Piepho)
-#>                Total                Fixed               Random 
-#>               73.39%               40.09%                33.3% 
-#> Container:Population           Population 
-#>               5.175%               28.13%
 ```
+
+| Component            | R2 (%) |
+|:---------------------|-------:|
+| Total                |  73.39 |
+| Fixed                |  40.09 |
+| Random               |  33.30 |
+| Container:Population |   5.18 |
+| Population           |  28.13 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.
 
 `over_disp = TRUE` counts an observation-level random effect (one level
 per observation) as residual variance. `method = "nakagawa"` gives the

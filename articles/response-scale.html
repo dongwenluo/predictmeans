@@ -68,6 +68,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -457,24 +458,59 @@ from the model or, as here, from a saved result.</p>
 numbers: Piepho’s R² (the default) or Nakagawa and Schielzeth’s marginal
 and conditional R².</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fm_clin</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # Adjusted R2 for mixed models (Piepho)</span></span>
-<span><span class="co">#&gt;  Total  Fixed Random Clinic </span></span>
-<span><span class="co">#&gt; 75.71% 4.772% 70.94% 70.94% </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Advice:</span></span>
-<span><span class="co">#&gt; i For a non-gaussian model the R2 is on the link (latent) scale: not</span></span>
-<span><span class="co">#&gt;   comparable with an lm R2 or across families and links; use it to compare</span></span>
-<span><span class="co">#&gt;   models of the same family.</span></span>
-<span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fm_clin</span>, method <span class="op">=</span> <span class="st">"nakagawa"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # R2 for mixed models (Nakagawa and Schielzeth)</span></span>
-<span><span class="co">#&gt;    Marginal Conditional </span></span>
-<span><span class="co">#&gt;      2.708%       38.7% </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Advice:</span></span>
-<span><span class="co">#&gt; i For a non-gaussian model the R2 is on the link (latent) scale: not</span></span>
-<span><span class="co">#&gt;   comparable with an lm R2 or across families and links; use it to compare</span></span>
-<span><span class="co">#&gt;   models of the same family.</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fm_clin</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Component</th>
+<th align="right">R2 (%)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total</td>
+<td align="right">75.71</td>
+</tr>
+<tr class="even">
+<td align="left">Fixed</td>
+<td align="right">4.77</td>
+</tr>
+<tr class="odd">
+<td align="left">Random</td>
+<td align="right">70.94</td>
+</tr>
+<tr class="even">
+<td align="left">Clinic</td>
+<td align="right">70.94</td>
+</tr>
+</tbody>
+</table>
+<p>Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.<br>
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fm_clin</span>, method <span class="op">=</span> <span class="st">"nakagawa"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Type</th>
+<th align="right">R2 (%)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Marginal</td>
+<td align="right">2.71</td>
+</tr>
+<tr class="even">
+<td align="left">Conditional</td>
+<td align="right">38.70</td>
+</tr>
+</tbody>
+</table>
+<p>R2 for mixed models (Nakagawa and Schielzeth). Marginal: explained by
+the fixed effects; conditional: by the fixed and random effects.<br>
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.</p>
 <p>The two need not agree (here 76% against 39% conditional). For counts
 out of totals, as here, Piepho’s R² takes the residual variance from the
 model’s working weights: with up to 37 patients per group a proportion
@@ -530,7 +566,7 @@ for straight lines the Working–Hotelling band)</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">dose</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/gl.html" class="external-link">gl</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">40</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"control"</span>, <span class="st">"treated"</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">80</span>, <span class="fl">0</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">dose</span><span class="op">$</span><span class="va">count</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">80</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fl">0.2</span><span class="op">*</span><span class="va">dose</span><span class="op">$</span><span class="va">x</span> <span class="op">+</span> <span class="fl">0.6</span><span class="op">*</span><span class="va">dose</span><span class="op">$</span><span class="va">x</span><span class="op">*</span><span class="op">(</span><span class="va">dose</span><span class="op">$</span><span class="va">trt</span> <span class="op">==</span> <span class="st">"treated"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>

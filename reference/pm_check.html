@@ -62,6 +62,7 @@ Cox-Snell plot of residplot for the distribution of survreg; not normality or eq
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -133,6 +134,10 @@ intervals too optimistic. Tests of normality and of equal variances reject small
 and miss large ones in small data sets; the plots say how large a departure is.</p><dl><dt>Fit</dt>
 <dd><p>singular fits (a variance component estimated as zero) and convergence warnings.</p></dd>
 
+<dt>Optimum</dt>
+<dd><p>(<code>lmer</code>; only when it happened) the fit stopped short of its REML or ML optimum: the
+  log-likelihoods, and the <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> call that reaches the higher one.</p></dd>
+
 <dt>Outliers</dt>
 <dd><p>residuals beyond 3 (of the residuals <code><a href="residplot.html">residplot</a></code> uses: standardized, normalized or
   randomized quantile), against the number expected for normal residuals; worth a look when that many, or one as
@@ -143,7 +148,10 @@ and miss large ones in small data sets; the plots say how large a departure is.<
   (<code><a href="CookD.html">CookD</a></code> for mixed models).</p></dd>
 
 <dt>Normality</dt>
-<dd><p>Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts).</p></dd>
+<dd><p>Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). <code>dwreml</code>
+  fits: tests among effects that are independent with one variance, e.g. the genotypes at each site for
+  <code>us(Site):Geno</code> (the smallest p-value, Holm-adjusted); none for effects the model correlates
+  (<code>vm(Geno, K)</code>, AR(1)): see their Q-Q plot.</p></dd>
 
 <dt>Transformation of the response</dt>
 <dd><p>(<code>lm</code> and <code>aov</code> with a positive response that is not

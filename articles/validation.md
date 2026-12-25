@@ -28,7 +28,8 @@ compared to 1e-6 or tighter.
 | Empty cells | SAS, Genstat | 1e-6 | `test-anova-empty.R` |
 | Spatial models (AR1 x AR1, variogram) | Genstat | 1e-4 | `test-genstat-spatial.R`, `test-cor-ar1xar1.R`, `test-variogram.R` |
 | Agricultural field trials (agridat) | SAS PROC MIXED | 1e-3 | `test-sas-agridat.R` |
-| Random-effect predictions and their SEs | SAS (Std Err Pred) | 1e-6 | `test-se-ranef.R` |
+| Random-effect predictions and their SEs, variances taken as known (`vcov_adjust = FALSE`) | SAS (Std Err Pred) | 1e-6 | `test-se-ranef.R` |
+| The same with the estimated variances allowed for (default): SEs, df | SAS `DDFM=KR` for the variance they add (SAS’s average over data; [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md) takes it at the data); closed form for a balanced trial; dense matrices with numerical derivatives (`lmer`, `lme` with AR(1)) | 1e-4 | `test-se-ranef.R` |
 | Variance components and their tests | SAS, Genstat | 1e-4 | `test-varcomp.R`, `test-vc-test.R` |
 | Heritability | Genstat REML; Henderson’s equations by hand; emmeans (Piepho’s form) | 1e-6 | `test-heritability.R` |
 | Multiplicity adjustments (Tukey, Dunnett, Bonferroni, …) | SAS `ADJUST=`, emmeans | 1e-4, 1e-8 | `test-sas-adjust.R`, `test-p-adjust.R` |
@@ -40,8 +41,12 @@ compared to 1e-6 or tighter.
 | Slopes | emmeans [`emtrends()`](https://rvlenth.github.io/emmeans/reference/emtrends.html) | 1e-8 | `test-pm-slopes.R` |
 | Robust and clustered SEs | sandwich, car | 1e-8 | `test-vcov.R` |
 | Ordinal models (`clm`, `vglm`, `clmm`) | SAS (Newton and Fisher scoring; GLIMMIX Laplace for `clmm`), emmeans | 1e-6 | `test-ordinal-sas.R`, `test-ordinal.R` |
+| Several responses, `lm(cbind())`, `vglm` and stacked `dwreml` | each response’s own fit; `lm(y1 - y2)`; [`manova()`](https://rdrr.io/r/stats/manova.html) (Hotelling); emmeans; `glm`, `glm.nb`, `betareg`; `dwreml` against `lm(cbind())` | 1e-8; `vglm`, `dwreml` 1e-5, `glm.nb` SEs 1e-3 | `test-multi-response.R` |
 | Survival models | SAS PROC PHREG / LIFEREG, survival | 1e-8 | `test-survival.R` |
 | mmrm and betareg | SAS `DDFM=KR`, emmeans | 1e-6 | `test-mmrm-betareg.R` |
+| `dwreml` | SAS `DDFM=KR(FIRSTORDER)` and `SATTERTHWAITE` for an AR(1) model with missing values; `lmer`, `gls` and `lme` for the models they can fit; several sites by hand | SAS as printed; 1e-4, df 1e-3 | `test-dwreml.R` |
+| [`anova()`](https://rdrr.io/r/stats/anova.html) and residuals of `dwreml` fits | `lmer` (types I, II, III), `gls` and `lme` with AR(1); dwreml’s Wald statistics; AR1 x AR1 with a nugget by hand | 1e-4; 1e-6; 1e-7 | `test-dwreml-anova.R`, `test-dwreml-diag.R` |
+| [`pm_fa()`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md): loadings, OP, RMSD, effects by site and their SEs | dense matrices by hand (1 and 2 factors, missing plots, related genotypes); [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md) for 1 to 3 factors | 1e-6; 1e-14 | `test-dwreml-fa.R` |
 | Other classes | emmeans’ basis, marginaleffects | 1e-8 | `test-foreign.R`, `test-model-classes.R` |
 | Smooth curves of [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | SAS PROC MIXED and GLIMMIX refitted from the design columns | 1e-4 | `test-semipred-sas.R` |
 | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) fits | the maintainer’s `lme` scripts (golden examples); mgcv `gam(method = "REML")` | 1e-6 | `test-semireg-golden.R` |
@@ -68,6 +73,8 @@ next to each). With 1000 data sets a true 5% rejection rate lies between
 | df of GLMMs | inner-outer df (the default) are the closest to 5%; with 4 clusters per treatment every df is liberal for a treatment applied to whole clusters (inner-outer 7.7%, z 13.7%), 6.4% with 8 clusters: check such tests with [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md) or [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) | `dev/sim-df-glmm.R` |
 | Means over empty cells | Comparing on the cells both means have holds 5%; the 1.x default (the cells present) rejected up to 78% of true nulls | `dev/sim-empty-cells.R` |
 | Limits of differences of back-transformed means | Profile limits miss 2 to 3% on each side in nearly all cases (at most 4%); estimate ± t SE up to 8% on one side | `dev/sim-response-limits/` |
+| Kenward-Roger for spatial and multi-site models (`dwreml`) | first-order Kenward-Roger covers 94.3-95.0% in AR1 x AR1 trials and 95.2-96.0% in trials of 4 sites; residual df with unadjusted SEs 91.7-94.2% in the latter | `dev/dwreml-probe/sim-ar1.R`, `sim-multisite.R` |
+| Limits of [`pm_fa()`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md) (allow for the estimated loadings) | 95% limits of effects by site cover 95-96%, of OP 94-95%, in trials of 5 to 12 sites and 15 to 60 genotypes; with the loadings taken as known 86-92% and 85-93% | `dev/dwreml-probe/sim-fa.R` |
 | Permutation schemes with other terms in the model | Freedman-Lane holds 5% where permuting the response fails (high leverage) | `dev/sim-freedman-lane.R` |
 | Permutation tests in mixed models (37 cases) | random effects ([`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md)) 3.9-6.4%; fixed effects 5.2-5.3% once the residuals are whitened with the symmetric root of V (Cholesky whitening gave up to 8.4%); they fail with rare binary events (35.8%) and when the variance model is wrong (23-24%): permutation cannot fix a wrong model | `dev/sim-perm-*.R`, summary in `dev/permutation-plan.md` |
 

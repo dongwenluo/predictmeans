@@ -50,6 +50,7 @@ Möhring (2007) and Oakey et al. (2006) for unbalanced trials, incomplete blocks
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -102,12 +103,13 @@ Möhring (2007) and Oakey et al. (2006) for unbalanced trials, incomplete blocks
 
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>An <code>lmer</code> fit, or a gaussian <code>semireg</code> fit, with a random genotype term
-<code>(1 | genotype)</code>. A genotypic variance estimated as 0 gives 0 for every form, with a note.</p></dd>
+<dd><p>An <code>lmer</code>, gaussian <code>semireg</code> or <code>dwreml</code> fit with a random genotype term
+(<code>(1 | genotype)</code>). A genotypic variance estimated as 0 gives 0 for every form, with a note.</p></dd>
 
 
 <dt id="arg-genotype">genotype<a class="anchor" aria-label="anchor" href="#arg-genotype"></a></dt>
-<dd><p>Name of the genotype (line, entry, family) factor.</p></dd>
+<dd><p>Name of the genotype (line, entry, family) factor; for <code>dwreml</code> also of its term,
+<code>"vm(Geno, K)"</code>.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -146,7 +148,8 @@ the data); by default both from the data (harmonic means), the only way with sev
 <dt id="arg-nboot">nboot<a class="anchor" aria-label="anchor" href="#arg-nboot"></a></dt>
 <dd><p>For the mixed-model forms (Cullis to simulated): parametric bootstrap draws for their
 standard error and percentile limits (each draw refits the model; 0, the default, gives none). The other
-forms get theirs by the delta method from the covariance of the variance parameters, as <code><a href="varcomp.html">varcomp()</a></code>.</p></dd>
+forms, and all of them for <code>dwreml</code> fits, get theirs by the delta method from the covariance of the variance
+parameters, as <code><a href="varcomp.html">varcomp()</a></code>.</p></dd>
 
 
 <dt id="arg-ncore">ncore<a class="anchor" aria-label="anchor" href="#arg-ncore"></a></dt>
@@ -180,7 +183,7 @@ forms get theirs by the delta method from the covariance of the variance paramet
   <dt><code>"cullis"</code></dt>
 <dd><p>\(1 - \bar v_{BLUP}/(2\sigma^2_g)\), \(\bar v_{BLUP}\) the mean variance of a
   difference of two genotype BLUPs (prediction error variance, from the inverse of the mixed model
-  equations, as <code>se_ranef(type = "prediction")</code>).</p></dd>
+  equations, as <code>se_ranef(vcov_adjust = FALSE)</code>).</p></dd>
 
   <dt><code>"piepho"</code></dt>
 <dd><p>\(\sigma^2_g / (\sigma^2_g + \bar v_{BLUE}/2)\), \(\bar v_{BLUE}\) the mean
@@ -229,11 +232,30 @@ forms get theirs by the delta method from the covariance of the variance paramet
 </dl><p>The four line-mean forms agree for balanced data with independent genotypes; with imbalance, incomplete blocks or
 spatial errors they differ, and Schmidt et al. (2019) recommend the mixed-model forms. Narrow-sense
 heritability from a pedigree or genomic relationship matrix needs a model with that matrix, which lme4
-cannot fit: <span class="pkg">heritable</span> computes these forms (and the per-genotype \(H^2_\Delta\) of Schmidt et
-al. 2019) from asreml fits with a relationship matrix. Its standard, Cullis and Oakey values for lmer fits
+cannot fit but <code>dwreml</code> can (next section); <span class="pkg">heritable</span> computes these forms (and the per-genotype
+\(H^2_\Delta\) of Schmidt et al. 2019) from asreml fits. Its standard, Cullis and Oakey values for lmer fits
 are those of this function (tested); this function adds standard errors, the family and repeatability
 forms, and advice.</p>
     </div>
+    <div class="section level2">
+    <h2 id="dwreml-fits">dwreml fits<a class="anchor" aria-label="anchor" href="#dwreml-fits"></a></h2>
+
+
+<p>The genotype needs a term of its own with one variance, <code>Geno</code> or <code>vm(Geno, K)</code>, beside any other terms and
+any residual structure (AR(1) x AR(1), a variance per site). All forms rest on two covariance matrices of the
+genotypes with data: \(G\) of their effects and \(C\) of their prediction errors.</p><ul><li><p>With a relationship matrix the genotypes are related, so \(\sigma^2_g\) is replaced by half the mean
+    variance of a difference of two genotypes under \(G\): Cullis
+    \(1 - \bar v_{BLUP}/\bar v_G\), Piepho with \(\bar v_G/2\), Oakey the eigenvalues of
+    \(I - G^{-1}C\), reliability \(1 - C_{ii}/G_{ii}\). For independent genotypes these are the forms above.</p></li>
+<li><p><code>vm(Geno, K) + ide(Geno)</code>: <code>genotype = "Geno"</code> takes both (total genotypic value);
+    <code>genotype = "vm(Geno, K)"</code> the additive part alone (narrow sense).</p></li>
+<li><p>The forms that count plots or add single variances (standard, family, repeatability) have no meaning for
+    related genotypes or correlated residuals: <code>"all"</code> leaves out the standard form, the others stop.</p></li>
+<li><p>A genotype effect that differs between sites (<code>us(Site):Geno</code>) has no single heritability: the function
+    stops.</p></li>
+<li><p>Standard errors of every form but the simulated one are by the delta method on the variance parameters (no
+    refit), so <code>nboot</code> and <code>piepho = "refit"</code> are not available.</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Cullis, B. R., Smith, A. B. and Coombes, N. E. (2006). On the design of early generation variety trials

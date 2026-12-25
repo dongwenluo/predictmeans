@@ -392,14 +392,14 @@ predictmeans(fa, "A", covariate = c(t = 4), adj = "none")$pairs
 #> 2 -0.3634695 0.7215586 0.7215586 0.9483772        t
 #> 3 -1.0015583 0.3333886 0.3333886 0.9388651        t
 varcomp(fa)
-#>                       vcov     SE  2.5 %    97.5 %
-#> id.(Intercept)      0.0737 0.2157 0.0079 7.077e+11
-#> id.1.var            0.3662 0.2435 0.1376 2.521e+00
-#> cor.id.1            0.7865 0.1441 0.3112 9.470e-01
-#> s_t_Aa1.(Intercept) 0.0244 0.0257 0.0063 1.373e+00
-#> s_t_Aa2.(Intercept) 0.0116 0.0160 0.0024 8.645e+00
-#> s_t_Aa3.(Intercept) 0.0425 0.0452 0.0109 2.558e+00
-#> residual            0.0000     NA 0.0000        NA
+#>                         vcov     SE    2.5 %    97.5 %
+#> id.(Intercept)       0.07375 0.2157 0.007938 7.077e+11
+#> id.1.var              0.3662 0.2435   0.1376     2.521
+#> cor.id.1              0.7865 0.1441   0.3112     0.947
+#> s_t_Aa1.(Intercept)  0.02437 0.0257  0.00631     1.373
+#> s_t_Aa2.(Intercept)  0.01156 0.0160 0.002351     8.645
+#> s_t_Aa3.(Intercept)  0.04245 0.0452   0.0109     2.558
+#> residual            1.49e-08 0.0000 1.49e-08  1.49e-08
 
 ## Binary responses with a random intercept per child (HRW::indonRespir)
 if (requireNamespace("HRW", quietly = TRUE)) {

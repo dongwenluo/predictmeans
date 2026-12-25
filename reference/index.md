@@ -83,6 +83,9 @@ advice kept with every result.
   [`plot(`*`<pm_permmodels>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)
   [`plot(`*`<pm_permlmer>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot_perm.md)
   : Plots of Permutation and Bootstrap Tests
+- [`autoplot(`*`<pm_fa>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_fa.md)
+  [`plot(`*`<pm_fa>`*`)`](https://dongwenluo.github.io/predictmeans/reference/autoplot.pm_fa.md)
+  : Plots of a Factor Analytic Summary
 - [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md)
   : Tables for a Paper
 - [`as_flextable(`*`<pm_publish>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_views.md)
@@ -120,11 +123,13 @@ advice kept with every result.
 F tests with Kenward-Roger df, R-squared, variance components and model
 checks.
 
-- [`anova(`*`<lmerMod>`*`)`](https://dongwenluo.github.io/predictmeans/reference/anova.lmerMod.md)
-  : ANOVA Tables for lmer Fits with Kenward-Roger or Satterthwaite df
+- [`anova(`*`<dwreml>`*`)`](https://dongwenluo.github.io/predictmeans/reference/anova.lmerMod.md)
+  [`anova(`*`<lmerMod>`*`)`](https://dongwenluo.github.io/predictmeans/reference/anova.lmerMod.md)
+  : ANOVA Tables for lmer and dwreml Fits with Kenward-Roger or
+  Satterthwaite df
 - [`df_term()`](https://dongwenluo.github.io/predictmeans/reference/df_term.md)
   : Denominator Degrees of Freedom of the Means or Contrasts of an lmer
-  Model
+  or dwreml Model
 - [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
   : R-squared of a Model as Numbers
 - [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
@@ -134,6 +139,10 @@ checks.
   : Standard Errors of the Predicted Random Effects
 - [`heritability()`](https://dongwenluo.github.io/predictmeans/reference/heritability.md)
   : Heritability on a Line-Mean (Entry-Mean) Basis
+- [`pm_fa()`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md)
+  [`print(`*`<pm_fa>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md)
+  [`tidy(`*`<pm_fa>`*`)`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md)
+  : Factor Analytic Summary of a Genotype by Environment Model
 - [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
   : Diagnostic Plots for a Fitted Model
 - [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)

@@ -58,6 +58,7 @@ mean of \(z_i' \Sigma z_i\) over the observations."><meta property="og:image" co
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -99,14 +100,14 @@ mean of \(z_i' \Sigma z_i\) over the observations.</p>
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
 <dd><p>A model of any class <code><a href="predictmeans.html">predictmeans</a></code> handles: <code>lm</code>, <code>aov</code> (also with
-<code>Error()</code>), <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>gam</code> or a
-<code><a href="semireg.html">semireg</a></code> fit.</p></dd>
+<code>Error()</code>), <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>, <code>gam</code>,
+<code><a href="semireg.html">semireg</a></code> or <code>dwreml</code> fit.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p><code>"piepho"</code> (every class) or <code>"nakagawa"</code> (<code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code> and
-<code>lme</code>; for <code>lme</code> with a variance or correlation structure the observation-level variance is the mean
-residual variance).</p></dd>
+<dd><p><code>"piepho"</code> (every class) or <code>"nakagawa"</code> (<code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code>,
+<code>lme</code> and <code>dwreml</code>; with a variance or correlation structure in <code>lme</code> and <code>dwreml</code> the
+observation-level variance is the mean residual variance).</p></dd>
 
 
 <dt id="arg-over-disp">over_disp<a class="anchor" aria-label="anchor" href="#arg-over-disp"></a></dt>
@@ -134,6 +135,13 @@ measured on the link scale (working variances; the latent distribution for a bin
 <code>lme</code> models with any correlation and variance structure; <code>aov</code> models with <code>Error()</code> from the
 stratum variance components of <code><a href="varcomp.html">varcomp</a></code>. In <code>gam</code> models the smooths are part of the fixed share,
 except random-effect smooths (<code>bs = "re"</code>).</p>
+<p><code>dwreml</code> models (ASReml-R syntax): any random and residual structure, by both methods. The components are the
+random terms as written (<code>rr(Site, 1):Geno</code> and <code>diag(Site):Geno</code> apart), with the intercept and slopes of
+<code><a href="https://rdrr.io/r/utils/str.html" class="external-link">str()</a></code> each on its own. A random term of <code>units</code>, the nugget beside correlated residuals, has one effect
+per plot: it is plot error and counts as residual (a note says so). As in <code>gls</code> and <code>lme</code> fits, a trend
+modelled in the residual (AR(1) x AR(1)) is not explained variation; the same trend written as a random term is in
+<code>Random</code>, in what can be the same model with the same likelihood. So compare R-squared values only between
+fits that write such a trend in the same way (a note says so).</p>
 <p>For <code>"nakagawa"</code> the observation-level variance is the residual variance for gaussian models and the variance
 of the latent distribution for binomial models: \(\pi^2/3\) (logit), 1 (probit) or \(\pi^2/6\) (cloglog). Other
 families have several competing approximations; use <code>method = "piepho"</code> for them.</p>

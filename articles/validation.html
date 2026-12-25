@@ -68,6 +68,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -216,12 +217,23 @@ values estimated</td>
 <td><code>test-sas-agridat.R</code></td>
 </tr>
 <tr class="odd">
-<td>Random-effect predictions and their SEs</td>
+<td>Random-effect predictions and their SEs, variances taken as known
+(<code>vcov_adjust = FALSE</code>)</td>
 <td>SAS (Std Err Pred)</td>
 <td>1e-6</td>
 <td><code>test-se-ranef.R</code></td>
 </tr>
 <tr class="even">
+<td>The same with the estimated variances allowed for (default): SEs,
+df</td>
+<td>SAS <code>DDFM=KR</code> for the variance they add (SAS’s average
+over data; <code><a href="../reference/se_ranef.html">se_ranef()</a></code> takes it at the data); closed form
+for a balanced trial; dense matrices with numerical derivatives
+(<code>lmer</code>, <code>lme</code> with AR(1))</td>
+<td>1e-4</td>
+<td><code>test-se-ranef.R</code></td>
+</tr>
+<tr class="odd">
 <td>Variance components and their tests</td>
 <td>SAS, Genstat</td>
 <td>1e-4</td>
@@ -229,14 +241,14 @@ values estimated</td>
 <code>test-varcomp.R</code>, <code>test-vc-test.R</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Heritability</td>
 <td>Genstat REML; Henderson’s equations by hand; emmeans (Piepho’s
 form)</td>
 <td>1e-6</td>
 <td><code>test-heritability.R</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Multiplicity adjustments (Tukey, Dunnett, Bonferroni, …)</td>
 <td>SAS <code>ADJUST=</code>, emmeans</td>
 <td>1e-4, 1e-8</td>
@@ -244,7 +256,7 @@ form)</td>
 <code>test-sas-adjust.R</code>, <code>test-p-adjust.R</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Means, pairs and contrasts of fixed-effect models, GLMs, GLMMs</td>
 <td>emmeans</td>
 <td>1e-8</td>
@@ -253,7 +265,7 @@ form)</td>
 <code>test-kmatrix.R</code>, <code>test-glmmtmb.R</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Families of contrasts, interaction contrasts, by groups</td>
 <td>emmeans <code><a href="https://rvlenth.github.io/emmeans/reference/contrast.html" class="external-link">contrast()</a></code>
 </td>
@@ -264,7 +276,7 @@ form)</td>
 <code>test-interaction-contrasts.R</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Equivalence and non-inferiority</td>
 <td>emmeans <code>test(delta =)</code>
 </td>
@@ -274,7 +286,7 @@ form)</td>
 <code>test-noninferiority.R</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Response scale, bias adjustment</td>
 <td>emmeans <code>type = "response"</code>,
 <code>bias.adjust</code>
@@ -285,7 +297,7 @@ form)</td>
 <code>test-response-diff.R</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Weights (proportional, outer, cells, your own, rows)</td>
 <td>emmeans, marginaleffects</td>
 <td>1e-8</td>
@@ -294,20 +306,20 @@ form)</td>
 <code>test-survey-weights.R</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Slopes</td>
 <td>emmeans <code><a href="https://rvlenth.github.io/emmeans/reference/emtrends.html" class="external-link">emtrends()</a></code>
 </td>
 <td>1e-8</td>
 <td><code>test-pm-slopes.R</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Robust and clustered SEs</td>
 <td>sandwich, car</td>
 <td>1e-8</td>
 <td><code>test-vcov.R</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Ordinal models (<code>clm</code>, <code>vglm</code>,
 <code>clmm</code>)</td>
 <td>SAS (Newton and Fisher scoring; GLIMMIX Laplace for
@@ -316,6 +328,19 @@ form)</td>
 <td>
 <code>test-ordinal-sas.R</code>, <code>test-ordinal.R</code>
 </td>
+</tr>
+<tr class="even">
+<td>Several responses, <code>lm(cbind())</code>, <code>vglm</code> and
+stacked <code>dwreml</code>
+</td>
+<td>each response’s own fit; <code>lm(y1 - y2)</code>;
+<code><a href="https://rdrr.io/r/stats/manova.html" class="external-link">manova()</a></code> (Hotelling); emmeans; <code>glm</code>,
+<code>glm.nb</code>, <code>betareg</code>; <code>dwreml</code> against
+<code>lm(cbind())</code>
+</td>
+<td>1e-8; <code>vglm</code>, <code>dwreml</code> 1e-5,
+<code>glm.nb</code> SEs 1e-3</td>
+<td><code>test-multi-response.R</code></td>
 </tr>
 <tr class="odd">
 <td>Survival models</td>
@@ -330,6 +355,37 @@ form)</td>
 <td><code>test-mmrm-betareg.R</code></td>
 </tr>
 <tr class="odd">
+<td><code>dwreml</code></td>
+<td>SAS <code>DDFM=KR(FIRSTORDER)</code> and <code>SATTERTHWAITE</code>
+for an AR(1) model with missing values; <code>lmer</code>,
+<code>gls</code> and <code>lme</code> for the models they can fit;
+several sites by hand</td>
+<td>SAS as printed; 1e-4, df 1e-3</td>
+<td><code>test-dwreml.R</code></td>
+</tr>
+<tr class="even">
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and residuals of <code>dwreml</code> fits</td>
+<td>
+<code>lmer</code> (types I, II, III), <code>gls</code> and
+<code>lme</code> with AR(1); dwreml’s Wald statistics; AR1 x AR1 with a
+nugget by hand</td>
+<td>1e-4; 1e-6; 1e-7</td>
+<td>
+<code>test-dwreml-anova.R</code>,
+<code>test-dwreml-diag.R</code>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code><a href="../reference/pm_fa.html">pm_fa()</a></code>: loadings, OP, RMSD, effects by site and their
+SEs</td>
+<td>dense matrices by hand (1 and 2 factors, missing plots, related
+genotypes); <code><a href="../reference/se_ranef.html">se_ranef()</a></code> for 1 to 3 factors</td>
+<td>1e-6; 1e-14</td>
+<td><code>test-dwreml-fa.R</code></td>
+</tr>
+<tr class="even">
 <td>Other classes</td>
 <td>emmeans’ basis, marginaleffects</td>
 <td>1e-8</td>
@@ -337,14 +393,14 @@ form)</td>
 <code>test-foreign.R</code>, <code>test-model-classes.R</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Smooth curves of <code><a href="../reference/semireg.html">semireg()</a></code>
 </td>
 <td>SAS PROC MIXED and GLIMMIX refitted from the design columns</td>
 <td>1e-4</td>
 <td><code>test-semipred-sas.R</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code><a href="../reference/semireg.html">semireg()</a></code> fits</td>
 <td>the maintainer’s <code>lme</code> scripts (golden examples); mgcv
@@ -353,20 +409,20 @@ form)</td>
 <td>1e-6</td>
 <td><code>test-semireg-golden.R</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>R-squared of mixed models</td>
 <td>Piepho (2023); Nakagawa’s published sleepstudy values</td>
 <td>1e-3</td>
 <td><code>test-r2-model.R</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Letters</td>
 <td>multcompView <code>multcompLetters()</code>; the definition (two
 means share a letter exactly when they do not differ)</td>
 <td>exact</td>
 <td><code>test-letters.R</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>predictmeans 1.x numbers</td>
 <td>predictmeans 1.1.1</td>
 <td>exact</td>
@@ -432,6 +488,25 @@ tests with <code><a href="../reference/bootmodels.html">bootmodels()</a></code> 
 <td>Profile limits miss 2 to 3% on each side in nearly all cases (at
 most 4%); estimate ± t SE up to 8% on one side</td>
 <td><code>dev/sim-response-limits/</code></td>
+</tr>
+<tr class="even">
+<td>Kenward-Roger for spatial and multi-site models
+(<code>dwreml</code>)</td>
+<td>first-order Kenward-Roger covers 94.3-95.0% in AR1 x AR1 trials and
+95.2-96.0% in trials of 4 sites; residual df with unadjusted SEs
+91.7-94.2% in the latter</td>
+<td>
+<code>dev/dwreml-probe/sim-ar1.R</code>,
+<code>sim-multisite.R</code>
+</td>
+</tr>
+<tr class="odd">
+<td>Limits of <code><a href="../reference/pm_fa.html">pm_fa()</a></code> (allow for the estimated
+loadings)</td>
+<td>95% limits of effects by site cover 95-96%, of OP 94-95%, in trials
+of 5 to 12 sites and 15 to 60 genotypes; with the loadings taken as
+known 86-92% and 85-93%</td>
+<td><code>dev/dwreml-probe/sim-fa.R</code></td>
 </tr>
 <tr class="even">
 <td>Permutation schemes with other terms in the model</td>

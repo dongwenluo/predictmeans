@@ -68,6 +68,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -112,15 +113,16 @@ Luo</h4>
 <code>glmmTMB</code>, <code>gam</code>, <code><a href="../reference/semireg.html">semireg()</a></code> fits, the
 ordinal and categorical models, <code>mmrm</code>, <code>betareg</code>,
 the survival models <code>coxph</code>, <code>coxme</code> and
-<code>survreg</code>, shape-constrained <code>scam</code> fits and
+<code>survreg</code>, shape-constrained <code>scam</code> fits,
 single-trait gaussian <code>sommer</code> fits (<code>mmes()</code>,
-<code>mmer()</code>), and Bayesian <code>brms</code>,
-<code>rstanarm</code> and <code>MCMCglmm</code> fits. For any other
-class, the means functions (<code><a href="../reference/predictmeans.html">predictmeans()</a></code>,
-<code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>, <code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>,
-<code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>, <code><a href="../reference/pm_joint.html">pm_joint()</a></code>,
-<code><a href="../reference/Kmatrix.html">Kmatrix()</a></code>) take the linear basis from another package,
-chosen once in this order:</p>
+<code>mmer()</code>) and <code>dwreml</code> fits, several responses in
+one fit (<code>lm(cbind(y1, y2) ~ ...)</code>, <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code>),
+and Bayesian <code>brms</code>, <code>rstanarm</code> and
+<code>MCMCglmm</code> fits. For any other class, the means functions
+(<code><a href="../reference/predictmeans.html">predictmeans()</a></code>, <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>,
+<code><a href="../reference/covariatemeans.html">covariatemeans()</a></code>, <code><a href="../reference/pm_slopes.html">pm_slopes()</a></code>,
+<code><a href="../reference/pm_joint.html">pm_joint()</a></code>, <code><a href="../reference/Kmatrix.html">Kmatrix()</a></code>) take the linear basis
+from another package, chosen once in this order:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -567,6 +569,349 @@ limits that cover poorly (74% for 95% in a simulation); the advice
 not in the table below.</p>
 </div>
 <div class="section level2">
+<h2 id="several-responses-in-one-fit-lmcbind-vgam-and-dwreml">Several responses in one fit: lm(cbind()), VGAM and dwreml<a class="anchor" aria-label="anchor" href="#several-responses-in-one-fit-lmcbind-vgam-and-dwreml"></a>
+</h2>
+<p><code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/aov.html" class="external-link">aov()</a></code> fit several responses at
+once with <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code>; <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm()</a></code> does so for
+many distributions. The responses become the levels of a factor
+<code>trait</code>, as in ASReml-R. A term given without it is taken for
+each response: the means, pairs and letters are those of a fit of that
+response alone, and nothing is averaged over responses.</p>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">Sepal.Length</span>, <span class="va">Petal.Length</span><span class="op">)</span> <span class="op">~</span> <span class="va">Species</span>, data <span class="op">=</span> <span class="va">iris</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"Species"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">trait</th>
+<th align="left">Species</th>
+<th align="right">Mean</th>
+<th align="right">SE</th>
+<th align="right">Lower 95%</th>
+<th align="right">Upper 95%</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Sepal.Length</td>
+<td align="left">setosa</td>
+<td align="right">5.01<sup>a</sup>
+</td>
+<td align="right">0.07</td>
+<td align="right">4.86</td>
+<td align="right">5.15</td>
+</tr>
+<tr class="even">
+<td align="left"></td>
+<td align="left">versicolor</td>
+<td align="right">5.94<sup>b</sup>
+</td>
+<td align="right">0.07</td>
+<td align="right">5.79</td>
+<td align="right">6.08</td>
+</tr>
+<tr class="odd">
+<td align="left"></td>
+<td align="left">virginica</td>
+<td align="right">6.59<sup>c</sup>
+</td>
+<td align="right">0.07</td>
+<td align="right">6.44</td>
+<td align="right">6.73</td>
+</tr>
+<tr class="even">
+<td align="left">Petal.Length</td>
+<td align="left">setosa</td>
+<td align="right">1.46<sup>a</sup>
+</td>
+<td align="right">0.06</td>
+<td align="right">1.34</td>
+<td align="right">1.58</td>
+</tr>
+<tr class="odd">
+<td align="left"></td>
+<td align="left">versicolor</td>
+<td align="right">4.26<sup>b</sup>
+</td>
+<td align="right">0.06</td>
+<td align="right">4.14</td>
+<td align="right">4.38</td>
+</tr>
+<tr class="even">
+<td align="left"></td>
+<td align="left">virginica</td>
+<td align="right">5.55<sup>c</sup>
+</td>
+<td align="right">0.06</td>
+<td align="right">5.43</td>
+<td align="right">5.67</td>
+</tr>
+</tbody>
+</table>
+<p>Degrees of freedom of the means (residual): 147.<br>
+Means sharing a letter: no difference detected at the 5% level, p
+adjusted by ‘tukey’ within each level of trait (not evidence that they
+are equal).<br>
+Sepal.Length: SED 0.103; LSD (5%, tukey) 0.244. Petal.Length: SED
+0.0861; LSD (5%, tukey) 0.204.</p>
+<p><code>"trait:Species"</code> also compares the responses, with their
+estimated covariance (here lengths, in one unit). The same contrast of
+two responses is the exact t test of <code>lm(y1 - y2 ~ ...)</code>;
+other pairs have Satterthwaite df. One contrast tested jointly over the
+responses is Hotelling’s T²:</p>
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"trait:Species"</span>, ctrmatrix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Sepal - Petal, setosa"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Contrast</th>
+<th align="right">Estimate</th>
+<th align="right">SE</th>
+<th align="right">df</th>
+<th align="right">Lower 95%</th>
+<th align="right">Upper 95%</th>
+<th align="right">p</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">Sepal - Petal, setosa</td>
+<td align="right">3.54</td>
+<td align="right">0.05</td>
+<td align="right">147.0</td>
+<td align="right">3.45</td>
+<td align="right">3.64</td>
+<td align="right">&lt;0.001</td>
+</tr></tbody>
+</table>
+<p>Degrees of freedom: residual.<br>
+Note: Some comparisons are between different responses (Sepal.Length,
+Petal.Length): they mean something only for responses in the same unit.
+Give the term without ‘trait’ to compare within each response.</p>
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_joint.html">pm_joint</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"trait:Species"</span>, ctrmatrix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Num df</th>
+<th align="right">Den df</th>
+<th align="right">F</th>
+<th align="right">p</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">trait:Species</td>
+<td align="right">2</td>
+<td align="right">146</td>
+<td align="right">141.11</td>
+<td align="right">&lt;0.001</td>
+</tr></tbody>
+</table>
+<p>Joint test of the contrasts given over the means of
+trait:Species.<br>
+Denominator df: residual.</p>
+<p>A <code>vglm()</code> fit works when the mean of each response has a
+linear predictor of its own: <code>poissonff</code>,
+<code>binomialff</code>, <code>negbinomial</code>,
+<code>uninormal</code>, <code>binormal</code>, <code>betaff</code>,
+<code>gamma2</code> and others, also with constraints
+(<code>parallel =</code>). The tests are z tests. For normal responses
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> is better: its t tests are exact, while
+<code>vglm()</code> uses the maximum-likelihood standard deviation (the
+advice says how much too narrow its limits are). Families whose mean is
+computed from several parameters (<code>zipoisson</code>,
+<code>weibullR</code>) stop with a message, and the categorical families
+have their <a href="ordinal.html">own article</a>.</p>
+<p>With random effects or spatial correlation, stack the responses in
+one column with a factor <code>trait</code> and fit the mixed model with
+<code>dwreml</code> (next section; <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code> does not work in
+dwreml 1.0.95). The same rule applies, with Kenward-Roger df:
+<code>"Variety"</code> means the varieties for each trait,
+<code>"trait:Variety"</code> also compares the traits.</p>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">dwreml</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">trait</span> <span class="op">+</span> <span class="va">trait</span><span class="op">:</span><span class="va">Variety</span>, random <span class="op">=</span> <span class="op">~</span> <span class="fu">us</span><span class="op">(</span><span class="va">trait</span><span class="op">)</span><span class="op">:</span><span class="va">Block</span>, residual <span class="op">=</span> <span class="op">~</span> <span class="fu">id</span><span class="op">(</span><span class="va">plot</span><span class="op">)</span><span class="op">:</span><span class="fu">us</span><span class="op">(</span><span class="va">trait</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"Variety"</span>, adj <span class="op">=</span> <span class="st">"tukey"</span><span class="op">)</span></span></code></pre></div>
+<p>The other functions (<code><a href="../reference/residplot.html">residplot()</a></code>,
+<code><a href="../reference/varcomp.html">varcomp()</a></code>, <code><a href="../reference/permmodels.html">permmodels()</a></code>, …) take
+<code>lm</code> fits of one response and no <code>vglm</code> fits;
+those that handle <code>dwreml</code> fits also take stacked responses,
+except <code><a href="../reference/R2_model.html">R2_model()</a></code>. Tests:
+<code>test-multi-response.R</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="dwreml-asreml-r-syntax-field-trials-multi-site-trials-any-variance-structure">dwreml (ASReml-R syntax): field trials, multi-site trials, any
+variance structure<a class="anchor" aria-label="anchor" href="#dwreml-asreml-r-syntax-field-trials-multi-site-trials-any-variance-structure"></a>
+</h2>
+<p><code>dwreml</code> (Butler, Welham and others; not on CRAN) fits
+gaussian mixed models written as in ASReml-R: AR1 x AR1 fields,
+<code>us()</code>, <code>corgh()</code>, factor analytic,
+<code>dsum()</code> over sites, relationship matrices. How to choose and
+use these structures is shown on real trials in <a href="variance-structures.html">Variance structures with dwreml</a>;
+this section says how predictmeans computes with them. dwreml gives no
+predicted means yet, no denominator df, and its <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> can
+hold only part of the covariance. predictmeans takes any of these
+structures the same way: it asks dwreml for the mixed model equations at
+the fitted variance parameters and at slightly moved ones, and computes
+means, SEs and df from them.</p>
+<ul>
+<li>SEs and df are <strong>Kenward-Roger</strong> (first order, observed
+information), as for <code>gls</code>, <code>lme</code> and
+<code>lmer</code> fits: = <code>lmer</code> for variance components, =
+<code>gls</code> for AR(1), AR1 x AR1 and unstructured residuals, = SAS
+<code>DDFM=KR(FIRSTORDER)</code> for an AR(1) model with missing values,
+= a calculation by hand for a multi-site trial
+(<code>test-dwreml.R</code>). SAS’s default <code>DDFM=KR</code> has
+other SEs for AR(1); in simulated field trials the first-order ones were
+the right size, SAS’s up to 6% too large and unadjusted ones up to 11%
+too small.</li>
+<li>Missing plots kept in the data
+(<code>na.method(y = "include")</code>) are not counted in
+<code>n</code>.</li>
+<li>The first call evaluates the fit 4 times per variance parameter (0.5
+s for one field, 10 to 60 s for 4 to 8 sites with their own parameters),
+later calls reuse it. <code>df_method = "residual"</code> skips this in
+a very large trial: unadjusted SEs and liberal tests, and the advice
+says so.</li>
+</ul>
+<p>The Slate Hall Farm trial (25 varieties, 10 x 15 plots; output of
+dwreml 1.0.95):</p>
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">dwreml</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">shf</span><span class="op">)</span></span>
+<span><span class="va">shf</span> <span class="op">&lt;-</span> <span class="va">shf</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">shf</span><span class="op">$</span><span class="va">Row</span>, <span class="va">shf</span><span class="op">$</span><span class="va">Column</span><span class="op">)</span>, <span class="op">]</span>          <span class="co"># dwreml wants the rows in the order of the residual formula</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">dwreml</span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">Variety</span>, residual <span class="op">=</span> <span class="op">~</span> <span class="fu">ar1</span><span class="op">(</span><span class="va">Row</span><span class="op">)</span><span class="op">:</span><span class="fu">ar1</span><span class="op">(</span><span class="va">Column</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">shf</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pm_joint.html">pm_joint</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"Variety"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   df1   df2 statistic   p.value</span></span>
+<span><span class="co">#&gt; 1  24 76.95     12.78 4.258e-18</span></span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"Variety"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span>        <span class="co"># pairs: df 70 to 95, SEs 1.0 to 1.7% above the unadjusted ones</span></span>
+<span><span class="fu"><a href="../reference/varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                          vcov        SE     2.5 %    97.5 %</span></span>
+<span><span class="co">#&gt; cor.residual.Row    4.583e-01    0.0904 2.645e-01 6.166e-01</span></span>
+<span><span class="co">#&gt; cor.residual.Column 6.838e-01    0.0649 5.352e-01 7.913e-01</span></span>
+<span><span class="co">#&gt; residual            3.875e+04 7908.3081 2.695e+04 6.047e+04</span></span></code></pre></div>
+<p><code><a href="../reference/varcomp.html">varcomp()</a></code> gives the variances and correlations of any of
+these structures with SEs and limits: = SAS
+<code>PROC MIXED COVTEST CL</code> for variance components, random
+slopes, AR(1) and unstructured residuals, = a calculation by hand for
+field and multi-site trials (<code>test-dwreml-varcomp.R</code>). The
+SEs are from the observed information, as SAS’s; those of dwreml’s
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> are from the average information
+(<code>information = "average"</code>; here 0.083 for the row
+correlation). <code>us()</code>, <code><a href="https://rdrr.io/pkg/SparseM/man/SparseM.solve.html" class="external-link">chol()</a></code>,
+<code>ante()</code> and <code>rr()</code> are shown as the variances and
+covariances they imply.</p>
+<p>With random varieties, <code><a href="../reference/se_ranef.html">se_ranef()</a></code> gives their effects
+(BLUPs) with prediction-error SEs and t limits that allow for the
+estimated variance parameters, <code>predict = TRUE</code> their
+predicted values, and <code><a href="../reference/heritability.html">heritability()</a></code> the line-mean
+heritabilities with SEs:</p>
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ran</span> <span class="op">&lt;-</span> <span class="fu">dwreml</span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="fl">1</span>, random <span class="op">=</span> <span class="op">~</span> <span class="va">Variety</span>, residual <span class="op">=</span> <span class="op">~</span> <span class="fu">ar1</span><span class="op">(</span><span class="va">Row</span><span class="op">)</span><span class="op">:</span><span class="fu">ar1</span><span class="op">(</span><span class="va">Column</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">shf</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/se_ranef.html">se_ranef</a></span><span class="op">(</span><span class="va">ran</span>, <span class="st">"Variety"</span>, predict <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>          <span class="co"># variety 1: effect -180.3 (SE 48.3), predicted value 1277 (63.2)</span></span>
+<span><span class="fu"><a href="../reference/heritability.html">heritability</a></span><span class="op">(</span><span class="va">ran</span>, <span class="st">"Variety"</span>, method <span class="op">=</span> <span class="st">"all"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       method estimate std.error conf.low conf.high</span></span>
+<span><span class="co">#&gt;       cullis   0.9060   0.03041   0.8272    0.9510</span></span>
+<span><span class="co">#&gt;       piepho   0.9053   0.03084   0.8253    0.9508</span></span>
+<span><span class="co">#&gt;        oakey   0.9060   0.03041   0.8272    0.9510</span></span>
+<span><span class="co">#&gt;  reliability   0.8698   0.02919   0.8012    0.9172</span></span>
+<span><span class="co">#&gt;    simulated   0.9030        NA       NA        NA</span></span></code></pre></div>
+<p>Both take any structure: = <code>lmer</code> for variance components,
+= SAS’s <code>Std Err Pred</code> for a split plot
+(<code>vcov_adjust = FALSE</code>), = a calculation by hand for
+<code>us()</code>, <code>rr() + diag()</code>, a relationship matrix and
+AR1 x AR1 fields (<code>test-dwreml-ranef.R</code>). For
+<code>rr(Site, k):Geno</code> the effects by site are shown, not the
+scores. With a relationship matrix, <code>vm(Geno, K)</code>, the
+heritabilities compare differences between the related lines (see
+<code><a href="../reference/heritability.html">?heritability</a></code>).</p>
+<p><code><a href="../reference/R2_model.html">R2_model()</a></code> gives Piepho’s adjusted R2 (fixed, random and
+each random term) or Nakagawa’s for these fits: = <code>lmer</code>,
+<code>lme</code> and <code>gls</code> for the models those can fit, =
+the formulas written out for the others (<code>test-dwreml-r2.R</code>).
+A <code>units</code> term, the nugget beside AR1 x AR1 residuals, is
+plot error and counts as residual; so does the AR1 x AR1 trend itself.
+Written as a random term, <code>ar1v(Row):ar1(Column)</code>, the trend
+would be in the random part: compare R2 only between fits that write it
+alike (the output says so).</p>
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">ran</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Total   Fixed  Random Variety</span></span>
+<span><span class="co">#&gt;  31.27%      0%  31.27%  31.27%</span></span></code></pre></div>
+<p><code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> tests the fixed terms (types I, II, III) with
+these SEs and df, = <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of the <code>lmer</code> fit
+where that can fit the model (<code>test-dwreml-anova.R</code>);
+dwreml’s <code>Wald()</code> has the same statistics as chi-square
+tests, without denominator df. <code><a href="../reference/residplot.html">residplot()</a></code>,
+<code><a href="../reference/pm_check.html">pm_check()</a></code> and <code><a href="../reference/residvariogram.html">residvariogram()</a></code> use normalized
+residuals, as for <code>gls</code> and <code>lme</code>
+(<code>test-dwreml-diag.R</code>): what is left of a pattern over the
+field is not described by the model. A <code>units</code> term counts as
+error of the plots.</p>
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                  F Df Df.res   Pr(&gt;F)</span></span>
+<span><span class="co">#&gt; (Intercept) 851.02  1  11.86 2.06e-12 ***</span></span>
+<span><span class="co">#&gt; Variety      12.78 24  76.95  &lt; 2e-16 ***</span></span>
+<span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">ran</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">fit</span>, row <span class="op">=</span> <span class="st">"Row"</span>, col <span class="op">=</span> <span class="st">"Column"</span><span class="op">)</span></span></code></pre></div>
+<p>A trial at many sites with a factor analytic model:
+<code><a href="../reference/pm_fa.html">pm_fa()</a></code> summarises
+<code>rr(Site, k):Geno + diag(Site):Geno</code>. Six counties, 64 maize
+hybrids (<code>agridat::besag.met</code>):</p>
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">besag.met</span>, package <span class="op">=</span> <span class="st">"agridat"</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">besag.met</span>, Row <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">row</span><span class="op">)</span>, Col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">col</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">county</span>, <span class="va">d</span><span class="op">$</span><span class="va">Row</span>, <span class="va">d</span><span class="op">$</span><span class="va">Col</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">dwreml</span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">county</span> <span class="op">*</span> <span class="va">rep</span>, random <span class="op">=</span> <span class="op">~</span> <span class="fu">rr</span><span class="op">(</span><span class="va">county</span>, <span class="fl">2</span><span class="op">)</span><span class="op">:</span><span class="va">gen</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">county</span><span class="op">)</span><span class="op">:</span><span class="va">gen</span>,</span>
+<span>              residual <span class="op">=</span> <span class="op">~</span> <span class="fu">dsum</span><span class="op">(</span><span class="op">~</span> <span class="fu">ar1v</span><span class="op">(</span><span class="va">Row</span><span class="op">)</span><span class="op">:</span><span class="fu">ar1</span><span class="op">(</span><span class="va">Col</span><span class="op">)</span> <span class="op">|</span> <span class="va">county</span><span class="op">)</span>, na.action <span class="op">=</span> <span class="fu">na.method</span><span class="op">(</span>y <span class="op">=</span> <span class="st">"include"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span> <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>                 <span class="co"># until the parameters have converged: the advice says so</span></span>
+<span><span class="va">fa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pm_fa.html">pm_fa</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fa</span>, n <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Factor analytic summary of rr(county, 2):gen with county:gen</span></span>
+<span><span class="co">#&gt; 6 levels of county, 64 of gen; explained: FA1 62.5%, FA2 11.4%, together 73.9%</span></span>
+<span><span class="co">#&gt;</span></span>
+<span><span class="co">#&gt; Loadings (principal axes), specific and genetic variance, % explained:</span></span>
+<span><span class="co">#&gt;  county   FA1     FA2 specific variance percent.FA1 percent.FA2 percent</span></span>
+<span><span class="co">#&gt;      C1 9.086  0.9125   11.476    94.87       87.03      0.8777   87.90</span></span>
+<span><span class="co">#&gt;      C2 3.525  1.9350    8.874    25.04       49.61     14.9524   64.56</span></span>
+<span><span class="co">#&gt;      C3 6.298 -2.0419   38.387    82.22       48.24      5.0714   53.31</span></span>
+<span><span class="co">#&gt;      C4 5.047  0.6952   24.749    50.71       50.24      0.9532   51.19</span></span>
+<span><span class="co">#&gt;      C5 9.382 -2.4482    5.741    99.76       88.24      6.0080   94.24</span></span>
+<span><span class="co">#&gt;      C6 3.046  5.6486   18.243    59.43       15.62     53.6877   69.30</span></span>
+<span><span class="co">#&gt; ...</span></span>
+<span><span class="co">#&gt; Overall performance (estimate: OP, with prediction error SE and 95% limits) and stability (rmsd), the 5 highest:</span></span>
+<span><span class="co">#&gt;  gen estimate std.error    df conf.low conf.high   rmsd   FA1     FA2</span></span>
+<span><span class="co">#&gt;  G05   10.344     3.535 35.97   3.1738     17.51 1.1531 1.706 -0.4114</span></span>
+<span><span class="co">#&gt;  G30    9.063     3.186 26.40   2.5197     15.61 1.8816 1.495 -0.6714</span></span>
+<span><span class="co">#&gt;  G08    8.061     2.746 13.69   2.1591     13.96 0.7056 1.329  0.2518</span></span>
+<span><span class="co">#&gt;  G45    7.391     3.157 22.20   0.8472     13.93 2.8844 1.219 -1.0292</span></span>
+<span><span class="co">#&gt;  G20    7.040     2.688 11.31   1.1438     12.94 1.7959 1.161 -0.6408</span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fa</span><span class="op">)</span>                             <span class="co"># also "pve", "stability", "performance"</span></span>
+<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fa</span>, <span class="st">"pve"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="figures/dwreml-fa-biplot.png" alt="Biplot of 64 hybrids and 6 counties on two factors"><img src="figures/dwreml-fa-pve.png" alt="Genetic variance of each county explained by the two factors"></p>
+<p>The loadings are on their principal axes, so they do not depend on
+how the fit was rotated. <code>fa$effects</code> has the total effect of
+each hybrid in each county (factors and specific),
+<code>fa$correlation</code> the genetic correlations. The numbers are
+those of a calculation by hand from the fitted parameters
+(<code>test-dwreml-fa.R</code>). The SEs and t limits allow for the
+estimated loadings and variances (<code>vcov_adjust = FALSE</code> takes
+them as known): in simulated trials the 95% limits covered 94 to 96%,
+against 85 to 93% with the loadings taken as known.</p>
+<p>In a multi-site trial the df matter most for what is tested between
+sites or blocks:</p>
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">dwreml</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">Site</span> <span class="op">+</span> <span class="va">Geno</span>, random <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">Site</span><span class="op">)</span><span class="op">:</span><span class="va">Geno</span> <span class="op">+</span> <span class="fu">at</span><span class="op">(</span><span class="va">Site</span><span class="op">)</span><span class="op">:</span><span class="va">Rep</span>,</span>
+<span>              residual <span class="op">=</span> <span class="op">~</span> <span class="fu">dsum</span><span class="op">(</span><span class="op">~</span> <span class="fu">ar1</span><span class="op">(</span><span class="va">Row</span><span class="op">)</span><span class="op">:</span><span class="fu">ar1</span><span class="op">(</span><span class="va">Col</span><span class="op">)</span> <span class="op">|</span> <span class="va">Site</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"Site"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span>           <span class="co"># df from the blocks and genotypes, not the hundreds of plots</span></span></code></pre></div>
+<p>In simulated trials of 4 sites the 95% limits covered 95 to 96% with
+these df, and 92 to 94% with the residual df and unadjusted SEs.</p>
+<p>dwreml takes <code>weights</code>, <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> and
+<code>family</code> without a word and ignores them, so predictmeans
+stops for such fits. It also stops when a fixed term cannot be rebuilt
+in R (<code>pol()</code> crossed with a factor: write
+<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>). Several responses are stacked in one column, as in
+the section before. A transformed response must be a column of the data:
+give <code>trans =</code> for back-transformed means. The functions that
+refit the model many times (<code><a href="../reference/permmodels.html">permmodels()</a></code>,
+<code><a href="../reference/bootmodels.html">bootmodels()</a></code>, <code><a href="../reference/CookD.html">CookD()</a></code>) stop, as for
+<code>scam</code> and <code>sommer</code>.</p>
+</div>
+<div class="section level2">
 <h2 id="predictmeans-spline-bases-in-other-classes">predictmeans’ spline bases in other classes<a class="anchor" aria-label="anchor" href="#predictmeans-spline-bases-in-other-classes"></a>
 </h2>
 <p>The bases of <code><a href="../reference/semireg.html">semireg()</a></code> (<code>bs = "os"</code>,
@@ -581,7 +926,7 @@ and brms or <code>stan_gamm4()</code> the same model with priors.
 several variances (2-D <code>lvis</code>, <code>pspline2d</code>) they
 can stop well below the REML optimum: use <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> or
 <code>gamm4()</code> for those.</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">mgcv</span><span class="op">)</span></span>
 <span><span class="va">fo</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="va">trt</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">col</span>, <span class="va">row</span>, bs <span class="op">=</span> <span class="st">"pspline2d"</span>, xt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>col <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span>, row <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam</a></span><span class="op">(</span><span class="va">fo</span>, data <span class="op">=</span> <span class="va">d</span>, method <span class="op">=</span> <span class="st">"REML"</span><span class="op">)</span>, <span class="st">"trt"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>col <span class="op">=</span> <span class="fl">6.5</span>, row <span class="op">=</span> <span class="fl">5.5</span><span class="op">)</span><span class="op">)</span></span>
@@ -1075,7 +1420,7 @@ normal on its scale.</li>
 <li>marginaleffects’ link predictions that are not exactly linear, or
 hold an offset.</li>
 </ul>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">temp</span>, data <span class="op">=</span> <span class="va">GasolineYield</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span>, <span class="st">"batch"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
 <span><span class="co">## <span style="color: #BBBB00;">!</span> For class 'rqs', emmeans' basis has 64 rows for 32 grid rows (a multivariate fit, e.g. several quantiles or responses): fit one model per response.</span></span></code></pre>

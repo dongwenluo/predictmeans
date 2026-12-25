@@ -379,24 +379,36 @@ default) or Nakagawa and Schielzeth’s marginal and conditional R².
 ``` r
 
 R2_model(fm_clin)
-#> # Adjusted R2 for mixed models (Piepho)
-#>  Total  Fixed Random Clinic 
-#> 75.71% 4.772% 70.94% 70.94% 
-#> 
-#> Advice:
-#> i For a non-gaussian model the R2 is on the link (latent) scale: not
-#>   comparable with an lm R2 or across families and links; use it to compare
-#>   models of the same family.
-R2_model(fm_clin, method = "nakagawa")
-#> # R2 for mixed models (Nakagawa and Schielzeth)
-#>    Marginal Conditional 
-#>      2.708%       38.7% 
-#> 
-#> Advice:
-#> i For a non-gaussian model the R2 is on the link (latent) scale: not
-#>   comparable with an lm R2 or across families and links; use it to compare
-#>   models of the same family.
 ```
+
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |  75.71 |
+| Fixed     |   4.77 |
+| Random    |  70.94 |
+| Clinic    |  70.94 |
+
+Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
+
+``` r
+
+R2_model(fm_clin, method = "nakagawa")
+```
+
+| Type        | R2 (%) |
+|:------------|-------:|
+| Marginal    |   2.71 |
+| Conditional |  38.70 |
+
+R2 for mixed models (Nakagawa and Schielzeth). Marginal: explained by
+the fixed effects; conditional: by the fixed and random effects.  
+Note: For a non-gaussian model the R2 is on the link (latent) scale: not
+comparable with an lm R2 or across families and links; use it to compare
+models of the same family.
 
 The two need not agree (here 76% against 39% conditional). For counts
 out of totals, as here, Piepho’s R² takes the residual variance from the

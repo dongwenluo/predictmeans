@@ -68,6 +68,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -688,6 +689,14 @@ model:</p>
 </td>
 </tr>
 <tr class="even">
+<td><code>dwreml</code></td>
+<td>Kenward–Roger, first order (as SAS <code>KR(FIRSTORDER)</code>)</td>
+<td>
+<code>"Satterthwaite"</code>, <code>"KR-average"</code>,
+<code>"residual"</code>
+</td>
+</tr>
+<tr class="odd">
 <td>ML <code>lmer</code>, <code>lme</code>, <code>gls</code>
 </td>
 <td>Satterthwaite, from the ML likelihood</td>
@@ -695,7 +704,7 @@ model:</p>
 <code>"containment"</code>, <code>"between-within"</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>glmer</code>, <code>glmmTMB</code>
 </td>
@@ -707,7 +716,7 @@ each effect varies</td>
 (<code>glmer</code>), <code>"residual"</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>glm</code>, <code>gam</code>: Poisson, binomial, negative
 binomial</td>
@@ -716,14 +725,14 @@ GLIMMIX</td>
 <td>
 <code>"residual"</code> (t tests, as 1.x)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>lm</code>; <code>glm</code>, <code>gam</code> with an
 estimated dispersion (Gaussian, Gamma, quasi-)</td>
 <td>residual df</td>
 <td></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>aov</code> with <code>Error()</code>
 </td>
@@ -903,9 +912,8 @@ choice.</strong></p>
 <ul>
 <li>
 <em>Many more model classes.</em> predictmeans has its own code for
-about 20 (see the table below, plus <code>mmrm</code> and
-<code>betareg</code>); others are handled through emmeans’ basis (the
-article <a href="https://dongwenluo.github.io/predictmeans/articles/other-classes.html">Other
+about 20 (<code><a href="../reference/predictmeans.html">?predictmeans</a></code> names them); others are handled
+through emmeans’ basis (the article <a href="https://dongwenluo.github.io/predictmeans/articles/other-classes.html">Other
 model classes</a>), with means, pairs and contrasts but not permutation
 tests, <code><a href="../reference/varcomp.html">varcomp()</a></code> or R².</li>
 <li>
@@ -980,9 +988,10 @@ curves in mixed models (<code><a href="../reference/semireg.html">semireg()</a><
 PROC MIXED.</li>
 <li>Articles on the <a href="https://dongwenluo.github.io/predictmeans/articles/">website</a>:
 one trial from the plan to the report, a gallery of plots by question,
-ordinal and categorical responses, survival, spatial field trials, tree
-improvement, Bayesian fits, other model classes, and worked
-semiparametric examples.</li>
+ordinal and categorical responses, survival, spatial field trials,
+variance structures with <code>dwreml</code>, tree improvement, Bayesian
+fits, other model classes (also several responses in one fit), and
+worked semiparametric examples.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

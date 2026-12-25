@@ -175,8 +175,8 @@ test (it needs `nsim` of at least 19 at 95%). With several trials the
 p-values are adjusted over the trials (Holm; `p.adj`), and the advice
 uses the adjusted ones. Classes without
 [`simulate()`](https://rdrr.io/r/stats/simulate.html) and a refit
-(`gam`, `semireg`, `aov` with `Error()`) get the variogram without an
-envelope. The test informs; the remedy is a model choice.
+(`gam`, `semireg`, `dwreml`, `aov` with `Error()`) get the variogram
+without an envelope. The test informs; the remedy is a model choice.
 
 A row x column position may hold one plot per trial: positions that
 repeat stop with a message (rows or columns numbered within blocks give

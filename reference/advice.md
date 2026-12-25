@@ -39,6 +39,7 @@ advice(x)
   [`heritability()`](https://dongwenluo.github.io/predictmeans/reference/heritability.md),
   [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
   [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md),
+  [`pm_fa()`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md),
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
   [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md),
   [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
@@ -68,10 +69,14 @@ A data frame with columns `id` (stable, listed below), `level`
 | `small_df` | predictmeans, contrastmeans | degrees of freedom below 5 |
 | `overdispersion_trials` | predictmeans, contrastmeans | inner-outer df count binomial trials and the Pearson test of the fit gives p \< 0.2 (caution below 0.05): add an observation-level random effect or count rows |
 | `many_tests_unadjusted` | predictmeans, contrastmeans | 6 or more requested tests with `adj = "none"` |
+| `correlation_at_bound` | every means function, varcomp and heritability, for dwreml fits; se_ranef | a correlation stopped at its bound (dwreml: 0.998; lmer: +-1): it counts as known, so tests between the units it links have far too many df, and SEs of random effects do not allow for it |
 | `singular_fit` | predictmeans, contrastmeans, R2_model, semireg | a variance at zero or a correlation at +-1 |
 | `mmrm_kr_parametrisation` | predictmeans, contrastmeans, covariatemeans, pm_slopes | the SEs use mmrm's default `vcov = "Kenward-Roger"`, which differs from SAS DDFM=KR; `"Kenward-Roger-Linear"` equals it |
 | `scam_constraint` | pm_slopes | a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74% for 95% there in a simulation |
 | `sommer_df` | predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes | a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) |
+| `dwreml_df` | predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes | a dwreml fit tested with residual df or z and unadjusted SEs (asked for, or no Kenward-Roger df could be computed) |
+| `across_responses` | predictmeans, contrastmeans | a fit of several responses ([`cbind()`](https://rdrr.io/r/base/cbind.html)) compared between its responses |
+| `vglm_normal` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a `vglm` fit of a normal family (`uninormal`, `binormal`): ML standard deviations and normal limits, at least 3% narrower than t limits |
 | `gee_few_clusters` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a `geeglm` or `gee` fit with fewer than 40 clusters: its sandwich SEs are too small (simulation: 11% of true nulls rejected at 5% with 10 clusters) |
 | `survey_margins_fixed` | predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes | a `svyglm` fit with `weights = "rows"`, `"proportional"`, `"cells"` or `"outer"` whose data rows could not be checked against the means: the SEs hold the covariate mix or the shares fixed (single means covered 73-83% in a simulation) |
 | `survey_covariates_fixed` | predictmeans, contrastmeans, covariatemeans, pm_slopes | a `svyglm` fit with `weights = "proportional"`, `"outer"` or `"cells"` and covariates held at one value: the means are not population means and their SEs leave out the covariates' sampling error (`weights = "rows"` averages over them) |
@@ -107,16 +112,25 @@ A data frame with columns `id` (stable, listed below), `level`
 | `few_permutations` | permmodels, bootmodels | fewer than 999 resamples and a p-value at the floor or near 0.05 |
 | `failed_resamples` | permmodels, bootmodels | 5% or more of the refits to resampled data failed and were left out: the p-values come from the others (none at all: an error, never p = 1) |
 | `r2_latent_scale` | R2_model | a non-gaussian model: R2 on the link scale |
+| `r2_correlated_residuals` | R2_model | a dwreml fit with correlated residuals, e.g. AR(1) x AR(1): their trend counts as residual, as a random term it would not |
+| `r2_plot_error` | R2_model | a dwreml fit with a random term of `units` (one effect per plot): it counts as residual |
 | `variance_at_zero` | varcomp, se_ranef | a variance estimated as zero |
 | `few_re_levels` | varcomp, se_ranef, and every front end of a mixed model | a random effect with fewer than 5 levels |
 | `variance_test_boundary` | varcomp | how to test a variance against zero (`test = TRUE`) |
 | `ranef_conditional_fixed` | se_ranef | conditional SEs of a random term that contains a fixed factor |
+| `fa_mixed_signs` | pm_fa | FA1 loadings of both signs: no overall performance over all sites |
+| `fa_no_specific` | pm_fa | an `rr()` term without specific variances beside it |
+| `fa_specific_zero` | pm_fa | a specific variance estimated as 0 (100% explained) |
+| `blup_se_unadjusted` | pm_fa, se_ranef | the uncertainty of the variance parameters could not be computed: SEs and limits too small |
+| `fa_other_terms` | pm_fa | another random term of the genotypes, not in the summary |
 | `smooth_linear` | semireg | a smooth with variance 0 (its unpenalised part only) |
 | `random_matrix` | predictmeans, covariatemeans, pm_slopes | a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only |
-| `reml_restart` | semireg | lme4 stopped at a local optimum of the REML (or ML) with some variances at 0; a restart reached a higher one, and that fit is used |
+| `reml_restart` | semireg | lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used |
+| `optimum_not_reached` | every front end of an [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) | [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units or far from 0 (years, dates): both log-likelihoods, and the [`update()`](https://rdrr.io/r/stats/update.html) call that reaches the higher one |
 | `joint_mixture` | anova.semireg | a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative |
 | `bias_ratio` | predictmeans, covariatemeans, semipred | bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means |
-| `not_converged` | semireg (and predictmeans, semipred of its fits) | the fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine |
+| `not_converged` | semireg and dwreml fits (and predictmeans, semipred of them) | the variance parameters of a dwreml fit had not converged (the step left is over 2% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine |
+| `pairs_equal_by_model` | predictmeans, contrastmeans | a difference the model fixes at 0 (equal means by its constraints): no test; the means share a letter |
 | `param_at_boundary` | every front end of a fit (predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint, survmeans, semireg, semipred) | fitted values on a log, logit, probit or cloglog link at the boundary: a fitted cell with a link-scale SE over 10, or a coefficient over 10 with a degenerate SE (complete or quasi-separation in glm, glmer, glmmTMB, polr, clm, Cox, betareg, multinom, vglm, gam and semireg fits); names sparse levels (fewer than 5 responses of one kind), a sparse reference level and the smooths of separated levels. Complete separation (no maximum likelihood estimate: the rows whose linear predictor keeps moving when the fit is iterated further; agrees with detectseparation on binomial glm fits): results that use those rows have no SE, limits or p-value and show their limit, -Inf/+Inf on the link scale and the boundary (such as 0 or 1) on the response scale, or NA where its sign is not determined (two separated levels, a slope, a point outside the level's data or, with a polynomial in x, between its data values, a level a zero-inflation part can explain); the sign does not depend on the units of a covariate. Quasi-separation: the Wald numbers are kept with this caution |
 | `component_at_boundary` | every front end of a fit | a zero-inflation part, or the dispersion of a negative binomial or beta-binomial fit, at its bound (a row of its own; a caution when the fit failed, else a note): refit without it and compare, or, when the zero inflation explains a separated level, simplify `ziformula` |
 | `loglik_na` | every front end of a fit | the fit's logLik, AIC and BIC are NA: no comparison by AIC or likelihood-ratio test with it |

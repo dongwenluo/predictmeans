@@ -69,7 +69,8 @@ pm_equation(
   A fitted model: `lm`, `aov` (also with `Error()` strata), `glm`,
   `lmer`, `glmer`, `glmmTMB`, `lme`, `gls`, `polr`, `clm`, `clmm`,
   `multinom`, `betareg`, `survreg`, `coxph`, `coxme`, `mmrm`, `gam`,
-  `semireg`, `brmsfit`, `stanreg` or `MCMCglmm` (more classes follow).
+  `semireg`, `dwreml`, `brmsfit`, `stanreg` or `MCMCglmm` (more classes
+  follow).
 
 - type:
 
@@ -183,6 +184,24 @@ when the fit estimates correlations.
   variance functions (`varIdent`, `varPower`, `varExp`, `varFixed`) in
   the error variance, correlations (`corAR1`, `corCAR1`, `corCompSymm`,
   `corSymm`) in the notes.
+
+- `dwreml`:
+
+  Any variance structure of the random terms and the residual, as a
+  direct product of one matrix per factor, e.g. \\\epsilon \sim N(0,
+  \sigma^2 \Sigma\_{Row}(\rho\_{Row}) \otimes
+  \Sigma\_{Col}(\rho\_{Col}))\\ for `ar1(Row):ar1(Col)`, with a sentence
+  on each matrix: `ar1`, `sar`, `ear`, `cor`, `corg` and their `v` and
+  `h` forms, `diag`, `us`, `chol`, `ante`, `rr`, `vm`, `at`,
+  [`str()`](https://rdrr.io/r/utils/str.html) of intercepts and slopes,
+  and the sections of `dsum()`. The fitted form gives the variances and
+  correlations of
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  (those of more than 5 levels, and loadings, are left to
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  and
+  [`pm_fa()`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md)).
+  Other models (`pol`, `lin`, `own`, ...) stop.
 
 - `glmmTMB`:
 

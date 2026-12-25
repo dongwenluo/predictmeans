@@ -80,6 +80,7 @@ Means, pairs, contrasts and slopes are described in tidy.predictmeans (with scal
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -175,7 +176,7 @@ elements keep their names (<code><a href="varcomp.html">varcomp()</a></code>: <c
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame without row names (they are in <code>term</code>); <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>: one row. Values are those the
   result stores: <code><a href="permmodels.html">permmodels()</a></code> and <code><a href="bootmodels.html">bootmodels()</a></code> store their tables rounded to 4 decimals (a p-value
-  below 0.00005 is 0; printed <code>&lt;1e-04</code>), <code><a href="varcomp.html">varcomp()</a></code> its table to 4 decimals; the others are unrounded.</p>
+  below 0.00005 is 0; printed <code>&lt;1e-04</code>); the others are unrounded.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -190,10 +191,10 @@ elements keep their names (<code><a href="varcomp.html">varcomp()</a></code>: <c
 <span class="r-in"><span>  <span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">Oats</span><span class="op">$</span><span class="va">nitro</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">yield</span> <span class="op">~</span> <span class="va">nitro</span><span class="op">*</span><span class="va">Variety</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span><span class="op">|</span><span class="va">Block</span><span class="op">/</span><span class="va">Variety</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">Oats</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                        term estimate std.error conf.low conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Variety:Block.(Intercept) 106.0618   67.8754  40.9773  657.7703</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2         Block.(Intercept) 214.4810  168.8381  70.8628 2575.3156</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                  residual 177.0831   37.3324 121.8272  280.9241</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                        term estimate std.error  conf.low conf.high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Variety:Block.(Intercept) 106.0618  67.87543  40.97733  657.7703</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2         Block.(Intercept) 214.4810 168.83810  70.86280 2575.3156</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                  residual 177.0831  37.33237 121.82724  280.9241</span>
 <span class="r-in"><span>  <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            term  statistic df1       df2      p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1   (Intercept) 245.137360   1  4.999855 1.932331e-05</span>

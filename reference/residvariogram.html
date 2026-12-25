@@ -72,6 +72,7 @@ Coordinates (coords): any positions. The semivariance by class of distance (clas
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -236,7 +237,7 @@ absolute difference envelope of Myllymäki et al. (2017): the observed variogram
 probability <code>conf_level</code> when the model is right, however many lags are shown; <code>p.value</code> is the
 matching global test (it needs <code>nsim</code> of at least 19 at 95%). With several trials the p-values are
 adjusted over the trials (Holm; <code>p.adj</code>), and the advice uses the adjusted ones. Classes without
-<code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> and a refit (<code>gam</code>, <code>semireg</code>, <code>aov</code> with
+<code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> and a refit (<code>gam</code>, <code>semireg</code>, <code>dwreml</code>, <code>aov</code> with
 <code>Error()</code>) get the variogram without an envelope. The test informs; the remedy is a model choice.</p>
 <p>A row x column position may hold one plot per trial: positions that repeat stop with a message (rows or columns
 numbered within blocks give wrong lags).</p>

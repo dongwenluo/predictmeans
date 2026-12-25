@@ -425,7 +425,10 @@ like that is optimised twice more, from those variances set to 1 (the
 scale of the blocks) and to 0.1, and the highest REML is kept (up to
 three times the time; advice `reml_restart` says when a restart was
 used). It is two more starts, not a search: a higher optimum elsewhere
-can still be missed.
+can still be missed. With a random slope, `(x | id)`, lme4 can also stop
+short at a correlation of +-1, and far short when `x` has very large or
+small units; such fits are searched on in parameters without units, so
+the fit does not depend on the units of `x`.
 
 ## Moving from 1.x
 
@@ -553,12 +556,12 @@ dx <- expand.grid(x = seq(0, 1, length = 15), f1 = factor(c("p", "q")), f2 = fac
 dx$y <- sin(2*pi*dx$x) + (dx$f1 == "q")*sin(pi*dx$x)^2 + rnorm(nrow(dx), 0, 0.2)
 fx <- semireg(y ~ s(x, f1*f2, bs = "os", k = 6), data = dx)
 varcomp(fx, test = TRUE)
-#>                         vcov     SE  2.5 %    97.5 %     LRT   p.value
-#> s_x_f1_f2.(Intercept) 0.0000     NA 0.0000        NA  0.0000 1.0000000
-#> s_x_f2.(Intercept)    0.0005 0.0011 0.0001 1.911e+05  0.3757 0.2700000
-#> s_x_f1.(Intercept)    0.0532 0.0426 0.0173 6.851e-01 11.6162 0.0003269
-#> s_x.(Intercept)       0.3776 0.2198 0.1559 1.865e+00  7.1297 0.0037910
-#> residual              0.0345 0.0039 0.0280 4.350e-02      NA        NA
+#>                            vcov       SE     2.5 %    97.5 %     LRT   p.value
+#> s_x_f1_f2.(Intercept)         0     <NA>         0        NA  0.0000 1.0000000
+#> s_x_f2.(Intercept)    0.0004664 0.001116 5.836e-05 1.911e+05  0.3757 0.2700000
+#> s_x_f1.(Intercept)      0.05318  0.04262   0.01732 6.851e-01 11.6162 0.0003269
+#> s_x.(Intercept)          0.3776   0.2198    0.1559 1.865e+00  7.1297 0.0037910
+#> residual                0.03449 0.003854   0.02803 4.350e-02      NA        NA
 #> 
 #> Tests (likelihood ratio, each row's model refitted):
 #>   s_x_f1_f2.(Intercept): smooth s_x_f1_f2 dropped; 0.5 chi2(0) + 0.5 chi2(1)

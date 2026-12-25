@@ -68,6 +68,13 @@ the plots say how large a departure is.
   singular fits (a variance component estimated as zero) and convergence
   warnings.
 
+- Optimum:
+
+  (`lmer`; only when it happened) the fit stopped short of its REML or
+  ML optimum: the log-likelihoods, and the
+  [`update()`](https://rdrr.io/r/stats/update.html) call that reaches
+  the higher one.
+
 - Outliers:
 
   residuals beyond 3 (of the residuals
@@ -87,7 +94,10 @@ the plots say how large a departure is.
 - Normality:
 
   Shapiro-Wilk tests of the residuals and of each term's random effects
-  (intercepts).
+  (intercepts). `dwreml` fits: tests among effects that are independent
+  with one variance, e.g. the genotypes at each site for `us(Site):Geno`
+  (the smallest p-value, Holm-adjusted); none for effects the model
+  correlates (`vm(Geno, K)`, AR(1)): see their Q-Q plot.
 
 - Transformation of the response:
 

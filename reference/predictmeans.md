@@ -4,9 +4,9 @@ Predicted means, their standard errors (SE), standard errors of
 differences (SED) and least significant differences (LSD) for `aov`,
 `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam` and
 `semireg` fits (also ordinal, categorical, survival, `mmrm`, `betareg`,
-`scam`, sommer and Bayesian fits, and other classes through emmeans),
-with pairwise comparisons, letters and permutation tests. Plots are
-drawn from the result with
+`scam`, sommer, dwreml and Bayesian fits, and other classes through
+emmeans), with pairwise comparisons, letters and permutation tests.
+Plots are drawn from the result with
 [`autoplot.predictmeans`](https://dongwenluo.github.io/predictmeans/reference/autoplot.predictmeans.md),
 report tables with
 [`pm_publish`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md);
@@ -49,7 +49,9 @@ predictmeans(model, modelterm, data=NULL, adj=NULL, atvar=NULL,
   Bayesian fits:
   [`pm_draws`](https://dongwenluo.github.io/predictmeans/reference/pm_draws.md).
   `aov` fits with `Error()` and `semireg` fits have rules of their own,
-  in the section *Models with strata or smooths*.
+  in the section *Models with strata or smooths*. Fits of several
+  responses (`lm(cbind(y1, y2) ~ ...)`, `vglm`): the section *Several
+  responses*.
 
 - modelterm:
 
@@ -484,7 +486,9 @@ The tables of predictmeans 1.x, rounded, for scripts that read them
   mean df of the pairs); `"Note"` says when they are adjusted, or why
   not; `"For the Same Level of Factor"` the same over the pairs that
   share a level of each factor, and with `atvar`
-  `"Within levels of atvar"` instead, by level.
+  `"Within levels of atvar"` instead, by level (with the SEDs). For
+  several responses, compared within each, the overall SED and LSD are
+  `NA`: they would pool units; read the table by level.
 
 - `` `Pairwise p-value` ``:
 
@@ -622,6 +626,7 @@ The default and the other choices of `df_method` for each model class
 | `glmer`, `glmmTMB`, `clmm` | `"inner-outer"` | `"residual"` (not `clmm`); `glmer`: `"containment"`, `"between-within"` |
 | `glm`: Poisson, binomial, negative binomial | z tests, `"asymptotic (z)"` | `"residual"` |
 | `lm`, `aov`, other `glm`, `gam` | `"residual"` |  |
+| dwreml | `"Kenward-Roger"` | `"KR-average"`, `"Satterthwaite"`, `"residual"` |
 
 `"inner-outer"` is also available for `lmer` and `lme`, `"residual"` for
 `gls`. An `aov` with `Error()` has the df of its strata, a
@@ -789,6 +794,41 @@ link: not below 0); they are NA when the interval lies wholly outside
 those values or contains the pole of `1/y`, and `response.std.error` is
 NA for a mean outside them. Odd powers (`y^3`, `y^-1` = `1/y`) allow
 negative `y`.
+
+## Several responses
+
+`lm` and `aov` fits of `cbind(y1, y2, ...)`, and
+[`VGAM::vglm`](https://rdrr.io/pkg/VGAM/man/vglm.html) fits of families
+whose fitted mean is a parameter with a linear predictor of its own
+(`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`,
+`betaff`, `gamma2`, ...; one or several responses). The responses become
+the levels of a factor `trait` of the means. The same holds for dwreml
+fits of responses stacked in one column with a factor `trait` in the
+fixed terms
+(`y ~ trait + trait:A, random = ~ us(trait):Block, residual = ~ id(plot):us(trait)`;
+[`cbind()`](https://rdrr.io/r/base/cbind.html) does not work in dwreml
+1.0.95).
+
+For a `modelterm` without `trait` (`"A"`) the means are given, and the
+pairs, letters, contrasts and joint tests made, for each response;
+nothing is averaged over responses. `"trait:A"` compares the responses
+too, with their estimated covariance: useful when they are in the same
+unit (years, sites or methods).
+
+For `lm` the tests are exact t tests with the residual df for one
+response and for the same contrast between two of them (as
+`lm(y1 - y2 ~ ...)`), with Satterthwaite df otherwise.
+[`pm_joint`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+of one contrast over several responses is Hotelling's \\T^2\\ (exact);
+for several contrasts over several responses use the multivariate tests
+of `anova(fit)`. `vglm` fits have z tests, dwreml fits their
+Kenward-Roger df for every comparison. The other functions
+([`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md),
+[`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+[`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+...) take `lm` fits of one response and no `vglm` fits; those that
+handle dwreml fits also take stacked responses, except
+[`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md).
 
 ## Class probabilities
 

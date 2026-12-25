@@ -68,6 +68,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -850,10 +851,34 @@ marginal and conditional R² of each draw:</p>
 <span><span class="co">## herd.(Intercept) 0.4754383    0.3338238 0.1362983 1.368378</span></span></code></pre>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Nakagawa R2 of each posterior draw (4000 draws): median, posterior SD and 95% equal-tailed interval</span></span>
-<span><span class="co">##           R2 estimate posterior.sd conf.low conf.high</span></span>
-<span><span class="co">##     Marginal  0.09439      0.03984  0.03768    0.1918</span></span>
-<span><span class="co">##  Conditional  0.21710      0.06197  0.12300    0.3614</span></span></code></pre>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Type</th>
+<th align="right">R2 (median)</th>
+<th align="right">Posterior SD</th>
+<th align="right">Lower 95%</th>
+<th align="right">Upper 95%</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Marginal</td>
+<td align="right">0.09</td>
+<td align="right">0.04</td>
+<td align="right">0.04</td>
+<td align="right">0.19</td>
+</tr>
+<tr class="even">
+<td align="left">Conditional</td>
+<td align="right">0.22</td>
+<td align="right">0.06</td>
+<td align="right">0.12</td>
+<td align="right">0.36</td>
+</tr>
+</tbody>
+</table>
+<p>Nakagawa R2 of each posterior draw (4000 draws): median, posterior SD
+and 95% equal-tailed interval. Marginal: explained by the fixed effects;
+conditional: by the fixed and random effects.</p>
 </div>
 <div class="section level2">
 <h2 id="are-the-draws-good-enough">Are the draws good enough?<a class="anchor" aria-label="anchor" href="#are-the-draws-good-enough"></a>
@@ -864,7 +889,7 @@ sizes and divergent transitions; <code><a href="../reference/residplot.html">res
 trace and the density of each coefficient by chain. Checks of the model
 itself (does it reproduce the data?) are posterior predictive checks,
 <code>pp_check()</code> of brms and rstanarm.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Checks of a stanreg model (56 observations)</span></span>
 <span><span class="co">## </span></span>
@@ -880,7 +905,7 @@ itself (does it reproduce the data?) are posterior predictive checks,
 <span><span class="co">## </span></span>
 <span><span class="co">## Nothing flagged.</span></span>
 <span><span class="co">## (! worth a look, i information, OK no concern.) Checks inform, they do not decide; see residplot().</span></span></code></pre>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img src="figures/bayesian-unnamed-chunk-12-1.png" alt="plot of chunk unnamed-chunk-12"><p class="caption">

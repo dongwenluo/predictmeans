@@ -68,6 +68,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -114,12 +115,37 @@ predictmeans 1.x, with the same values given as numbers.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">Body_length</span><span class="op">)</span></span>
 <span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lme4/man/lmer.html" class="external-link">lmer</a></span><span class="op">(</span><span class="va">BodyL</span> <span class="op">~</span> <span class="va">Treatment</span> <span class="op">+</span> <span class="va">Habitat</span> <span class="op">+</span> <span class="va">Sex</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">Population</span><span class="op">/</span><span class="va">Container</span><span class="op">)</span>,</span>
 <span>           data <span class="op">=</span> <span class="va">Body_length</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # Adjusted R2 for mixed models (Piepho)</span></span>
-<span><span class="co">#&gt;                Total                Fixed               Random </span></span>
-<span><span class="co">#&gt;               73.39%               40.09%                33.3% </span></span>
-<span><span class="co">#&gt; Container:Population           Population </span></span>
-<span><span class="co">#&gt;               5.175%               28.13%</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Component</th>
+<th align="right">R2 (%)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total</td>
+<td align="right">73.39</td>
+</tr>
+<tr class="even">
+<td align="left">Fixed</td>
+<td align="right">40.09</td>
+</tr>
+<tr class="odd">
+<td align="left">Random</td>
+<td align="right">33.30</td>
+</tr>
+<tr class="even">
+<td align="left">Container:Population</td>
+<td align="right">5.18</td>
+</tr>
+<tr class="odd">
+<td align="left">Population</td>
+<td align="right">28.13</td>
+</tr>
+</tbody>
+</table>
+<p>Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.</p>
 <p><code>over_disp = TRUE</code> counts an observation-level random
 effect (one level per observation) as residual variance.
 <code>method = "nakagawa"</code> gives the R² of Nakagawa and Schielzeth

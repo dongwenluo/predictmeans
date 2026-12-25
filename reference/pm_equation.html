@@ -58,6 +58,7 @@ returns the equation gives LaTeX for a PDF and pandoc math otherwise."><meta pro
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -143,8 +144,7 @@ pandoc turns into native equations in Word).</p></dd>
 <dd><p>A fitted model: <code>lm</code>, <code>aov</code> (also with <code>Error()</code> strata), <code>glm</code>, <code>lmer</code>,
 <code>glmer</code>, <code>glmmTMB</code>, <code>lme</code>, <code>gls</code>, <code>polr</code>, <code>clm</code>, <code>clmm</code>, <code>multinom</code>,
 <code>betareg</code>, <code>survreg</code>, <code>coxph</code>, <code>coxme</code>, <code>mmrm</code>, <code>gam</code>, <code>semireg</code>,
-<code>brmsfit</code>,
-<code>stanreg</code> or <code>MCMCglmm</code> (more classes follow).</p></dd>
+<code>dwreml</code>, <code>brmsfit</code>, <code>stanreg</code> or <code>MCMCglmm</code> (more classes follow).</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
@@ -238,6 +238,16 @@ estimates correlations.</p>
     written from the fit: variance functions (<code>varIdent</code>, <code>varPower</code>, <code>varExp</code>, <code>varFixed</code>) in
     the error variance, correlations (<code>corAR1</code>, <code>corCAR1</code>, <code>corCompSymm</code>, <code>corSymm</code>) in the
     notes.</p></dd>
+
+  <dt><code>dwreml</code></dt>
+<dd><p>Any variance structure of the random terms and the residual, as a direct product of one matrix
+    per factor, e.g. \(\epsilon \sim N(0, \sigma^2 \Sigma_{Row}(\rho_{Row}) \otimes \Sigma_{Col}(\rho_{Col}))\) for
+    <code>ar1(Row):ar1(Col)</code>, with a sentence on each matrix: <code>ar1</code>, <code>sar</code>, <code>ear</code>, <code>cor</code>,
+    <code>corg</code> and their <code>v</code> and <code>h</code> forms, <code>diag</code>, <code>us</code>, <code>chol</code>, <code>ante</code>, <code>rr</code>,
+    <code>vm</code>, <code>at</code>, <code><a href="https://rdrr.io/r/utils/str.html" class="external-link">str()</a></code> of intercepts and slopes, and the sections of <code>dsum()</code>. The fitted form
+    gives the variances and correlations of <code><a href="varcomp.html">varcomp()</a></code> (those of more than 5 levels, and loadings, are
+    left to <code><a href="varcomp.html">varcomp()</a></code> and <code><a href="pm_fa.html">pm_fa()</a></code>). Other models (<code>pol</code>, <code>lin</code>, <code>own</code>, ...)
+    stop.</p></dd>
 
   <dt><code>glmmTMB</code></dt>
 <dd><p>Families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta and tweedie; covariance

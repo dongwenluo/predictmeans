@@ -24,15 +24,16 @@ R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
   A model of any class
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   handles: `lm`, `aov` (also with `Error()`), `glm`, `gls`, `lme`,
-  `lmer`, `glmer`, `glmmTMB`, `gam` or a
+  `lmer`, `glmer`, `glmmTMB`, `gam`,
   [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-  fit.
+  or `dwreml` fit.
 
 - method:
 
-  `"piepho"` (every class) or `"nakagawa"` (`lmer`, `glmer`, `glmmTMB`
-  and `lme`; for `lme` with a variance or correlation structure the
-  observation-level variance is the mean residual variance).
+  `"piepho"` (every class) or `"nakagawa"` (`lmer`, `glmer`, `glmmTMB`,
+  `lme` and `dwreml`; with a variance or correlation structure in `lme`
+  and `dwreml` the observation-level variance is the mean residual
+  variance).
 
 - over_disp:
 
@@ -67,6 +68,18 @@ components of
 [`varcomp`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md).
 In `gam` models the smooths are part of the fixed share, except
 random-effect smooths (`bs = "re"`).
+
+`dwreml` models (ASReml-R syntax): any random and residual structure, by
+both methods. The components are the random terms as written
+(`rr(Site, 1):Geno` and `diag(Site):Geno` apart), with the intercept and
+slopes of [`str()`](https://rdrr.io/r/utils/str.html) each on its own. A
+random term of `units`, the nugget beside correlated residuals, has one
+effect per plot: it is plot error and counts as residual (a note says
+so). As in `gls` and `lme` fits, a trend modelled in the residual (AR(1)
+x AR(1)) is not explained variation; the same trend written as a random
+term is in `Random`, in what can be the same model with the same
+likelihood. So compare R-squared values only between fits that write
+such a trend in the same way (a note says so).
 
 For `"nakagawa"` the observation-level variance is the residual variance
 for gaussian models and the variance of the latent distribution for

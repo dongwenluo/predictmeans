@@ -68,6 +68,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -256,18 +257,23 @@ sentences of the report</td>
 <td><a href="spatial.html">Spatial analysis</a></td>
 </tr>
 <tr class="odd">
+<td>Complex variance structures (dwreml: AR1 x AR1 fields, several
+sites, traits, related lines)</td>
+<td><a href="variance-structures.html">Variance structures</a></td>
+</tr>
+<tr class="even">
 <td>Breeding trials: heritability, genetic values</td>
 <td><a href="tree-improvement.html">Tree improvement</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Bayesian fits (brms, rstanarm, MCMCglmm)</td>
 <td><a href="bayesian.html">Bayesian fits</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>mmrm, betareg and other classes</td>
 <td><a href="other-classes.html">Other model classes</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Tables, model equations and figures for a paper
 (<code><a href="../reference/pm_publish.html">pm_publish()</a></code>, <code><a href="../reference/pm_equation.html">pm_equation()</a></code>,
 <code><a href="../reference/pm_publish_style.html">pm_figure()</a></code>)</td>
@@ -476,6 +482,12 @@ Example 5.1</a></td>
 <code><a href="../reference/corAR1xAR1.html">corAR1xAR1()</a></code>, <code><a href="../reference/semireg.html">semireg()</a></code> surfaces</td>
 <td><a href="spatial.html">Spatial analysis</a></td>
 </tr>
+<tr class="even">
+<td>Several sites, each with its own spatial trend</td>
+<td><code>dwreml(..., residual = ~ dsum(~ ar1(Row):ar1(Col) \| Site))</code></td>
+<td><a href="variance-structures.html#sites">Variance
+structures</a></td>
+</tr>
 </tbody>
 </table>
 <p>The two examples below are not covered elsewhere: repeated
@@ -633,7 +645,7 @@ Code
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu">DT_df</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </details><div class="datatables html-widget html-fill-item" id="htmlwidget-ac96cb3ee4656e2e9ec3" style="width:100%;height:auto;"></div>
-<script type="application/json" data-for="htmlwidget-ac96cb3ee4656e2e9ec3">{"x":{"filter":"none","vertical":false,"extensions":["Buttons"],"data":[["Fit","Residuals","Residuals","Residuals","Variance","Variance","Variance","Variance","Design","Terms","Terms","Terms","Terms","Terms"],["Fit","Outliers (|residual| &gt; 3)","Normality of residuals","Normality of random effects: heart","Equal variances: A","Equal variances: B","Equal variances: time","Spread vs fitted values","Balance of cells","Interaction: A:B","Interaction: A:time","Interaction: B:time","Interaction: A:B:time","Straight line in time"],["no warnings","1 of 230 (expected 0.6): 25 (-3.4)","Shapiro-Wilk","Shapiro-Wilk, 23 levels","SD ratio 1.11 (1 / 2)","SD ratio 1.03 (2 / 1)","SD ratio 1.85 (4 / 1)","Spearman rho -0.30","unbalanced (5 to 6 per cell)","Type III test","Type III test","Type III test","Type III test","curvature, 8 df"],[null,null,0.1703935271030543,0.3159270976165954,0.2614704684629789,0.406549648653459,0.1112447315375912,4.296486359547606e-06,null,0.2124503666740843,5.400992979245968e-05,0.01393254004375006,0.9522485601793391,0.1803707123654822],[false,false,false,false,false,false,false,true,false,false,false,false,false,false],["OK","OK","OK","OK","OK","OK","OK","!","i","OK","OK","OK","OK","OK"],["","Check these observations (data entry, unusual units) before anything else.","","","","","","The spread of the residuals shrinks with the fitted values: a log or square-root transformation, or a variance function (nlme: weights = varPower()), may fit better.","Type I, II and III tests differ: Type III tests equally weighted cell means (meaningful with interactions); Type II is more powerful when interactions are negligible; Type I depends on the order of the terms. See ?anova.lmerMod.","No evidence of interaction; keep the term if the design calls for it.","The effect of one factor depends on the other: compare the levels of one within each level of the other (atvar or pm_joint(by = ...)).","The effect of one factor depends on the other: compare the levels of one within each level of the other (atvar or pm_joint(by = ...)).","No evidence of interaction; keep the term if the design calls for it.","The means of time are near a straight line: time could also enter as a number (a response line); as a factor it compares the levels."]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>section<\/th>\n      <th>check<\/th>\n      <th>result<\/th>\n      <th>p.value<\/th>\n      <th>look<\/th>\n      <th>status<\/th>\n      <th>note<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"Blfrtip","buttons":["csv"],"lengthMenu":[[10,20,-1],["10","20","All"]],"pageLength":10,"columnDefs":[{"className":"dt-right","targets":3},{"name":"section","targets":0},{"name":"check","targets":1},{"name":"result","targets":2},{"name":"p.value","targets":3},{"name":"look","targets":4},{"name":"status","targets":5},{"name":"note","targets":6}],"order":[],"autoWidth":false,"orderClasses":false}},"evals":[],"jsHooks":[]}</script>
+<script type="application/json" data-for="htmlwidget-ac96cb3ee4656e2e9ec3">{"x":{"filter":"none","vertical":false,"extensions":["Buttons"],"data":[["Fit","Residuals","Residuals","Residuals","Variance","Variance","Variance","Variance","Design","Terms","Terms","Terms","Terms","Terms"],["Fit","Outliers (|residual| &gt; 3)","Normality of residuals","Normality of random effects: heart","Equal variances: A","Equal variances: B","Equal variances: time","Spread vs fitted values","Balance of cells","Interaction: A:B","Interaction: A:time","Interaction: B:time","Interaction: A:B:time","Straight line in time"],["no warnings","1 of 230 (expected 0.6): 25 (-3.4)","Shapiro-Wilk","Shapiro-Wilk, 23 levels","SD ratio 1.11 (1 / 2)","SD ratio 1.03 (2 / 1)","SD ratio 1.85 (4 / 1)","Spearman rho -0.30","unbalanced (5 to 6 per cell)","Type III test","Type III test","Type III test","Type III test","curvature, 8 df"],[null,null,0.1703935271030543,0.3159270976165954,0.2614704684629789,0.406549648653459,0.1112447315375912,4.296486359547606e-06,null,0.2124503666740843,5.400992979245968e-05,0.01393254004375006,0.9522485601793391,0.1803707123654822],[false,false,false,false,false,false,false,true,false,false,false,false,false,false],["OK","OK","OK","OK","OK","OK","OK","!","i","OK","OK","OK","OK","OK"],["","Check these observations (data entry, unusual units) before anything else.","","","","","","The spread of the residuals shrinks with the fitted values: a log or square-root transformation or a variance function (nlme: weights = varPower()) may fit better.","Type I, II and III tests differ: Type III tests equally weighted cell means (meaningful with interactions); Type II is more powerful when interactions are negligible; Type I depends on the order of the terms. See ?anova.lmerMod.","No evidence of interaction; keep the term if the design calls for it.","The effect of one factor depends on the other: compare the levels of one within each level of the other (atvar or pm_joint(by = ...)).","The effect of one factor depends on the other: compare the levels of one within each level of the other (atvar or pm_joint(by = ...)).","No evidence of interaction; keep the term if the design calls for it.","The means of time are near a straight line: time could also enter as a number (a response line); as a factor it compares the levels."]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>section<\/th>\n      <th>check<\/th>\n      <th>result<\/th>\n      <th>p.value<\/th>\n      <th>look<\/th>\n      <th>status<\/th>\n      <th>note<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"dom":"Blfrtip","buttons":["csv"],"lengthMenu":[[10,20,-1],["10","20","All"]],"pageLength":10,"columnDefs":[{"className":"dt-right","targets":3},{"name":"section","targets":0},{"name":"check","targets":1},{"name":"result","targets":2},{"name":"p.value","targets":3},{"name":"look","targets":4},{"name":"status","targets":5},{"name":"note","targets":6}],"order":[],"autoWidth":false,"orderClasses":false}},"evals":[],"jsHooks":[]}</script>
 </div>
 </div>
 </div>
@@ -722,9 +734,32 @@ Code
 Code
 </summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/R2_model.html">R2_model</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></code></pre></div>
-</details><pre><code><span><span class="co">## # Adjusted R2 for mixed models (Piepho)</span></span>
-<span><span class="co">##  Total  Fixed Random  heart </span></span>
-<span><span class="co">## 74.28% 64.23% 10.04% 10.04%</span></span></code></pre>
+</details><table class="table">
+<thead><tr class="header">
+<th align="left">Component</th>
+<th align="right">R2 (%)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total</td>
+<td align="right">74.28</td>
+</tr>
+<tr class="even">
+<td align="left">Fixed</td>
+<td align="right">64.23</td>
+</tr>
+<tr class="odd">
+<td align="left">Random</td>
+<td align="right">10.04</td>
+</tr>
+<tr class="even">
+<td align="left">heart</td>
+<td align="right">10.04</td>
+</tr>
+</tbody>
+</table>
+<p>Adjusted R2 for mixed models (Piepho). The percentage of the total
+variance explained by the model and by each part of it.</p>
 </div>
 <div class="section level3">
 <h3 id="predicted-means">Predicted Means<a class="anchor" aria-label="anchor" href="#predicted-means"></a>
@@ -745,7 +780,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">predm_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"A:time"</span>, </span>
 <span>                          atvar<span class="op">=</span><span class="st">"time"</span>, adj<span class="op">=</span><span class="st">"BH"</span>, </span>
 <span>                          trans<span class="op">=</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="op">(</span><span class="fl">1</span><span class="op">/</span><span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span>
@@ -834,7 +869,7 @@ Code
 <span><span class="co">##   scale is wanted (totals, averages to report), use bias_adjust = TRUE.</span></span></code></pre>
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://gt.rstudio.com/reference/gt.html" class="external-link">gt</a></span><span class="op">(</span><span class="va">predm_out</span><span class="op">$</span><span class="va">mean_table</span><span class="op">$</span><span class="va">Table</span>, </span>
 <span>   caption <span class="op">=</span> <span class="st">"Within each time, means sharing a letter are not significantly different (BH-adjusted p-values, 5% level)"</span><span class="op">)</span></span></code></pre></div>
 </details><div id="mwlefoodfi" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -1570,15 +1605,15 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">predm_out</span>, x<span class="op">=</span><span class="st">"time"</span><span class="op">)</span></span></code></pre></div>
 </details><img src="overview_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"><details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">predm_out</span>, type <span class="op">=</span> <span class="st">"ci"</span>, data <span class="op">=</span> <span class="cn">TRUE</span>, panel <span class="op">=</span><span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 </details><img src="overview_files/figure-html/unnamed-chunk-12-2.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"><details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">predm_out</span>, type <span class="op">=</span> <span class="st">"bar"</span>, x<span class="op">=</span><span class="st">"time"</span>, interval <span class="op">=</span> <span class="st">"comparison"</span><span class="op">)</span></span></code></pre></div>
 </details><p><img src="overview_files/figure-html/unnamed-chunk-12-3.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"></p>
 </div>
@@ -1589,7 +1624,7 @@ Code
 each time):</p>
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">predm_out</span>, what <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">by</span>, <span class="va">level1</span>, <span class="va">level2</span>, <span class="va">estimate</span>, <span class="va">std.error</span>, <span class="va">df</span>, <span class="va">p.value</span>, <span class="va">p.adj</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/where.html" class="external-link">where</a></span><span class="op">(</span><span class="va">is.numeric</span><span class="op">)</span>, <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">.x</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -1615,7 +1650,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">predm_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"B:time"</span>, </span>
 <span>                          atvar<span class="op">=</span><span class="st">"time"</span>, adj<span class="op">=</span><span class="st">"BH"</span>, </span>
 <span>                          trans<span class="op">=</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="op">(</span><span class="fl">1</span><span class="op">/</span><span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span>
@@ -1704,7 +1739,7 @@ Code
 <span><span class="co">##   scale is wanted (totals, averages to report), use bias_adjust = TRUE.</span></span></code></pre>
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://gt.rstudio.com/reference/gt.html" class="external-link">gt</a></span><span class="op">(</span><span class="va">predm_out</span><span class="op">$</span><span class="va">mean_table</span><span class="op">$</span><span class="va">Table</span>, </span>
 <span>   caption <span class="op">=</span> <span class="st">"Within each time, means sharing a letter are not significantly different (BH-adjusted p-values, 5% level)"</span><span class="op">)</span></span></code></pre></div>
 </details><div id="eexombwkke" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -2440,15 +2475,15 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">predm_out</span>, x<span class="op">=</span><span class="st">"time"</span><span class="op">)</span></span></code></pre></div>
 </details><img src="overview_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"><details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">predm_out</span>, type <span class="op">=</span> <span class="st">"ci"</span>, data <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </details><img src="overview_files/figure-html/unnamed-chunk-15-2.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"><details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">predm_out</span>, type <span class="op">=</span> <span class="st">"bar"</span>, x<span class="op">=</span><span class="st">"time"</span>, interval <span class="op">=</span> <span class="st">"comparison"</span><span class="op">)</span></span></code></pre></div>
 </details><p><img src="overview_files/figure-html/unnamed-chunk-15-3.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"></p>
 </div>
@@ -2459,7 +2494,7 @@ Code
 each time):</p>
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">predm_out</span>, what <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">by</span>, <span class="va">level1</span>, <span class="va">level2</span>, <span class="va">estimate</span>, <span class="va">std.error</span>, <span class="va">df</span>, <span class="va">p.value</span>, <span class="va">p.adj</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/where.html" class="external-link">where</a></span><span class="op">(</span><span class="va">is.numeric</span><span class="op">)</span>, <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">.x</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -2487,7 +2522,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">predm_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"A:B:time"</span>, </span>
 <span>                          atvar<span class="op">=</span><span class="st">"time"</span>, adj<span class="op">=</span><span class="st">"BH"</span>, </span>
 <span>                          trans<span class="op">=</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="op">(</span><span class="fl">1</span><span class="op">/</span><span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span>
@@ -2699,7 +2734,7 @@ Code
 <span><span class="co">##   unadjusted LSD (LSDs 120 to 126): use the p-values or pairs$lsd.</span></span></code></pre>
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://gt.rstudio.com/reference/gt.html" class="external-link">gt</a></span><span class="op">(</span><span class="va">predm_out</span><span class="op">$</span><span class="va">mean_table</span><span class="op">$</span><span class="va">Table</span>, </span>
 <span>   caption <span class="op">=</span> <span class="st">"Within each time, means sharing a letter are not significantly different (BH-adjusted p-values, 5% level)"</span><span class="op">)</span></span></code></pre></div>
 </details><div id="ulbfdpbcyv" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -3736,11 +3771,11 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">predm_out</span>, x<span class="op">=</span><span class="st">"time"</span>, panel<span class="op">=</span><span class="st">"A"</span><span class="op">)</span></span></code></pre></div>
 </details><img src="overview_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"><details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">predm_out</span>, type <span class="op">=</span> <span class="st">"ci"</span>, data <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </details><p><img src="overview_files/figure-html/unnamed-chunk-18-2.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"></p>
 </div>
@@ -3751,7 +3786,7 @@ Code
 each time):</p>
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">predm_out</span>, what <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">by</span>, <span class="va">level1</span>, <span class="va">level2</span>, <span class="va">estimate</span>, <span class="va">std.error</span>, <span class="va">df</span>, <span class="va">p.value</span>, <span class="va">p.adj</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/where.html" class="external-link">where</a></span><span class="op">(</span><span class="va">is.numeric</span><span class="op">)</span>, <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">.x</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -3763,7 +3798,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/PMplot.html">PMplot</a></span><span class="op">(</span><span class="va">predm_out</span><span class="op">$</span><span class="va">p_valueMatrix</span><span class="op">)</span></span></code></pre></div>
 </details><p><img src="overview_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="864" style="display: block; margin: auto;"></p>
 </div>
@@ -3813,7 +3848,7 @@ a range of doses; <code>N</code> is the number of mice in each group and
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">Drug</span>, package<span class="op">=</span><span class="st">"predictmeans"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">Drug</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## 'data.frame':    14 obs. of  5 variables:</span></span>
@@ -3827,7 +3862,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">Drug</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">##           Drug        Dose              N                R        </span></span>
 <span><span class="co">##  Morphine   :3   Min.   : 0.750   Min.   : 60.00   Min.   :13.00  </span></span>
@@ -3862,7 +3897,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">R</span>, <span class="va">N</span><span class="op">-</span><span class="va">R</span><span class="op">)</span> <span class="op">~</span> <span class="va">log10Dose</span><span class="op">*</span><span class="va">Drug</span>, </span>
 <span>           family<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"probit"</span><span class="op">)</span>, </span>
 <span>           data<span class="op">=</span><span class="va">Drug</span><span class="op">)</span></span>
@@ -3897,7 +3932,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu">DT_df</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </details><div class="datatables html-widget html-fill-item" id="htmlwidget-1fb4450895fe099f74a1" style="width:100%;height:auto;"></div>
@@ -3907,7 +3942,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/residplot.html">residplot</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span> </span></code></pre></div>
 </details><p><img src="overview_files/figure-html/unnamed-chunk-25-1.png" class="r-plt" alt="" width="700" style="display: block; margin: auto;"></p>
 </div>
@@ -3918,7 +3953,7 @@ Code
 </h3>
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu">car</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/car/man/Anova.html" class="external-link">Anova</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><table class="table">
 <thead><tr class="header">
@@ -3966,7 +4001,7 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">covariate_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/covariatemeans.html">covariatemeans</a></span><span class="op">(</span>model<span class="op">=</span><span class="va">mod</span>, modelterm<span class="op">=</span><span class="st">"Drug"</span>, covariate<span class="op">=</span><span class="st">"log10Dose"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">covariate_out</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">Drug</span>, <span class="va">log10Dose</span>, <span class="va">response</span>, <span class="va">std.error</span>, <span class="va">response.conf.low</span>, <span class="va">response.conf.high</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> </span>
@@ -3980,7 +4015,7 @@ intervals, whose overlap agrees with the pairwise tests (the overlap of
 95% or 83.4% confidence intervals does not; Cave, 2021):</p>
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"Drug"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>log10Dose <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, adj <span class="op">=</span> <span class="st">"none"</span>, letter_ci <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">mean_table</span></span></code></pre></div>
 </details><pre><code><span><span class="co">## $Table</span></span>
 <span><span class="co">##          Drug    Mean      SE  Df LL(86.5%) UL(86.5%) Bk_Mean Bk_LL(86.5%)</span></span>
@@ -4001,17 +4036,17 @@ Code
 
 <details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># one panel per drug (the default)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">covariate_out</span><span class="op">)</span></span></code></pre></div>
 </details><img src="overview_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"><details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># all drugs in one panel</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">covariate_out</span>, panel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><img src="overview_files/figure-html/unnamed-chunk-29-2.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"><details class="code-fold"><summary>
 Code
-</summary><div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># on the probit (model) scale, without the bands</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">covariate_out</span>, scale <span class="op">=</span> <span class="st">"model"</span>, panel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>, interval <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
 </details><p><img src="overview_files/figure-html/unnamed-chunk-29-3.png" class="r-plt" alt="" width="768" style="display: block; margin: auto;"></p>

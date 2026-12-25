@@ -51,6 +51,9 @@
   responses](https://dongwenluo.github.io/predictmeans/articles/ordinal.md):
 - [Spatial analysis of a field
   trial](https://dongwenluo.github.io/predictmeans/articles/spatial.md):
+- [Variance structures with dwreml: spatial trials, several sites,
+  repeated
+  measures](https://dongwenluo.github.io/predictmeans/articles/variance-structures.md):
 - [Other model classes: mmrm, betareg, and the emmeans / marginaleffects
   fallback](https://dongwenluo.github.io/predictmeans/articles/other-classes.md):
 - [Bayesian fits: brms, rstanarm and

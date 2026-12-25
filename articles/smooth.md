@@ -785,12 +785,12 @@ anova(fo)$smooth[c("term", "variance", "LRT", "p.value")]
 #> 3                   t2_inversion_base_height_inversion_base_temp_2  1.124284
 #> 4                   t2_inversion_base_height_inversion_base_temp_3 12.919219
 #> 5 t2(inversion.base.height,inversion.base.temp) (3 blocks jointly)        NA
-#>            LRT      p.value
-#> 1 3.631529e+01 8.392096e-10
-#> 2 2.162324e-10 4.999941e-01
-#> 3 7.662851e-01 1.906844e-01
-#> 4 8.407200e+00 1.868689e-03
-#> 5 2.656744e+01 1.640430e-06
+#>          LRT      p.value
+#> 1 36.3152899 8.392096e-10
+#> 2  0.0000000 1.000000e+00
+#> 3  0.7662851 1.906844e-01
+#> 4  8.4072003 1.868689e-03
+#> 5 26.5674409 1.640430e-06
 autoplot(semipred(fo, covariate = c("inversion.base.height", "inversion.base.temp")))
 ```
 

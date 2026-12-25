@@ -4,11 +4,15 @@ Predicted (least-squares) means, standard errors, LSDs, pairwise
 comparisons and contrasts for linear, generalized linear and mixed
 models: `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`,
 `gam`, semiparametric `semireg`, ordinal, categorical and survival
-models, `mmrm`, `betareg`, Bayesian `brms`, `rstanarm` and `MCMCglmm`
-fits, and other classes through emmeans. Kenward–Roger, Satterthwaite or
-containment degrees of freedom; permutation and bootstrap tests; R² and
-variance components for mixed models; model checks; tables and figures
-for a paper. On CRAN since 2014.
+models, `mmrm`, `betareg`, `scam`, `sommer`, `dwreml` (AR1 x AR1 field
+trials, factor analytic models), several responses at once
+(`lm(cbind(y1, y2) ~ ...)`,
+[`VGAM::vglm`](https://rdrr.io/pkg/VGAM/man/vglm.html)), Bayesian
+`brms`, `rstanarm` and `MCMCglmm` fits, and other classes through
+emmeans. Kenward–Roger, Satterthwaite or containment degrees of freedom;
+permutation and bootstrap tests; R² and variance components for mixed
+models; model checks; tables and figures for a paper. On CRAN since
+2014.
 
 ## Why predictmeans
 
@@ -112,6 +116,7 @@ table; `options(predictmeans.knit = "console")` keeps the console view.
 | Resampling tests | [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md), [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md), [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md) |
 | Semiparametric models | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md), [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md), [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md) |
 | Variance components, R², heritability | [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md), [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md), [`heritability()`](https://dongwenluo.github.io/predictmeans/reference/heritability.md) |
+| Factor analytic models of multi-site trials (`dwreml`) | [`pm_fa()`](https://dongwenluo.github.io/predictmeans/reference/pm_fa.md) |
 | Model checks and advice | [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md), [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md), [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md), [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md), [`advice()`](https://dongwenluo.github.io/predictmeans/reference/advice.md) |
 | Tables, model equations and figures for a paper | [`pm_publish()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish.md), [`pm_inline()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_verbs.md), [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md), [`pm_figure()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md), [`pm_save()`](https://dongwenluo.github.io/predictmeans/reference/pm_publish_style.md) |
 | Reference grid / K matrix | [`Kmatrix()`](https://dongwenluo.github.io/predictmeans/reference/Kmatrix.md) |
@@ -125,8 +130,8 @@ and bootstrap tests; smooth curves in mixed models; missing cells and
 non-estimable means; R² for mixed models; matching SAS PROC MIXED;
 migrating from version 1.x) and articles with worked examples (one trial
 from the plan to the report, plots by question, ordinal and categorical
-responses, survival, spatial field trials, tree improvement, Bayesian
-fits, other model classes).
+responses, survival, spatial field trials, variance structures with
+`dwreml`, tree improvement, Bayesian fits, other model classes).
 
 An agent skill (the open Agent Skills format: Claude Code, Claude apps
 and other agents) is installed with the package. It tells the agent how

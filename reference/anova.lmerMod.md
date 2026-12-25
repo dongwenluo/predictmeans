@@ -1,11 +1,12 @@
-# ANOVA Tables for lmer Fits with Kenward-Roger or Satterthwaite df
+# ANOVA Tables for lmer and dwreml Fits with Kenward-Roger or Satterthwaite df
 
 [`anova()`](https://rdrr.io/r/stats/anova.html) of a single `lmer` fit
 (and of a gaussian
 [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-fit, `fit$semer`) gives F tests with denominator degrees of freedom,
-computed by the package's own code: Type III tests with Kenward-Roger df
-by default, as SAS PROC MIXED `DDFM=KR`. This replaces the tables of
+fit, `fit$semer`), or of a `dwreml` fit (ASReml-R syntax, any variance
+structure), gives F tests with denominator degrees of freedom, computed
+by the package's own code: Type III tests with Kenward-Roger df by
+default, as SAS PROC MIXED `DDFM=KR`. This replaces the tables of
 lmerTest, which predictmeans attached before 2.0. With several models,
 `anova(m1, m2)` is lme4's likelihood ratio comparison, unchanged. The
 method is registered when predictmeans is loaded (also by
@@ -18,6 +19,16 @@ available as `lme4:::anova.merMod(fit)`.
 ## Usage
 
 ``` r
+# S3 method for class 'dwreml'
+anova(
+  object,
+  ...,
+  type = c("III", "II", "I"),
+  ddf = c("Kenward-Roger", "Satterthwaite", "KR-average", "residual"),
+  type1_basis = c("design", "fitted"),
+  advice = TRUE
+)
+
 # S3 method for class 'lmerMod'
 anova(
   object,
@@ -33,11 +44,12 @@ anova(
 
 - object:
 
-  An `lmer` fit (class `lmerMod`).
+  An `lmer` fit (class `lmerMod`) or a `dwreml` fit.
 
 - ...:
 
-  Other fitted models: then lme4's comparison of the models.
+  `lmer`: other fitted models, then lme4's comparison of the models.
+  `dwreml`: not used.
 
 - type:
 
@@ -48,7 +60,8 @@ anova(
   `"Kenward-Roger"` (default; adjusted covariance and scaled F, as SAS
   `DDFM=KR`), `"Satterthwaite"`, `"KR-average"` (F = Wald/numerator df
   from the unadjusted covariance, with Kenward-Roger df from the average
-  information, as Genstat) or `"lme4"`.
+  information, as Genstat), `"lme4"` (`lmer` only) or `"residual"`
+  (`dwreml` only).
 
 - type1_basis:
 
@@ -108,6 +121,21 @@ fits are of class `lmerModLmerTest`: their
 (Satterthwaite by default), and this method applies to fits of
 [`lme4::lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html). Everything
 else in predictmeans works the same with either class.
+
+## dwreml fits
+
+The hypotheses are those of an `lmer` fit and the tables equal those of
+`lmer` where it can fit the model; covariance and df are those of
+[`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+for these fits: Kenward-Roger without its second-derivative term (SAS
+`DDFM=KR(FIRSTORDER)`). dwreml's own `Wald()` gives chi-square tests,
+too liberal in small trials; its statistics are `Df * F` with
+`ddf = "KR-average"`: the sequential ones of
+`type = "I", type1_basis = "fitted"`, the conditional ones of
+`type = "II"`. `ddf = "residual"` skips the evaluations Kenward-Roger df
+need: quick in a large trial, but the SEs are unadjusted and the tests
+liberal. To compare the variance models of two fits with the same fixed
+effects use `dwreml::lrt()`.
 
 ## Which type of test
 

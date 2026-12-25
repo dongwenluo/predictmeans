@@ -3,16 +3,14 @@
   differences (LSD) for aov, lm, glm, gls, lme, lmer, glmer,
   glmmTMB, gam and semireg fits (also ordinal, categorical, survival, mmrm,
   betareg,
-  scam, sommer and Bayesian fits, and other classes through emmeans), with pairwise comparisons,
-  letters and permutation
-  tests. Plots are drawn from the result with autoplot.predictmeans, report tables with
+  scam, sommer, dwreml and Bayesian fits, and other classes through emmeans), with pairwise
+  comparisons, letters and permutation tests. Plots are drawn from the result with autoplot.predictmeans, report tables with
   pm_publish; advice reads the cautions made for this fit and data."><meta property="og:description" content="Predicted means, their standard errors (SE), standard errors of differences (SED) and least significant
   differences (LSD) for aov, lm, glm, gls, lme, lmer, glmer,
   glmmTMB, gam and semireg fits (also ordinal, categorical, survival, mmrm,
   betareg,
-  scam, sommer and Bayesian fits, and other classes through emmeans), with pairwise comparisons,
-  letters and permutation
-  tests. Plots are drawn from the result with autoplot.predictmeans, report tables with
+  scam, sommer, dwreml and Bayesian fits, and other classes through emmeans), with pairwise
+  comparisons, letters and permutation tests. Plots are drawn from the result with autoplot.predictmeans, report tables with
   pm_publish; advice reads the cautions made for this fit and data."><meta property="og:image" content="https://dongwenluo.github.io/predictmeans/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -60,6 +58,7 @@
     <li><a class="dropdown-item" href="../articles/R2-GLMM.html">Adjusted R² for GLMMs: Piepho (2023) examples</a></li>
     <li><a class="dropdown-item" href="../articles/ordinal.html">Ordinal and categorical responses</a></li>
     <li><a class="dropdown-item" href="../articles/spatial.html">Spatial analysis of a field trial</a></li>
+    <li><a class="dropdown-item" href="../articles/variance-structures.html">Variance structures with dwreml: AR1 x AR1 fields, several sites, repeated measures</a></li>
     <li><a class="dropdown-item" href="../articles/other-classes.html">Other model classes: mmrm, betareg, emmeans and marginaleffects</a></li>
     <li><a class="dropdown-item" href="../articles/bayesian.html">Bayesian fits: brms, rstanarm and MCMCglmm</a></li>
     <li><a class="dropdown-item" href="../articles/survival.html">Survival analysis: Cox, frailty and AFT models</a></li>
@@ -85,9 +84,8 @@
   differences (LSD) for <code>aov</code>, <code>lm</code>, <code>glm</code>, <code>gls</code>, <code>lme</code>, <code>lmer</code>, <code>glmer</code>,
   <code>glmmTMB</code>, <code>gam</code> and <code>semireg</code> fits (also ordinal, categorical, survival, <code>mmrm</code>,
   <code>betareg</code>,
-  <code>scam</code>, <span class="pkg">sommer</span> and Bayesian fits, and other classes through <span class="pkg">emmeans</span>), with pairwise comparisons,
-  letters and permutation
-  tests. Plots are drawn from the result with <code><a href="autoplot.predictmeans.html">autoplot.predictmeans</a></code>, report tables with
+  <code>scam</code>, <span class="pkg">sommer</span>, dwreml and Bayesian fits, and other classes through <span class="pkg">emmeans</span>), with pairwise
+  comparisons, letters and permutation tests. Plots are drawn from the result with <code><a href="autoplot.predictmeans.html">autoplot.predictmeans</a></code>, report tables with
   <code><a href="pm_publish.html">pm_publish</a></code>; <code><a href="advice.html">advice</a></code> reads the cautions made for this fit and data.</p>
     </div>
 
@@ -117,7 +115,8 @@
 responses <code><a href="https://rdrr.io/pkg/MASS/man/polr.html" class="external-link">MASS::polr</a></code>, <code><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">ordinal::clm</a></code>, <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code>, <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code> and
 <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom</a></code>. Other classes: see <code><a href="pm_coef.html">pm_coef</a></code>; Bayesian fits: <code><a href="pm_draws.html">pm_draws</a></code>.
 <code>aov</code> fits with <code>Error()</code> and <code>semireg</code> fits have rules of their own, in the section
-<em>Models with strata or smooths</em>.</p></dd>
+<em>Models with strata or smooths</em>. Fits of several responses (<code>lm(cbind(y1, y2) ~ ...)</code>, <code>vglm</code>):
+the section <em>Several responses</em>.</p></dd>
 
 
 <dt id="arg-modelterm">modelterm<a class="anchor" aria-label="anchor" href="#arg-modelterm"></a></dt>
@@ -430,7 +429,8 @@ each back-transformed block, then the letters and bookkeeping):</p><dl><dt><code
     Kenward-Roger or Satterthwaite; without a pairs table, more than 100 means and no comparison asked for, t at the
     mean df of the pairs); <code>"Note"</code> says when they are adjusted, or why not; <code>"For the Same Level of
     Factor"</code> the same over the pairs that share a level of each factor, and with <code>atvar</code>
-    <code>"Within levels of atvar"</code> instead, by level.</p></dd>
+    <code>"Within levels of atvar"</code> instead, by level (with the SEDs). For several responses, compared within each,
+    the overall SED and LSD are <code>NA</code>: they would pool units; read the table by level.</p></dd>
 
   <dt><code>`Pairwise p-value`</code></dt>
 <dd><p>Only when comparisons are asked for: a matrix with t values above the diagonal and
@@ -518,7 +518,7 @@ the combinations by their numbers of observations. See <code><a href="../article
 warning):</p><table class="table table"><tr><td><strong>Model</strong></td><td><strong><code>"auto"</code></strong></td><td><strong>Also available</strong></td></tr><tr><td><code>lmer</code>, <code>lme</code>, <code>gls</code>; REML</td><td><code>"Kenward-Roger"</code></td><td><code>"KR-expected"</code>,
     <code>"KR-average"</code>, <code>"Satterthwaite"</code>, <code>"containment"</code>, <code>"between-within"</code></td></tr><tr><td><code>lmer</code>, <code>lme</code>, <code>gls</code>; ML</td><td><code>"Satterthwaite"</code></td><td><code>"containment"</code>,
     <code>"between-within"</code></td></tr><tr><td><code>glmer</code>, <code>glmmTMB</code>, <code>clmm</code></td><td><code>"inner-outer"</code></td><td><code>"residual"</code> (not <code>clmm</code>);
-    <code>glmer</code>: <code>"containment"</code>, <code>"between-within"</code></td></tr><tr><td><code>glm</code>: Poisson, binomial, negative binomial</td><td>z tests, <code>"asymptotic (z)"</code></td><td><code>"residual"</code></td></tr><tr><td><code>lm</code>, <code>aov</code>, other <code>glm</code>, <code>gam</code></td><td><code>"residual"</code></td><td></td></tr></table><p><code>"inner-outer"</code> is also available for <code>lmer</code> and <code>lme</code>, <code>"residual"</code> for <code>gls</code>. An
+    <code>glmer</code>: <code>"containment"</code>, <code>"between-within"</code></td></tr><tr><td><code>glm</code>: Poisson, binomial, negative binomial</td><td>z tests, <code>"asymptotic (z)"</code></td><td><code>"residual"</code></td></tr><tr><td><code>lm</code>, <code>aov</code>, other <code>glm</code>, <code>gam</code></td><td><code>"residual"</code></td><td></td></tr><tr><td>dwreml</td><td><code>"Kenward-Roger"</code></td><td><code>"KR-average"</code>, <code>"Satterthwaite"</code>, <code>"residual"</code></td></tr></table><p><code>"inner-outer"</code> is also available for <code>lmer</code> and <code>lme</code>, <code>"residual"</code> for <code>gls</code>. An
 <code>aov</code> with <code>Error()</code> has the df of its strata, a <code><a href="semireg.html">semireg</a></code> fit chooses its own (no
 <code>df_method</code>), and so do other classes (see <code><a href="pm_coef.html">pm_coef</a></code>).</p><dl><dt>Kenward-Roger</dt>
 <dd><p>With adjusted standard errors (<code>vcov_adjust</code>), for any correlation and variance structure
@@ -636,6 +636,27 @@ can take (<code>sqrt(y)</code>, a sqrt link: not below 0); they are NA when the 
 or
 contains the pole of <code>1/y</code>, and <code>response.std.error</code> is NA for a mean outside them. Odd powers (<code>y^3</code>,
 <code>y^-1</code> = <code>1/y</code>) allow negative <code>y</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="several-responses">Several responses<a class="anchor" aria-label="anchor" href="#several-responses"></a></h2>
+
+
+<p><code>lm</code> and <code>aov</code> fits of <code>cbind(y1, y2, ...)</code>, and <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code> fits of families whose fitted mean
+is a parameter with a linear predictor of its own (<code>poissonff</code>, <code>binomialff</code>, <code>negbinomial</code>,
+<code>uninormal</code>, <code>binormal</code>, <code>betaff</code>, <code>gamma2</code>, ...; one or several responses). The responses
+become the levels of a factor <code>trait</code> of the means. The same holds for <span class="pkg">dwreml</span> fits of responses stacked in
+one column with a factor <code>trait</code> in the fixed terms (<code>y ~ trait + trait:A, random = ~ us(trait):Block,
+residual = ~ id(plot):us(trait)</code>; <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code> does not work in dwreml 1.0.95).</p>
+<p>For a <code>modelterm</code> without <code>trait</code> (<code>"A"</code>) the means are given, and the pairs, letters, contrasts and
+joint tests made, for each response; nothing is averaged over responses. <code>"trait:A"</code> compares the responses
+too, with their estimated covariance: useful when they are in the same unit (years, sites or methods).</p>
+<p>For <code>lm</code> the tests are exact t tests with the residual df for one response and for the same contrast between
+two of them (as <code>lm(y1 - y2 ~ ...)</code>), with Satterthwaite df otherwise. <code><a href="pm_joint.html">pm_joint</a></code> of one contrast
+over several responses is Hotelling's \(T^2\) (exact); for several contrasts over several responses use the
+multivariate tests of <code>anova(fit)</code>. <code>vglm</code> fits have z tests, <span class="pkg">dwreml</span> fits their Kenward-Roger df
+for every comparison. The other functions (<code><a href="residplot.html">residplot()</a></code>, <code><a href="varcomp.html">varcomp()</a></code>, <code><a href="permmodels.html">permmodels()</a></code>, ...) take
+<code>lm</code> fits of one response and no <code>vglm</code> fits; those that handle <span class="pkg">dwreml</span> fits also take stacked
+responses, except <code><a href="R2_model.html">R2_model()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="class-probabilities">Class probabilities<a class="anchor" aria-label="anchor" href="#class-probabilities"></a></h2>
