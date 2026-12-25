@@ -282,6 +282,39 @@ pm_dw_mse <- function(m, e, L, adjust = TRUE) {
   list(var = var, mse = mse, df = ifelse(v > 0, pmax(2 * mse^2/v, 1), Inf))
 }
 
+## SEs and df of L (beta, u), with the estimated variance parameters allowed for (pm_dw_mse()) or, when that is not
+## wanted or not possible ('why'), taken as known
+pm_dw_blup_se <- function(m, e, L, adjust) {
+  why <- NULL
+  if (adjust) {
+    r <- tryCatch(pm_dw_mse(m, e, L), error = function(e) e)
+    if (!inherits(r, "error")) return(list(se = sqrt(r$mse), df = r$df, adjusted = TRUE))
+    why <- conditionMessage(r)
+  }
+  se <- sqrt(pm_dw_mse(m, e, L, FALSE)$var)
+  list(se = se, df = rep(Inf, length(se)), adjusted = FALSE, why = why)
+}
+
+pm_dw_unadjusted_advice <- function(why) if (length(why)) {
+  pm_advice("blup_se_unadjusted", paste0(
+    "The SEs take the variance parameters as known, so they and the limits are too small: their uncertainty could ",
+    "not be computed (", sub("\\.$", "", why), ")."), "caution")
+}
+
+## se_ranef(vcov_adjust = TRUE): SEs and df of the effects shown in 'rows' (of pm_ranef_cov.dwreml(), whose equations
+## are 'e'), plus K beta when given. The loadings of rr() are parameters: the weights then move with the fit.
+pm_dw_ranef_se <- function(m, e, rows, K = NULL) {
+  p <- ncol(e$p$X)
+  if (is.null(K)) K <- Matrix::Matrix(0, length(rows), p, sparse = TRUE)
+  zero <- e$re$tab$variance[rows] %in% 0
+  L <- function(f) {
+    load <- if (identical(f, m)) e$re$load else pm_dw_ranef_terms(f, e$base$data)$load
+    cbind(K, load[rows, , drop = FALSE] * !zero)
+  }
+  rr <- any(vapply(unlist(e$re$factors, FALSE), function(z) identical(z$model, "rr"), NA))
+  pm_dw_blup_se(m, e, if (rr) L else L(m), TRUE)
+}
+
 ## What the equations say of the design and the covariances, relative to sigma^2: in A (pm_dw_omega()) the block of the
 ## plots (observed and missing) is the precision of the residuals and that between plots and effects is this times Z, so
 ## what A leaves for the effects when every plot is free is G^-1. residual: the Cholesky factor of the plots' block
@@ -366,5 +399,5 @@ pm_ranef_cov.dwreml <- function(model) {
        cond = diag(V)[-k] - colSums(V12 * solve(V[k, k, drop = FALSE], V12)), tab = re$tab, cells = re$cells,
        data = base$data, X = p$X, fixed = pm_ranef_fixed_factors(base$terms, base$data), family = NULL,
        ms = structure(re$ms, ref = pm_dw_resvar(model)),
-       cond_label = "Var(u | y), fixed effects known (as lme4 condVar)")
+       cond_label = "Var(u | y), fixed effects known (as lme4 condVar)", blup = e)
 }

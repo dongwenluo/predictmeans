@@ -298,3 +298,121 @@ test_that("a stored dwreml run (random subjects, AR(1), missing plots) equals lm
   expect_true(h$std.error > 0.05 && h$std.error < 0.2)
   expect_true("h2_genotype_nested" %in% advice(h)$id)
 })
+
+# By hand, SEs and df that allow for the variance parameters: var = L C L' and t = L (beta, u) as functions of theta
+# (dense matrices), their derivatives and the REML information by numDeriv; mse = var + 2 dt W dt', df = 2 mse^2/(dv W dv')
+re_hand_mse <- function(theta, G, R, X, Z, y, L) {
+  size <- theta
+  point <- function(z) {
+    Gt <- G(z * size)
+    Rt <- R(z * size)
+    Vi <- solve(Z %*% Gt %*% t(Z) + Rt)
+    Phi <- solve(t(X) %*% Vi %*% X)
+    b <- Phi %*% t(X) %*% Vi %*% y
+    GZ <- Gt %*% t(Z) %*% Vi
+    u <- GZ %*% (y - X %*% b)
+    C12 <- -Phi %*% t(X) %*% t(GZ)
+    C <- rbind(cbind(Phi, C12), cbind(t(C12), Gt - GZ %*% Z %*% Gt + GZ %*% X %*% Phi %*% t(X) %*% t(GZ)))
+    c(L %*% rbind(b, u), rowSums((L %*% C) * L))
+  }
+  reml <- function(z) {
+    V <- Z %*% G(z * size) %*% t(Z) + R(z * size)
+    Vi <- solve(V)
+    XVX <- t(X) %*% Vi %*% X
+    r <- y - X %*% solve(XVX, t(X) %*% Vi %*% y)
+    -(determinant(V)$modulus + determinant(XVX)$modulus + sum(r * (Vi %*% r)))/2
+  }
+  z <- rep(1, length(theta))
+  W <- solve(-numDeriv::hessian(reml, z, method.args = list(r = 3)))
+  J <- numDeriv::jacobian(point, z, method.args = list(r = 2))
+  n <- seq_len(nrow(L))
+  at <- point(z)
+  mse <- at[-n] + 2 * rowSums((J[n, ] %*% W) * J[n, ])
+  list(estimate = at[n], se = sqrt(mse), df = pmax(2 * mse^2/rowSums((J[-n, ] %*% W) * J[-n, ]), 1))
+}
+
+test_that("se_ranef(vcov_adjust = TRUE): a balanced one-way design in closed form", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  a <- 8
+  n <- 4
+  set.seed(2)
+  d <- data.frame(g = factor(rep(seq_len(a), each = n)))
+  d$y <- 10 + rnorm(a, 0, 1.2)[d$g] + rnorm(a * n)
+  m <- dw_fit(y ~ 1, random = ~ g, data = d)
+  ms <- stats::anova(stats::lm(y ~ g, d))[["Mean Sq"]]
+  B <- 1 - ms[2]/ms[1]
+  dev <- tapply(d$y, d$g, mean) - mean(d$y)
+  k <- (a - 1)/a
+  s <- (ms[1] - ms[2])/n
+  var <- s * (1 - B * k)
+  mse <- var + 2 * dev^2 * (1 - B)^2 * (2/(a - 1) + 2/(a * (n - 1)))
+  dl <- (1 - B * k)/n - s * k * ms[2]/ms[1]^2
+  de <- -(1 - B * k)/n + s * k/ms[1]
+  df <- 2 * mse^2/(dl^2 * 2 * ms[1]^2/(a - 1) + de^2 * 2 * ms[2]^2/(a * (n - 1)))
+  r <- se_ranef(m, vcov_adjust = TRUE)
+  expect_equal(r$estimate, as.vector(B * dev), tolerance = 1e-6)
+  expect_equal(r$std.error, as.vector(sqrt(mse)), tolerance = 1e-5)
+  expect_equal(r$df, as.vector(df), tolerance = 1e-4)
+  expect_equal(r$conf.high, r$estimate + stats::qt(0.975, r$df) * r$std.error)
+  expect_equal(se_ranef(m)$std.error, rep(sqrt(var), a), tolerance = 1e-6)
+  expect_true(all(se_ranef(m)$std.error < r$std.error))
+  # what the result says of it
+  expect_output(print(r), "allows for the estimated variance parameters; 95% t prediction intervals")
+  expect_match(paste(pm_publish(r)$notes$text, collapse = " "), "allowing for the estimated variance parameters")
+  expect_named(tidy(r), c("group", "level", "term", "estimate", "std.error", "df", "conf.low", "conf.high"))
+  expect_false("df" %in% names(se_ranef(m)))
+  expect_error(se_ranef(m, type = "conditional", vcov_adjust = TRUE), "type = \"prediction\"", fixed = TRUE)
+  expect_error(se_ranef(dw_lmer(y ~ 1 + (1 | g), d), vcov_adjust = TRUE), "dwreml fits", fixed = TRUE)
+  expect_error(se_ranef(m, vcov_adjust = NA), "TRUE or FALSE")
+})
+
+test_that("se_ranef(vcov_adjust = TRUE): random slopes, AR(1) errors and predicted values by hand; rr() as pm_fa()", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  h <- as.data.frame(nlme::Orthodont)
+  h$Subject <- factor(as.character(h$Subject))
+  h <- h[order(h$Subject, h$age), ]
+  h$Age <- factor(h$age)
+  X <- cbind(1, h$age)
+  Zs <- stats::model.matrix(~ Subject - 1, h)
+  same <- function(r, k, tolerance = 1e-3) {
+    expect_equal(r$estimate, k$estimate, tolerance = 1e-5)
+    expect_equal(r$std.error, k$se, tolerance = tolerance)
+    expect_equal(r$df, k$df, tolerance = 10 * tolerance)
+  }
+  m <- dw_fit(distance ~ age, data = h,
+              random = ~ str(~ Subject + Subject:age, ~ us(2, init = c(3, -0.1, 0.1)):id(27)))
+  v <- varcomp(m)[c("Subject.(Intercept)", "Subject.age.(Intercept)", "Subject.age", "residual"), "vcov"]
+  k <- re_hand_mse(v, function(t) kronecker(matrix(t[c(1, 2, 2, 3)], 2), diag(27)), function(t) t[4] * diag(108),
+                   X, cbind(Zs, Zs * h$age), h$distance, cbind(0, 0, diag(54)))
+  same(se_ranef(m, vcov_adjust = TRUE), k)
+  m <- dw_fit(distance ~ age, random = ~ Subject, residual = ~ id(Subject):ar1(Age), data = h)
+  v <- varcomp(m)
+  th <- v[c("Subject", "cor.residual.Age", "residual"), "vcov"]
+  R <- function(t) kronecker(diag(27), t[3] * t[2]^abs(outer(1:4, 1:4, "-")))
+  L <- rbind(cbind(0, 0, diag(27)), cbind(1, mean(h$age), diag(27)))
+  k <- re_hand_mse(th, function(t) t[1] * diag(27), R, X, Zs, h$distance, L)
+  r <- as.data.frame(se_ranef(m, vcov_adjust = TRUE, predict = TRUE))
+  same(data.frame(estimate = c(r$estimate, r$prediction), std.error = c(r$std.error, r$prediction.std.error),
+                  df = c(r$df, r$prediction.df)), k, 2e-3)
+  expect_equal(r$prediction.conf.low, r$prediction - stats::qt(0.975, r$prediction.df) * r$prediction.std.error)
+  # loadings are parameters too: the effects by site are those of pm_fa() when no specific term adds to them
+  set.seed(4)
+  d <- expand.grid(Rep = factor(1:3), Geno = factor(1:25), Site = factor(paste0("S", 1:4)))
+  f <- rnorm(25)
+  d$y <- 5 + c(1, 1.5, 0.8, 1.2)[d$Site] * f[d$Geno] + rnorm(nrow(d))
+  m <- dw_fit(y ~ Site, random = ~ rr(Site, 1):Geno, residual = ~ idv(units), data = d)
+  a <- suppressMessages(se_ranef(m, vcov_adjust = TRUE))
+  b <- suppressMessages(suppressWarnings(pm_fa(m)))$effects
+  i <- match(paste(a$level), paste(b$Site, b$Geno, sep = ":"))
+  for (w in c("estimate", "std.error", "df")) expect_equal(a[[w]], b[[w]][i], tolerance = 1e-8)
+  # tied parameters: the correction cannot be computed, the SEs are those of vcov_adjust = FALSE, with advice
+  local_mocked_bindings(pm_dw_no_ties = function(m) stop("its variance parameters are tied by 'vcm'", call. = FALSE),
+                        .package = "predictmeans")
+  a <- se_ranef(m, vcov_adjust = TRUE, predict = TRUE)
+  b <- se_ranef(m, predict = TRUE)
+  expect_identical(as.data.frame(a), as.data.frame(b))
+  expect_identical(attr(a, "settings")$limits, attr(b, "settings")$limits)
+  expect_match(advice(a)$text[advice(a)$id == "blup_se_unadjusted"], "too small.*tied by 'vcm'")
+})

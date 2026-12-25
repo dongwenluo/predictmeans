@@ -468,7 +468,7 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
 | 6 x 30 x 2, two factors | 95.0 (91.5) | 94.6 (84.9) |
 
 - **When it cannot** (parameters tied by `vcm`): the SEs with the parameters as known, said in the advice
-  (`fa_se_unadjusted`) and the print. Variances at 0 are taken as known, as in the Kenward-Roger df.
+  (`blup_se_unadjusted`) and the print. Variances at 0 are taken as known, as in the Kenward-Roger df.
 - **dwreml 1.0.95** stops ("average information matrix is singular") for two or more factors with the default residual;
   `residual = ~ idv(units)` fits. In the help.
 - The reference code sent by the maintainer (biplot, variance explained, OP against RMSD) set the three plots; `type =`
@@ -498,6 +498,21 @@ evaluated again. No words yet, so a stop: `pol`, `lin`, `own`, `mvar1`, `mbf`, `
 | 10 structures (AR1 x AR1 with nugget, AR1 x AR1 per site, us, corh, corgh x vm, rr + diag, ar1h, us of errors): value of the fitted equation = X b | 1e-10 |
 | the same: variances and correlations = `varcomp()`, none left out | 1e-8 |
 
+## se_ranef(vcov_adjust = TRUE) (2026-12-25, `pm_dw_ranef_se()`, `R/ranef-dwreml.R`)
+
+The rule of `pm_fa()` (`pm_dw_mse()`) for every row of `se_ranef()` and its predicted values: prediction-error variance
+plus 2 x the variance the estimated parameters add, t limits with Satterthwaite df. Loadings of `rr()` are parameters
+too: the weights move with the fit. The default stays SAS's Std Err Pred, the same as for the other classes; a choice for
+the maintainer (HANDOVER, known problems).
+
+| Check | Agreement |
+|---|---|
+| Balanced one-way design in closed form (Prasad-Rao): SEs; df | 1e-5; 1e-4 |
+| Orthodont, random intercepts and slopes, and AR(1) errors with predicted values: dense matrices, REML Hessian and derivatives by numDeriv | SEs 1e-3, df 1e-2 |
+| `rr(Site, 1):Geno` alone against `pm_fa()` | 1e-8 |
+| Coverage of 95% limits, balanced one-way, 4 to 40 groups (9 designs x 40,000 trials, `sim-ranef.R`) | 95.0 to 98.5% (known parameters: 87.1 to 94.0%) |
+| Coverage in a trial of 30 plots, 10 genotypes, AR(1) x AR(1) errors, 449 dwreml fits | 95.2% (known: 91.0%) |
+
 ## Risks
 
 - dwreml is young: names and behaviour may change. The check after the evaluation turns that into a stop, not a wrong
@@ -513,6 +528,8 @@ evaluated again. No words yet, so a stop: `pol`, `lin`, `own`, `mvar1`, `mbf`, `
 
 ## Questions for an outside check
 
+- Check: in the balanced one-way random model, is the variance added to the BLUP of group i by the estimated variances
+  (ybar_i - ybar)^2 (1 - B)^2 (2/(a - 1) + 2/(a (n - 1))), with B = 1 - MSE/MSA?
 - Check: in `residual = ~ ar1(Row):ar1(Col)`, is the covariance of two plots sigma^2 rho_Row^|r - r'| rho_Col^|c - c'|, and
   is `Sigma_Row (x) Sigma_Col` the right order when columns change fastest within rows?
 - Check: is sigma2 times the fixed block of the inverse coefficient matrix of the mixed model equations the covariance

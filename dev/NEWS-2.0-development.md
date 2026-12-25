@@ -6460,3 +6460,10 @@ branch.
   indexed, `str()` of intercepts and slopes as lmer's. Equations and numbers equal lmer's for the same models;
   estimates equal `varcomp()` (1e-8); the fitted equation equals X b (1e-10) for 10 structures
   (`test-equation-dwreml.R`). `pol()`, `lin()`, `own()` and other models stop, naming the model.
+- 2026-12-25: `se_ranef(vcov_adjust = TRUE)` for `dwreml` fits (`pm_dw_ranef_se()`, `R/ranef-dwreml.R`): SEs,
+  Satterthwaite df and t limits of the effects and of the predicted values that allow for the estimated variance
+  parameters, by the rule of `pm_fa()` (`pm_dw_mse()`); other classes and `type = "conditional"` stop with a message.
+  The default is unchanged. Checked against a closed form (balanced one-way), dense matrices with numDeriv, and
+  `pm_fa()`. Coverage of 95% limits 95 to 98.5% in 9 one-way designs (known parameters 87 to 94%) and 95.2% in small
+  AR(1) x AR(1) trials (91.0%) (`dev/dwreml-probe/sim-ranef.R`). Advice `fa_se_unadjusted` is now
+  `blup_se_unadjusted`, for both functions.

@@ -155,7 +155,7 @@ test_that("pm_fa(): SEs that allow for the estimated variance parameters, sigma^
                         .package = "predictmeans")
   b <- pm_fa(m)
   expect_equal(b$effects, pm_fa(m, vcov_adjust = FALSE)$effects)
-  expect_match(advice(b)$text[advice(b)$id == "fa_se_unadjusted"], "too small.*tied by 'vcm'")
+  expect_match(advice(b)$text[advice(b)$id == "blup_se_unadjusted"], "too small.*tied by 'vcm'")
 })
 
 test_that("pm_fa(): the specific term in other forms, relationships, sites random", {

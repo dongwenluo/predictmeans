@@ -158,7 +158,7 @@ pm_fa <- function(model, term = NULL, predict = FALSE, conf_level = 0.95, vcov_a
     rbind(cbind(none, rbind(w$op, total)), if (predict) cbind(K, total))
   }
   est <- as.vector(L(model) %*% e$mme$b)
-  se <- pm_dw_fa_se(model, e, L, vcov_adjust)
+  se <- pm_dw_blup_se(model, e, L, vcov_adjust)
   limits <- function(d, rows, what = "estimate", pre = "") {
     crit <- stats::qt(1 - (1 - conf_level)/2, se$df[rows])
     d[[what]] <- est[rows]
@@ -222,19 +222,6 @@ pm_dw_fa_weights <- function(a, load) {
   list(op = make(rep(seq_len(G), ncol(load)), a$own, rep(mean(rot$load[, 1]) * rot$rotation[, 1], each = G), G),
        common = make(rep(seq_along(site), ncol(load)), a$own[rep(seq_len(G), nrow(load)), ], load[site, ],
                      length(site)))
-}
-
-## SEs and df of L (beta, u), with the estimated variance parameters allowed for (pm_dw_mse()) or, when that is not
-## wanted or not possible ('why'), taken as known
-pm_dw_fa_se <- function(m, e, L, adjust) {
-  why <- NULL
-  if (adjust) {
-    r <- tryCatch(pm_dw_mse(m, e, L), error = function(e) e)
-    if (!inherits(r, "error")) return(list(se = sqrt(r$mse), df = r$df, adjusted = TRUE))
-    why <- conditionMessage(r)
-  }
-  se <- sqrt(pm_dw_mse(m, e, L, FALSE)$var)
-  list(se = se, df = rep(Inf, length(se)), adjusted = FALSE, why = why)
 }
 
 ## The rr() term asked for: its place among the terms
@@ -386,11 +373,7 @@ pm_fa_advice <- function(x, model) {
       if (length(s$left_out) == 1) "s", " effects of ", s$genotype, ": they are not in the variances, correlations, ",
       "OP and effects given here (se_ranef() has them)."), "caution")
   }
-  if (length(s$not_adjusted)) {
-    rows$se <- pm_advice("fa_se_unadjusted", paste0(
-      "The SEs take the variance parameters as known, so they and the limits are too small: their uncertainty could ",
-      "not be computed (", sub("\\.$", "", s$not_adjusted), ")."), "caution")
-  }
+  rows$se <- pm_dw_unadjusted_advice(s$not_adjusted)
   if (length(rows)) do.call(rbind, unname(rows))
 }
 

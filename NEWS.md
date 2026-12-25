@@ -468,6 +468,9 @@
   performance against stability and the best genotypes; `pm_publish()` gives the tables for a paper. SEs and
   t limits allow for the estimated loadings and variances: in simulated trials the 95% limits covered 94 to 96%, against
   85 to 93% with these taken as known (`vcov_adjust = FALSE`).
+* `se_ranef(vcov_adjust = TRUE)` for `dwreml` fits: SEs and t limits of BLUPs and of predicted values that allow for the
+  estimated variance parameters. The default, as in SAS and ASReml-R, takes these as known, and its 95% limits covered
+  87 to 92% in simulated trials with 4 to 10 blocks or genotypes, against 95 to 99% with the option.
 * `pm_equation()` for `dwreml` fits writes any variance structure as a direct product of one matrix per factor, e.g.
   AR(1) x AR(1) errors with a nugget, a section per site, `us(Site):Geno`, reduced rank terms and relationship matrices,
   with a sentence on each matrix and the estimates of `varcomp()`.
