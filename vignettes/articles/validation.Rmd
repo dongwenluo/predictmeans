@@ -42,6 +42,7 @@ another R package are compared to 1e-6 or tighter.
 | Survival models | SAS PROC PHREG / LIFEREG, survival | 1e-8 | `test-survival.R` |
 | mmrm and betareg | SAS `DDFM=KR`, emmeans | 1e-6 | `test-mmrm-betareg.R` |
 | `dwreml` | SAS `DDFM=KR(FIRSTORDER)` and `SATTERTHWAITE` for an AR(1) model with missing values; `lmer`, `gls` and `lme` for the models they can fit; several sites by hand | SAS as printed; 1e-4, df 1e-3 | `test-dwreml.R` |
+| `anova()` and residuals of `dwreml` fits | `lmer` (types I, II, III), `gls` and `lme` with AR(1); dwreml's Wald statistics; AR1 x AR1 with a nugget by hand | 1e-4; 1e-6; 1e-7 | `test-dwreml-anova.R`, `test-dwreml-diag.R` |
 | Other classes | emmeans' basis, marginaleffects | 1e-8 | `test-foreign.R`, `test-model-classes.R` |
 | Smooth curves of `semireg()` | SAS PROC MIXED and GLIMMIX refitted from the design columns | 1e-4 | `test-semipred-sas.R` |
 | `semireg()` fits | the maintainer's `lme` scripts (golden examples); mgcv `gam(method = "REML")` | 1e-6 | `test-semireg-golden.R` |

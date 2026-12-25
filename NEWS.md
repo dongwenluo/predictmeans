@@ -336,6 +336,12 @@
 * `anova()` Type III of a model with an aliased covariate and no factor stopped with "0 (non-NA) cases"; it now gives
   the tests, with 0 df for the aliased covariates.
 
+* `anova()` of `lmer()` fits with `type = "I", type1_basis = "fitted", ddf = "Satterthwaite"`: the df of terms with
+  several df depended on rounding errors. They are now well defined; the F values and every other option are unchanged.
+
+* `pm_check()` stopped for a factor with many numeric levels (25 varieties called 1 to 25) and for more than 5000 random
+  effects; it now checks them.
+
 * `semireg()` fits with a random slope of your own, `(x | id)`, could stop short of their REML optimum: at a correlation
   of ±1, and mostly when `x` has very large or small units (26 of 119 simulated fits, by up to 29 in the deviance; also
   in 2.0.2). The search now goes on in parameters without units and also leaves saddle points, so the fit is the same in
@@ -452,6 +458,10 @@
 * `R2_model()` for `dwreml` fits, by both methods and for any structure: equal to `lmer`, `lme` and `gls` where those
   fit the same model. A random term of `units` (the nugget of a spatial model) and the trend of correlated residuals
   count as residual, with a note.
+* `anova()` and `df_term()` for `dwreml` fits: F tests of types I, II and III with Kenward-Roger or Satterthwaite df, in
+  the layout of `lmer` fits and equal to them for the same model (dwreml's own `Wald()` has no denominator df).
+* `residplot()`, `pm_check()` and `residvariogram()` for `dwreml` fits, any variance structure: normalized residuals as
+  for `gls` and `lme`, with the nugget (`units`) as part of the residual.
 * `equivalence_scale` in `predictmeans()` and `contrastmeans()`: equivalence and non-inferiority margins as ratios
   (`equivalence = c(0.8, 1.25), equivalence_scale = "ratio"` for log, logit and Cox models: tested as their logs,
   the note names the odds or hazard ratio), or on the response scale in `predictmeans()` (a risk difference

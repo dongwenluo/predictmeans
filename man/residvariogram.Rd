@@ -110,7 +110,7 @@ absolute difference envelope of Myllymäki et al. (2017): the observed variogram
 probability \code{conf_level} when the model is right, however many lags are shown; \code{p.value} is the
 matching global test (it needs \code{nsim} of at least 19 at 95\%). With several trials the p-values are
 adjusted over the trials (Holm; \code{p.adj}), and the advice uses the adjusted ones. Classes without
-\code{simulate()} and a refit (\code{gam}, \code{semireg}, \code{aov} with
+\code{simulate()} and a refit (\code{gam}, \code{semireg}, \code{dwreml}, \code{aov} with
 \code{Error()}) get the variogram without an envelope. The test informs; the remedy is a model choice.
 
 A row x column position may hold one plot per trial: positions that repeat stop with a message (rows or columns

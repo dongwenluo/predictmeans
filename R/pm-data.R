@@ -61,6 +61,7 @@ pm_data.default <- function(model, data = NULL, trans = NULL, ...) {
 ## semireg fit keeps, or the model frame (matrix columns flattened).
 pm_fit_rows <- function(model, data = NULL) {
   if (inherits(model, "semireg")) return(as.data.frame(model$data))
+  if (inherits(model, "dwreml") && is.null(data)) return(pm_data(model))          # (not the missing plots)
   base <- if (inherits(model, "aovlist")) model else model
   given <- !is.null(data)
   if (!given) {

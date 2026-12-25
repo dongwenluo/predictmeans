@@ -3,11 +3,10 @@
 #' @description
 #' Four diagnostic plots, drawn with \pkg{ggplot2}, for any model that \code{\link{predictmeans}} handles: \code{lm},
 #' \code{aov} (also with \code{Error()} strata), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
-#' \code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}} fits, and other classes with \code{fitted()} and
-#' \code{residuals()} methods. With \code{interactive = TRUE} they are shown with \pkg{plotly}: hovering a point gives
-#' its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two plots: deviance
-#' residuals against the
-#' linear predictor, and for a Cox model the proportional-hazards check of \code{survival::cox.zph()} (scaled
+#' \code{glmmTMB}, \code{mgcv::gam}, \code{\link{semireg}}, \code{dwreml} fits, and other classes with
+#' \code{fitted()} and \code{residuals()} methods. With \code{interactive = TRUE} they are shown with \pkg{plotly}:
+#' hovering a point gives its row of the data. Survival fits (\code{survival::coxph}, \code{survreg}) get their own two
+#' plots: deviance residuals against the linear predictor, and for a Cox model the proportional-hazards check of \code{survival::cox.zph()} (scaled
 #' Schoenfeld residuals against time, a panel per coefficient), for \code{survreg} the Cox-Snell plot (the
 #' cumulative hazard of the residuals follows the 45-degree line when the distribution fits).
 #' @usage
@@ -54,13 +53,21 @@
 #'   0/1 response (also a two-level factor), the observed proportion against the mean fitted probability in tenths of
 #'   the fitted values (calibration).
 #' }
-#' Residuals: standardized for \code{lm} (\code{rstandard()}), normalized for \code{gls} and \code{lme} (the
-#' correlation structure removed), scaled by the residual standard deviation for \code{lmer}. For Poisson, binomial and
-#' negative binomial models (\code{glm}, \code{glmer}, \code{glmmTMB}, \code{gam}) randomized quantile residuals
-#' (Dunn and Smyth, 1996): exactly normal when the model is right, so plots 1 and 2 are read as for a normal model
+#' Residuals: standardized for \code{lm} (\code{rstandard()}), normalized for \code{gls}, \code{lme} and
+#' \code{dwreml} (the correlation structure removed, in the order of the data), scaled by the residual standard
+#' deviation for \code{lmer}. For Poisson, binomial and negative binomial models (\code{glm}, \code{glmer},
+#' \code{glmmTMB}, \code{gam}) randomized quantile residuals (Dunn and Smyth, 1996): exactly normal when the model is
+#' right, so plots 1 and 2 are read as for a normal model
 #' (they use a fixed random seed, so the plots do not change between calls); fitted values are then on the link
 #' scale. Other families: standardized deviance residuals. \code{aov} with \code{Error()}: the residuals of the lowest
-#' stratum. The plots inform; they do not test. For a table of checks see \code{\link{pm_check}}; for Cook's
+#' stratum.
+#'
+#' \code{dwreml} fits: a random term of \code{units} (the nugget of a spatial model) is error of the plots, so it is in
+#' the residuals, not in the fitted values. Random effects whose variances differ (\code{us(Site):Geno}) are divided by
+#' their standard deviations. A smooth field trend written as residual (\code{ar1(Row):ar1(Column)}) is removed by the
+#' normalization: \code{\link{residvariogram}} shows whether some is left.
+#'
+#' The plots inform; they do not test. For a table of checks see \code{\link{pm_check}}; for Cook's
 #' distances of mixed models \code{\link{CookD}}.
 #' @return
 #' Invisibly, a list of the four \code{ggplot} objects (class \code{"pm_residplot"}), with attribute \code{"data"}:
@@ -93,7 +100,7 @@ NULL
 #' @export
 residplot <- function(model, group = "none", re_level = 1, slope = FALSE, id = 3, interactive = FALSE, plot = TRUE,
                       dense = c("auto", "points", "bins"), ...) {
-  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  model <- pm_unsupported_stop(model, fun = "residplot")   # scam, gss, SpATS, fields (R/foreign.R)
   if (inherits(model, pm_bayes_classes)) {
     pm_bayes_cat_refuse(model, "residplot()")
     return(pm_bayes_trace(pm_bayes_wrap(model), plot))   # (R/bayes-checks.R)
@@ -343,8 +350,7 @@ pm_qresid <- function(model, fam, mu) {
 pm_resid_group <- function(model, group, d) {
   if (is.null(group) || identical(group, "none")) return(NULL)
   if (length(group) == nrow(d)) return(factor(group))
-  dat <- tryCatch(if (inherits(model, c("lme", "gls"))) pm_get_data(model) else stats::model.frame(model),
-                  error = function(e) NULL)
+  dat <- tryCatch(pm_design_data(model), error = function(e) NULL)                                       # (R/anova.R)
   if (is.character(group) && length(group) == 1 && !is.null(dat) && group %in% names(dat)) {
     g <- dat[[group]]
     if (length(g) != nrow(d) && !is.null(rownames(dat)) && all(d$label %in% rownames(dat))) g <- dat[d$label, group]
@@ -363,7 +369,8 @@ pm_resid_ranef <- function(model, level, slope) {
   r <- as.data.frame(re[[level]])
   col <- if (slope) 2 else 1
   if (ncol(r) < col) stop("there is no random slope in random-effect term ", level, ".", call. = FALSE)
-  list(value = r[[col]], label = rownames(r), term = names(re)[level], what = names(r)[col])
+  list(value = r[[col]], label = rownames(r), term = names(re)[level], what = names(r)[col],
+       set = attr(re[[level]], "set"))                               # (dwreml: independent effects of one variance)
 }
 
 ## The four plots.
@@ -411,8 +418,10 @@ pm_resid_plots <- function(model, d, re, nlab, tooltip = FALSE, dense = "auto") 
   if (grp) dd$group <- d$group[ok]
 
   # a loess smooth of y against the fitted values; with few distinct fitted
-  # values (a model of factors only) the mean at each of them, joined
+  # values (a model of factors only) the mean at each of them, joined; values equal but for rounding are one value
   trend <- function(dd, y) {
+    step <- max(1e-9 * diff(range(dd$x)), 1e-12 * max(abs(dd$x)))
+    if (step > 0) dd$x <- step * round(dd$x/step)
     if (length(unique(dd$x)) >= 7) {
       big <- nrow(dd) > 2000
       ggplot2::geom_smooth(ggplot2::aes(x = .data$x, y = .data[[y]]), data = dd, method = if (big) "gam" else "loess",

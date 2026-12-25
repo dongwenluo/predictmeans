@@ -300,7 +300,7 @@ test_that("dwreml: fits it silently changes stop (weights, family, offset), and 
   expect_error(predictmeans(replace(m, "formulae", list(list(fixed = cbind(y, w) ~ trait))), "Variety"), "one response")
   m$converge[[1]] <- 0
   expect_error(predictmeans(m, "Variety"), "had not converged")
-  expect_error(residplot(m, plot = FALSE), "For class 'dwreml' \\(a dwreml mixed model\\) predictmeans gives means")
+  expect_error(CookD(m), "For class 'dwreml' \\(a dwreml mixed model\\) predictmeans gives means")
 })
 
 test_that("dwreml: df methods, their labels and advice; dwreml's options are left as they were", {
@@ -474,5 +474,5 @@ test_that("the dwreml arithmetic on a stored run equals gls with the same AR(1) 
     expect_equal(sum(a$means$n), 37)
   }
   dw_same(pm_joint(r$fit, "Group:Time"), pm_joint(g, "Group:Time"))
-  expect_error(residplot(r$fit), "For class 'dwreml'")
+  expect_error(CookD(r$fit), "For class 'dwreml'")
 })

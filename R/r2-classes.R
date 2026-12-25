@@ -201,7 +201,7 @@ pm_r2_parts.dwreml <- function(model) {
       Zj <- Z %*% Matrix::Diagonal(x = as.numeric(on))
       s2 * c(pm_dw_trace(chol, Matrix::crossprod(Zj)), quad(chol, Matrix::colSums(Zj)))
     }
-    if ("units" %in% names(re$cells) && !anyNA(re$cells$units[rows]) && all(Matrix::colSums(Z != 0) <= 1)) {
+    if (g %in% pm_dw_error_terms(re) && pm_dw_one_plot(Z)) {                                  # (R/diag-dwreml.R)
       R <- R + share(rows)
       error <- c(error, g)
       next

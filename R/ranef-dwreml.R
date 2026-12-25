@@ -46,8 +46,8 @@ pm_dw_ranef_factors <- function(G, tm, m, x) {
 }
 
 ## The random effects of the fit: tab (group, level, term, variance), cells (the levels of the data's factors in each
-## effect), ms (mean square of each component's covariate, as pm_re_ms()) and load, which turns dwreml's own effects
-## (rownames 'own') into these.
+## effect), set (effects of one set are independent with one variance; NA: correlated by the model), ms (mean square of
+## each component's covariate, as pm_re_ms()) and load, which turns dwreml's own effects (rownames 'own') into these.
 pm_dw_ranef_terms <- function(m, data) {
   own <- rownames(m$coefficients$random)
   size <- attr(m$coefficients$random, "terms")
@@ -75,7 +75,8 @@ pm_dw_ranef_terms <- function(m, data) {
       out[[length(out) + 1]] <- list(
         tab = data.frame(group = tm$name, level = e$level, term = comp, variance = v[done + seq_len(n)],
                          stringsAsFactors = FALSE),
-        cells = e$cells, load = e$load, col = i,
+        cells = e$cells, set = if (is.null(e$set)) rep(NA_character_, n) else paste(comp, e$set),
+        load = e$load, col = i,
         ms = stats::setNames(rep(ms, length(unique(comp))), paste(tm$name, unique(comp), sep = ".")))
       done <- done + n
     }
@@ -86,18 +87,24 @@ pm_dw_ranef_terms <- function(m, data) {
     e$cells[vars]
   })
   L <- Matrix::bdiag(lapply(out, `[[`, "load"))
-  list(tab = do.call(rbind, lapply(out, `[[`, "tab")), cells = do.call(rbind, cells), own = own,
+  list(tab = do.call(rbind, lapply(out, `[[`, "tab")), cells = do.call(rbind, cells),
+       set = unlist(lapply(out, `[[`, "set")), own = own,
        load = L[, order(unlist(lapply(out, `[[`, "col"))), drop = FALSE], ms = unlist(lapply(out, `[[`, "ms")))
 }
 
 ## One term of dwreml's effects (names 'own'): level labels, component ("(Intercept)", a covariate, a column of pol()),
 ## the data's factors in it and the matrix from dwreml's effects to those shown. A term whose names are not those its
-## factors give keeps dwreml's names (component "effect").
+## factors give keeps dwreml's names (component "effect"). set: the levels of the pieces whose levels are not
+## independent with one variance (us(Site), at()), when the other pieces are.
 pm_dw_ranef_part <- function(term, F, own, frame) {
   known <- vapply(F, `[[`, "", "name")
   P <- lapply(pm_dw_pieces(term), function(p) {
-    f <- if (p %in% known) F[[match(p, known)]] else
-      list(name = p, var = p, model = "id", levels = levels(frame[[p]]))                # (terms inside str())
+    f <- if (p %in% known) F[[match(p, known)]] else {                                   # (terms inside str())
+      lev <- levels(frame[[p]])
+      own <- vapply(F, function(z) if (length(z$levels) == length(lev)) z$model else "", "")
+      own <- own[nzchar(own)]                                             # (its variance model, when only one can be)
+      list(name = p, var = p, model = if (length(own) == 1) own else "unknown", levels = lev)
+    }
     if (is.null(f$scores)) f$scores <- f$levels
     f$kind <- if (f$model == "at") "at" else if (f$model %in% c("grp", "mbf")) "set" else
       if (startsWith(f$name, "pol(")) "basis" else
@@ -122,11 +129,14 @@ pm_dw_ranef_part <- function(term, F, own, frame) {
   at <- lapply(P[kind == "at"], function(f) rep(sub("^[^,]*, *(.*)\\)$", "\\1", f$name), n))
   names(at) <- vapply(P[kind == "at"], `[[`, "", "var")
   slope <- lapply(which(kind %in% c("covariate", "basis")), label, "levels", g)
+  free <- (kind == "level" & vapply(P, `[[`, "", "model") %in% c("id", "idv"))[kind %in% c("level", "set")]
+  sets <- c(lev[!free], at)
   load <- lapply(P[open], function(f) {
     if (is.null(f$load)) Matrix::Diagonal(length(f$levels)) else Matrix::Matrix(f$load)
   })
   list(level = if (length(lev)) join(lev) else rep(term, n),
        comp = rep_len(if (length(slope)) join(slope) else if ("set" %in% kind) "effect" else "(Intercept)", n),
+       set = if (any(free)) if (length(sets)) join(sets) else rep("", n),
        load = Reduce(Matrix::kronecker, load, Matrix::Diagonal(1)),
        cells = as.data.frame(c(lev[names(lev) %in% names(frame)], at), row.names = seq_len(n), optional = TRUE),
        cov = if ("basis" %in% kind) NA else vapply(P[kind == "covariate"], `[[`, "", "var"))

@@ -47,7 +47,10 @@ and miss large ones in small data sets; the plots say how large a departure is.
   large as the largest (Bonferroni over the observations), has probability below 0.01.}
 \item{Influence}{(\code{lm}, \code{aov}, \code{glm}) the largest Cook's distance; above 0.5 is worth a look
   (\code{\link{CookD}} for mixed models).}
-\item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts).}
+\item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). \code{dwreml}
+  fits: tests among effects that are independent with one variance, e.g. the genotypes at each site for
+  \code{us(Site):Geno} (the smallest p-value, Holm-adjusted); none for effects the model correlates
+  (\code{vm(Geno, K)}, AR(1)): see their Q-Q plot.}
 \item{Transformation of the response}{(\code{lm} and \code{aov} with a positive response that is not
   transformed in the formula) the Box-Cox power the residuals favour: the profile likelihood estimate of
   \eqn{\lambda} and its 95\% interval (Box and Cox, 1964; as \code{MASS::boxcox()}). Worth a look when the

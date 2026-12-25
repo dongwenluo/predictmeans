@@ -6424,3 +6424,17 @@ branch.
   (also 316 random fits), `lme` and `gls` with AR(1), `lme` with a variance per age, the formulas written out for
   `us`, `chol`, `rr` + `diag`, `vm` and AR1 x AR1 + `units`; `lme` for the stored run. Test helpers `re_*()` that
   several files use moved to `helper-dwreml.R`.
+- 2026-12-25: `anova()` and `df_term()` for dwreml fits (`R/anova-dwreml.R`), types I, II, III, any df method. The Type
+  II/III hypotheses of every class now come from one helper, `pm_anova_hyps()` (the two loops of `pm_anova_wald()`
+  gone); data, design matrix and fixed terms of a fit from `pm_design_data()`, `pm_design_X()`, `pm_fixed_terms()`.
+  Checks: `lmer` (F 2e-7, df 2e-6 over 60 tables), dwreml's own Wald statistics, `gls` with AR(1). Fixed on the way:
+  `anova(lmer, type = "I", type1_basis = "fitted", ddf = "Satterthwaite")` took its df from the eigenvectors of an
+  identity matrix, that is from rounding.
+- 2026-12-25: `residplot()`, `pm_check()` and `residvariogram()` for dwreml fits (`R/diag-dwreml.R`). Normalized
+  residuals in the order of the data (the convention of `gls`/`lme`) from the equations of the means, sparse; a random
+  `units` term is part of the residual. Tests of normality of random effects only among independent effects of one
+  variance. Checks: `lmer`, `gls`, `lme`, dense matrices by hand for AR1 x AR1 with a nugget and missing plots. Fixed on
+  the way, every class: `pm_check()` stopped for a factor with many numeric levels (`poly()` of degree 24) and for more
+  than 5000 random effects; `residplot()` counted fitted values that differ by rounding as different ones and drew a
+  loess through 4 means. 486 stored results of 26 fits of other classes are unchanged but for rounding (1e-15).
+  `dev/dwreml-probe/random-fits.R` now also compares `anova()` and the residuals.

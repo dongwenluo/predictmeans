@@ -60,7 +60,7 @@
 #' probability \code{conf_level} when the model is right, however many lags are shown; \code{p.value} is the
 #' matching global test (it needs \code{nsim} of at least 19 at 95\%). With several trials the p-values are
 #' adjusted over the trials (Holm; \code{p.adj}), and the advice uses the adjusted ones. Classes without
-#' \code{simulate()} and a refit (\code{gam}, \code{semireg}, \code{aov} with
+#' \code{simulate()} and a refit (\code{gam}, \code{semireg}, \code{dwreml}, \code{aov} with
 #' \code{Error()}) get the variogram without an envelope. The test informs; the remedy is a model choice.
 #'
 #' A row x column position may hold one plot per trial: positions that repeat stop with a message (rows or columns
@@ -100,7 +100,7 @@
 residvariogram <- function(model, row = NULL, col = NULL, coords = NULL, by = NULL, data = NULL, max_lag = NULL,
                            step = NULL, directions = NULL, segment = 45, lonlat = FALSE, robust = FALSE,
                            min_pairs = 20, nsim = 99, conf_level = 0.95, seed = 2026, ncore = 1, plot = TRUE) {
-  model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
+  model <- pm_unsupported_stop(model, fun = "residvariogram")   # scam, gss, SpATS, fields, rms (R/foreign.R)
   pm_bayes_refuse(model, "residvariogram()")                  # (Bayesian fits: R/bayes-core.R)
   grid <- !is.null(row) || !is.null(col)
   if (grid == !is.null(coords)) stop("Give either 'row' and 'col' (a row x column grid) or 'coords'.", call. = FALSE)
@@ -369,7 +369,7 @@ pm_vario_sims <- function(model, e, trial, ok, nsim, seed, ncore) {
       out
     }, numeric(n)))))
   }
-  if (inherits(model, c("gam", "aovlist"))) return(paste0("no simulation from ", class(model)[1], " fits"))
+  if (inherits(model, c("gam", "aovlist", "dwreml"))) return(paste0("no simulation from ", class(model)[1], " fits"))
   if (inherits(model, "lm") && !inherits(model, c("glm", "mlm")) && !is.null(model$qr)) {
     Q <- qr.Q(model$qr)
     h <- rowSums(Q[, seq_len(model$qr$rank), drop = FALSE]^2)        # leverages of the rows used in the fit

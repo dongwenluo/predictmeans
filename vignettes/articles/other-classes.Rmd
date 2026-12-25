@@ -230,6 +230,21 @@ R2_model(ran)
 #>  31.27%      0%  31.27%  31.27%
 ```
 
+`anova()` tests the fixed terms (types I, II, III) with these SEs and df, = `anova()` of the `lmer` fit where that can fit
+the model (`test-dwreml-anova.R`); dwreml's `Wald()` has the same statistics as chi-square tests, without denominator
+df. `residplot()`, `pm_check()` and `residvariogram()` use normalized residuals, as for `gls` and `lme`
+(`test-dwreml-diag.R`): what is left of a pattern over the field is not described by the model. A `units` term counts as
+error of the plots.
+
+```r
+anova(fit)
+#>                  F Df Df.res   Pr(>F)
+#> (Intercept) 851.02  1  11.86 2.06e-12 ***
+#> Variety      12.78 24  76.95  < 2e-16 ***
+residplot(ran)
+pm_check(fit, row = "Row", col = "Column")
+```
+
 In a multi-site trial the df matter most for what is tested between sites or blocks:
 
 ```r
@@ -243,8 +258,9 @@ unadjusted SEs.
 
 dwreml takes `weights`, `offset()` and `family` without a word and ignores them, so predictmeans stops for such fits. It
 also stops when a fixed term cannot be rebuilt in R (`pol()` crossed with a factor: write `poly()`), and for several
-responses. A transformed response must be a column of the data: give `trans =` for back-transformed means. The other
-functions (those that refit the model or use its residuals) stop, as for `scam` and `sommer`.
+responses. A transformed response must be a column of the data: give `trans =` for back-transformed means. The
+functions that refit the model many times (`permmodels()`, `bootmodels()`, `CookD()`) and `pm_equation()` stop, as for
+`scam` and `sommer`.
 
 ## predictmeans' spline bases in other classes
 

@@ -138,7 +138,7 @@ used through the real functions. Largest relative difference from the same model
 
 So what is left is where the two optimisers stop. Fits made in a wrapper function and kept in a list work too.
 Same NA pattern and warnings for empty cells as `lmer`. `CookD()`, `permmodels()` and `residplot()` stop with the
-means-only message; `anova()` with its own.
+means-only message; `anova()` with its own. (Since 2026-12-25 `residplot()` and `anova()` work: sections below.)
 
 What it changed in this plan:
 - **Coefficients need no parsing of dwreml's names.** With Sigma^-1 at hand they are generalised least squares on R's
@@ -396,6 +396,48 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
 | Formulas written out: `us` = `chol`, `rr` + `diag` with missing plots, `vm` with untested lines, AR1 x AR1 + `units` | 1e-6 |
 | `lmer`, 316 random fits, variances often 0 (*, `random-fits.R`) | median 3e-6, largest 5e-4 (dwreml's default stopping rule in half of them) |
 
+## anova() and df_term() (2026-12-25, `R/anova-dwreml.R`)
+
+- **Hypotheses** are those of every other class (`pm_anova_hyps()`, `R/anova.R`, taken out of the two loops of
+  `pm_anova_wald()`), on R's own design matrix; F, SEs and df from `pm_inference()`, as for the means. One layout for
+  the three types: F, Df, Df.res, Pr(>F); dwreml has no sums of squares to match.
+- **dwreml's `Wald()`** (options `typeI`, `typeII`) has no denominator df. Its statistics are our Df x F with
+  `"KR-average"` (unadjusted covariance): sequential = type I with `type1_basis = "fitted"`, conditional = type II.
+- Two fits: a stop that names `dwreml::lrt()`.
+- **Found on the way, also in `lmer` fits:** `type1_basis = "fitted"` with Satterthwaite df. The rows were scaled so that
+  L V L' = I; its eigenvectors, which that rule needs, were then those of the rounding error, and the df with them (a
+  factor of 1.7 in one example). The rows now have a unit diagonal, as those of the "design" basis; F does not change.
+
+| Check (`test-dwreml-anova.R`) | Agreement |
+|---|---|
+| `lmer`: types I (both bases), II, III x Kenward-Roger, Satterthwaite, KR-average; missing plots, empty cell, aliased covariate, no intercept | F 2e-7, df 2e-6 |
+| dwreml's own Wald statistics, sequential and conditional | 1e-6 |
+| `gls` with AR(1), missing values (`pm_joint()`), stored run | 1e-3 |
+| `df_term()`: `lmer`, means and contrasts, three df methods | 1e-6 |
+| `lmer`, 88 random fits, variances often 0, dwreml's default stopping rule in half of them (`random-fits.R`, by hand) | F and df: median 2e-5, largest 7e-4 |
+
+## pm_check(), residplot(), residvariogram() (2026-12-25, `R/diag-dwreml.R`)
+
+- **Residual** = error of the plot: the residual term plus a random `units` term (the nugget). The fitted values leave
+  both out, as dwreml's `residuals(spatial = "plot")`, which misses `at(Site, 1):units`.
+- **Normalized**, the convention of `gls` and `lme`: L^-1 e with V_e = L L' in the order of the data, which dwreml asks to
+  be the order of the field. The plots' block of the equations is R^-1 = M'M; with a nugget D, V_e = M^-1 (I + M D M')
+  M^-T. Both factors are sparse Cholesky factors without reordering: 4800 plots with a nugget and 100 missing plots 4 s
+  (the fit 63 s), no plots x plots matrix.
+- **Random effects**: a Q-Q plot per term, divided by their SD when the variances differ; tests of normality only among
+  effects that are independent with one variance (the genotypes at one site), Holm over the sites.
+- **`residvariogram()`** without an envelope: it needs refits to simulated responses (as for `semireg()`).
+- **Found on the way:** `pm_check()` stopped for any class when a factor had many numeric levels (25 varieties called 1 to
+  25: `poly()` of degree 24), and for more than 5000 random effects (`shapiro.test()`).
+
+| Check (`test-dwreml-diag.R`, or by hand *) | Agreement |
+|---|---|
+| `lmer`: residuals, fitted values, random effects, every row of `pm_check()` | 5e-8 |
+| `gls` and `lme` with AR(1), missing values | 5e-8, 4e-7; stored run 1e-3 |
+| AR1 x AR1 + `units`, missing plots; two sites with a nugget at one: dense matrices | 1e-12 |
+| dwreml's own plot residuals and effects | 1e-6 |
+| `lmer`, the 88 random fits (*); dwreml's stored residuals, 35 random fits of 6 structures (*) | 2e-4 SD; 3e-14 |
+
 ## Risks
 
 - dwreml is young: names and behaviour may change. The check after the evaluation turns that into a stop, not a wrong
@@ -428,3 +470,5 @@ Later, each its own plan: multivariate responses, factor analytic summary and pl
   extension of Cullis's heritability 1 - v_BLUP/(2 sigma_g^2)?
 - Check: in a spatial model with AR1 x AR1 residuals and a random `units` term, is the variance of `units` error of the
   plots, so that an R2 should not count it as explained?
+- Check: is the joint Satterthwaite df of a hypothesis L b = 0 (Fai and Cornelius) changed when L is replaced by A L with
+  A square and nonsingular, while the F value and the Kenward-Roger df are not?

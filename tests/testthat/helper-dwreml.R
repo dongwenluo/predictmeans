@@ -1,4 +1,4 @@
-# Shared by test-dwreml.R, test-dwreml-varcomp.R, test-dwreml-ranef.R and test-dwreml-r2.R.
+# Shared by the test-dwreml*.R files.
 
 dw_fit <- function(...) {                             # tight convergence, so that references agree to 1e-4 or better
   opt <- getExportedValue("dwreml", "dwreml.options")

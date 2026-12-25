@@ -41,6 +41,7 @@ pm_anova <- function(model, type = c("II", "III", "2", "3"),
                   Wald = pm_anova_wald(model, type, layout = "default", type3_map = type3_map)))
   }
   if (inherits(model, "lm")) return(pm_anova_lm(model, type, type3_map))
+  if (inherits(model, "dwreml")) return(pm_anova_dwreml(model, type, ddf))                      # (R/anova-dwreml.R)
   if (inherits(model, "lme")) return(pm_anova_wald(model, type, layout = "lme", type3_map = type3_map))
   if (inherits(model, "merMod")) {
     test <- if (test_statistic == "F") "F" else "Chisq"
@@ -79,6 +80,29 @@ pm_type2_hyp <- function(term, names, assign, fac, I.p, not_aliased, V) {
 
 pm_wald_chisq <- function(H, b, V) pm_wald_quad(H, b, V)
 
+## The Type II or III hypotheses H b = 0 of the terms (b: the estimable coefficients), a matrix per term, without rows
+## when nothing can be tested; attribute "map": pm_type3_map() of Type III. assign: the term of each coefficient (NA:
+## aliased); V: their covariance (Type II).
+pm_anova_hyps <- function(model, type, tt, b_all, assign, V, type3_map = NULL) {
+  labs <- labels(tt)
+  kept <- !is.na(b_all)
+  if (type == "II") {
+    I.p <- diag(length(b_all))
+    return(lapply(stats::setNames(labs, labs), pm_type2_hyp, labs, assign, attr(tt, "factors"), I.p, kept, V))
+  }
+  map <- if (is.null(type3_map)) pm_type3_map(model, names(b_all)[kept]) else type3_map
+  # (sum-to-zero coding, whatever the model's; with empty cells no intercept test)
+  j <- if (attr(tt, "intercept") == 1 && !isTRUE(map$cells)) c(0, seq_along(labs)) else seq_along(labs)
+  structure(stats::setNames(lapply(j, function(k) pm_type3_hyp(map, k)), c("(Intercept)", labs)[j + 1]), map = map)
+}
+
+## The wording of the F tests in the heading, from the label of their df
+pm_anova_f_kind <- function(ddf) {
+  switch(ddf, "KR-average" = "Wald F tests (unadjusted F) with Kenward-Roger df, average information",
+         "asymptotic (z)" = "Wald F tests with infinite df: chi-square / df",
+         paste0("Wald F tests with ", ddf, " df"))
+}
+
 pm_response_name <- function(model) deparse(attr(stats::terms(model), "variables")[[2]])
 
 pm_anova_result <- function(df, row_names, col_names, heading) {
@@ -94,12 +118,9 @@ pm_anova_wald <- function(model, type, layout = c("default", "lme", "mer"), test
                           kr_information = "observed", type3_map = NULL, ddf = "Kenward-Roger") {
   layout <- match.arg(layout)
   tt <- stats::terms(model)
-  fac <- attr(tt, "factors")
-  intercept <- attr(tt, "intercept") == 1
   b_all <- pm_coef(model)
   not_aliased <- !is.na(b_all)
   b <- b_all[not_aliased]
-  map <- NULL
   V <- if (layout == "default" && inherits(model, "glm") && !inherits(model, "gee")) {
     as.matrix(stats::vcov(model))
   } else {
@@ -141,54 +162,21 @@ pm_anova_wald <- function(model, type, layout = c("default", "lme", "mer"), test
   } else {
     assign[!not_aliased] <- NA
   }
-  p <- length(b_all)
-  I.p <- diag(p)
-  term_names <- labels(tt)
-  names_all <- if (intercept) c("(Intercept)", term_names) else term_names
-
-  if (type == "II") {
-    names <- term_names
-    stat <- df <- res_df <- pval <- rep(0, length(names))
-    for (i in seq_along(names)) {
-      H <- pm_type2_hyp(names[i], names, assign, fac, I.p, not_aliased, V)
-      if (nrow(H) == 0) {
-        stat[i] <- NA; df[i] <- 0
-        next
-      }
-      if (test == "F") {
-        kr <- ftest(H, names[i])
-        stat[i] <- kr[["stat"]]; res_df[i] <- kr[["ddf"]]
-      } else {
-        stat[i] <- pm_wald_chisq(H, b, V)
-      }
-      df[i] <- nrow(H)
-    }
-  } else {
-    map <- if (is.null(type3_map)) pm_type3_map(model, names(b)) else type3_map
-    off <- intercept && !isTRUE(map$cells)               # empty cells: no intercept test
-    names <- if (off) names_all else term_names
-    stat <- df <- res_df <- pval <- rep(0, length(names))
-    for (term in seq_along(names)) {
-      H <- pm_type3_hyp(map, term - off)       # sum-to-zero coding, whatever the model's
-      if (nrow(H) == 0) {
-        stat[term] <- NA; df[term] <- 0
-        next
-      }
-      if (test == "F") {
-        kr <- ftest(H, names[term])
-        stat[term] <- kr[["stat"]]; res_df[term] <- kr[["ddf"]]
-      } else {
-        stat[term] <- pm_wald_chisq(H, b, V)
-      }
-      df[term] <- nrow(H)
-    }
-  }
+  hyps <- pm_anova_hyps(model, type, tt, b_all, assign, V, type3_map)
+  map <- attr(hyps, "map")
+  names <- names(hyps)
+  df <- vapply(hyps, nrow, 1L, USE.NAMES = FALSE)
+  res <- vapply(seq_along(hyps), function(i) {
+    if (!df[i]) return(c(NA, 0))
+    if (test == "F") ftest(hyps[[i]], names[i])[c("stat", "ddf")] else c(pm_wald_chisq(hyps[[i]], b, V), 0)
+  }, numeric(2))
+  stat <- res[1, ]
+  res_df <- res[2, ]
   pval <- if (test == "F") stats::pf(stat, df, res_df, lower.tail = FALSE) else stats::pchisq(stat, df, lower.tail = FALSE)
   resp <- paste("Response:", pm_response_name(model))
 
   if (layout == "mer") {
-    kind <- if (test != "F") "Wald chisquare tests" else if (ddf == "KR-average")
-      "Wald F tests (unadjusted F) with Kenward-Roger df, average information" else paste0("Wald F tests with ", ddf, " df")
+    kind <- if (test != "F") "Wald chisquare tests" else pm_anova_f_kind(ddf)
     heading <- c(paste0("Analysis of Deviance Table (Type ", type, " ", kind, ")\n"), resp, pm_cells_note(map))
     if (test == "F") {
       return(pm_anova_result(data.frame(stat, df, res_df, pval), names, c("F", "Df", "Df.res", "Pr(>F)"), heading))
@@ -440,7 +428,10 @@ pm_lmer_type1 <- function(model, ddf = "Kenward-Roger", basis = "design", parts 
 ## the rows of R for term k are its hypothesis. 'assign': term of each
 ## coefficient (0 = intercept).
 pm_type1_L_fitted <- function(V, assign, labs) {
+  # (rows with a unit diagonal, as pm_type1_L(): with R V R' = I the eigen-directions, and so the Satterthwaite df,
+  # were those of the rounding error)
   R <- chol(solve(V))
+  R <- R/diag(R)
   dimnames(R) <- list(colnames(V), colnames(V))
   k <- sort(unique(assign[assign > 0]))
   stats::setNames(lapply(k, function(j) R[assign == j, , drop = FALSE]), labs[k])
@@ -472,10 +463,10 @@ pm_type3_map <- function(model, coef_names, cells = FALSE) {
   # an offset is not part of any hypothesis, and glmmTMB's frame does not hold
   # its variables (only "offset(o)"): leave it out of the rebuilt design
   if (!is.null(attr(tt, "offset"))) tt <- pm_terms_no_offset(tt)
-  dat <- if (inherits(model, c("lme", "gls"))) pm_get_data(model) else stats::model.frame(model)
+  dat <- pm_design_data(model)
   # (log(x), scale(x): taken from the model frame, not computed again: it does not hold x, and another x could be found)
   v <- vapply(as.list(attr(tt, "variables"))[-1], pm_term_text, "")
-  if (!inherits(model, c("lme", "gls")) && length(v) && all(v %in% names(dat))) {
+  if (!inherits(model, pm_data_classes) && length(v) && all(v %in% names(dat))) {
     attr(tt, "predvars") <- as.call(c(quote(list), lapply(v, as.name)))
   }
   # (a level without data is not in the fit: lme and gls keep contrasts of the levels they used)
@@ -506,7 +497,20 @@ pm_type3_map <- function(model, coef_names, cells = FALSE) {
 pm_fixed_only_terms <- function(model) {
   if (inherits(model, "merMod")) return(stats::terms(model, fixed.only = TRUE))
   if (inherits(model, "gam") && inherits(model$pterms, "terms")) return(model$pterms)
+  if (inherits(model, "dwreml")) return(pm_fixed_terms(model))
   stats::terms(model)
+}
+
+## The rows of the fit with the variables of the fixed effects: the data for lme, gls and dwreml, else the model frame
+## (where log(x) is a column). And the design matrix of the fixed effects, with its "assign".
+pm_data_classes <- c("lme", "gls", "dwreml")
+pm_design_data <- function(model) {
+  if (inherits(model, "dwreml")) return(pm_data(model))
+  if (inherits(model, pm_data_classes)) pm_get_data(model) else stats::model.frame(model)
+}
+pm_design_X <- function(model) {
+  if (inherits(model, "dwreml")) return(pm_dw_base(model)$X)
+  if (inherits(model, "merMod")) lme4::getME(model, "X") else stats::model.matrix(model)
 }
 
 ## The Type III hypothesis matrix of term j (0 = intercept), from pm_type3_map().
@@ -776,10 +780,11 @@ pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
        empty = identical(as.vector(pm_design_balance(model)), "empty"))
 }
 
-#' ANOVA Tables for lmer Fits with Kenward-Roger or Satterthwaite df
+#' ANOVA Tables for lmer and dwreml Fits with Kenward-Roger or Satterthwaite df
 #'
 #' @description
-#' \code{anova()} of a single \code{lmer} fit (and of a gaussian \code{\link{semireg}} fit, \code{fit$semer}) gives
+#' \code{anova()} of a single \code{lmer} fit (and of a gaussian \code{\link{semireg}} fit, \code{fit$semer}), or of
+#' a \code{dwreml} fit (ASReml-R syntax, any variance structure), gives
 #' F tests with denominator degrees of freedom, computed by the package's own code: Type III tests with
 #' Kenward-Roger df by default, as SAS PROC MIXED \code{DDFM=KR}. This replaces the tables of \pkg{lmerTest}, which
 #' predictmeans attached before 2.0. With several models, \code{anova(m1, m2)} is lme4's likelihood ratio comparison,
@@ -805,12 +810,13 @@ pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
 #' With \pkg{lmerTest} attached, \code{lmer()} is lmerTest's and its fits are of class \code{lmerModLmerTest}: their
 #' \code{anova()} and \code{summary()} are lmerTest's (Satterthwaite by default), and this method applies to fits of
 #' \code{lme4::lmer()}. Everything else in predictmeans works the same with either class.
-#' @param object An \code{lmer} fit (class \code{lmerMod}).
-#' @param ... Other fitted models: then lme4's comparison of the models.
+#' @param object An \code{lmer} fit (class \code{lmerMod}) or a \code{dwreml} fit.
+#' @param ... \code{lmer}: other fitted models, then lme4's comparison of the models. \code{dwreml}: not used.
 #' @param type \code{"III"} (default), \code{"II"} or \code{"I"}; also \code{3}, \code{2}, \code{1}.
 #' @param ddf \code{"Kenward-Roger"} (default; adjusted covariance and scaled F, as SAS \code{DDFM=KR}),
 #'   \code{"Satterthwaite"}, \code{"KR-average"} (F = Wald/numerator df from the unadjusted covariance, with
-#'   Kenward-Roger df from the average information, as Genstat) or \code{"lme4"}.
+#'   Kenward-Roger df from the average information, as Genstat), \code{"lme4"} (\code{lmer} only) or
+#'   \code{"residual"} (\code{dwreml} only).
 #' @param type1_basis For \code{type = "I"}: \code{"design"} (default) builds the sequential hypotheses from
 #'   \eqn{X'X}, as SAS and lmerTest; \code{"fitted"} from \eqn{X'V^{-1}X}, as Genstat's "sequentially adding
 #'   terms". \code{type = "I", type1_basis = "fitted", ddf = "KR-average"} gives Genstat's Wald and F
@@ -818,6 +824,14 @@ pm_type3_map_cells <- function(model, coef_names, tt, mf, facs, ctr, Xf) {
 #'   term's Type II d.d.f. in its sequential table too; here each test has the d.d.f. of its own hypothesis.
 #' @param advice Logical: add a note on the choice of type when the data are unbalanced or have empty cells
 #'   (default \code{TRUE}).
+#' @section dwreml fits:
+#' The hypotheses are those of an \code{lmer} fit and the tables equal those of \code{lmer} where it can fit the model;
+#' covariance and df are those of \code{\link{predictmeans}} for these fits: Kenward-Roger without its second-derivative
+#' term (SAS \code{DDFM=KR(FIRSTORDER)}). dwreml's own \code{Wald()} gives chi-square tests, too liberal in small
+#' trials; its statistics are \code{Df * F} with \code{ddf = "KR-average"}: the sequential ones of \code{type = "I",
+#' type1_basis = "fitted"}, the conditional ones of \code{type = "II"}. \code{ddf = "residual"} skips the
+#' evaluations Kenward-Roger df need: quick in a large trial, but the SEs are unadjusted and the tests liberal. To
+#' compare the variance models of two fits with the same fixed effects use \code{dwreml::lrt()}.
 #' @section Which type of test:
 #' With balanced data (equal numbers in all cells) Types I, II and III give the same tests. With unbalanced data:
 #' \describe{
@@ -877,9 +891,8 @@ pm_anova_ddf <- function(model, ddf) {
 ## pm_type1_L() (no refits).
 pm_anova_type1 <- function(model, ddf = "Kenward-Roger", basis = "design") {
   if (inherits(model, "lmerMod")) return(pm_lmer_type1(model, ddf, basis))
-  X <- if (inherits(model, "merMod")) lme4::getME(model, "X") else stats::model.matrix(model)
-  tl <- attr(stats::terms(if (inherits(model, "merMod")) stats::formula(model, fixed.only = TRUE) else model),
-             "term.labels")
+  X <- pm_design_X(model)
+  tl <- attr(pm_fixed_terms(model), "term.labels")
   b <- pm_coef(model)
   b <- b[!is.na(b)]
   V <- as.matrix(pm_vcov(model))
@@ -898,11 +911,9 @@ pm_anova_type1 <- function(model, ddf = "Kenward-Roger", basis = "design") {
 ## fixed terms (one factor: types I, II and III agree for it anyway).
 ## Attribute "covariate": a numeric variable is in an interaction term.
 pm_design_balance <- function(model) {
-  tt <- tryCatch(stats::terms(if (inherits(model, "merMod")) stats::formula(model, fixed.only = TRUE) else model),
-                 error = function(e) NULL)
+  tt <- tryCatch(pm_fixed_terms(model), error = function(e) NULL)
   if (is.null(tt)) return(NA_character_)
-  dat <- tryCatch(if (inherits(model, c("lme", "gls"))) pm_get_data(model) else stats::model.frame(model),
-                  error = function(e) NULL)
+  dat <- tryCatch(pm_design_data(model), error = function(e) NULL)
   if (is.null(dat)) return(NA_character_)
   vars <- intersect(all.vars(stats::delete.response(tt)), names(dat))
   isfac <- vapply(dat[vars], pm_is_factor, logical(1))
@@ -982,6 +993,8 @@ pm_anova_add_advice <- function(tab, model, type, health_model = model) {
   # (health_model: the semireg fit for anova.semireg(), so its smooth blocks are not counted as random factors)
   health <- pm_health_advice(health_model)
   if (length(health)) rows <- rbind(rows, do.call(rbind, unname(health)))
+  own <- pm_advice_dwreml(model, tab$Df.res, "ddf = \"Kenward-Roger\"")
+  if (length(own)) rows <- rbind(rows, do.call(rbind, unname(own)))
   if (!inherits(tab, "pm_anova")) class(tab) <- c("pm_anova", class(tab))    # (tidy.pm_anova(), R/tidy-methods.R)
   if (is.null(rows) || !nrow(rows)) return(tab)
   pm_add_advice(tab, rows)

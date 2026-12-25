@@ -941,8 +941,8 @@ pm_advice_sommer <- function(model, df, user_vcov = FALSE) {
 ## A dwreml fit (R/adapter-dwreml.R): variance parameters that had not converged (the step left is over 2% of a standard
 ## error; a smaller one moves the SEs by about 1% at most), and tests without the Kenward-Roger adjustment (residual df
 ## asked for, or z because no df could be computed), unless the model has only sigma^2 to estimate, where the residual
-## df are right.
-pm_advice_dwreml <- function(model, df) {              # ('df' NULL: varcomp(), se_ranef(), heritability())
+## df are right. 'ask': the argument that gives Kenward-Roger tests.
+pm_advice_dwreml <- function(model, df, ask = "df_method = \"auto\"") {      # ('df' NULL: varcomp(), se_ranef(), ...)
   if (!inherits(model, "dwreml")) return(NULL)
   rows <- list()
   if (pm_dw_unfinished(model) > 0.02) {
@@ -971,7 +971,7 @@ pm_advice_dwreml <- function(model, df) {              # ('df' NULL: varcomp(), 
     rows$dwreml_df <- pm_advice("dwreml_df", paste0(
       if (z) "z tests" else "Residual df", " and unadjusted SEs: neither allows for the estimated variances and ",
       "correlations, so p-values are too small, most for effects tested between blocks or sites. ",
-      "df_method = \"auto\" gives Kenward-Roger SEs and df", if (z) " when they can be computed", "."), "caution")
+      ask, " gives Kenward-Roger SEs and df", if (z) " when they can be computed", "."), "caution")
   }
   rows
 }
