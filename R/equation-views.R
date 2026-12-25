@@ -12,8 +12,9 @@ pm_eq_sym <- function(name, sub = "", part_sub = "", sup = "", hat = FALSE, subt
   list(k = "sym", parts = lapply(seq_along(name), function(i) list(name = name[i], sub = rep_len(part_sub, length(name))[i])),
        sub = sub, sup = sup, hat = hat, subtext = subtext, idx = idx)
 }
-## A matrix or vector (bold in LaTeX) with a subscript of text ('hat' "t": transposed); the direct product of matrices
-pm_eq_mat <- function(name, sub = "", hat = "") list(k = "mat", name = name, sub = sub, hat = hat)
+## A matrix or vector (bold in LaTeX) with a subscript of text and an index after it ('hat' "t": transposed); the direct
+## product of matrices
+pm_eq_mat <- function(name, sub = "", hat = "", idx = "") list(k = "mat", name = name, sub = sub, hat = hat, idx = idx)
 pm_eq_kron <- function(nodes) list(k = "kron", nodes = nodes)
 ## A column vector of nodes: (u_0k, u_1k)'.
 pm_eq_vec <- function(nodes) list(k = "vec", nodes = nodes)
@@ -168,9 +169,12 @@ pm_eq_render <- function(nd, st) {
     mat = {
       x <- pm_eq_name(nd$name, st)
       t <- identical(nd$hat, "t")
-      if (st$view != "latex") return(paste0(pm_eq_subsup(x, if (nchar(nd$sub) > 1) paste0("{", nd$sub, "}") else nd$sub,
-                                                         "", st), if (t) "'"))
-      sub <- if (nchar(nd$sub) > 1) paste0("\\text{", pm_eq_tex_text(nd$sub), "}") else nd$sub
+      idx <- if (nzchar(nd$idx)) paste0(", ", nd$idx)
+      if (st$view != "latex") {
+        sub <- paste0(nd$sub, idx)
+        return(paste0(pm_eq_subsup(x, if (nchar(sub) > 1) paste0("{", sub, "}") else sub, "", st), if (t) "'"))
+      }
+      sub <- paste0(if (nchar(nd$sub) > 1) paste0("\\text{", pm_eq_tex_text(nd$sub), "}") else nd$sub, idx)
       pm_eq_subsup(paste0(if (nd$name %in% names(pm_eq_greek)) "\\boldsymbol{" else "\\mathbf{", x, "}"), sub,
                    if (t) "\\top" else "", st)
     },

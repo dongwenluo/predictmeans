@@ -145,6 +145,10 @@ test_that("covariance matrices of random effects and of repeated measures", {
   expect_named(est, c(paste0("sigma[Age ", c(8, 10, 12, 14), "]"), "rho[Age]"))
   eq_check(dw_fit(distance ~ Sex * age, residual = ~ id(Subject):us(Age), data = h),
            "\\mathbf{I}_{\\text{Subject}} \\otimes \\boldsymbol{\\Sigma}_{\\text{Age}})")
+  # a matrix for each sex says so
+  h <- h[order(h$Sex, h$Subject, h$age), ]
+  eq_check(dw_fit(distance ~ Sex * age, residual = ~ dsum(~ id(Subject):us(Age) | Sex), data = h),
+           "\\mathbf{I}_{\\text{Subject}} \\otimes \\boldsymbol{\\Sigma}_{\\text{Age}, s})")
   # a structure without words yet stops, naming it
   m <- dw_fit(y ~ Site, random = ~ lin(x):Geno + Geno, data = d)
   expect_error(quiet(pm_equation(m)), "variance model lin() of dwreml", fixed = TRUE)

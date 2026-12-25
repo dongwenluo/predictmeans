@@ -95,7 +95,10 @@ pm_dw_vc_blocks <- function(tm, m, residual = FALSE) {
       pm_vc_entries(stats::setNames(list(M), tm$name))
     }, par = f$par, cor = rep(NA, length(lev) * (length(lev) + 1)/2))
   }
-  out <- if (length(tm$var)) list(rows(tm$name, "var", tm$var))
+  # (a section of dsum() whose factors have variances of their own: dwreml fixes its overall variance at 1)
+  own <- vapply(tm$factors, function(f) f$model %in% c("us", "chol", "ante", "rr") || any(type[f$par] == "V"), NA)
+  one <- m$vparameters.con[tm$var] == "F" & m$vparameters[tm$var] == 1
+  out <- if (length(tm$var) && !(any(own) && all(one))) list(rows(tm$name, "var", tm$var))
   scaled <- length(out) > 0
   for (f in tm$factors) {
     lev <- pm_dw_vc_levels(tm, f, nm)

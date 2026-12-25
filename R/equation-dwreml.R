@@ -126,7 +126,9 @@ pm_dw_eq_matrix <- function(z, sect = "") {
   d <- pm_dw_eq_models[[z$base]]
   of <- paste0(" of ", z$factor)
   if (z$base %in% c("id", "at")) return(list(node = pm_eq_mat("I", z$factor)))
-  S <- pm_eq_mat(switch(z$base, rr = "Lambda", vm = "K", diag = "D", "Sigma"), z$sub)
+  # (its variances or covariances are those of the section too; a correlation matrix has it at its rho)
+  S <- pm_eq_mat(switch(z$base, rr = "Lambda", vm = "K", diag = "D", "Sigma"), z$sub,
+                 idx = if (nzchar(z$v) || z$base %in% c("us", "chol", "ante", "corg", "diag")) sect else "")
   own <- switch(z$v, h = "a variance for each level", v = "one variance", "")
   rho <- pm_eq_sym("rho", z$sub, sup = if (z$base == "ar1") "|r - s|" else "", subtext = TRUE, idx = sect)
   where <- switch(z$base,

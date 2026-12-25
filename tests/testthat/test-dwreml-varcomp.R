@@ -213,6 +213,29 @@ test_that("varcomp() of dwreml fits: at a bound, a given sigma^2, a relationship
   expect_s3_class(ggplot2::autoplot(v), "ggplot")
 })
 
+test_that("varcomp(): a residual structure with its own variances in each group equals gls() of the groups", {
+  skip_on_cran()
+  skip_if_not_installed("dwreml")
+  h <- as.data.frame(nlme::Orthodont)
+  h$Subject <- factor(as.character(h$Subject))
+  h$Age <- factor(h$age)
+  h <- h[order(h$Sex, h$Subject, h$age), ]
+  f <- dw_fit(distance ~ Sex * Age, residual = ~ dsum(~ id(Subject):corv(Age) | Sex), data = h)
+  v <- varcomp(f)
+  u <- varcomp(dw_fit(distance ~ Sex * Age, residual = ~ dsum(~ id(Subject):us(Age) | Sex), data = h))
+  for (s in c("Male", "Female")) {
+    g <- nlme::gls(distance ~ Age, h[h$Sex == s, ], correlation = nlme::corCompSymm(form = ~ 1 | Subject),
+                   control = nlme::glsControl(tolerance = 1e-10, msTol = 1e-12))
+    expect_equal(unname(as.matrix(v[paste0(c("cor.residual.Sex_", "residual.Sex_"), s, c(".Age", "")), ])),
+                 unname(as.matrix(varcomp(g))), tolerance = 1e-3)
+    # unstructured: the covariance matrix of the children of each sex about the means
+    w <- stats::var(matrix(h$distance[h$Sex == s], ncol = 4, byrow = TRUE))
+    expect_equal(u[startsWith(rownames(u), paste0("residual.Sex_", s, ".")), "vcov"], w[lower.tri(w, TRUE)],
+                 tolerance = 1e-4)
+  }
+  expect_false(any(startsWith(rownames(v), "par.")))
+})
+
 test_that("varcomp() of a stored dwreml run equals gls with the same AR(1) model", {
   r <- readRDS(test_path("_data", "dwreml-ar1.rds"))
   dw_replay(r)
