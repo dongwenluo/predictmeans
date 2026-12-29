@@ -163,3 +163,32 @@ test_that("a Poisson fit whose random effects are all estimated at 0 has z tests
   expect_equal(j$statistic, W/2, tolerance = 1e-6)
   expect_equal(j$p.value, pchisq(W, 2, lower.tail = FALSE), tolerance = 1e-6)
 })
+
+test_that("a scale that is a family parameter: no more df than the residual ones", {
+  skip_on_cran()
+  set.seed(12)
+  d <- expand.grid(A = factor(1:4), B = factor(1:5))
+  d$y <- rnorm(5)[d$B] + rnorm(20)
+  fits <- list(mgcv::gam(y ~ A + s(B, bs = "re"), data = d, family = mgcv::scat, method = "REML"),
+               mgcv::gam(list(y ~ A + s(B, bs = "re"), ~ 1), data = d, family = mgcv::gaulss))
+  for (g in fits) {
+    p <- suppressMessages(predictmeans(g, "A", data = d))
+    expect_true(all(p$pairs$df <= g$df.residual + 1e-8))
+    expect_equal(p$pairs$df[1], g$df.residual, tolerance = 1e-6)      # (the blocks cancel in the pairs)
+    expect_lt(p$means$df[1], g$df.residual)                           # (not in the means)
+    j <- suppressMessages(pm_joint(p))
+    expect_equal(j$df2, g$df.residual, tolerance = 1e-6)
+  }
+})
+
+test_that("a mean fixed at 0 (the first level of a Cox gam) has df and limits, no NaN", {
+  skip_on_cran()
+  set.seed(2)
+  d <- expand.grid(rep = 1:3, W = factor(1:3), B = factor(1:4))
+  d$time <- rexp(36, exp(rnorm(4)[d$B]))
+  d$cens <- 1
+  g <- mgcv::gam(time ~ W + s(B, bs = "re"), data = d, weights = cens, family = mgcv::cox.ph, method = "REML")
+  m <- suppressMessages(predictmeans(g, "W"))$means[1, ]
+  expect_identical(c(m$estimate, m$std.error, m$conf.low, m$conf.high), c(0, 0, 0, 0))
+  expect_false(is.nan(m$df))
+})

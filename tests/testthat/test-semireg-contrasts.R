@@ -160,3 +160,16 @@ test_that("what semireg() fits cannot use in contrastmeans() and pm_joint() stop
   expect_error(pm_joint(m, "A", df_method = "Satterthwaite"), "their own rule")
   expect_error(pm_joint(m, "A", mean_type = "lp2"), "mean_type")
 })
+
+test_that("pm_joint(by = ) lists the levels in their order when a cell is empty", {
+  skip_on_cran()
+  set.seed(10)
+  d <- expand.grid(r = 1:3, A = factor(1:3), F = factor(1:3), B = factor(1:4))
+  d$x <- runif(nrow(d))
+  d$y <- d$x + rnorm(4, 0, 0.3)[d$B] + rnorm(nrow(d), 0, 0.3)
+  d <- d[!(d$A == 1 & d$F == 2), ]
+  f <- suppressMessages(semireg(y ~ A*F + s(x, k = 4) + (1 | B), data = d))
+  j <- suppressWarnings(suppressMessages(pm_joint(f, "A:F", by = "F")))
+  expect_identical(as.character(j$F), c("1", "2", "3"))
+  expect_identical(j$df1, c(2, 1, 2))
+})

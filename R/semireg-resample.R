@@ -37,8 +37,9 @@ pm_semer_refit_stop <- function(model, fun) {
 #' @param nsim Number of simulated responses.
 #' @param seed A seed for the random numbers, or \code{NULL} (the present state). The state is restored afterwards.
 #' @param smooths \code{"estimated"} (default): the curves are the fitted ones in every data set, and the design's
-#'   random effects (blocks, plots) and the observations are drawn anew. \code{"new"}: the smooths' random
-#'   coefficients are drawn anew too: another curve in each data set, with the same smoothness.
+#'   random effects (blocks, plots, random curves \code{(s(x) | g)}) and the observations are drawn anew.
+#'   \code{"new"}: the smooths' random coefficients are drawn anew too: another curve in each data set, with the same
+#'   smoothness.
 #' @param ... Not used.
 #' @return A data frame with a column for each simulated response (\code{sim_1}, ...), a row for each observation used
 #'   in the fit; for a binomial response given as \code{cbind()}, each column is such a matrix. The response is as in
@@ -60,7 +61,8 @@ simulate.semireg <- function(object, nsim = 1, seed = NULL, smooths = c("estimat
   smooths <- match.arg(smooths)
   pm_check_count(nsim, "nsim")                             # (R/checks.R)
   semer <- object$semer
-  hold <- if (smooths == "estimated") names(object$refit$smoothZ)
+  # (the curves of the smooths; random curves (s(x) | g) belong to the design's random effects)
+  hold <- if (smooths == "estimated") names(object$smooths$maps)
   draw <- function() if (inherits(semer, "glmmTMB")) pm_sr_simulate_tmb(semer, nsim, hold) else
     pm_mer_simulate(semer, nsim, hold)
   if (is.null(seed)) draw() else pm_with_seed(seed, draw())
@@ -77,19 +79,30 @@ pm_sr_simulate_tmb <- function(semer, nsim, hold) {
   })
   for (j in which(names(semer$modelInfo$reTrms$cond$cnms) %in% hold)) e$data$terms[[j]]$simCode <- 1
   if (!is.null(rtmb)) e$rtmb_data_env$d <- e$data
-  stats::simulate(semer, nsim = nsim)
+  pm_simulate(semer, nsim)
 }
 
 ## Responses simulated from a fitted model, as simulate() of its class (a list of responses), for every function that
 ## simulates from a fit. Two cases lme4 (2.1) gets wrong go to pm_mer_simulate(): prior weights of an lmer fit, which it
 ## ignores (every row drawn with variance sigma^2, not sigma^2/w), and the smooths of a semireg() fit, whose design it
-## rebuilds from the placeholder factor.
+## rebuilds from the placeholder factor. glmmTMB gives every binomial response as successes and failures, which a refit
+## with the trials as weights would count twice: a proportion (or 0/1) stays one.
 pm_simulate <- function(model, nsim = 1) {
   if (inherits(model, "merMod") &&
       (length(pm_smooth_blocks(model)) || (lme4::isLMM(model) && any(model@resp$weights != 1)))) {
     return(pm_mer_simulate(model, nsim))
   }
-  stats::simulate(model, nsim = nsim)
+  out <- stats::simulate(model, nsim = nsim)
+  if (!inherits(model, "glmmTMB")) return(out)
+  y <- stats::model.response(model$frame)
+  if (is.matrix(y)) return(out)
+  out[] <- lapply(out, function(s) {
+    if (!is.matrix(s)) return(s)
+    n <- rowSums(s)
+    p <- ifelse(n > 0, s[, 1]/n, 0)
+    if (is.factor(y)) factor(levels(y)[1 + p], levels = levels(y)) else p
+  })
+  out
 }
 
 ## lme4 fits: the random effects drawn from the fit's own Z and Lambda (terms 'hold' kept at their estimates), then the
@@ -125,7 +138,7 @@ pm_draw_y <- function(mu, w, fam, s) {
   }
   switch(fam$family,
          gaussian = mu + s*stats::rnorm(n)/sqrt(w),
-         binomial = stats::rbinom(n, size = w, prob = mu)/w,
+         binomial = stats::rbinom(n, size = w, prob = mu)/pmax(w, 1),
          poisson = stats::rpois(n, mu),
          Gamma = stats::rgamma(n, shape = w/s^2, scale = mu*s^2/w),
          stop("There is no simulation for ", fam$family, " fits of lme4; fit the model with semireg_tmb().",

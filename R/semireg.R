@@ -448,9 +448,13 @@ pm_semireg_lme4 <- function(formula, data, family = NULL, REML = TRUE,
                        names(st$Zt), s2 = if (gaus) 1 else stats::sigma(semer)^2)
   }
   # what a refit needs (tests of the smooth terms, anova.semireg())
+  # (a cbind() response brings its trials itself: lme4's stored weights are weights x trials)
+  w_fit <- semer@resp$weights
+  y <- stats::model.response(semer@frame)
+  if (!gaus && is.matrix(y)) w_fit <- ifelse(rowSums(y) > 0, w_fit/rowSums(y), 1)
   refit <- list(engine = "lme4", formula = st$formula, data = st$data, smoothZ = st$smoothZN,
                 family = if (gaus) NULL else family, REML = REML,
-                control = control, weights = semer@resp$weights,
+                control = control, weights = w_fit,
                 offset = if (any(semer@resp$offset != 0)) semer@resp$offset)
   pm_sr_result(semer, st, mc, info, list(lmerc = lmerc, devfun0 = fit$devfun0, refit = refit))
 }

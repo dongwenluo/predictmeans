@@ -59,9 +59,8 @@ wait for the PR.
    (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
 2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
-   merged. For the next block's review: `bca57f8..HEAD` (those fixes, the search of
-   `R/re-terms.R` where a model has no finite optimum, `0884959`, and the semireg contrasts and
-   `semipred()` contrasts of 2026-12-29).
+   merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
+   2026-12-29, 8 findings, all fixed with tests. For the next block's review: `09fd1705..HEAD` (those fixes).
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
    and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more

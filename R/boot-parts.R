@@ -109,7 +109,7 @@ pm_boot_fit.lm <- function(model, null_f, new_lhs, quiet) {
   null_fit <- if (is.null(null_f)) model else
     pm_refit_same_rows(model, function(data) quiet(pm_refit(model, data = data, formula = null_f)))
   refit <- pm_refitter(model, d, formula = new_lhs(stats::formula(model)))
-  return(list(null_fit = null_fit, simulate = function(nsim) as.list(stats::simulate(null_fit, nsim = nsim)),
+  return(list(null_fit = null_fit, simulate = function(nsim) as.list(pm_simulate(null_fit, nsim)),
               refit = function(y) {
                 dd <- d
                 dd$.pm_y <- y
@@ -123,7 +123,7 @@ pm_boot_fit.glmmTMB <- function(model, null_f, new_lhs, quiet) {
   sr <- pm_semer_fit(model)                                 # (a semireg_tmb() fit: R/semireg-resample.R)
   if (is.null(sr)) return(pm_boot_fit.lm(model, null_f, new_lhs, quiet))
   null_fit <- if (is.null(null_f)) model else pm_sr_refit(sr, null = TRUE)
-  list(null_fit = null_fit, simulate = function(nsim) as.list(stats::simulate(null_fit, nsim = nsim)),
+  list(null_fit = null_fit, simulate = function(nsim) as.list(pm_simulate(null_fit, nsim)),
        refit = function(y) pm_sr_refit(sr, y = y), packages = "glmmTMB")
 }
 

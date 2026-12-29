@@ -203,3 +203,83 @@ test_that("varcomp() of a glmer-type semireg fit with a variance at 0 has the SE
   x <- c(lme4::getME(g$semer, "theta"), lme4::fixef(g$semer))
   expect_equal(pm_glmm_devfun(g$semer)(x), -2*as.numeric(logLik(g$semer)), tolerance = 1e-8)
 })
+
+test_that("binomial fits: a refit counts the trials once, given as cbind() or as weights", {
+  skip_on_cran()
+  set.seed(14)
+  d <- expand.grid(r = 1:6, A = factor(1:2), B = factor(1:8))
+  d$x <- runif(96)
+  d$n <- rep(c(4, 6, 9), 32)
+  d$k <- rbinom(96, d$n, plogis(sin(4*d$x) + rnorm(8, 0, 0.4)[d$B]))
+  fits <- list(cbind = quiet(semireg(cbind(k, n - k) ~ A + s(x, k = 5) + (1 | B), data = d, family = binomial)),
+               prop = quiet(semireg(k/n ~ A + s(x, k = 5) + (1 | B), data = d, weights = n, family = binomial)))
+  if (requireNamespace("glmmTMB", quietly = TRUE)) {
+    fits$tcbind <- quiet(semireg_tmb(cbind(k, n - k) ~ A + s(x, k = 5) + (1 | B), data = d, family = binomial))
+    fits$tprop <- quiet(semireg_tmb(k/n ~ A + s(x, k = 5) + (1 | B), data = d, weights = n, family = binomial))
+  }
+  ll <- function(m) as.numeric(logLik(m))
+  for (f in fits) {
+    expect_equal(ll(quiet(pm_sr_refit(f))), ll(f$semer), tolerance = 1e-5)
+    # to a new response in the fit's own form (a proportion or successes and failures)
+    y <- simulate(f, 1, seed = 3)[[1]]
+    s <- if (is.matrix(y)) y[, 1] else y*d$n
+    expect_identical(is.matrix(y), is.matrix(model.response(model.frame(f$semer))))
+    ref <- lme4::glmer(cbind(s, d$n - s) ~ A + x + (1 | B), data = d, family = binomial)
+    r <- quiet(pm_sr_refit(f, y = y, drop = names(f$refit$smoothZ)))
+    expect_equal(ll(r), ll(ref), tolerance = 1e-5)
+  }
+  # so the test of the smooth and Cook's distances are the same in every form
+  lrt <- vapply(fits, function(f) quiet(anova(f))$smooth$LRT, 1)
+  expect_equal(unname(lrt), rep(lrt[[1]], length(lrt)), tolerance = 1e-3)
+  D <- lapply(fits[1:2], CookD, group = "B", plot = FALSE)
+  expect_equal(D[[1]], D[[2]], tolerance = 1e-4)
+})
+
+test_that("bootmodels() of a glmmTMB fit of proportions counts the trials once", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(14)
+  d <- expand.grid(r = 1:5, A = factor(1:2), B = factor(1:6))
+  d$n <- 6
+  d$k <- rbinom(60, 6, plogis(rnorm(6, 0, 0.4)[d$B]))
+  a <- quiet(bootmodels(glmmTMB::glmmTMB(cbind(k, n - k) ~ A + (1 | B), d, family = binomial), nsim = 9, seed = 1))
+  b <- quiet(bootmodels(glmmTMB::glmmTMB(k/n ~ A + (1 | B), d, weights = n, family = binomial), nsim = 9, seed = 1))
+  expect_equal(a$permlist, b$permlist, tolerance = 1e-5)
+})
+
+test_that("permmodels(): an offset in the formula is taken out once", {
+  skip_on_cran()
+  set.seed(6)
+  d <- expand.grid(r = 1:4, A = factor(1:3), B = factor(1:5))
+  d$x <- runif(60)
+  d$o <- rnorm(60)/2
+  d$y <- sin(5*d$x) + rnorm(5, 0, 0.5)[d$B] + rnorm(60, 0, 0.4)
+  d$yo <- d$y + d$o
+  d$n <- rpois(60, exp(1 + d$y/2 + d$o))
+  an <- function(f) quiet(permmodels(f, nperm = 9, seed = 1))$ANOVA
+  a <- an(quiet(semireg(n ~ A + s(x, k = 5) + offset(o) + (1 | B), data = d, family = poisson)))
+  b <- an(quiet(semireg(n ~ A + s(x, k = 5) + (1 | B), data = d, family = poisson, offset = o)))
+  expect_equal(a, b, tolerance = 1e-3)
+  skip_if_not_installed("glmmTMB")
+  a <- an(quiet(semireg_tmb(yo ~ A + s(x, k = 5) + offset(o) + (1 | B), data = d)))
+  b <- an(quiet(semireg_tmb(y ~ A + s(x, k = 5) + (1 | B), data = d)))
+  expect_equal(a, b, tolerance = 1e-3)
+})
+
+test_that("simulate(): random curves (s(x) | g) are drawn anew, the smooths' curves held", {
+  skip_on_cran()
+  set.seed(14)
+  d <- expand.grid(r = 1:10, P = factor(1:12))
+  d$x <- runif(120)
+  d$y <- sin(4*d$x) + rnorm(12, 0, 0.8)[d$P]*sin(5*d$x) + rnorm(120, 0, 0.2)
+  f <- quiet(semireg(y ~ s(x, k = 6) + (s(x, k = 4) | P), data = d))
+  s <- as.matrix(simulate(f, 3000, seed = 1))
+  m <- f$semer
+  part <- function(g) for (t in pm_re_terms(m)) if (t$group == g) {
+    return(as.vector(lme4::getME(m, "Z")[, t$cols] %*% lme4::getME(m, "b")[t$cols]))
+  }
+  curve <- as.vector(lme4::getME(m, "X") %*% lme4::fixef(m)) + part("s_x")
+  expect_gt(sd(part("s_x_P")), 0.1)
+  z <- (rowMeans(s) - curve)/(apply(s, 1, sd)/sqrt(3000))
+  expect_lt(max(abs(z)), 4.5)
+})

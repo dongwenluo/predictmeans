@@ -286,7 +286,9 @@ pm_semireg_tmb <- function(formula, data, family = gaussian(), smoothZ = list(),
   # data (the call's plus the formula's offset() terms; pm_sr_refit() drops
   # those terms): model.offset() of glmmTMB's frame counts the call's offset
   # twice (columns "offset(o)" and "(offset)").
+  # (binomial proportions: the trials, given as weights, are in TMB's 'size'; a cbind() response brings them itself)
   w_fit <- tmbf$data.tmb$weights
+  if (length(tmbf$data.tmb$size) && !is.matrix(stats::model.response(semer$frame))) w_fit <- w_fit*tmbf$data.tmb$size
   off_fit <- as.numeric(tmbf$data.tmb$offset)
   refit <- list(engine = "glmmTMB", formula = st$formula, data = st$data, smoothZ = st$smoothZN,
                 family = mi$family, ziformula = mi$allForm$ziformula, dispformula = mi$allForm$dispformula,

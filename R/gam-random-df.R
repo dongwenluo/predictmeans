@@ -11,8 +11,9 @@
 ## p0 the number of coefficients without penalty. For a gaussian fit whose smooths are all random effects these are the
 ## df of lmer with the expected information, to all digits (test-gam-random-df.R), whatever criterion chose lambda; for
 ## other families the fit's working weights are taken as known. A variance estimated at 0 is left out, as
-## Kenward-Roger does. The smoothing parameters of the smooths that are no random effects are held at their estimates,
-## as for semireg() fits (pm_sr_satt_ddf(), R/semireg-engine.R): the df count the design's variances and the residual;
+## Kenward-Roger does; one given by the user ('sp') counts as estimated, which can only give fewer df. The smoothing
+## parameters of the smooths that are no random effects are held at their estimates, as for semireg() fits
+## (pm_sr_satt_ddf(), R/semireg-engine.R): the df count the design's variances and the residual;
 ## with them free, a point where a wiggly curve's variance dominates gets about 2 df.
 
 ## Is smooth 's' a set of random effects (left out of the means by default, pm_model_info())?
@@ -27,7 +28,7 @@ pm_gam_satt_parts <- function(model) {
   scam <- inherits(model, "scam")
   nS <- vapply(model$smooth, function(s) length(s$S), 1L)
   sp <- if (is.null(model$full.sp)) model$sp else model$full.sp
-  if (length(sp) != sum(nS)) stop("smoothing parameters that are not those of its smooths, e.g. 'paraPen' or 'sp'")
+  if (length(sp) != sum(nS)) stop("smoothing parameters that are not those of its smooths, e.g. 'paraPen'")
   C <- as.matrix(model$Vp)/model$sig2
   which_s <- rep(seq_along(nS), nS)
   P <- lapply(seq_along(which_s), function(k) {
@@ -85,13 +86,16 @@ pm_is_diag <- function(M) all(M[row(M) != col(M)] == 0)
 ## L dV_j L' for each variance parameter j: with full = FALSE only the diagonals, in columns
 pm_gam_satt_dv <- function(parts, L, full = FALSE) {
   L <- as.matrix(L)
-  LC <- (if (is.null(parts$to_work)) L else L * rep(parts$to_work, each = nrow(L))) %*% parts$C
+  # (only the columns a row uses: the random effects of a mean are mostly 0)
+  nz <- which(colSums(is.na(L) | L != 0) > 0)
+  L <- L[, nz, drop = FALSE]
+  LC <- (if (is.null(parts$to_work)) L else L * rep(parts$to_work[nz], each = nrow(L))) %*% parts$C[nz, , drop = FALSE]
   form <- function(A, B) if (full) tcrossprod(A, B) else rowSums(A*B)
   out <- lapply(parts$P, function(a) {
     A <- LC[, a$idx, drop = FALSE]
     -parts$s2*form(if (pm_is_diag(a$S)) A * rep(diag(a$S), each = nrow(A)) else A %*% a$S, A)
   })
-  if (parts$scale) out <- c(out, list(form(L %*% parts$vcov_beta, L)))
+  if (parts$scale) out <- c(out, list(form(L %*% parts$vcov_beta[nz, nz, drop = FALSE], L)))
   if (full) out else matrix(as.numeric(unlist(out)), nrow = nrow(L))
 }
 
@@ -113,6 +117,9 @@ pm_df_rule.gam <- function(model, df_method, kr_info) {
             ", which reject too often where a comparison rests on few levels of a random effect.")
     return(other)
   }
+  # a scale that is a parameter of the family (scat, gaulss, betar) is not among these variances: no more df than the
+  # residual ones, the rule of such a fit without random effects (z tests instead rejected 7% and 13%)
+  if (!sp$scale && !identical(other$df_type, "asymptotic")) sp$max_df <- pm_model_df(model)
   list(df_type = "Satterthwaite", vcov_adj = sp, otherwise = other)
 }
 #' @exportS3Method NULL

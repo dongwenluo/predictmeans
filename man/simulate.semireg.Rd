@@ -14,8 +14,9 @@
 \item{seed}{A seed for the random numbers, or \code{NULL} (the present state). The state is restored afterwards.}
 
 \item{smooths}{\code{"estimated"} (default): the curves are the fitted ones in every data set, and the design's
-random effects (blocks, plots) and the observations are drawn anew. \code{"new"}: the smooths' random
-coefficients are drawn anew too: another curve in each data set, with the same smoothness.}
+random effects (blocks, plots, random curves \code{(s(x) | g)}) and the observations are drawn anew.
+\code{"new"}: the smooths' random coefficients are drawn anew too: another curve in each data set, with the same
+smoothness.}
 
 \item{...}{Not used.}
 }

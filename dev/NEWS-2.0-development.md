@@ -6618,7 +6618,7 @@ branch.
   `R/gam-random-df.R`), t tests also for Poisson and binomial fits. The variances of the random-effect smooths and the
   scale count as estimated, the smoothing parameters of ordinary smooths are held (the rule of `semireg()`, whose df
   they now equal to 0.1%; with all of them free a point where a smoothing variance dominates can get 2 df). Fits that
-  cannot be written so (`paraPen`, `sp` given, `gamm()$gam`) keep the residual df, with a message. Joint tests, curves
+  cannot be written so (`paraPen`, `gamm()$gam`) keep the residual df, with a message. Joint tests, curves
   by treatment, random slopes, counts and binary data simulated (`dev/sim-gam-random-df/sim-default.R`).
 - 2026-12-29: gap 4: `predictmeans()` of semireg fits with `weights`, `average = "response"`, response-scale differences
   in the pairs (and in contrasts of a result), `equivalence_scale = "response"` and `mean_type = "overall"`. One code
@@ -6652,3 +6652,14 @@ branch.
 - 2026-12-29: `pm_equation()`: random terms over the levels of a factor in lme4 and glmmTMB fits, written with dwreml's
   matrices (`pm_eq_factor_random()`, `R/equation-adapters.R`): us, diag, homdiag, cs, homcs, ar1, hetar1, toep, homtoep
   (`test-equation-structures.R`). `ou`, `exp`, `gau`, `mat`, `rr` still stop.
+- 2026-12-29: Rule 1 review of `bca57f8..09fd1705`: 8 findings, all fixed with tests. (1) `pm_sr_refit()` of binomial
+  fits counted the trials twice (lme4, `cbind()`: 6 became 36) or not at all (glmmTMB, `k/n` with weights: 6 became
+  1), so `anova()`'s and `varcomp()`'s tests of the smooths were wrong (LRT 2704 and 0, right 43.7; also in 2.0.2);
+  the trials are now stored once (`refit$weights`). Found on the way: glmmTMB's `simulate()` gives counts for a
+  response of proportions, counted twice by a refit: `pm_simulate()` turns them back (`bootmodels()` of plain glmmTMB
+  fits too). (2) `permmodels()` of generalized `semireg()` and of `semireg_tmb()` fits took an `offset()` of the formula
+  out twice. (3) gam families whose scale is a parameter (`scat`, `gaulss`, `betar`): df at most the residual ones
+  (`max_df`); without the limit a 5% test rejected 7.2% (scat) and 13.3% (gaulss), now 4.8% and 6.7%. (4)
+  `simulate.semireg()` draws random curves `(s(x) | g)` anew. (5) A mean with SE 0 had NaN df. (6) A given `sp` counts
+  as estimated (fewer df, on the safe side). (7) `pm_joint(by = )` lists the levels in their order over empty cells. (8)
+  `pm_gam_satt_dv()` uses only the columns a row needs: `covariatemeans()` with 3000 values and 400 levels 4.7 -> 2.2 s.

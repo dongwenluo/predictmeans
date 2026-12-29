@@ -30,6 +30,14 @@
   `simulate()` ignores the weights), so its p-values were wrong when the weights differ. They are now drawn with
   variance sigma^2/w. The same for the envelope of `residvariogram()` and the bootstrap of `heritability()`.
 
+* Tests of the smooths and random effects of binomial `semireg()` fits with a `cbind(successes, failures)` response, and
+  of `semireg_tmb()` fits of proportions with the trials as `weights`, were wrong (`anova()`, `varcomp(test = TRUE)`):
+  the model without the term was fitted with the wrong number of trials, so p-values were near 0 (`cbind()`) or 1
+  (proportions) whatever the data. The other two ways to write the response were right; now all four agree.
+
+* `bootmodels()` of `glmmTMB()` fits of proportions with the trials as `weights` counted the trials twice in the
+  refits, so its p-values were wrong; they now equal those of the `cbind()` form.
+
 * The mixed model inside a `semireg()` or `semireg_tmb()` fit (`fit$semer`) is no longer refitted from its formula,
   which holds only the names of the smooths: `CookD(fit$semer)`, `bootmodels(fit$semer)` and `permlmer()` lost the
   smooths without a word and now stop and say what to use (the fit itself, see New features). `simulate(fit$semer)` of a

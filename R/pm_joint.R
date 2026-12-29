@@ -160,6 +160,7 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
       gname <- unique(gkey)
       grp_of_row <- sub(": .*$", "", rownames(fam))
       gname <- gname[gname %in% grp_of_row]
+      gname <- pm_by_order(gname, gkey, fac[by])
       sets <- lapply(gname, function(g) fam[grp_of_row == g, , drop = FALSE])
       by_tab <- unique(fac[match(gname, gkey), by, drop = FALSE])
       rownames(by_tab) <- NULL
@@ -250,6 +251,7 @@ pm_joint_result <- function(x, modelterm, by, ctrmatrix, given, advice) {
       grp_of_row <- sub(": .*$", "", rownames(fam))
       gname <- unique(gkey)
       gname <- gname[gname %in% grp_of_row]
+      gname <- pm_by_order(gname, gkey, fac[by])
       sets <- lapply(gname, function(g) fam[grp_of_row == g, , drop = FALSE])
       by_tab <- unique(fac[match(gname, gkey), by, drop = FALSE])
       rownames(by_tab) <- NULL
@@ -305,6 +307,13 @@ print.pm_joint <- function(x, digits = getOption("predictmeans.digits", 4), ...)
   if (!is.null(svt)) cat(svt, "\n", sep = "")
   pm_print_advice(x)
   invisible(x)
+}
+
+## The groups 'gname' in the order of the levels of the 'by' factors (the first fastest, as in the means), also where an
+## empty cell comes first in the grid
+pm_by_order <- function(gname, gkey, fac) {
+  lev <- lapply(fac, function(v) if (is.factor(v)) as.integer(v) else match(v, unique(v)))
+  gname[do.call(order, rev(lapply(unname(lev), `[`, match(gname, gkey))))]
 }
 
 ## Contrasts over means spanning the same space as C, as each level used by C

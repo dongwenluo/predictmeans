@@ -294,7 +294,8 @@ effective**. Check every change against all four before it is done:
 - Refits and simulations of semireg fits (2026-12-29): only through `pm_sr_refit()` and `pm_simulate()`
   (`R/semireg-resample.R`), never from the formula or lme4's `simulate()` (in `fit$semer` the smooths are placeholder
   factors, and lme4 ignores the weights of `lmer` fits); a function that refits takes the fit through
-  `pm_semer_for_refits()` and stops for `fit$semer` alone (`pm_semer_refit_stop()`).
+  `pm_semer_for_refits()` and stops for `fit$semer` alone (`pm_semer_refit_stop()`). `refit$weights` of a binomial fit
+  hold the trials only when the response is not `cbind()`; check a change with every way to write the response.
 - semireg REML restart (maintainer, 2026-12-23: "Keep it for all"; two starts 2026-12-24): a gaussian lme4 fit with
   some variances at 0 and others not is optimised twice more, from the zeros set to 1 and to 0.1, the highest REML kept
   (`pm_sr_restart()`, `R/semireg-engine.R`; advice `reml_restart`); from 1 alone rounding decided whether the better

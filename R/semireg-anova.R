@@ -284,6 +284,8 @@ pm_sr_refit_parts <- function(r, y, X, null, rows, resvar) {
   }
   r$formula <- f
   if (!is.null(resvar)) {
+    # (the working response is without the offset, which may stand in the formula)
+    r$formula[[3]] <- pm_drop_offset(r$formula[[3]])
     r$engine <- "lme4"
     r$family <- NULL
     r$weights <- 1/resvar
