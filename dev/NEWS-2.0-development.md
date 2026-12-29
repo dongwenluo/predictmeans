@@ -6684,3 +6684,9 @@ branch.
   eigenvalues, so the split (and with it the REML and the df) depends on the row order and the machine (same data,
   rows shuffled: REML 105.71 or 104.70, 9.0 or 11.7 df). The df equal those computed from scratch (dense V, expected
   information) for each fit; the test now checks that, in three row orders.
+- 2026-12-29: CI (Ubuntu, R 4.4), PR 99: `test-semipred-contrasts.R:27`, `p.adj < 0.05` and the simultaneous band
+  disagreed at one point. `pm_sim_padj()` took the share of the 10000 simulated maxima at least as large as the
+  statistic, `pm_sim_crit()` an interpolated quantile of them (R's type 7), so a statistic between the two draws
+  around the critical value had p = 0.05 and a band without 0. `pm_sim_padj()` is now the inverse of that quantile
+  (bands unchanged, p changes by less than one draw). Test: 2000 statistics at, between and outside the draws, five
+  levels, t and normal scale (10 failures before).

@@ -100,6 +100,9 @@ their own, unless the maintainer asks. A problem found on the way that is not pa
   and slope gets which variance is arbitrary there; REML 105.71 or 104.70 for the same data, rows shuffled), and so do
   its SEs and df. The df are right for the fit at hand. No advice says so yet; `semireg()` with `(s(x) | g)` is the choice
   to compare with (not checked).
+- Simulated bands (`pm_sim_crit()`): the seed is fixed, but the draws go through `eigen()`, whose vectors have no fixed
+  sign, so another machine (BLAS) gets other draws: `p.adj` near 0.05 differs by the simulation error (sd 0.002; seen:
+  0.050 and 0.055). Draws through a Cholesky factor would be the same everywhere.
 - `semireg()` with a random slope: 2 of 396 simulated fits stop at a local optimum of their own (0.013 and 0.017 in the
   deviance).
 

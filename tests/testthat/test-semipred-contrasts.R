@@ -199,3 +199,25 @@ test_that("pm_sim_crit(): groups, the pruned maximum and the interpolated chi-sq
   expect_lt(err(c(1e-5, 0.3, 0.9, 1 - 1e-5), 1, 1e8), 1e-9)
   expect_lt(err(c(1e-12, 1e-4, 1 - 1e-6), 0.5, 1e8), 1e-6)
 })
+
+test_that("p.adj of a simulated band is below the level exactly where the band leaves out 0, also between two draws", {
+  set.seed(1)
+  M <- abs(rnorm(1000)) + 1
+  o <- sort(M)
+  # statistics at the draws, between them and outside their range
+  m <- sort(c(o, o[-1] - diff(o)*rep(c(0.02, 0.5, 0.97), length.out = 999), 0.5, 9))
+  for (df in c(Inf, 9)) {
+    sim <- list(M = if (is.finite(df)) pt(M, df) else M, tdist = is.finite(df))
+    p <- pm_sim_padj(sim, m, df)
+    expect_false(is.unsorted(-p))
+    expect_equal(range(p), c(1/1000, 1))
+    expect_lt(max(abs(p - pmax(colMeans(outer(M, m, ">=")), 1/1000))), 1/1000)
+    for (level in c(0.01, 0.05, 0.0733, 0.1, 0.5)) {
+      crit <- quantile(sim$M, 1 - level, names = FALSE)
+      t_crit <- if (is.finite(df)) qt(crit, df) else crit
+      far <- abs(m - t_crit) > 1e-9
+      expect_equal((p < level)[far], (m > t_crit)[far])
+    }
+  }
+  expect_true(is.na(pm_sim_padj(sim, NA, 9)))
+})

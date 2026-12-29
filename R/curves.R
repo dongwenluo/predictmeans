@@ -124,14 +124,20 @@ pm_diff_pairs <- function(tab, covariate, levs, level, kind = "none", back = FAL
 ## Adjusted p-values that go with a simulated simultaneous band
 ## (pm_sim_crit(draws = TRUE)): the share of simulated maxima at least as
 ## large as each row's |t| (on the t probability scale when the rows have t
-## df), so p.adj < level where the band leaves out zero (up to the
-## resolution of the draws).
+## df), interpolated between two draws as the band's critical value is
+## (quantile(), of which this is the inverse), so p.adj < level exactly
+## where the band leaves out zero.
 pm_sim_padj <- function(sim, t, df) {
   if (is.null(sim$M)) return(rep(NA_real_, length(t)))
   m <- if (isTRUE(sim$tdist)) stats::pt(abs(t), rep_len(df, length(t))) else abs(t)
   M <- sort(sim$M)
-  # the share of draws; below 1/(number of draws) it is reported as that
-  p <- pmax(1 - findInterval(m, M, left.open = TRUE)/length(M), 1/length(M))
+  n <- length(M)
+  i <- findInterval(m, M, left.open = TRUE)                    # (the draws below m)
+  p <- as.numeric(i == 0)
+  k <- which(i > 0 & i < n)
+  p[k] <- 1 - (i[k] - 1 + (m[k] - M[i[k]])/(M[i[k] + 1] - M[i[k]]))/(n - 1)
+  # below 1/(number of draws) it is reported as that
+  p <- pmax(p, 1/n)
   p[!is.finite(t)] <- NA_real_
   p
 }

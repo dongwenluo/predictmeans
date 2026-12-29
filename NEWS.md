@@ -39,6 +39,9 @@
   `contrastmeans()` with its `permlist`): a statistic equal to the observed one could count as smaller, because the
   optimiser stops at slightly different points. Statistics within 0.1% of the observed one now count as equal. This
   matters with few distinct permutations; otherwise p-values change by at most about 1/(nperm + 1).
+* `semipred(band = "simultaneous")`: `p.adj` is now below 0.05 exactly where the band leaves out 0. The p-value counted
+  the 10,000 simulated draws, the band's critical value lies between two of them, so a p-value very close to 0.05 could
+  contradict the band (also in 2.0.2). The bands do not change; the p-values change by less than 0.0001.
 * `residplot()` and `pm_check()` of `glmmTMB()` fits of proportions with the trials as `weights` took every proportion
   as one trial: wrong quantile residuals, and with them the checks of outliers, normality and equal variances. They now
   equal those of the same fit with `cbind()`.

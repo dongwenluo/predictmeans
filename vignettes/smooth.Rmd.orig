@@ -474,7 +474,7 @@ advice(semipred(fc2, "A:G", "x"))$id
 # (positions in the table of curves, or labels)
 rS <- with(subset(dc, G == "S"), c(max(tapply(x, A, min)), min(tapply(x, A, max))))
 dcS <- semipred(fc2, "A:G", "x", contr = c("L:S", "E:S"), at = seq(rS[1], rS[2], length.out = 40))
-dcS$settings$test
+print(dcS$settings$test, digits = 2)
 ```
 
 Within one group the comparison is free of the confounding: its points lie where both
