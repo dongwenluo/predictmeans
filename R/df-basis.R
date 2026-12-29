@@ -69,7 +69,8 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
       out$satt <- structure(list(vcov_beta = kk(va$vcov_beta),
                                  Jac_list = if (inherits(va, "pm_gam_satt")) pm_gam_satt_dv(va, K, full = TRUE) else
                                    lapply(va$Jac_list, kk),
-                                 vcov_varpar = va$vcov_varpar, max_df = va$max_df), class = "pm_satt")
+                                 vcov_varpar = va$vcov_varpar), class = "pm_satt")
+      out$satt$max_df <- va$max_df
     } else {
       if (nrow(va$vcov_varpar) * p * p > max_size) return(NULL)
       out$satt <- va

@@ -27,9 +27,14 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
 results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
 `semipred(contr = )` for several contrasts of curves (`pm_sp_contrasts()`, `R/semipred.R`,
 `test-semipred-contrasts.R`); df of response-scale differences of GLMM means corrected (`test-response-diff.R`);
-advice `smooths_left_out` for results from `fit$semer` (`pm_advice_semer()`, `test-semireg-semer.R`)
-(2026-12-29). Related test files pass (95 for the contrasts, 64 for the df); full suite, R CMD check and Rule 1 review
-wait for the PR.
+advice `smooths_left_out` for results from `fit$semer` (`pm_advice_semer()`, `test-semireg-semer.R`) (2026-12-29).
+Then the gaps of the list below: Satterthwaite df by default for `gam`, `bam`, `scam` fits with random effects
+(`R/gam-random-df.R`), semireg means with weights and on the response scale, resampling and simulation of semireg fits
+(`R/semireg-resample.R`), structured random terms in `pm_equation()`. Corrected on the way, wrong also in CRAN 2.0.2:
+tests of smooths and random effects of binomial `semireg()` fits with `cbind()` and `semireg_tmb()` fits of
+proportions with weights; `bootmodels()` of weighted `lmer` fits and of `glmmTMB` fits of proportions. All 196 test
+files pass, R CMD check (without tests and PDF manual) 0 errors, 0 warnings, 0 notes, Rule 1 review done (2026-12-29).
+Ready for a PR.
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)

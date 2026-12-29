@@ -1,8 +1,7 @@
 ## Size at 5% of permmodels() (Freedman-Lane with refits) and bootmodels() of semireg() fits, beside the Kenward-Roger F
 ## tests of anova(): split plots, 3 treatments on whole plots, 8 times, block SD 0.5, whole-plot SD 0.3, residual SD
 ## 0.4, the curve sin(time/2) in every treatment.
-##   A     the treatments in y ~ A + s(time)              (whole plots: few df)
-##   AT    the straight-line parts in y ~ A + s(time, by = A)
+## The test of A in y ~ A + s(time) (whole plots: few df).
 ## Rscript dev/sim-semireg-resample/sim.R <seed> <seconds> <nb> <out.rds>       (results: README.md)
 suppressMessages(library(predictmeans))
 options(predictmeans.advice = FALSE)
