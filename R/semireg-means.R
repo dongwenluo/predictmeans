@@ -12,12 +12,8 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                              equivalence = NULL) {
   adj <- pm_match_adj(adj)
   g <- pm_srm_design(semireg, modelterm, covariate, unconditional, cov_reduce)
-  d <- pm_srm_df(semireg, g, modelterm, vcov_adjust)
-  if (!is.null(df)) {                     # the user's df for every mean and pair (as predictmeans(df_method = 10))
-    d$dfs[] <- df
-    d$df_label <- paste0("user (", df, ")", if (!is.null(d$kr)) "; Kenward-Roger adjusted SEs of the pairs")
-    d$df_cases <- NULL
-  }
+  bs <- pm_sr_basis(semireg, g, modelterm, vcov_adjust, df)         # (the rule of df and SEs: R/semireg-basis.R)
+  d <- pm_srm_df(g, bs)
   # (fit health once: means and pairs of a completely separated level get NA SEs, R/fit-health.R)
   h <- pm_fit_health(semireg)
   # (the means' limits are kept apart: the pairs are computed from the finite estimates)
@@ -48,8 +44,8 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                    back_transform = pm_curve_back_label(g$des$semer, trans, bt, random = pm_sr_design_re(semireg)),   # (R/curves.R, as semipred)
                    response = pm_response_label_info(g$des$semer, trans, isTRUE(bt$link_scale), !is.null(means$response),
                                                      from_formula = is.null(trans)),     # (the scales' labels, R/pm-data.R)
-                   df_cases = if (is.null(d$df_cases)) NA_character_ else d$df_cases,
-                   vcov_adjust = !is.null(d$kr), nperm = NA_integer_,
+                   df_cases = bs$df_cases,
+                   vcov_adjust = any(d$kr$rows), nperm = NA_integer_,
                    covariates = pm_cov_fixed(g$des$KK$fctnames, unlist(strsplit(modelterm, ":"))),   # (as predictmeans)
                    weights = "equal", weights_by = NA_character_, cov_reduce = pm_cov_reduce_label(cov_reduce),
                    component = if (is.null(pm_zi_component(semireg))) NA_character_ else "conditional", model_class = "semireg",
@@ -59,6 +55,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   if (any(g$ne)) V[g$ne, ] <- V[, g$ne] <- NA              # (vcov() of means that cannot be estimated: NA, as predictmeans())
   if (length(atvar)) {               # (as predictmeans(): the means grouped by the levels of 'atvar')
     o <- do.call(order, unname(as.list(means[c(atvar, setdiff(vars, atvar))])))
+    bs$order <- o
     means <- means[o, , drop = FALSE]
     rownames(means) <- NULL
     if (!is.null(V)) V <- V[o, o, drop = FALSE]
@@ -68,6 +65,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   means <- pm_col_order(means, c(atvar, setdiff(vars, atvar)))                    # (R/tidy.R)
   pairs <- pm_pairs_tidy(pairs, vars, atvar)
   out <- structure(list(means = means, pairs = pairs, settings = settings), vcov = V,
+                   df_basis = pm_sr_basis_keep(bs, semireg),
                    class = c("pm_semimeans", "predictmeans"))
   # (no singular-fit line: a smooth at a straight line is a variance at 0, not random effects to simplify)
   # (ntests 0: the pairs are always built here, not asked for)
@@ -75,6 +73,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
                            settings$df_cases, singular = FALSE, health = FALSE)
   rows$bias_ratio <- pm_advice_bias_ratio(out)
   rows$conv <- pm_sr_fit_conv_advice(semireg, h)
+  if (!is.null(g$cells)) rows$empty <- pm_advice_empty_cells(g$levs[!is.na(g$over)])
   if (any(g$ne)) rows$na <- pm_advice("nonestimable_means", pm_nonestimable_text(sum(g$ne), "mean(s)",
                                       "Their estimable differences are kept; see vignette(\"missing-cells\")."), "caution")
   rows <- Filter(Negate(is.null), rows)
@@ -123,8 +122,39 @@ pm_srm_design <- function(semireg, modelterm, covariate, unconditional, cov_redu
   dimnames(V) <- list(levs, levs)
   n <- length(est)
   CM <- if (n > 1) pm_pair_matrix(n)
-  c(list(des = des, lab = lab, levs = levs, D = D, est = est, V = V, se = sqrt(diag(V)), n = n, CM = CM),
-    pm_srm_estimable(des$KK$K, keep, length(empty), CM))
+  g <- c(list(des = des, lab = lab, levs = levs, D = D, est = est, V = V, se = sqrt(diag(V)), n = n, CM = CM),
+         pm_srm_estimable(des$KK$K, keep, length(empty), CM))
+  # the pairs: contrasts 'C' of 'b' (covariance 'V'), L their rows in the coefficients. Of the means; with means over
+  # empty cells, of the coefficients: such pairs are made on the cells both means have (R/empty-cells.R)
+  ec <- des$KK$empty_cells
+  if (n > 1) g$pr <- list(C = CM, b = est, V = V, L = CM %*% D)
+  if (!is.null(ec) && any(ec$affected[keep])) {
+    g$cells <- pm_srm_common(des, D, keep, length(empty))
+    g$over <- unname(ec$over[keep])
+    g$cov_beta <- C
+    if (n > 1) {
+      cc <- g$cells(CM)
+      g$pr <- list(C = cc$L, b = as.numeric(des$beta_u), V = C, L = cc$L, over = cc$over)
+      g$ne_pair[cc$sub] <- cc$na[cc$sub]
+    }
+  }
+  g
+}
+
+## Comparisons on common cells for a semireg() fit whose means D average over empty cells: function(C, together) of
+## contrasts C of these means -> their rows L in the coefficients (fixed and smooth), sub, na and over, the rule of
+## pm_common_rows() (R/empty-cells.R) for every other class. 'keep', 'nall': the means kept of Kmatrix()'s rows
+pm_srm_common <- function(des, D, keep, nall) {
+  function(C, together = FALSE) {
+    C <- unname(as.matrix(C))
+    Cf <- matrix(0, nrow(C), nall)
+    Cf[, keep] <- C
+    cc <- des$KK$empty_cells$compare(Cf, together = together)
+    L <- C %*% D
+    ok <- cc$sub & !cc$na
+    if (any(ok)) L[ok, ] <- pm_sr_grid_rows(des, cc$W)[ok, ]
+    list(L = L, sub = cc$sub, na = cc$na | (cc$sub & !cc$estimable), over = cc$over)
+  }
 }
 
 ## Means and pairs of a semireg fit that cannot be estimated (a covariate aliased with a factor: the fit drops a
@@ -146,33 +176,26 @@ pm_srm_estimable <- function(K, keep, nall, CM) {
   list(ne = ne, ne_pair = ne_pair)
 }
 
-## pm_semireg_means() step 2: df of the means and of their differences (one
-## computation for both); pairs that are contrasts of the fixed effects only
-## (the smooth parts cancel, as between levels of a factor added to the
-## smooth): Kenward-Roger adjusted SEs and df of the gaussian REML fit, as
-## predictmeans() of an lmer fit (decision of 2026-11-26); means, which use
-## the smooth's random coefficients, keep Satterthwaite.
-pm_srm_df <- function(semireg, g, modelterm, vcov_adjust) {
-  n <- g$n; CM <- g$CM; D <- g$D; des <- g$des
-  dfs <- if (!is.null(des$cov_idx)) pm_sr_ddf(semireg, rbind(D, if (n > 1) CM %*% D), des$cov_idx, modelterm) else
-    structure(rep(Inf, n + if (n > 1) nrow(CM) else 0), method = "normal (semireg)")
-  df_label <- attr(dfs, "method")
-  df_cases <- attr(dfs, "df_cases")
-  dfs <- as.numeric(dfs)
-  dfs[is.na(dfs)] <- Inf
-  Lp <- if (n > 1) CM %*% D
-  if (any(g$ne_pair)) Lp[g$ne_pair, ] <- NA                 # (not estimable: no KR, not in the families)
-  kr <- if (isTRUE(vcov_adjust) && n > 1 && !is.null(des$cov_idx)) pm_sr_kr(semireg, Lp, des$cov_idx)
-  if (!is.null(kr)) {
-    pd <- dfs[-seq_len(n)]
-    pd[kr$rows] <- kr$df
-    dfs[-seq_len(n)] <- pd
-    df_label <- paste0("Kenward-Roger (", if (all(kr$rows)) "pairs" else paste0(sum(kr$rows), " of ", length(kr$rows),
-                       " pairs, those of fixed effects only"), "; adjusted SEs); ", df_label,
-                       if (all(kr$rows)) " (means)" else " (means, other pairs)")
+## pm_semireg_means() step 2: df of the means and of their differences, and the Kenward-Roger adjusted SEs of the pairs
+## of fixed effects only, from the basis (R/semireg-basis.R); means, which use the smooths' random coefficients, keep
+## their own df.
+pm_srm_df <- function(g, bs) {
+  n <- g$n
+  bm <- bs
+  bm$kr <- NULL
+  r <- pm_sr_basis_rows(bm, if (is.null(bs$D)) diag(n) else g$D)
+  dfs <- r$df
+  rows <- list(kr = logical(0), failed = r$failed)
+  kr <- NULL
+  if (n > 1) {
+    rp <- pm_sr_basis_rows(bs, g$pr$C)
+    rp$kr[g$ne_pair] <- FALSE                              # (not estimable: no KR, not in the families)
+    dfs <- c(dfs, rp$df)
+    kr <- list(rows = rp$kr, se = rp$se[rp$kr])
+    rows <- list(kr = rp$kr, failed = c(r$failed, rp$failed))
   }
   dfs[c(g$ne, g$ne_pair)] <- NA
-  list(dfs = dfs, df_label = df_label, df_cases = df_cases, kr = kr)
+  list(dfs = dfs, df_label = pm_sr_basis_label(bs, rows, "pairs", means = TRUE), kr = kr)
 }
 
 ## pm_semireg_means() step 3: the means table (with the response scale of a
@@ -182,7 +205,9 @@ pm_srm_means <- function(g, d, bt, level) {
   est[g$ne] <- se[g$ne] <- NA                              # (not estimable: NA on every scale)
   df_m <- d$dfs[seq_len(n)]
   tq <- stats::qt(1 - level/2, df_m)
-  means <- cbind(g$lab, estimate = est, std.error = se, df = df_m, conf.low = est - tq*se, conf.high = est + tq*se,
+  lab <- g$lab
+  if (any(!is.na(g$over))) lab$over <- g$over                # (the cells a mean over empty cells averages)
+  means <- cbind(lab, estimate = est, std.error = se, df = df_m, conf.low = est - tq*se, conf.high = est + tq*se,
                  estimable = !g$ne)                  # (the column of predictmeans()' means; summary() reads it)
   rownames(means) <- NULL
   if (!is.null(bt$h)) {
@@ -211,17 +236,17 @@ pm_srm_means <- function(g, d, bt, level) {
 ## predictmeans()$pairs; families and adjustment, R/p-adjust.R) and the letters
 ## among all means (no atvar).
 pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL) {
-  n <- g$n; CM <- g$CM; levs <- g$levs; lab <- g$lab; kr <- d$kr; dfs <- d$dfs
+  n <- g$n; levs <- g$levs; lab <- g$lab; kr <- d$kr; dfs <- d$dfs
   pp <- pm_pair_index(n)
   df_p <- dfs[-seq_len(n)]
-  pe <- drop(CM %*% g$est)
+  pr <- g$pr
+  pe <- drop(pr$C %*% pr$b)
   # unadjusted SEs without the pairs x pairs covariance (n(n-1)/2 squared: 3.2 GB at 200 means; outside review F09);
   # adj = "mvt": the correlation one family at a time (pm_cor_rows())
-  CV <- CM %*% g$V
-  pse <- sqrt(rowSums(CV * CM))
+  pse <- sqrt(rowSums((pr$C %*% pr$V) * pr$C))
   if (!is.null(kr)) pse[kr$rows] <- kr$se                 # (KR-adjusted SEs of the fixed-effect pairs)
   pe[g$ne_pair] <- pse[g$ne_pair] <- NA
-  sa <- pm_separated_apply(CM %*% g$D, health, pe, pse)   # (pairs that use separated rows: their limit, no SE)
+  sa <- pm_separated_apply(pr$L, health, pe, pse)   # (pairs that use separated rows: their limit, no SE)
   pe <- sa$est
   pse <- sa$se
   stat <- pe/pse
@@ -235,6 +260,7 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
     by[same] <- do.call(paste, c(lapply(A[same, , drop = FALSE], as.character), sep = " : "))
     pairs$by <- by
   }
+  if (any(!is.na(pr$over))) pairs$over <- pr$over            # (compared on the cells both means have)
   pairs$estimate <- pe
   pairs$std.error <- pse
   pairs$df <- df_p
@@ -242,9 +268,9 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   pairs$p.value <- p
   # all the pairs, or the pairs within each level of atvar (R/p-adjust.R)
   fams <- pm_families(if (is.null(atvar)) rep("all", length(p)) else by, est = !is.na(stat),
-                      ij = cbind(pp$j, pp$i), L = if (adj == "scheffe") CM %*% g$D, need_rank = adj == "scheffe")
+                      ij = cbind(pp$j, pp$i), L = if (adj == "scheffe") pr$L, need_rank = adj == "scheffe")
   # (the pairs in a family have an SE: non-estimable and separated pairs are left out by pm_families())
-  R <- if (adj == "mvt") pm_cor_rows(CM, g$V)
+  R <- if (adj == "mvt") pm_cor_rows(pr$C, pr$V)
   p_adj <- pm_adjust_p(adj, stat, p, df_p, fams, R = R)
   pairs$p.adj <- p_adj
   if (!is.null(eqm)) pairs$p.equiv <- pm_tost(pe, pse, df_p, eqm)      # (TOST, R/vcov.R; as predictmeans())

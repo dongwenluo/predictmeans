@@ -119,6 +119,26 @@ pm_basis_df <- function(bs, C) {
          S = as.numeric(pm_satt_ddf(L, bs$satt)), mv = pm_mv_df(L, bs$mv))
 }
 
+## Contrasts C of a result's means b (covariance V): estimate, SE, correlation 'R', df and 'cr' (contrasts on common
+## cells: none, such results stop in pm_result_basis()). One place for every class; semireg() fits have a rule for each
+## contrast (Kenward-Roger where the smooths cancel) and common cells: pm_sr_contrasts() (R/semireg-basis.R).
+pm_basis_contrasts <- function(bs, C, b, V, settings) {
+  if (bs$type == "semireg") return(pm_sr_contrasts(bs, C, b, V))
+  vc <- C %*% tcrossprod(V, C)
+  se <- sqrt(diag(vc))
+  no <- rep(FALSE, nrow(C))
+  list(est = C %*% b, se = se, R = as.matrix(vc / tcrossprod(se)), df = pm_basis_df(bs, C),
+       cr = list(sub = no, na = no, over = rep(NA_character_, nrow(C))), label = settings$df_method,
+       adjusted = isTRUE(settings$vcov_adjust))
+}
+
+## The joint tests of a result, one for each set of contrasts: c(df1, df2, F, p) in rows, attributes "over" and "label"
+pm_basis_joint <- function(bs, sets, V, settings) {
+  if (bs$type == "semireg") return(pm_sr_joint(bs, sets, V))
+  structure(t(vapply(sets, function(C) pm_basis_ftest(bs, C, V), numeric(4))), over = NA_character_,
+            label = settings$df_method)
+}
+
 ## Joint F test of C b = 0 from a basis: c(df1, df2, F, p), as pm_inference()$ftest() of the model; V: the result's
 ## covariance of the means (a user's 'vcov')
 pm_basis_ftest <- function(bs, C, V = NULL) {
@@ -170,7 +190,8 @@ pm_refuse_other_result <- function(model, fun) {
 ## The basis of a result, or a stop that says to pass the model (never z tests in its place)
 pm_result_basis <- function(x, fun) {
   bs <- attr(x, "df_basis")
-  why <- if (!is.null(x$means$over) && any(!is.na(x$means$over))) "some means average over empty cells" else
+  over <- is.null(bs$cells) && !is.null(x$means$over) && any(!is.na(x$means$over))
+  why <- if (over) "some means average over empty cells" else
     if (is.null(bs)) paste0("this result keeps no df basis (df: ", x$settings$df_method, "; results made before ",
                             "2.0.3, permutation and Bayesian results, and other df rules have none)")
   if (!is.null(why)) stop(fun, "() of a predictmeans() result: ", why, ". Pass the model and the term instead.",

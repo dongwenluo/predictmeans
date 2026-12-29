@@ -780,7 +780,6 @@ pm_sp_common_cells <- function(ds, ia, ib, opt, deriv = 0, row_var = FALSE) {
          "both have; this is not available with ", paste(why, collapse = " or "), ". Compare two cells of the ",
          "full factor term instead (e.g. modelterm = \"A:B\" with a factor of the cells).", call. = FALSE)
   }
-  rg <- ds$des$KK$refgrid
   nr <- length(ia)
   C <- Matrix::sparseMatrix(i = c(seq_len(nr), seq_len(nr)), j = c(ia, ib), x = rep(c(1, -1), each = nr),
                             dims = c(nr, length(ec$affected)))
@@ -788,16 +787,20 @@ pm_sp_common_cells <- function(ds, ia, ib, opt, deriv = 0, row_var = FALSE) {
   if (any(cm$na)) stop("The two curves of 'contr' have no cell in common (empty cells), so they cannot be compared.",
                        call. = FALSE)
   pos <- function(W) { W@x[W@x < 0] <- 0; Matrix::drop0(W) }
-  smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(ds$des$semireg$smooths, nd, ds$des$sm_term))
-  design <- function(W) {
-    g <- list(grid = rg$grid, W = W, empty = rep(FALSE, nr))
-    cbind(as.matrix(pm_refgrid_average(g, rg$basis))[, colnames(ds$des$K), drop = FALSE],
-          as.matrix(pm_refgrid_average(g, smooth_basis)))
-  }
-  D_a <- design(pos(cm$W))
-  D_b <- design(pos(-cm$W))
+  D_a <- pm_sr_grid_rows(ds$des, pos(cm$W))
+  D_b <- pm_sr_grid_rows(ds$des, pos(-cm$W))
   colnames(D_a) <- colnames(D_b) <- colnames(as.matrix(ds$D_mx))
   list(D_a = D_a, D_b = D_b, over = cm$over)
+}
+
+## Rows of the design of the fixed and smooth coefficients (the columns of des$D_mx) for the weights W over the rows of
+## the reference grid: comparisons on common cells (semipred() curves, pm_srm_common())
+pm_sr_grid_rows <- function(des, W) {
+  rg <- des$KK$refgrid
+  g <- list(grid = rg$grid, W = W, empty = rep(FALSE, nrow(W)))
+  smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(des$semireg$smooths, nd, des$sm_term))
+  cbind(as.matrix(pm_refgrid_average(g, rg$basis))[, colnames(des$K), drop = FALSE],
+        as.matrix(pm_refgrid_average(g, smooth_basis)))
 }
 
 ## semipred() stage 5: the classed result (settings, legacy columns, plot

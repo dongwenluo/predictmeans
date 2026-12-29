@@ -128,7 +128,7 @@ test_that("propto() Satterthwaite df = lmerTest's on the same model (lmer with Z
   dfun <- do.call(lme4::mkLmerDevfun, lf)
   fm <- lme4::mkMerMod(environment(dfun), lme4::optimizeLmer(dfun), lf$reTrms, fr = lf$fr)
   ref <- lmerTest::contest(lmerTest:::as_lmerModLT(fm, dfun), L, joint = FALSE)$df
-  expect_equal(pm_sr_satt_ddf_tmb(g, L, 1:6), ref, tolerance = 0.02)
+  expect_equal(pm_sr_satt_ddf(list(semer = g), L, 1:6), ref, tolerance = 0.02)
 })
 
 test_that("propto() fit whose glmmTMB covariance has NaN (Hessian not positive definite): z tests, labelled, no error", {

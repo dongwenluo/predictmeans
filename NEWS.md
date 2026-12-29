@@ -57,6 +57,10 @@
   Class probabilities (multinomial and non-parallel ordinal fits) now have these differences too: the `response`
   columns of the pairs with the default `mean_type = "prob"`, margins included.
 
+* Pairs of `semireg()` means that average over an empty cell (also in 2.0.2) compared different cells: with no data for
+  `a1:b2`, `a1 - a2` was a1 at b1 against a2 averaged over b1 and b2, although the warning said that pairs use the cells
+  both means have. They now do, as for every other model, and the tables have the column `over`. Means are unchanged.
+
 * `contrastmeans()` and `pm_joint()`: contrast weights with names of which only some are levels of the means now stop
   and name the wrong ones. Before, all names were ignored and the weights used by position.
 
@@ -385,6 +389,13 @@
   variances as 1.2e-05 instead of 0.0000.
 
 ## New features
+
+* **Contrasts and joint tests of `semireg()` and `semireg_tmb()` fits**: `contrastmeans(fit, "A", ...)` and
+  `pm_joint(fit, "A")` now take these fits, smooths included, with the rules of the pairs of `predictmeans()`:
+  Kenward-Roger where the smooths cancel, Satterthwaite where they do not, the strata's df for generalized fits. They
+  also take the (saved) result, so means at any value of the covariate can be compared:
+  `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`. In simulated split plots with 4 blocks
+  the tests at 5% rejected 4.5 to 5.4% of true hypotheses; the Wald test of the same model fitted by `gam()` 8.8%.
 
 * **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose
   means have a linear predictor (`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`, `betaff`,

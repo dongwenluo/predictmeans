@@ -6562,3 +6562,18 @@ branch.
 - 2026-12-25: `test-back-transform.R` on PR #98's CI (R-devel): an SE of an `nbinom2` fit differed from emmeans by 5e-6.
   The data were Poisson counts, so the dispersion was at its limit, where glmmTMB's `vcov()` holds rounding error that
   `pm_tmb_vcov_full()` leaves out; the test now fits overdispersed counts. No package code changed.
+- 2026-12-29: contrasts and joint tests of `semireg()` / `semireg_tmb()` fits (gap 1 of the review of 2026-12-29; both
+  functions stopped). One new file, `R/semireg-basis.R`: `pm_sr_basis()` holds the rule of SEs and df of the means and
+  of any combination of them (Kenward-Roger when the smooths cancel, Satterthwaite with the smoothing parameters held,
+  inner-outer, the user's df) in the space of the means; `predictmeans()` pairs, `contrastmeans()` and `pm_joint()` read
+  it, from the fit or a saved result (`attr(x, "df_basis")`, `type = "semireg"`). `pm_sr_satt_ddf()` and the glmmTMB
+  version share one derivative step (`pm_sr_satt_grad()`), which also gives the matrices (`pm_sr_satt_parts()`).
+  `pm_basis_contrasts()` and `pm_basis_joint()` (`R/df-basis.R`) are the one entry for contrasts of any result.
+  Checks: contrasts = pairs to 1e-8; a common smooth = `lmer` (Kenward-Roger t and F) to 1e-6; estimate and conditional
+  SE = `gam()` to 1e-3; F with 1 df = t^2; snapshot of the semireg family the same to 1e-8 (19 calls). Size
+  (`dev/sim-semireg-contrasts/`): 4.5-5.4% with 4 blocks, 5.7-6.6% with 6 (SE 0.7); `gam()` 8.8 and 8.0%.
+- 2026-12-29: found on the way: pairs of `semireg()` means over empty cells compared unlike cells although the warning
+  said common cells (since 2.0). `pm_srm_common()` now gives their rows by the rule of every other class
+  (`R/empty-cells.R`), with column `over` and the advice `empty_cells`; the same estimate, SE and df as `lmer` with a
+  common smooth. The basis is then in the space of the coefficients. `semipred(contr = )` was right already; both build
+  the rows with `pm_sr_grid_rows()`.

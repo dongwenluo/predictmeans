@@ -25,6 +25,10 @@
 #'   \code{anova()}; \code{"containment (nlme)"}) or the residual df (\code{gls}).}
 #' \item{\code{glm} with a known dispersion}{(Poisson, binomial, negative binomial) the Wald chi-square / df
 #'   (denominator df \code{Inf}); \code{df_method = "residual"}: the residual df, as predictmeans 1.x.}
+#' \item{\code{\link{semireg}} fits}{the means include the smooths, at the covariates' means (at other values: pass the
+#'   \code{predictmeans()} result). Kenward-Roger when the smooths cancel in every difference (a smooth common to the
+#'   levels), else the Wald F with Satterthwaite's joint df (gaussian fits) or the inner-outer df (generalized fits).
+#'   \code{anova()} of the fit tests the terms of the model and each smooth instead.}
 #' \item{other models}{the Wald F with the residual df (normal-based when there is none).}
 #' }
 #' Contrasts that are linear combinations of others are dropped, so \code{df1} is the rank of the set.
@@ -38,9 +42,8 @@
 #'            "between-within", "KR-expected", "KR-average", "inner-outer", "residual"),
 #'          weights = c("equal", "proportional", "outer", "cells", "flat", "rows"),
 #'          vcov = NULL, advice = TRUE, mean_type = NULL)
-#' @param model A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
-#'   \code{anova()} of the fit). Or a \code{predictmeans()} result: tested without the model, with the result's
-#'   settings and the same numbers (as for \code{\link{contrastmeans}}).
+#' @param model A fitted model, as for \code{\link{predictmeans}}. Or a \code{predictmeans()} result: tested without the
+#'   model, with the result's settings and the same numbers (as for \code{\link{contrastmeans}}).
 #' @param modelterm Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.
 #' @param by Optional name(s) of factor(s) of \code{modelterm}: test the differences among the means within each of
 #'   their levels. Without \code{by} and \code{ctrmatrix}, all differences among the means of \code{modelterm} are
@@ -104,10 +107,11 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
     given <- given[!vapply(given, function(a) eval(call("missing", as.name(a)), env), logical(1))]
     return(pm_joint_result(model, if (!missing(modelterm)) modelterm, by, ctrmatrix, given, advice))
   }
-  if (inherits(model, "semireg")) {
-    # (it took the fit as a plain model: the linear part of each smooth only, df Inf; review of 2026-12-08)
-    stop("pm_joint() does not handle semireg() fits: use anova(fit) for the fixed terms and the smooths, or ",
-         "predictmeans(fit, modelterm) for the pairs (smooths included).", call. = FALSE)
+  if (inherits(model, "semireg")) {               # the tests of its means, smooths included
+    r <- pm_semireg_result(model, modelterm, "pm_joint", weights = weights, df_method = df_method, vcov = vcov,
+                           mean_type = mean_type)
+    out <- pm_joint_result(r, NULL, by, ctrmatrix, character(0), advice)
+    return(if (isTRUE(advice)) pm_add_advice(out, pm_sr_fit_conv_advice(model)) else out)
   }
   model <- pm_lp_arg(model, mean_type, "pm_joint")       # "lp2", ...: a predictor of a gam (R/adapter.R)
   dfa <- pm_df_arg(df_method, eval(formals(sys.function())$df_method))   # (a number: the user's df)
@@ -248,17 +252,19 @@ pm_joint_result <- function(x, modelterm, by, ctrmatrix, given, advice) {
     sets <- lapply(sets, pm_vs_last)
   }
   V <- stats::vcov(x)
-  res <- t(vapply(sets, function(C) pm_basis_ftest(bs, C, V), numeric(4)))
+  res <- pm_basis_joint(bs, sets, V, s)                     # (R/df-basis.R)
   out <- data.frame(df1 = res[, 1], df2 = res[, 2], statistic = res[, 3], p.value = res[, 4])
+  if (any(!is.na(attr(res, "over")))) out$over <- attr(res, "over")
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
   attr(out, "modelterm") <- s$modelterm
   attr(out, "hypothesis") <- if (is.null(ctrmatrix)) "equal means" else "contrasts"
-  attr(out, "df_method") <- s$df_method
+  attr(out, "df_method") <- attr(res, "label")
   if (isTRUE(bs$user_vcov)) attr(out, "vcov") <- s$vcov
   attr(out, "survey_margins") <- s$survey_margins
   attr(out, "survey_weights") <- s$weights
   class(out) <- c("pm_joint", "data.frame")
-  if (isTRUE(advice)) out <- pm_add_advice(out, tryCatch(pm_advice_common(NULL, out$df2, 0, "none", "tests", health = FALSE),
+  if (isTRUE(advice)) out <- pm_add_advice(out, if (!is.null(out$over)) pm_common_cells_advice(),
+                                           tryCatch(pm_advice_common(NULL, out$df2, 0, "none", "tests", health = FALSE),
                                                          error = function(e) NULL), pm_survey_advice(x))
   out
 }

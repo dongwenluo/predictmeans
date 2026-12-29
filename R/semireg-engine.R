@@ -578,38 +578,26 @@ pm_sr_uncond <- function(semireg) {
 ##                tests, as glm with a known dispersion) when there is no
 ##                grouping factor besides the smooths
 ## Returns the df with attribute "method" (the label for settings).
-## Kenward-Roger for contrasts of semireg means (gaussian lme4 engine, REML;
-## the maintainer's decision of 2026-11-26): the rows of L (columns: the
-## coefficients 'idx' of the fit, fixed effects first) that use fixed effects
-## only (the smooth parts cancel, as for pairs of levels of a factor added to
-## the smooth) get the KR-adjusted covariance and df of the mixed model
-## (pm_vcov_kr(), R/kr.R; equal to predictmeans() of fit$semer); rows with
-## smooth random coefficients, where KR is not defined, keep pm_sr_ddf().
-## Returns list(rows (logical), V (their adjusted covariance), df) or NULL (no
-## such row, a glmmTMB or ML fit, or a failed adjustment, with a message).
-## Coverage of 95% pair limits: KR 94.9%, unadjusted 94.2-94.5%
-## (dev/sim-semireg-kr/). Used by predictmeans() of semireg fits; semipred()
-## differences of curves use the smooths and keep pm_sr_ddf().
-pm_sr_kr <- function(semireg, L, idx) {
+## Kenward-Roger for contrasts of semireg means (gaussian lme4 engine, REML; the maintainer's decision of 2026-11-26):
+## contrasts of the means D (beta, u) that use fixed effects only (the smooth parts cancel, as for pairs of levels of a
+## factor added to the smooth) get the adjusted covariance and df of the mixed model (pm_vcov_kr(), R/kr.R; equal to
+## predictmeans() of fit$semer); others, where KR is not defined, keep Satterthwaite. 'fixed': the columns of D of the
+## fixed effects. Returns, in the space of the means, the adjusted covariance with the attributes Phi (unadjusted), D
+## and W that pm_kr_ddf() and pm_kr_ftest_parts() read, or NULL: no such contrast exists (the smooth parts of the means
+## are linearly independent), a glmmTMB or ML fit, or a failed adjustment, with a message. Coverage of 95% pair limits: KR
+## 94.9%, unadjusted 94.2-94.5% (dev/sim-semireg-kr/). semipred() differences of curves use the smooths and keep
+## pm_sr_ddf().
+pm_sr_kr <- function(semireg, D, fixed) {
   semer <- semireg$semer
   if (!inherits(semer, "lmerMod") || !isTRUE(lme4::getME(semer, "is_REML"))) return(NULL)
-  p <- length(lme4::fixef(semer))
-  L <- as.matrix(L)
-  fx <- idx <= p
-  # (a row with NA: a pair that is not estimable, no KR)
-  rows <- !apply(is.na(L), 1, any) & rowSums(abs(L[, !fx, drop = FALSE]) > 1e-10, na.rm = TRUE) == 0
-  if (!any(rows)) return(NULL)
-  Lf <- matrix(0, sum(rows), p)
-  Lf[, idx[fx]] <- L[rows, fx, drop = FALSE]
+  D <- as.matrix(D)
+  if (qr(t(D[, !fixed, drop = FALSE]))$rank >= nrow(D)) return(NULL)
   Vadj <- pm_try_vcov_kr(semer)
   if (is.null(Vadj)) return(NULL)
-  df <- tryCatch(as.numeric(pm_kr_ddf(Lf, as.matrix(stats::vcov(semer)), Vadj)), error = function(e) {
-    message("Kenward-Roger df failed (", conditionMessage(e), "); using Satterthwaite df and unadjusted SEs.")
-    NULL
-  })
-  if (is.null(df)) return(NULL)
-  # (the SEs only: the covariance of all pairs is pairs x pairs, 1 GB at 150 means; outside review F09)
-  list(rows = rows, se = sqrt(rowSums((Lf %*% as.matrix(Vadj)) * Lf)), df = df)
+  K <- D[, fixed, drop = FALSE]
+  Phi <- as.matrix(stats::vcov(semer))
+  up <- function(M) K %*% tcrossprod(as.matrix(M), K)
+  structure(up(Vadj), Phi = up(Phi), D = lapply(pm_kr_D(Phi, Vadj), up), W = as.matrix(attr(Vadj, "W")))
 }
 
 ## The deviance function of a gaussian semireg() fit (semerMod): the stored
@@ -652,17 +640,26 @@ pm_sr_ddf <- function(semireg, L, idx, terms = NULL) {
     if (nfail && nfail < length(df)) lab <- paste0(lab, "; normal at ", nfail, " of ", length(df), " rows")
     return(structure(df, method = lab, df_fallback = nfail))
   }
-  io <- tryCatch(pm_inner_outer_df(semer, drop = names(semireg$refit$smoothZ)), error = function(e) NULL)
+  io <- pm_sr_io(semireg)
   if (is.null(io)) return(structure(rep(Inf, nrow(L)), method = "normal (semireg)"))
-  p <- length(io)
-  fx <- idx <= p
-  Lf <- L[, fx, drop = FALSE]
-  df <- pm_io_row_df(io, names(io)[idx[fx]], Lf, terms)
-  # a row without fixed coefficients (smooth coefficients only): within groups
-  df[is.na(df)] <- max(io)
-  structure(df, method = paste0("inner-outer (design strata; smooths within",
-                                 if (!identical(attr(io, "count"), "rows")) paste0("; ", attr(io, "count"), " counted"), ")"),
+  fx <- idx <= length(io)
+  structure(pm_sr_io_df(io, L[, fx, drop = FALSE], terms, idx[fx]), method = pm_sr_io_label(io),
             df_cases = pm_df_cases(list(df_cases = attr(io, "count"), df_trials = attr(io, "trials_df"))))
+}
+
+## The inner-outer df of a generalized semireg() fit (NULL: no strata), those of the rows Lf of the fixed coefficients
+## 'at' (a row without fixed coefficients, smooth coefficients only: within groups), and their label
+pm_sr_io <- function(semireg) {
+  tryCatch(pm_inner_outer_df(semireg$semer, drop = names(semireg$refit$smoothZ)), error = function(e) NULL)
+}
+pm_sr_io_df <- function(io, Lf, terms = NULL, at = seq_len(ncol(Lf))) {
+  df <- pm_io_row_df(io, names(io)[at], Lf, terms)
+  df[is.na(df)] <- max(io)
+  df
+}
+pm_sr_io_label <- function(io) {
+  paste0("inner-outer (design strata; smooths within",
+         if (!identical(attr(io, "count"), "rows")) paste0("; ", attr(io, "count"), " counted"), ")")
 }
 
 ## Satterthwaite df for linear combinations L of the fixed and random
@@ -682,10 +679,32 @@ pm_sr_ddf <- function(semireg, L, idx, terms = NULL) {
 ## dominates got 2 df (WarsawApts); the coverage of bands was the same
 ## either way in dev/sim-semipred-df.R.
 pm_sr_satt_ddf <- function(semireg, L, idx, hold = names(semireg$refit$smoothZ)) {
-  semer <- semireg$semer
   L <- as.matrix(L)
-  if (inherits(semer, "glmmTMB")) return(pm_sr_satt_ddf_tmb(semer, L, idx, hold))
-  if (!methods::is(semer, "semerMod") || !lme4::isLMM(semer)) return(rep(Inf, nrow(L)))
+  s <- pm_sr_satt_grad(semireg, L, idx, hold)
+  if (is.numeric(s)) return(rep(s, nrow(L)))
+  denom <- rowSums((s$G %*% s$W) * s$G)
+  df <- 2*s$v0^2/denom
+  df[!is.finite(df) | df <= 0] <- NA_real_
+  df
+}
+
+## The same for every combination C L of the rows of L at once, C any contrast of the means: the covariance L C(psi) L'
+## and its derivatives as matrices, in the form of pm_satt_parts() (R/satterthwaite.R), so that pm_satt_ddf() and its
+## joint test take them. Inf: a fit without Satterthwaite df (normal); NA: they failed.
+pm_sr_satt_parts <- function(semireg, L, idx, hold = names(semireg$refit$smoothZ)) {
+  s <- pm_sr_satt_grad(semireg, as.matrix(L), idx, hold, quad = pm_quad_form)
+  if (is.numeric(s)) return(s)
+  m <- nrow(L)
+  structure(list(vcov_beta = matrix(s$v0, m), vcov_varpar = s$W,
+                 Jac_list = lapply(seq_len(ncol(s$G)), function(j) matrix(s$G[, j], m))), class = "pm_satt")
+}
+
+## The variances v0 of the rows of L (quad = pm_quad_diag), or their covariance matrix (pm_quad_form, as a vector),
+## its derivatives G in the free variance parameters, and the covariance W of these; Inf or NA as above.
+pm_sr_satt_grad <- function(semireg, L, idx, hold, quad = pm_quad_diag) {
+  semer <- semireg$semer
+  if (inherits(semer, "glmmTMB")) return(pm_sr_satt_grad_tmb(semer, L, idx, hold, quad))
+  if (!methods::is(semer, "semerMod") || !lme4::isLMM(semer)) return(Inf)
   vp <- pm_lmer_varpar(semer)
   X <- lme4::getME(semer, "X")
   Z <- lme4::getME(semer, "Z")
@@ -709,7 +728,7 @@ pm_sr_satt_ddf <- function(semireg, L, idx, hold = names(semireg$refit$smoothZ))
     M <- Matrix::forceSymmetric(Matrix::crossprod(Ct * w, Ct) +
                                   Matrix::.bdiag(list(Matrix::Matrix(0, p, p), Matrix::Diagonal(q))))
     B <- Lf %*% Matrix::.bdiag(list(Matrix::Diagonal(p), Lam))
-    psi[k]^2 * pm_quad_diag(M, B)
+    psi[k]^2 * quad(M, B)
   }
   v0 <- v(vp$varpar)
   # variance components estimated at zero are left out (as Kenward-Roger,
@@ -722,10 +741,7 @@ pm_sr_satt_ddf <- function(semireg, L, idx, hold = names(semireg$refit$smoothZ))
   free <- setdiff(seq_len(k), c(bnd, held))
   vfree <- function(x) { y <- vp$varpar; y[free] <- x; v(y) }
   G <- pm_fd_jac(vfree, vp$varpar[free], scale = 1e-2)         # R/deriv.R
-  denom <- rowSums((G %*% pm_cov_given(vp$vcov_varpar, free)) * G)
-  df <- 2*v0^2/denom
-  df[!is.finite(df) | df <= 0] <- NA_real_
-  df
+  list(v0 = v0, G = G, W = pm_cov_given(vp$vcov_varpar, free))
 }
 
 ## The covariance of the parameters 'keep' given the others (fixed at their
@@ -759,7 +775,7 @@ pm_tmb_ntheta <- function(r) {
 ## matched). vcov(full = TRUE) has one row per entry of pn, except with a
 ## propto()/equalto() term, where it lists every entry of the supplied matrix
 ## (mapped, not estimated); then TMB's cov.fixed (the free parameters, in the
-## order of fit$par) gives the same block. Used by pm_sr_satt_ddf_tmb() and
+## order of fit$par) gives the same block. Used by pm_sr_satt_grad_tmb() and
 ## pm_tmb_varcomp().
 pm_tmb_psi_vcov <- function(m, extra = c("betad", "betadisp")) {
   pf <- m$fit$parfull
@@ -784,9 +800,8 @@ pm_tmb_psi_vcov <- function(m, extra = c("betad", "betadisp")) {
 ## terms at a psi from VarCorr(), as pm_tmb_varcomp() does. (The df do not
 ## depend on the parameterisation.) Inf for other families, zero inflation
 ## or a dispersion model with covariates.
-pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
-  L <- as.matrix(L)
-  inf <- rep(Inf, nrow(L))
+pm_sr_satt_grad_tmb <- function(m, L, idx, hold = character(0), quad = pm_quad_diag) {
+  inf <- Inf
   dp <- function(e) paste(deparse(e, width.cutoff = 500L), collapse = " ")
   if (stats::family(m)$family != "gaussian") return(inf)
   if (!dp(m$modelInfo$allForm$dispformula) %in% c("~1", "~0")) return(inf)
@@ -830,7 +845,7 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
     Dm <- Matrix::Diagonal(x = 1/dM)
     Ms <- Matrix::forceSymmetric(methods::as(Dm %*% M %*% Dm, "generalMatrix"))
     B <- Lf %*% Matrix::.bdiag(list(Matrix::Diagonal(p), Lam))
-    pm_quad_diag(Ms, B %*% Dm)
+    quad(Ms, B %*% Dm)
   }
   x0 <- pf[pos]
   v0 <- v(x0)
@@ -866,20 +881,17 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
   Ai <- solve(A)
   Vphi <- Ai %*% Vu %*% t(Ai)
   # (glmmTMB's covariance has NaN when its Hessian is not positive definite: no df, as below)
-  if (!all(is.finite(Vphi))) return(rep(NA_real_, nrow(L)))
+  if (!all(is.finite(Vphi))) return(NA_real_)
   G <- (G %*% A)[, free, drop = FALSE]
   Vf <- tryCatch(pm_cov_given(Vphi, free), error = function(e) NULL)
-  if (is.null(Vf)) return(rep(NA_real_, nrow(L)))
+  if (is.null(Vf)) return(NA_real_)
   # The covariance of the free variance parameters (those at zero left out) is
   # the inverse of the Hessian's free block: when it is not positive definite
   # (glmmTMB's non-positive-definite Hessian, a variance near but not at zero)
   # there are no df: NA (label and advice say so), never a number from it
   if (length(free) && min(eigen(Vf, symmetric = TRUE, only.values = TRUE)$values) <= 0)
-    return(rep(NA_real_, nrow(L)))
-  denom <- rowSums((G %*% Vf) * G)
-  df <- 2*v0^2/denom
-  df[!is.finite(df) | df <= 0] <- NA_real_
-  df
+    return(NA_real_)
+  list(v0 = v0, G = G, W = Vf)
 }
 
 ## diag(B M^-1 B') for a symmetric positive definite (sparse) M and the rows
@@ -887,12 +899,15 @@ pm_sr_satt_ddf_tmb <- function(m, L, idx, hold = character(0)) {
 ## |J| solves with M's sparse Cholesky factor), diag = rowSums((B_J S) * B_J).
 ## The population curves of semipred() use the fixed and smooth coefficients
 ## only, a few dozen columns of a large M (the subjects' random effects).
-pm_quad_diag <- function(M, B) {
+pm_quad_diag <- function(M, B, full = FALSE) {
   J <- which(Matrix::colSums(abs(B)) > 0)
-  if (!length(J)) return(rep(0, nrow(B)))
+  if (!length(J)) return(rep(0, if (full) nrow(B)^2 else nrow(B)))
   E <- Matrix::sparseMatrix(i = J, j = seq_along(J), x = 1, dims = c(nrow(M), length(J)))
   ch <- tryCatch(Matrix::Cholesky(M, perm = TRUE, LDL = FALSE), error = function(e) NULL)
   S <- as.matrix(if (is.null(ch)) Matrix::solve(M, E) else Matrix::solve(ch, E))[J, , drop = FALSE]
   BJ <- as.matrix(B[, J, drop = FALSE])
-  rowSums((BJ %*% S) * BJ)
+  if (full) as.vector(BJ %*% tcrossprod(S, BJ)) else rowSums((BJ %*% S) * BJ)
 }
+
+## B M^-1 B' of the same M and B, as a vector (by columns)
+pm_quad_form <- function(M, B) pm_quad_diag(M, B, full = TRUE)

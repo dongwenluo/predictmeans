@@ -117,6 +117,14 @@ gam, bam or scam, keeping in mind that their df are residual df.
 - A new section, "semireg(), semireg_tmb() or another fitter?": a short table of when to use which, with the timing
   line.
 
+## Contrasts and joint tests (2026-12-29)
+
+`contrastmeans()` and `pm_joint()` take `semireg()` fits and their `predictmeans()` results. The rule for a contrast of
+the means: the smooths cancel (fixed effects only) -> Kenward-Roger, as `lmer`; else Satterthwaite with the smoothing
+parameters held; generalized fits: the strata's df. The joint F uses Kenward-Roger when the smooths cancel in every row,
+else Fai and Cornelius' df from Satterthwaite's. Size in split plots with 4 blocks: 5.3% (contrast) and 5.4% (joint, a
+curve per treatment); the same F from `gam()` on its residual df: 8.8% (`dev/sim-semireg-contrasts/`).
+
 ## Questions for an outside check
 
 1. Check: for a gaussian smooth with random block and whole-plot effects, do `gam(method = "REML")` with
@@ -128,6 +136,11 @@ gam, bam or scam, keeping in mind that their df are residual df.
    `lme4::lmer()`-based fits for n of 10,000 or more?
 4. Check: does `gamm4()` refuse `te()` smooths and ask for `t2()`, because the penalties of `te()` overlap and
    cannot be written as independent random-effect blocks?
+5. Check: in a mixed model with a penalized spline per treatment, is the difference of two treatment means at one time a
+   linear combination of fixed and random (spline) coefficients, so that the Kenward-Roger adjustment for fixed effects
+   does not apply to it?
+6. Check: for a joint F test of several such contrasts, is Fai and Cornelius' (1996) df, from the Satterthwaite df of
+   the orthogonalized contrasts, an accepted choice (as in lmerTest)?
 
 ### Outside-check answers (2026-12-23), each tested
 1. Holds (yes, with the same basis, the re terms left out of the mean, and gam's default `Vp`). A split plot (6 blocks,

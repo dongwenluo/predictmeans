@@ -1,7 +1,7 @@
 ## Type I error of comparisons of treatment means at a time point in a
 ## repeated-measures design with curves over time and AR(1) residuals,
 ## fitted with semireg_tmb(): normal-based tests (z) vs Satterthwaite df for
-## the combination of fixed and smooth coefficients (pm_sr_satt_ddf_tmb()).
+## the combination of fixed and smooth coefficients (pm_sr_satt_grad_tmb()).
 ## 3 treatments x 6 subjects, 10 times, random subject intercept, AR(1)
 ## residuals (rho = 0.6), no treatment effect; a1 vs a2 at t = 5.
 ##   Rscript dev/sim-semireg-tmb-df.R [nsim] [out.rds] [log]

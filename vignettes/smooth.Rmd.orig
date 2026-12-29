@@ -165,6 +165,17 @@ predictmeans(fm, "QB")
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 ```
 
+Contrasts of these means and the joint test that they are equal take the fit, or the result
+for means at another value of the covariate:
+
+```{r semireg-contrasts}
+pm1 <- predictmeans(fm, "QB", covariate = c(pressure = 1))
+contrastmeans(pm1, "pairwise")
+pm_joint(fm, "QB")
+```
+
+`anova(fm)` answers another question: it tests the terms of the model, not the means at a pressure.
+
 For gaussian fits the tests are t tests with Satterthwaite df (next section), and
 `semipred()` uses the same df for its bands (column `df`); generalized fits get the df of
 the design's strata, as GLMMs do (normal-based when the model has no random term besides

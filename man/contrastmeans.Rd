@@ -17,7 +17,9 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 covariance and df method are used without the model (also after \code{saveRDS()}), with the same numbers as from
 the model. Then \code{modelterm} may be left out (\code{contrastmeans(result, contrasts)}), and \code{permlist}, \code{df_method}, \code{weights},
 \code{vcov}, \code{vcov_adjust} and \code{mean_type} can't be given (they are the result's). Results with
-means over empty cells, permutation and Bayesian results stop: pass the model.}
+means over empty cells, permutation and Bayesian results stop: pass the model. A \code{\link{semireg}()} fit: the
+contrasts of its means, smooths included, with the rules of its pairs (\code{\link{predictmeans}}); for means at
+other covariate values pass the result, e.g. \code{predictmeans(fit, "A", covariate = c(x = 5))}.}
 
 \item{modelterm}{Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
 "A:B" (the order of the factors does not matter).}

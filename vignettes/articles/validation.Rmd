@@ -49,6 +49,7 @@ another R package are compared to 1e-6 or tighter.
 | Other classes | emmeans' basis, marginaleffects | 1e-8 | `test-foreign.R`, `test-model-classes.R` |
 | Smooth curves of `semireg()` | SAS PROC MIXED and GLIMMIX refitted from the design columns | 1e-4 | `test-semipred-sas.R` |
 | `semireg()` fits | the maintainer's `lme` scripts (golden examples); mgcv `gam(method = "REML")` | 1e-6 | `test-semireg-golden.R` |
+| Contrasts and joint tests of `semireg()` means | `lmer` with Kenward-Roger where the smooths cancel; mgcv `gam()` estimate and SE | 1e-6; 1e-3 | `test-semireg-contrasts.R` |
 | R-squared of mixed models | Piepho (2023); Nakagawa's published sleepstudy values | 1e-3 | `test-r2-model.R` |
 | Letters | multcompView `multcompLetters()`; the definition (two means share a letter exactly when they do not differ) | exact | `test-letters.R` |
 | predictmeans 1.x numbers | predictmeans 1.1.1 | exact | `test-reference-v1.R` |

@@ -614,7 +614,6 @@ test_that("covariatemeans() on a semireg() fit gives semipred()'s curves (smooth
   invisible(suppressMessages(covariatemeans(getf(), "g", covariate = "age")))
   expect_identical(n, 1)
   expect_error(pm_slopes(f, "age", "g"), "deriv = 1")
-  expect_error(pm_joint(f, "g"), "anova\\(fit\\)")             # (was an F test of the fixed part only)
 })
 
 test_that("semipred() records the covariates held fixed (settings$covariates) and pm_publish() names them", {

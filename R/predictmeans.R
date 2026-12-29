@@ -333,6 +333,8 @@
 #'     differences of curves, which use the smooths, keep Satterthwaite).
 #'   \item Generalized fits: the inner-outer df of the design's strata (the GLMM default; normal-based without random
 #'     terms besides the smooths).
+#'   \item \code{\link{contrastmeans}()} and \code{\link{pm_joint}()} take the fit or this result: the same rules
+#'     for any contrast and for the joint test.
 #'   \item A number in \code{df_method} sets the df of all means and pairs, and \code{equivalence} adds TOST p-values;
 #'     \code{vcov}, \code{permlist}, \code{exclude}, \code{data}, \code{mean_type} and other \code{df_method} values
 #'     stop

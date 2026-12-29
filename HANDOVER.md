@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-25)
+# Handover: predictmeans (state at 2026-12-29)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -10,7 +10,7 @@ The next sessions may be run by an AI other than Claude. Everything needed is in
 Claude-only tools except the review agent, whose checklist is in `.claude/agents/rule1-reviewer.md` and can be
 followed by hand (see "How a block is finished").
 
-## Status and next steps (2026-12-25): start here
+## Status and next steps (2026-12-29): start here
 
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
@@ -22,6 +22,10 @@ lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits sho
 `pm_publish()` tables of `heritability()` and `R2_model()`.
 R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
+
+**Since PR #98 (cloud branch, no PR yet).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and their
+results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), and semireg pairs over empty cells on common cells
+(2026-12-29).
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)
@@ -51,10 +55,19 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
    (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
 2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
-   merged. For the next block's review: `bca57f8..HEAD` (87 lines of `R/`: those fixes, and the search of
-   `R/re-terms.R` where a model has no finite optimum, `0884959`).
-3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
-4. The paper outline and the Piepho note: with the maintainer.
+   merged. For the next block's review: `bca57f8..HEAD` (those fixes, the search of
+   `R/re-terms.R` where a model has no finite optimum, `0884959`, and the semireg contrasts of 2026-12-29).
+3. Gaps found by the review of 2026-12-29, in the proposed order; each waits for the maintainer's word. (1) contrasts
+   and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` compares two curves only: all pairs or a contrast
+   of three or more curves. (3) `gam()` fits with `s(., bs = "re")` use the residual df (12.8% false positives with 4
+   blocks): advice, and point to `semireg()`. (4) `predictmeans()` of semireg fits: no `weights`, no
+   `average = "response"`, no overall mean of zero-inflated fits. (5) unclear messages: `glmmTMB` fits with their own
+   `s()`; `bs = "ad"` and `"sz"` in `semireg()`. (6) advice when a semireg design has about 4 blocks (pairs at one time
+   reject 8-9%). (7) `bootmodels()`, `permmodels()`, `CookD()`, `simulate()` for semireg fits; `ar1()` in
+   `pm_equation()`.
+4. CRAN release (suggested as 2.1.0, late January 2027: CRAN asks for 1-2 months between releases, and `main` corrects
+   wrong results of 2.0.2): only when the maintainer asks. Before it: the reverse dependency `eda4treeR` against `main`.
+5. The paper outline and the Piepho note: with the maintainer.
 
 **Reviews (the maintainer, 2026-12-25: keep the necessary ones):** one Rule 1 review per finished block, before its PR.
 Its findings get the smallest fix and a test; the fixes are covered by the next block's review, not by a review of

@@ -57,7 +57,9 @@ fit <- semireg(y ~ A + s(x, by = A) + (1 | Block), data = d)
 - Equal to `gam(method = "REML")`. Write smooths only as `s()`/`t2()` terms in the formula
   (`vignette("migrating")` for older code).
 - `anova(fit)`: fixed effects plus an LRT of each smooth variance. `semireg_tmb()` needs glmmTMB.
-- `predictmeans()` on a gaussian semireg fit: means with the smooth included, Satterthwaite df.
+- `predictmeans()` on a gaussian semireg fit: means with the smooth included, Satterthwaite df. Contrasts and joint
+  tests: `contrastmeans(fit, "A", "trt.vs.ctrl")`, `pm_joint(fit, "A")`; at another x pass the result:
+  `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`.
 
 ## semipred()
 

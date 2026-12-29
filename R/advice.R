@@ -698,6 +698,14 @@ pm_extrapolation_text <- function(vars, what, consequence, remedy) {
   paste0(what, " beyond the range of the data for ", paste(vars, collapse = ", "), ": ", consequence, "; ", remedy, ".")
 }
 
+## empty_cells: the means 'aff' (labels) average over the observed cells only
+pm_advice_empty_cells <- function(aff) {
+  pm_advice("empty_cells", paste0(
+    "Some means average over the observed cells only (empty cells): ", paste(utils::head(aff, 5), collapse = ", "),
+    if (length(aff) > 5) ", ...", ". They are not comparable with the others as averages; their pairs are ",
+    "compared on common cells (column 'over')."), "caution")
+}
+
 ## contrast_common_cells (contrastmeans, pm_joint, Bayesian contrasts); 'which': the contrasts concerned (optional)
 pm_common_cells_advice <- function(which = NULL) {
   pm_advice("contrast_common_cells", paste0(
@@ -1131,11 +1139,7 @@ pm_means_advice <- function(v, parts) {
                                 "Their estimable differences are kept; see vignette(\"missing-cells\")."), "caution")
   }
   if (!is.null(km$empty_cells) && identical(v$weights, "equal")) {
-    aff <- names(which(km$empty_cells$affected))
-    rows$empty <- pm_advice("empty_cells", paste0(
-      "Some means average over the observed cells only (empty cells): ", paste(utils::head(aff, 5), collapse = ", "),
-      if (length(aff) > 5) ", ...", ". They are not comparable with the others as averages; their pairs are ",
-      "compared on common cells (column 'over')."), "caution")
+    rows$empty <- pm_advice_empty_cells(names(which(km$empty_cells$affected)))
   }
   lc <- km$level_covariates
   if (length(lc)) {

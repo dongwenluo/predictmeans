@@ -284,6 +284,9 @@ effective**. Check every change against all four before it is done:
   in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis
   another package provides, and never call an I-/C-spline basis a monotone/convex fit without constrained
   fitting.
+- semireg means, pairs, contrasts and joint tests (2026-12-29): SEs and df of every combination come from one basis,
+  `pm_sr_basis()` (`R/semireg-basis.R`), also kept in the result; contrasts of any result go through
+  `pm_basis_contrasts()` / `pm_basis_joint()` (`R/df-basis.R`). Means over empty cells: `pm_srm_common()`.
 - semireg REML restart (maintainer, 2026-12-23: "Keep it for all"; two starts 2026-12-24): a gaussian lme4 fit with
   some variances at 0 and others not is optimised twice more, from the zeros set to 1 and to 0.1, the highest REML kept
   (`pm_sr_restart()`, `R/semireg-engine.R`; advice `reml_restart`); from 1 alone rounding decided whether the better
