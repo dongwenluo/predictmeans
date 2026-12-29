@@ -129,7 +129,8 @@ curve per treatment); the same F from `gam()` on its residual df: 8.8% (`dev/sim
 
 `semipred(contr = "pairwise")`, another family or weights. One simulation of the estimates gives the largest |t| over all
 points of all contrasts (band, `p.adj`) and within each contrast (`p.value`). No Bonferroni or Holm step on top: the
-joint maximum already counts points and contrasts, with their correlation.
+joint maximum already counts points and contrasts, with their correlation. Size with four equal curves: 4.6%
+(4 blocks), 4.0% (8 blocks), 1.4% (Poisson, 6 blocks); without it 17, 16 and 7% (`dev/sim-semipred-contrasts/`).
 
 ## Questions for an outside check
 

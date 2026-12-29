@@ -102,5 +102,6 @@ a variance is estimated at 0.
 ## What is not checked against an outside reference
 
 The methods predictmeans alone provides are checked by simulation only: the max-|t| test of `semipred(contr = )`
-(`dev/sim-curve-difference.R`), the df of smooth curves (`dev/sim-semipred-df.R`, `dev/sim-semireg-df.R`) and the
+(`dev/sim-curve-difference.R`; several contrasts at once: `dev/sim-semipred-contrasts/`), the df of smooth curves
+(`dev/sim-semipred-df.R`, `dev/sim-semireg-df.R`) and the
 advice on fit health (`dev/sim-advice-health.R`).
