@@ -96,6 +96,10 @@ their own, unless the maintainer asks. A problem found on the way that is not pa
   `cluster()`), so it was not kept (dev log, 2026-12-25).
 - Prediction-error SEs of `se_ranef()` for ML fits, GLMMs and `glmmTMB` take the variance parameters as known, so their
   limits are too short in small trials (REML fits allow for them since 2026-12-25). Not tried for GLMMs.
+- `gam()` with `s(x, g, bs = "fs")`: mgcv's own fit depends on the row order and the machine (which part of a curve's level
+  and slope gets which variance is arbitrary there; REML 105.71 or 104.70 for the same data, rows shuffled), and so do
+  its SEs and df. The df are right for the fit at hand. No advice says so yet; `semireg()` with `(s(x) | g)` is the choice
+  to compare with (not checked).
 - `semireg()` with a random slope: 2 of 396 simulated fits stop at a local optimum of their own (0.013 and 0.017 in the
   deviance).
 

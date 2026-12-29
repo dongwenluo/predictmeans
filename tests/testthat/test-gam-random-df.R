@@ -14,6 +14,29 @@ gr_row <- function(r) {
   a[a$id == "gam_residual_df", ]
 }
 
+# the df from scratch: the dense covariance of y from the fit's variances, and their expected REML information. For
+# fits whose smooths are all random effects; L: rows of the coefficients that are no smooths'
+gr_dense_df <- function(m, L) {
+  X <- predict(m, type = "lpmatrix")
+  n <- nrow(X)
+  dV <- list()
+  random <- integer(0)
+  for (s in m$smooth) {
+    i <- s$first.para:s$last.para
+    random <- c(random, i)
+    for (S in s$S) dV <- c(dV, list(m$sig2/m$sp[length(dV) + 1]*X[, i] %*% MASS::ginv(S) %*% t(X[, i])))
+  }
+  dV <- c(dV, list(m$sig2*diag(n)))
+  X0 <- X[, -random, drop = FALSE]
+  Vi <- solve(Reduce(`+`, dV))
+  Phi <- solve(t(X0) %*% Vi %*% X0)
+  P <- Vi - Vi %*% X0 %*% Phi %*% t(X0) %*% Vi
+  PD <- lapply(dV, function(D) P %*% D)
+  I <- sapply(PD, function(a) sapply(PD, function(b) sum(a*t(b))/2))
+  A <- L %*% Phi %*% t(X0) %*% Vi
+  G <- sapply(dV, function(D) rowSums((A %*% D)*A))
+  2*rowSums((L %*% Phi)*L)^2/rowSums((G %*% solve(I))*G)
+}
 gr_df <- function(m, L, pairs = FALSE) {
   if (pairs) L <- pm_pair_matrix(nrow(L)) %*% L
   unname(pm_satt_ddf(as.matrix(L), pm_gam_satt_parts(m)))
@@ -141,8 +164,15 @@ test_that("random slopes, a curve per plot, bam and scam", {
   l <- quiet(lme4::lmer(y2 ~ A*time + (1 | wp) + (0 + time | wp), d))
   expect_equal(quiet(pm_slopes(s, "time", "A"))$pairs$df,
                quiet(pm_slopes(l, "time", "A", df_method = "KR-expected"))$pairs$df, tolerance = 1e-3)
-  f <- mgcv::gam(y ~ A + s(time, wp, bs = "fs", k = 4), data = d, method = "REML")
-  expect_equal(quiet(predictmeans(f, "A"))$pairs$df, rep(9, 3), tolerance = 0.01)
+  # (which part of a plot's level and slope has which variance follows from equal eigenvalues in mgcv, so the fit
+  # depends on the row order and the machine: 9.0, 11.7, on macOS 9.9 df; each time those of that fit's variances)
+  for (i in 0:2) {
+    set.seed(i)
+    di <- if (i) d[sample(nrow(d)), ] else d
+    f <- mgcv::gam(y ~ A + s(time, wp, bs = "fs", k = 4), data = di, method = "REML")
+    L <- cbind(0, rbind(c(1, 0), c(0, 1), c(-1, 1)))
+    expect_equal(quiet(predictmeans(f, "A", data = di))$pairs$df, gr_dense_df(f, L), tolerance = 1e-5)
+  }
   b <- mgcv::bam(y ~ A + s(time, k = 5) + s(wp, bs = "re"), data = d, discrete = TRUE)
   expect_equal(quiet(predictmeans(b, "A"))$pairs$df, rep(9, 3), tolerance = 0.01)
   skip_if_not_installed("scam")

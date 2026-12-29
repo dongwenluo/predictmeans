@@ -6679,3 +6679,8 @@ branch.
   `method = "raw"`. (2) Tests only: ASCII text of equations in a UTF-8 locale (`eq_ascii()`), `adj = "mvt"` without
   mvtnorm, a tolerance of 1e-4 for the optimum of `gam()` on Windows. Suites run here in the C locale do not show (2):
   run them with `LC_ALL=en_US.UTF-8`.
+- 2026-12-29: macOS, PR 99: `test-gam-random-df.R` expected 9 df of a `bs = "fs"` fit and got 9.91. The fit differs,
+  not the df: mgcv gives the level and the slope of the curves a variance each, along eigenvectors of two equal
+  eigenvalues, so the split (and with it the REML and the df) depends on the row order and the machine (same data,
+  rows shuffled: REML 105.71 or 104.70, 9.0 or 11.7 df). The df equal those computed from scratch (dense V, expected
+  information) for each fit; the test now checks that, in three row orders.
