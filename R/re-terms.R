@@ -403,7 +403,10 @@ pm_glmm_devfun <- function(model) {
   g <- function(nm) lme4::getME(model, nm)
   rt <- pm_re_parts(g)
   nAGQ <- g("devcomp")$dims[["nAGQ"]]
-  f <- lme4::mkGlmerDevfun(model@frame, g("X"), rt, family = stats::family(model), nAGQ = 0L)
+  fr <- model@frame
+  # (a copy: lme4 writes offset + X beta into the memory of the offset it is given, here the fit's own)
+  if (!is.null(fr[["(offset)"]])) fr[["(offset)"]] <- fr[["(offset)"]] + 0
+  f <- lme4::mkGlmerDevfun(fr, g("X"), rt, family = stats::family(model), nAGQ = 0L)
   f(rt$theta)
   if (nAGQ > 0) lme4::updateGlmerDevfun(f, rt, nAGQ = nAGQ) else f
 }

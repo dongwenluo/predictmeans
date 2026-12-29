@@ -32,9 +32,11 @@ Then the gaps of the list below: Satterthwaite df by default for `gam`, `bam`, `
 (`R/gam-random-df.R`), semireg means with weights and on the response scale, resampling and simulation of semireg fits
 (`R/semireg-resample.R`), structured random terms in `pm_equation()`. Corrected on the way, wrong also in CRAN 2.0.2:
 tests of smooths and random effects of binomial `semireg()` fits with `cbind()` and `semireg_tmb()` fits of
-proportions with weights; `bootmodels()` of weighted `lmer` fits and of `glmmTMB` fits of proportions. All 196 test
-files pass, R CMD check (without tests and PDF manual) 0 errors, 0 warnings, 0 notes, Rule 1 review done (2026-12-29).
-Ready for a PR.
+proportions with weights; `bootmodels()` of weighted `lmer` fits and of `glmmTMB` fits of proportions; quantile
+residuals (`residplot()`, `pm_check()`) of `glmmTMB` fits of proportions. All 196 test files pass, R CMD check
+(without tests and PDF manual) 0 errors, 0 warnings, 0 notes, Rule 1 review done (2026-12-29). After that review,
+checks before the PR (the same model written in several ways; calls must not change the fit) gave two small fixes and
+`test-fit-unchanged.R` (related tests only re-run); they are in the next review's range. Ready for a PR.
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)

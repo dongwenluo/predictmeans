@@ -6663,3 +6663,10 @@ branch.
   `simulate.semireg()` draws random curves `(s(x) | g)` anew. (5) A mean with SE 0 had NaN df. (6) A given `sp` counts
   as estimated (fewer df, on the safe side). (7) `pm_joint(by = )` lists the levels in their order over empty cells. (8)
   `pm_gam_satt_dv()` uses only the columns a row needs: `covariatemeans()` with 3000 values and 400 levels 4.7 -> 2.2 s.
+- 2026-12-29: checks before the PR: the same model written in several ways (`cbind()` or proportions with trials;
+  offset in the formula or as an argument) through every front end, and the state of the fit and data after each call.
+  Two bugs: (1) `pm_glmm_devfun()` gave lme4 the fit's own offset vector, which lme4 overwrites: after `varcomp()` of
+  a semireg GLMM with a variance at 0 and `offset =`, `permmodels()` gave F = 1e-4 for 7.5 (only on this branch, never
+  released); it now gets a copy. (2) `pm_qresid()` of `glmmTMB` proportions ignored the trials (also in 2.0.2); it now
+  reads successes and trials from the fit's TMB data. Both are kept as `test-fit-unchanged.R`. Timings against `main`:
+  no call slower.
