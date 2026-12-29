@@ -40,9 +40,9 @@
   optimiser stops at slightly different points. Statistics within 0.1% of the observed one now count as equal. This
   matters with few distinct permutations; otherwise p-values change by at most about 1/(nperm + 1).
 * `semireg()` fits (gaussian): SEs of curves with `unconditional = TRUE`, and Satterthwaite df and variance component
-  SEs of fits with random slopes, could now and then be wrong by any amount without a word (seen: SEs of 5.9 instead of
-  0.85; also in 2.0.2). lme4's stored deviance function read memory that R (seen in 4.4) had given to another object. Estimates and
-  ordinary SEs do not use it. If you used one of these with R 4.4, rerun it.
+  SEs of fits with random slopes, could now and then be wrong by any amount without a word (seen: SEs of 5.9 instead
+  of 0.85; also in 2.0.2). lme4's stored deviance function read memory that R (seen in 4.4) had given to another
+  object. Estimates and ordinary SEs do not use it. If you used one of these with R 4.4, rerun it.
 * `semipred(band = "simultaneous")`: `p.adj` is now below 0.05 exactly where the band leaves out 0. The p-value counted
   the 10,000 simulated draws, the band's critical value lies between two of them, so a p-value very close to 0.05 could
   contradict the band (also in 2.0.2). The bands do not change; the p-values change by less than 0.0001.
