@@ -86,3 +86,19 @@ test_that("lme and gls: structures from a variable that changed, and 'contrasts'
   }
   expect_equal(boot(m1, type = "III")$ANOVA, boot(m0, type = "III")$ANOVA, tolerance = 1e-3)
 })
+
+test_that("the identity permutation gives p = 1 for every test, whatever path the optimiser takes", {
+  skip_on_cran()
+  for (s in 1:6) {
+    set.seed(s)
+    d <- expand.grid(time = 1:6, A = factor(1:3), Block = factor(1:4))
+    d$wp <- interaction(d$Block, d$A)
+    d$y <- sin(d$time/2) + rnorm(4, 0, .5)[d$Block] + rnorm(12, 0, .3)[d$wp] + rnorm(72, 0, .4)
+    m <- suppressMessages(lme4::lmer(y ~ A * time + (1 | Block) + (1 | wp), data = d))
+    for (k in c("freedman-lane", "raw")) {
+      z <- suppressWarnings(suppressMessages(permmodels(m, perms = cbind(1:72), method = k)))
+      p <- c(z$ANOVA[["Perm_p_value"]], z$COEFFICENTS[, "Perm_p_value"])
+      expect_true(all(p[!is.na(p)] == 1), info = paste(s, k))
+    }
+  }
+})

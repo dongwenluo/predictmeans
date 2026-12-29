@@ -141,7 +141,8 @@ effective**. Check every change against all four before it is done:
 - Permutation p-values are (b + 1)/(B + 1). `exact = TRUE` (drop the +1) is
   allowed only with `perms` of distinct columns, the user's complete
   enumeration; checked once in `pm_perm_exact()` (`R/perm-engine.R`),
-  otherwise ignored with a warning.
+  otherwise ignored with a warning. Statistics of refitted mixed models within 1e-3 of the observed one are
+  ties, only by `pm_perm_snap()` (2026-12-29).
 - Residual permutations of `lmer` fits (`permlmer()`, `permmodels(method =
   "raw")`) whiten with V = Z Lambda Lambda' Z' + diag(1/w)
   (`pm_whiten(A, pm_mer_resvar(model))`, `R/whiten.R`), add the offset to the
@@ -352,7 +353,8 @@ effective**. Check every change against all four before it is done:
   `@exportS3Method NULL`. Do not edit NAMESPACE by hand.
 
 ## Checks
-- Tests: `NOT_CRAN=true TESTTHAT_PARALLEL=TRUE TESTTHAT_CPUS=4 Rscript -e 'devtools::test()'` (about 11 minutes on
+- Tests (in a UTF-8 locale as CI, `LC_ALL=en_US.UTF-8`: in the C locale equations print ASCII and hide failures):
+  `NOT_CRAN=true TESTTHAT_PARALLEL=TRUE TESTTHAT_CPUS=4 Rscript -e 'devtools::test()'` (about 11 minutes on
   4 cores, 25 without the two TESTTHAT variables; the 1.1.1 reference tests only run with NOT_CRAN). Helpers shared by
   test files are in `tests/testthat/helper-*.R` (`quiet()`, `oats_fac()`, ...): look there before writing one. One file: `testthat::test_file(<file>, package =
   "predictmeans", load_package = "source")` (with `pkgload::load_all()` +

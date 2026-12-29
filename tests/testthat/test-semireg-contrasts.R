@@ -74,8 +74,9 @@ test_that("a common smooth: the smooths cancel, Kenward-Roger as for the lmer fi
   skip_on_cran()
   m <- quiet(semireg(y ~ A * B + s(x, k = 5) + (1 | Block) + (1 | wp), data = sc_data()))
   C <- list(a = c(1, -.5, -.5), b = c(0, 1, -1))
-  k <- contrastmeans(m, "A", C, joint = TRUE, adj = "mvt")
-  r <- quiet(contrastmeans(m$semer, "A", C, joint = TRUE, adj = "mvt"))
+  adj <- if (requireNamespace("mvtnorm", quietly = TRUE)) "mvt" else "holm"
+  k <- contrastmeans(m, "A", C, joint = TRUE, adj = adj)
+  r <- quiet(contrastmeans(m$semer, "A", C, joint = TRUE, adj = adj))
   num <- setdiff(names(k$contrasts), c("contrast", "p.method", "p.adj", "adj.conf.low", "adj.conf.high"))
   expect_equal(k$contrasts[num], r$contrasts[num], tolerance = 1e-6)
   expect_equal(k$contrasts$p.adj, r$contrasts$p.adj, tolerance = 2e-3)

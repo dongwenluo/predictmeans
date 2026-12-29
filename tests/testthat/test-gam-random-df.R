@@ -41,7 +41,8 @@ test_that("the df are those of lmer with the expected information, for means and
   expect_equal(quiet(predictmeans(b, "A"))$pairs$df, rep(6, 3), tolerance = 1e-6)
   j <- quiet(pm_joint(b, "A"))
   a <- quiet(summary(stats::aov(y ~ A + time + Error(Block/wp), gr_data())))[["Error: Block:wp"]][[1]]
-  expect_equal(c(j$df2, j$p.value), c(6, a[["Pr(>F)"]][1]), tolerance = 1e-5)
+  # (gam() stops near the optimum: p 0.725631 for 0.725642 on Windows)
+  expect_equal(c(j$df2, j$p.value), c(6, a[["Pr(>F)"]][1]), tolerance = 1e-4)
 })
 
 test_that("with a smooth besides, the df are near those of the semireg() fit", {

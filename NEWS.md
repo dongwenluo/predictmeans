@@ -35,6 +35,10 @@
   the model without the term was fitted with the wrong number of trials, so p-values were near 0 (`cbind()`) or 1
   (proportions) whatever the data. The other two ways to write the response were right; now all four agree.
 
+* Permutation tests of mixed models refitted to each permuted data set (`permmodels()`, and `predictmeans()` and
+  `contrastmeans()` with its `permlist`): a statistic equal to the observed one could count as smaller, because the
+  optimiser stops at slightly different points. Statistics within 0.1% of the observed one now count as equal. This
+  matters with few distinct permutations; otherwise p-values change by at most about 1/(nperm + 1).
 * `residplot()` and `pm_check()` of `glmmTMB()` fits of proportions with the trials as `weights` took every proportion
   as one trial: wrong quantile residuals, and with them the checks of outliers, normality and equal variances. They now
   equal those of the same fit with `cbind()`.

@@ -6670,3 +6670,12 @@ branch.
   released); it now gets a copy. (2) `pm_qresid()` of `glmmTMB` proportions ignored the trials (also in 2.0.2); it now
   reads successes and trials from the fit's TMB data. Both are kept as `test-fit-unchanged.R`. Timings against `main`:
   no call slower.
+- 2026-12-29: first CI run of PR 99. (1) Identity permutation p = 0.5 for 1 (Ubuntu, R 4.4): the observed statistic
+  and that of a refit to the same data differ by up to 1.2e-4 of it, and rounding to 6 digits then took up to 14% of
+  equal statistics as smaller (`lmer`, 60 split plots; `lme` 3%, `semireg` 1-2%). `pm_perm_snap()` (`R/perm-engine.R`)
+  sets refitted statistics within 1e-3 (or 1e-5 near 0) of the observed one to it, for `permmodels()` of mixed models
+  (both methods) and their pairs and contrasts: 0 of 2460. The reference permutation results (`dev/snapshot-perm.R`)
+  are identical at tolerance 0. Tried first: the observed statistic from a refit too; it left 1-3% and did nothing for
+  `method = "raw"`. (2) Tests only: ASCII text of equations in a UTF-8 locale (`eq_ascii()`), `adj = "mvt"` without
+  mvtnorm, a tolerance of 1e-4 for the optimum of `gam()` on Windows. Suites run here in the C locale do not show (2):
+  run them with `LC_ALL=en_US.UTF-8`.

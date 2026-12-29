@@ -23,8 +23,8 @@ lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits sho
 R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
 
-**Since PR #98 (cloud branch, no PR yet).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and their
-results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
+**PR #99 (open since 2026-12-29, cloud branch).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
+their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
 `semipred(contr = )` for several contrasts of curves (`pm_sp_contrasts()`, `R/semipred.R`,
 `test-semipred-contrasts.R`); df of response-scale differences of GLMM means corrected (`test-response-diff.R`);
 advice `smooths_left_out` for results from `fit$semer` (`pm_advice_semer()`, `test-semireg-semer.R`) (2026-12-29).
@@ -36,7 +36,9 @@ proportions with weights; `bootmodels()` of weighted `lmer` fits and of `glmmTMB
 residuals (`residplot()`, `pm_check()`) of `glmmTMB` fits of proportions. All 196 test files pass, R CMD check
 (without tests and PDF manual) 0 errors, 0 warnings, 0 notes, Rule 1 review done (2026-12-29). After that review,
 checks before the PR (the same model written in several ways; calls must not change the fit) gave two small fixes and
-`test-fit-unchanged.R` (related tests only re-run); they are in the next review's range. Ready for a PR.
+`test-fit-unchanged.R` (related tests only re-run); they are in the next review's range. The first CI run found ties
+of refitted permutation statistics (`pm_perm_snap()`) and four tests that only pass in the C locale or with every
+suggested package; both fixed. Merge only on the maintainer's word.
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)

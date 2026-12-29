@@ -33,7 +33,7 @@ test_that("lme4: ar1(), cs(), diag() and unstructured terms over a factor", {
     expect_equal(unname(v[[k]][paste0("sigma id:time: ", 1:4)]), diag(V[[k]]), tolerance = 1e-10)
   }
   expect_equal(v$cs[["rho time"]], cov2cor(V$cs)[1, 4], tolerance = 1e-6)
-  e <- format(pm_equation(fits$ar1))
+  e <- eq_ascii(pm_equation(fits$ar1))
   expect_match(e, "u ~ N(0, sigma_{id:time}^2 I_{id} (x) Sigma_{time}(rho_{time}))", fixed = TRUE, all = FALSE)
   expect_match(e, "the AR(1) correlation matrix of time: rho_{time}^|r - s| between levels r and s", fixed = TRUE,
                all = FALSE)
@@ -67,7 +67,7 @@ test_that("glmmTMB: ar1, hetar1, toep, homcs; structures not written stop", {
   V <- unname(unclass(glmmTMB::VarCorr(mt)$cond$id)[1:4, 1:4])
   v <- es_values(mt)
   expect_equal(unname(v[grep("rho", names(v))]), cov2cor(V)[2:4, 1], tolerance = 1e-8)
-  expect_match(format(pm_equation(mt)), "Toeplitz correlations: rho_{time, |r - s|} between levels r and s",
+  expect_match(eq_ascii(pm_equation(mt)), "Toeplitz correlations: rho_{time, |r - s|} between levels r and s",
                fixed = TRUE,
                all = FALSE)
   mr <- quiet(glmmTMB::glmmTMB(y ~ trt + rr(0 + time | id, d = 1), d))
@@ -75,5 +75,5 @@ test_that("glmmTMB: ar1, hetar1, toep, homcs; structures not written stop", {
   # inside a semireg_tmb() fit
   d$x <- as.numeric(d$time)
   s <- quiet(semireg_tmb(y ~ trt + s(x, k = 4) + ar1(0 + time | id), data = d))
-  expect_match(format(pm_equation(s)), "the AR(1) correlation matrix of time", fixed = TRUE, all = FALSE)
+  expect_match(eq_ascii(pm_equation(s)), "the AR(1) correlation matrix of time", fixed = TRUE, all = FALSE)
 })

@@ -41,7 +41,8 @@ test_that("glmmTMB: dispersion model (NB1), Tweedie power, unstructured random s
   expect_true(any(grepl("unstructured", format(pm_equation(m2)))))
   ma <- glmmTMB::glmmTMB(Reaction ~ Days + ar1(factor(Days) + 0 | Subject), data = lme4::sleepstudy)
   # (terms over the levels of a factor: test-equation-structures.R)
-  expect_match(format(pm_equation(ma)), "Sigma_{factor(Days)}: the AR(1) correlation matrix", fixed = TRUE, all = FALSE)
+  expect_match(eq_ascii(pm_equation(ma)), "Sigma_{factor(Days)}: the AR(1) correlation matrix", fixed = TRUE,
+               all = FALSE)
   mg <- glmmTMB::glmmTMB(count ~ mined, family = glmmTMB::genpois, data = Salamanders)
   expect_error(pm_equation(mg), "glmmTMB family 'genpois'")
 })

@@ -317,6 +317,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   if (nperm==0) stop("permutation can't produce useful data!")
   failnote <- pm_perm_failnote(failures)
   exact <- pm_perm_complete(exact, failures)   # (R/perm-engine.R)
+  mixed <- inherits(model, c("merMod", "lme", "gls", "glmmTMB"))         # (iterative refits: pm_perm_snap())
 
   # lmer: the tables with Satterthwaite df and p-values (as lmerTest's), however
   # the model was fitted (R/anova.R)
@@ -325,6 +326,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 	model_tTable <- if (!is.null(lt)) lt$coef else pm_coef_table(model)
     Tvalue <- colnames(model_tTable)[grep("value", colnames(model_tTable))][1] 
     T_coef <- sapply(permmod, function(x) abs(x[[3]][, Tvalue]))
+    if (mixed) T_coef <- pm_perm_snap(T_coef, abs(model_tTable[, Tvalue]))
     Tper.p <- pm_perm_p(abs(model_tTable[, Tvalue]), T_coef, exact)
 	if ("(Intercept)" %in% rownames(model_tTable)) Tper.p[1] <- NA
 	COEFFICENTS <- round(cbind(model_tTable, "Perm_p_value"=Tper.p),4)
@@ -345,6 +347,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
     }
   }
   T_terms <- sapply(permmod, function(x) x[[2]][, stats_value])
+  if (mixed) T_terms <- pm_perm_snap(T_terms, key_anova[, stats_value])
   stats.p <- pm_perm_p(key_anova[, stats_value], T_terms, exact)
   if ("(Intercept)" %in% rownames(key_anova)) stats.p[1] <- NA
   dist <- pm_perm_dist(key_anova[, stats_value], T_terms, stats.p, rownames(key_anova),

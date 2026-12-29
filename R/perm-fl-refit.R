@@ -183,6 +183,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     failures <- max(failures, sum(bad))
     S <- matrix(NA_real_, 1 + length(tk$cols), nperm)
     S[, !bad] <- unlist(res[!bad])
+    S <- pm_perm_snap(S, c(tk$value, t_obs[tk$cols]))
     cn <- paste0("coef:", colnames(X)[tk$cols])
     pval[k] <- pm_perm_p(tk$value, S[1, ], exact)
     pval[cn] <- pm_perm_p(t_obs[tk$cols], S[-1, , drop = FALSE], exact)
@@ -241,7 +242,7 @@ pm_perm_fl_refit_t <- function(perm, L, model, ncore = 1, joint = FALSE) {
   s0 <- stats(P$coefvcov(model))
   one <- function(i) stats(P$coefvcov(P$refit_full((f0 + R0$W$mult(e0[idx[, i]]))[back])))
   sims <- pm_perm_drop(pm_perm_map(seq_len(perm$nperm), one, ncore, P$packages))
-  S <- matrix(unlist(sims$res), nrow = nrow(L) + 1)
+  S <- pm_perm_snap(matrix(unlist(sims$res), nrow = nrow(L) + 1), s0)
   k <- nrow(L)
   # joint = TRUE: the observed |t|, the k x B matrix of permuted |t| (for
   # max-|t|), and the joint Wald F of all rows, observed and permuted
