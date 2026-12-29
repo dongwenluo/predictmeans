@@ -121,6 +121,25 @@ autoplot(dif)
 `predictmeans()$pairs`, with `p.adj`: the share of the simulated maxima at least as large,
 below 0.05 exactly where the simultaneous band leaves out zero.
 
+**Three or more curves.** `contr = "pairwise"` takes all pairs, and weights that sum to 0 any
+contrast (`contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))`). The simultaneous band and
+`p.adj` then hold over all points of all contrasts, so nothing more is needed for the number of
+pairs. Below, four blocks and three treatments, of which `c` alone has another curve:
+
+```{r several-curves, fig.width = 8, fig.height = 3.4}
+set.seed(4)
+d3 <- expand.grid(x = 0:10, g = factor(c("a", "b", "c")), block = factor(1:4))
+d3$y <- sin(d3$x/2)*(1 + (d3$g == "c")) + rnorm(4, 0, 0.4)[d3$block] +
+  rnorm(nrow(d3), 0, 0.4)
+f3 <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | block), data = d3)
+p3 <- semipred(f3, "g", "x", contr = "pairwise", band = "simultaneous")
+p3
+autoplot(p3)
+```
+
+`p.value` tests one pair alone, `p.adj` allows for the three pairs. The smallest `p.adj` tests
+that all the curves are equal.
+
 ## Which smooths: `sm_term`
 
 By default the curves use every smooth of the fit. `sm_term` picks some: a term as

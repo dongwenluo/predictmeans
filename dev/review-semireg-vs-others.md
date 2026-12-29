@@ -125,6 +125,12 @@ parameters held; generalized fits: the strata's df. The joint F uses Kenward-Rog
 else Fai and Cornelius' df from Satterthwaite's. Size in split plots with 4 blocks: 5.3% (contrast) and 5.4% (joint, a
 curve per treatment); the same F from `gam()` on its residual df: 8.8% (`dev/sim-semireg-contrasts/`).
 
+## Several contrasts of curves (2026-12-29)
+
+`semipred(contr = "pairwise")`, another family or weights. One simulation of the estimates gives the largest |t| over all
+points of all contrasts (band, `p.adj`) and within each contrast (`p.value`). No Bonferroni or Holm step on top: the
+joint maximum already counts points and contrasts, with their correlation.
+
 ## Questions for an outside check
 
 1. Check: for a gaussian smooth with random block and whole-plot effects, do `gam(method = "REML")` with
@@ -141,6 +147,8 @@ curve per treatment); the same F from `gam()` on its residual df: 8.8% (`dev/sim
    does not apply to it?
 6. Check: for a joint F test of several such contrasts, is Fai and Cornelius' (1996) df, from the Satterthwaite df of
    the orthogonalized contrasts, an accepted choice (as in lmerTest)?
+7. Check: does the critical value from the simulated maximum of |t| over all covariate points and all pairs of curves
+   control the familywise error over both at once, so that no further adjustment for the number of pairs is needed?
 
 ### Outside-check answers (2026-12-23), each tested
 1. Holds (yes, with the same basis, the re terms left out of the mean, and gam's default `Vp`). A split plot (6 blocks,

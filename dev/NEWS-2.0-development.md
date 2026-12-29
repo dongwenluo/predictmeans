@@ -6577,3 +6577,13 @@ branch.
   (`R/empty-cells.R`), with column `over` and the advice `empty_cells`; the same estimate, SE and df as `lmer` with a
   common smooth. The basis is then in the space of the coefficients. `semipred(contr = )` was right already; both build
   the rows with `pm_sr_grid_rows()`.
+- 2026-12-29: `semipred(contr = )` takes several contrasts of the curves (gap 2): a family of `contrast_family()`, or
+  weights (`pm_ctrmatrix_arg()`); two levels as before. `pm_sp_contr()` reads the argument, `pm_sp_contrasts()` stacks
+  the rows of all contrasts, `pm_sim_crit(by = )` simulates once: the joint maximum gives the band and `p.adj`, the
+  maximum within a contrast its `p.value` (the draws of the two-curve call, so the same p-value). Pairs go through
+  `pm_diff_table()`, other contrasts on the response scale through `pm_dist_contrasts()` (limits checked by brute
+  force). Empty cells: `pm_sp_common_cells()` takes the contrast matrix. `settings$contr_weights` marks a result with
+  several contrasts. Speed: `pm_chisq_ratio()` (chi-square quantiles of more than 64 df by interpolation in 1/sqrt(df),
+  error below 1e-9) and `pm_max_pt()` (t probabilities only where the maximum can be; exact): 7.5 s -> 2.8 s for the
+  band of a split plot. Found on the way: `semipred()`/`covariatemeans()` lost their class and advice when the plot
+  could not be drawn (`pm_curve_add_plot()`).

@@ -24,8 +24,9 @@ R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
 
 **Since PR #98 (cloud branch, no PR yet).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and their
-results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), and semireg pairs over empty cells on common cells
-(2026-12-29).
+results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
+`semipred(contr = )` for several contrasts of curves (`pm_sp_contrasts()`, `R/semipred.R`,
+`test-semipred-contrasts.R`) (2026-12-29).
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)
@@ -56,10 +57,11 @@ results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), and semireg pairs ove
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
 2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
    merged. For the next block's review: `bca57f8..HEAD` (those fixes, the search of
-   `R/re-terms.R` where a model has no finite optimum, `0884959`, and the semireg contrasts of 2026-12-29).
+   `R/re-terms.R` where a model has no finite optimum, `0884959`, and the semireg contrasts and
+   `semipred()` contrasts of 2026-12-29).
 3. Gaps found by the review of 2026-12-29, in the proposed order; each waits for the maintainer's word. (1) contrasts
-   and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` compares two curves only: all pairs or a contrast
-   of three or more curves. (3) `gam()` fits with `s(., bs = "re")` use the residual df (12.8% false positives with 4
+   and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
+   curves: done. (3) `gam()` fits with `s(., bs = "re")` use the residual df (12.8% false positives with 4
    blocks): advice, and point to `semireg()`. (4) `predictmeans()` of semireg fits: no `weights`, no
    `average = "response"`, no overall mean of zero-inflated fits. (5) unclear messages: `glmmTMB` fits with their own
    `s()`; `bs = "ad"` and `"sz"` in `semireg()`. (6) advice when a semireg design has about 4 blocks (pairs at one time

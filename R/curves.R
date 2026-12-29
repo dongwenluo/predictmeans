@@ -75,11 +75,15 @@ pm_curve_means <- function(lab, eta, se, df, crit, h = NULL, d = NULL, crit_s = 
 ## odds.ratio with its SE and limits (pm_ratio_cols()) for a log or logit; the
 ## response-scale difference (response, ...; df, limits and critical value
 ## by 'resp' of pm_diff_table()) when there is a back-transformation.
+## Several differences stacked: 'contrast' (a label per row) and 'levs' a list of two columns, or NULL for contrasts of
+## three or more curves.
 pm_diff_pairs <- function(tab, covariate, levs, level, kind = "none", back = FALSE, crit_s = NULL, p_adj = NULL,
-                          x = NULL, resp = NULL) {
+                          x = NULL, resp = NULL, contrast = NULL) {
   n <- nrow(tab)
   if (is.null(x)) x <- stats::setNames(data.frame(tab$xvar), covariate[1])
-  out <- cbind(data.frame(level1 = rep(levs[1], n), level2 = rep(levs[2], n), stringsAsFactors = FALSE), x)
+  out <- c(list(contrast = contrast),
+           if (!is.null(levs)) list(level1 = rep_len(levs[[1]], n), level2 = rep_len(levs[[2]], n)))
+  out <- cbind(data.frame(out[lengths(out) > 0], stringsAsFactors = FALSE), x)
   rownames(out) <- NULL
   est <- tab$diff
   se <- tab$ses
@@ -151,7 +155,8 @@ pm_curve_band_label <- function(x) {
   if (identical(s$inference, "Bayesian")) return("Besag et al. (1995) over the covariate values of the result")
   if (inherits(x, "semipred")) {
     return(paste0("simulated max-|t| over the ", if (!is.null(s$band_points)) paste0(s$band_points, " "),
-                  "points of the result"))
+                  "points of the ", if (is.null(s$contr_weights)) "result" else
+                    paste(length(s$contrast), "contrast(s)")))
   }
   "Scheffe (rank of the differences) over the covariate"
 }
@@ -184,8 +189,8 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #' @description
 #' The results of \code{\link{covariatemeans}} and \code{\link{semipred}} hold their tables in the layout of
 #' \code{\link{predictmeans}}: \code{means} (one row per point of a curve or surface), \code{slopes}
-#' (\code{semipred(deriv = )}) and, with \code{contr}, \code{pairs} (the difference of two curves at each
-#' covariate value), with the same column names (\code{estimate}, \code{std.error}, \code{df}, \code{conf.low},
+#' (\code{semipred(deriv = )}) and, with \code{contr}, \code{pairs} (the difference of two curves, or each contrast,
+#' at each covariate value), with the same column names (\code{estimate}, \code{std.error}, \code{df}, \code{conf.low},
 #' \code{conf.high}, ...) and the covariates under their own names. \code{tidy()} and \code{as.data.frame()} return
 #' them, \code{\link{autoplot.pm_curves}} draws them and \code{print()} shows a short summary.
 #' @usage
@@ -203,7 +208,7 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #'   curves.
 #' @param row.names Optional row names for the result.
 #' @param optional Not used.
-#' @param n The number of rows printed.
+#' @param n The number of rows printed (10; for several contrasts of curves 3, below the table of their tests).
 #' @param digits Significant digits printed (4; \code{options(predictmeans.digits = )} changes the default).
 #' @param \dots Not used.
 #' @return
@@ -252,6 +257,30 @@ pm_curve_result <- function(means = NULL, pairs = NULL, settings, legacy, fun = 
 #' @aliases as.data.frame.pm_curves print.pm_curves
 NULL
 
+## print() of several contrasts of the curves (settings$contr_weights): for each its max-|t| test, the p-value adjusted
+## for the others, and the ranges of the covariate where the band leaves out zero.
+pm_print_contr_tests <- function(x, digits) {
+  s <- x$settings
+  tst <- s$test
+  d <- data.frame(contrast = tst$contrast, `max |t|` = tst$statistic, p.value = tst$p.value, p.adj = tst$p.adj,
+                  check.names = FALSE, stringsAsFactors = FALSE)
+  sig <- x$significant
+  if (is.data.frame(sig)) {
+    r <- paste0(format(sig$from, digits = 4, trim = TRUE), " to ", format(sig$to, digits = 4, trim = TRUE), " (",
+                sig$direction, " 0)")
+    d[[paste(s$covariate, "where not 0")]] <- vapply(tst$contrast, function(k) {
+      i <- which(sig$contrast == k)
+      if (length(i)) paste(r[i], collapse = "; ") else "-"
+    }, "")
+  }
+  cat("Curves equal along ", paste(s$covariate, collapse = ", "), "? max |t| over the points of each contrast ",
+      "(simulated); p.adj: over all the contrasts", if (is.data.frame(sig)) paste0("; ranges: ",
+      if (identical(s$band, "simultaneous")) "simultaneous band" else "pointwise limits"), "\n", sep = "")
+  for (v in c("p.value", "p.adj")) d[[v]] <- format.pval(d[[v]], digits = 3, eps = 1e-4)
+  print(d, digits = digits, row.names = FALSE, right = FALSE)
+  cat("\n")
+}
+
 ## The table a result holds (pairs, then slopes, then means).
 pm_curve_tables <- c("pairs", "slopes", "means")
 pm_curve_what <- function(x) pm_curve_tables[!vapply(pm_curve_tables, function(t) is.null(x[[t]]), logical(1))][1]
@@ -278,15 +307,18 @@ print.pm_curves <- function(x, n = 10, digits = getOption("predictmeans.digits",
   grp <- if (!setequal(s$modelterm, s$covariate)) paste0(" of '", s$modelterm, "'") else ""
   along <- if (length(s$covariate) > 1) " over " else " along "
   simult <- identical(s$band, "simultaneous")
+  multi <- !is.null(s$contr_weights)                 # (several contrasts of the curves, semipred())
+  if (multi && missing(n)) n <- 3                    # (the tests of the contrasts are the summary)
   cat(switch(what,
-    pairs = paste0("Difference ", s$contrast[1], " - ", s$contrast[2], if (d) paste(" of the", qty), grp),
+    pairs = if (multi) paste0(length(s$contrast), " contrast(s) of the ", qty, grp) else
+      paste0("Difference ", s$contrast[1], " - ", s$contrast[2], if (d) paste(" of the", qty), grp),
     slopes = paste0(if (d == 1) "Slopes" else "Curvatures", grp, " (model scale)"),
     means = paste0(if (length(s$covariate) > 1) "Surface" else "Curve", if (nzchar(grp)) "s", grp)),
     along, cv, "\n", sep = "")
   cat(pct, " limits", if (simult) paste0("; adj.conf.*: ", pct, " simultaneous band"), "; ",
       if (identical(s$df_method, "user")) "df given" else paste(s$df_method, "df"), "\n", sep = "")
   tst <- s$test
-  if (!is.null(tst) && is.finite(tst$p.value)) {
+  if (multi) pm_print_contr_tests(x, digits) else if (!is.null(tst) && is.finite(tst$p.value)) {
     if (!is.null(tst$df1)) {                           # (the F test; else the max-|t| test of semipred)
       cat("Curves equal: F(", tst$df1, ", ", format(round(tst$df2, 1)), ") = ", format(round(tst$statistic, 3)),
           ", p = ", format.pval(tst$p.value, digits = 3), "\n", sep = "")
@@ -306,9 +338,10 @@ print.pm_curves <- function(x, n = 10, digits = getOption("predictmeans.digits",
         if (ninf) paste0("; ", ninf, " at -Inf/+Inf, their limit"),
         if (any(is.na(tab$estimate))) paste0("; no estimate at ", sum(is.na(tab$estimate)),
                                              ": no limit of one sign there, or not estimable"), ")",
-        if (nolim == nrow(tab) || is.null(tst)) "; no test of the curves" else "", ".\n", sep = "")
+        if (nolim == nrow(tab) || is.null(tst) || anyNA(tst$p.value)) "; no test of the curves" else "",
+        ".\n", sep = "")
   }
-  if (is.data.frame(sig) && length(s$covariate) == 1 && haslim > 0) {
+  if (is.data.frame(sig) && length(s$covariate) == 1 && haslim > 0 && !multi) {
     bw <- if (simult) "simultaneous band" else "pointwise limits"
     ref <- if (what == "pairs") "0 (no difference)" else "0"
     lev <- if (!is.null(sig$level) && any(nzchar(sig$level))) paste0(sig$level, ": ") else ""

@@ -173,10 +173,13 @@ pm_sig_bars <- function(sig, x, style) {
   ux <- sort(unique(x))
   step <- if (length(ux) > 1) stats::median(diff(ux)) / 2 else 0
   # the points of x in each stretch, widened by half a step, as a dense rug
-  pts <- unlist(lapply(seq_len(nrow(sig)), function(i) {
+  pts <- lapply(seq_len(nrow(sig)), function(i) {
     seq(sig$from[i] - step, sig$to[i] + step, length.out = max(2, 200 * (sig$to[i] - sig$from[i] + 2 * step) /
                                                                   max(diff(range(ux)), .Machine$double.eps)))
-  }))
-  ggplot2::geom_rug(data = data.frame(x = pts), ggplot2::aes(x = .data$x), sides = "b", colour = style$ref,
+  })
+  # (the stretches of several contrasts: each in its own panel)
+  d <- data.frame(x = unlist(pts))
+  if (!is.null(sig$contrast)) d$contrast <- rep(sig$contrast, lengths(pts))
+  ggplot2::geom_rug(data = d, ggplot2::aes(x = .data$x), sides = "b", colour = style$ref,
                     linewidth = 1.2, length = ggplot2::unit(0.02, "npc"), inherit.aes = FALSE)
 }

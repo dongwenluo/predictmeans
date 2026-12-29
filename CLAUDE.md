@@ -87,6 +87,9 @@ effective**. Check every change against all four before it is done:
   without `DDFM=KR` (checked against a real SAS run); ML fits, GLMMs and glmmTMB: parameters taken as known.
 - `semipred(contr = )` test of equal curves is max-|t| over the covariate
   (simulated); never a Wald F test of the shrunken smooth coefficients.
+- `semipred(contr = )` with several contrasts (2026-12-29; families, weights): one simulation, `pm_sim_crit(by = )`: the
+  maximum over all points of all contrasts gives the band and `p.adj`, the maximum within a contrast its `p.value`; no
+  other adjustment on top. Rows of every contrast only from `pm_sp_contrasts()` (`R/semipred.R`).
 - Back-transformation of curves: one rule for `covariatemeans()` and
   `semipred()`, `pm_cov_back()` (`R/covariatemeans.R`).
 - Class probabilities and the mean class of ordinal fits (native and Bayesian) over other factors: each cell's

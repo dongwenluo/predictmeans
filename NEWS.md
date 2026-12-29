@@ -366,6 +366,9 @@
   letter, and `adj = "mvt"` stopped. Their difference is now 0 with SE 0 and no test (p-value NA, not counted in the
   adjustment), and they share a letter; advice `pairs_equal_by_model`.
 
+* `covariatemeans()` and `semipred()`: when the plot could not be drawn (a warning says so), the result lost its class
+  and its advice; `print()` then showed a plain list.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios
@@ -396,6 +399,16 @@
   also take the (saved) result, so means at any value of the covariate can be compared:
   `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`. In simulated split plots with 4 blocks
   the tests at 5% rejected 4.5 to 5.4% of true hypotheses; the Wald test of the same model fitted by `gam()` 8.8%.
+
+* **Differences of more than two curves**: `semipred(contr = "pairwise")` compares all pairs of the curves of a
+  `semireg()` or `semireg_tmb()` fit, `"trt.vs.ctrl"` and the other families of `contrast_family()` work too, and
+  weights that sum to 0 give any contrast of three or more curves
+  (`contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))`). Each contrast has the numbers of its own call; with
+  `band = "simultaneous"` one band and one `p.adj` hold over all points of all contrasts, and `settings$test` has a test
+  for each contrast, alone (`p.value`) and adjusted (`p.adj`). Also for slopes (`deriv`), surfaces, ratios and the
+  response scale; `autoplot()` draws a panel for each. `covariatemeans(contr = )` still compares two lines.
+
+* Simultaneous bands of curves are up to 2.5 times faster when the points have different df (the same numbers).
 
 * **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose
   means have a linear predictor (`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`, `betaff`,

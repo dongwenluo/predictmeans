@@ -27,7 +27,7 @@ curves.}
 
 \item{optional}{Not used.}
 
-\item{n}{The number of rows printed.}
+\item{n}{The number of rows printed (10; for several contrasts of curves 3, below the table of their tests).}
 
 \item{digits}{Significant digits printed (4; \code{options(predictmeans.digits = )} changes the default).}
 
@@ -65,8 +65,8 @@ holds the ranges of the covariate where the band asked for leaves out zero.
 \description{
 The results of \code{\link{covariatemeans}} and \code{\link{semipred}} hold their tables in the layout of
 \code{\link{predictmeans}}: \code{means} (one row per point of a curve or surface), \code{slopes}
-(\code{semipred(deriv = )}) and, with \code{contr}, \code{pairs} (the difference of two curves at each
-covariate value), with the same column names (\code{estimate}, \code{std.error}, \code{df}, \code{conf.low},
+(\code{semipred(deriv = )}) and, with \code{contr}, \code{pairs} (the difference of two curves, or each contrast,
+at each covariate value), with the same column names (\code{estimate}, \code{std.error}, \code{df}, \code{conf.low},
 \code{conf.high}, ...) and the covariates under their own names. \code{tidy()} and \code{as.data.frame()} return
 them, \code{\link{autoplot.pm_curves}} draws them and \code{print()} shows a short summary.
 }

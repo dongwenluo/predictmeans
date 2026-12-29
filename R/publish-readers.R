@@ -36,7 +36,7 @@ pm_publish.pm_curves <- function(x, table = c("means", "pairs", "slopes"), at = 
   d <- pm_publish_at(d, cv, at)
   lab <- function(v) vapply(v, function(z) format(z, digits = 6, trim = TRUE), "")
   if (table == "pairs") {
-    cmp <- paste(d$level1, "-", d$level2)
+    cmp <- if (is.null(d$contrast)) paste(d$level1, "-", d$level2) else d$contrast
     rows <- data.frame(Comparison = cmp, cv = lab(d[[cv]]), block = cmp, kind = "value", stringsAsFactors = FALSE)
     names(rows)[2] <- cv
     nested <- length(unique(cmp)) > 1

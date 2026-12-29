@@ -36,14 +36,17 @@ with a tag: the name of the basis function (\code{"s(u,v)[b1]"}, term \code{s_u_
 \code{settings$sm_term} records the blocks used, \code{settings$sm_left_out} the blocks left out (noted by
 \code{\link{pm_publish}()}).}
 
-\item{contr}{Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the
-difference of their curves (level 4 minus level 1), with limits, along \code{covariate}. With several factors
-(\code{modelterm = "A:B"}) the two are cells of the table of curves, as positions in it (the first factor varies
-slowest: \code{a:u, a:v, b:u, b:v}) or as labels such as \code{"Lamb:Resistant"}; any two cells can be compared,
-also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare
-cells of the model fitted: a factor of the cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model
-from \code{s(x, A*B)} (one variance for all cell deviations instead of one per term), whose curves and, above all,
-SEs can differ (\code{vignette("smooth")}).}
+\item{contr}{The difference of two curves: two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or
+\code{c("d", "a")}), the first minus the second. Or several contrasts of the curves at once: \code{"pairwise"} (all
+pairs) or another family of \code{\link{contrast_family}} (\code{"trt.vs.ctrl"}, \code{"consec"}, \code{"poly"},
+...), or weights that sum to 0 (a named vector, a named list, or a matrix with a row per contrast and a column per
+curve, as \code{ctrmatrix} of \code{\link{contrastmeans}}), e.g.
+\code{list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))}. For a term of several factors (\code{"A:B"}) the curves
+are its cells, in the order of the table of curves (the first factor slowest: \code{a:u, a:v, b:u, b:v}) or by
+name (\code{"Lamb:Resistant"}); any two can be compared, and the stop for a wrong value lists them. A factor of the
+cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model from \code{s(x, A*B)}, whose curves and,
+above all, SEs can differ (\code{vignette("smooth")}). See \sQuote{Comparing two curves} and \sQuote{Several
+contrasts of curves}.}
 
 \item{at}{The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
 covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
@@ -112,7 +115,8 @@ whole curve(s) instead of pointwise limits; the critical value is the \code{1 - 
 standardised deviation over the predicted points, from 10000 draws of the estimates' distribution (Ruppert,
 Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point. The band is
 simultaneous over the predicted points (the grid or \code{at}, jointly over all curves; with \code{contr} over
-the points of the difference), not over the continuum between them: a finer grid gives a slightly wider band.
+the points of the difference, or of all the contrasts), not over the continuum between them: a
+finer grid gives a slightly wider band.
 \code{settings$band_points} holds the number of points. The same argument as in \code{\link{covariatemeans}},
 where lines of a parametric model use Scheffe's critical value instead (over the whole line); for smooths that
 would be far too wide.}
@@ -152,7 +156,8 @@ table, \code{autoplot()} the plot, and \code{print()} shows a summary (see \code
   \code{response.adj.conf.*}). \code{NULL} with \code{contr} or \code{deriv}.}
 \item{slopes}{With \code{deriv = 1} (\code{2}): the slopes (curvatures) in the same columns, with
   \code{statistic}, \code{p.value} and, with a simultaneous band, \code{p.adj}.}
-\item{pairs}{With \code{contr}: the difference of the two curves, as \code{covariatemeans()$pairs}; with a
+\item{pairs}{With \code{contr}: the difference of the two curves (or every contrast, one below the other), as
+  \code{covariatemeans()$pairs}; with a
   simultaneous band \code{p.adj} is the share of the simulated maxima at least as large (below 0.05 exactly where
   the band leaves out zero; the smallest value is 1/10000).}
 \item{settings}{The options: \code{df_method}, \code{band}, \code{deriv}, \code{unconditional},
@@ -161,20 +166,22 @@ table, \code{autoplot()} the plot, and \code{print()} shows a summary (see \code
   simulated maxima at least as large, from the covariance of the fixed and smooth coefficients: the smallest level at
   which the simultaneous band leaves out zero somewhere). A Wald F test of the smooth coefficients is not used:
   they are shrunken, and the statistic would not have an F distribution. In a simulation of equal curves
-  (200 data sets) it rejected 3.0\% at the 5\% level.}
+  (200 data sets) it rejected 3.0\% at the 5\% level. Several contrasts: a data frame with a row for each, also with
+  \code{p.adj} (see \sQuote{Several contrasts of curves}), and their weights in \code{contr_weights}.}
 \item{significant}{With \code{contr} or \code{deriv}: the ranges of the covariate where the band asked for
-  leaves out zero.}
+  leaves out zero (with a column \code{contrast} for several contrasts).}
 \item{plt}{\code{autoplot()} of the result with \code{plot_args}: a ggplot (one plotly widget for \code{threeD});
   drawn only when \code{plot = TRUE}.}
 \item{pred_df}{The 1.x table: a data.frame with the predicted values, their limits \code{LL} and \code{UL} (the band
   asked for), \code{SE} and
   \code{df}; for generalized fits the means and limits are on the response scale (limits \code{h(eta -+ crit SE)}),
   \code{SE} on the link scale and \code{SE_mu} on the response scale (delta method), \code{df} when the limits
-  are t; with \code{contr} the columns described in \sQuote{Comparing two curves}.}
+  are t; with \code{contr} the columns described in \sQuote{Comparing two curves} (several contrasts: the table
+  \code{pairs}).}
 }
 \description{
 Predicted curves (or surfaces) of a semiparametric model along a covariate, with pointwise or simultaneous
-bands; their slopes (\code{deriv}), or the difference between two curves (\code{contr}). The result holds the
+bands; their slopes (\code{deriv}), or the difference between two or more curves (\code{contr}). The result holds the
 tables in the layout of \code{\link{predictmeans}} (see \code{\link{tidy.pm_curves}}) and the plot, which
 \code{autoplot()} returns.
 }
@@ -273,6 +280,24 @@ weight
 evaluated at the difference of the means, which is not a standard error of any difference.
 }
 
+\section{Several contrasts of curves}{
+
+\code{contr = "pairwise"}, another family or a set of weights gives one table \code{pairs} with the rows of every
+contrast (column \code{contrast}), each with the numbers of its own two-curve call. What is joint is the
+multiplicity: with \code{band = "simultaneous"} the band (\code{adj.conf.*}) and \code{p.adj} hold over all points of
+all contrasts at once. \code{settings$test} has a row per contrast: the largest \eqn{|t|} along the covariate;
+\code{p.value}, the test of this contrast alone (is it 0 along the whole curve?); and \code{p.adj}, adjusted for the
+number of contrasts by the same simulation (below \code{1 - conf_level} exactly when the simultaneous band leaves
+out 0 somewhere along that contrast). With \code{"pairwise"} the smallest \code{p.adj} tests that all the curves are
+equal.
+The pointwise limits and their ranges are not adjusted.
+
+Contrasts of three or more curves on the response scale are those of the back-transformed curves, with the profile
+limits of \code{\link{contrastmeans}}. With empty cells each contrast is taken on the cells its curves all have; a
+pair without a common cell is left out with a message. Pairs of one factor's curves within the levels of another:
+\code{contr = contrast_family(predictmeans(model, "A:B"), "pairwise", by = "B")}.
+}
+
 \section{Zero inflation}{
 
 For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are by default those of the conditional
@@ -329,6 +354,16 @@ db$y <- rbinom(nrow(db), 1, plogis(-1 + 2*sin(pi*db$x) + 0.8*(db$g == "b")*db$x 
 fbin <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | cl), family = binomial, data = db)
 autoplot(semipred(fbin, "g", "x"))
 head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a"))))
+
+# several curves: all pairs in one band and one table of tests, or your own contrasts
+set.seed(4)
+d3 <- expand.grid(x = 0:10, g = factor(c("a", "b", "c")), block = factor(1:4))
+d3$y <- sin(d3$x/2)*(1 + (d3$g == "c")) + rnorm(4, 0, 0.4)[d3$block] + rnorm(nrow(d3), 0, 0.4)
+f3 <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | block), data = d3)
+p3 <- semipred(f3, "g", "x", contr = "pairwise", band = "simultaneous")
+p3
+autoplot(p3)
+semipred(f3, "g", "x", contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1)))
 
 # curves by two factors with an empty cell (no data for a:v): its curve is NA, the curves
 # of A average the cells each level has, and contr compares A on the cells both have

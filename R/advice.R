@@ -390,6 +390,35 @@ pm_advice_contr_overlap <- function(pts, levs, vars, covs, data, region = NULL) 
       "Restrict 'at' to the points both levels cover."), "caution")
 }
 
+## The same for several contrasts of the curves ('W': contrasts x curves): one line that names those with points beyond
+## the data of one of their curves.
+pm_advice_contrasts_overlap <- function(pts, W, vars, covs, data, region) {
+  if (!length(vars) || !all(covs %in% names(data)) || !all(vapply(data[covs], is.numeric, logical(1)))) return(NULL)
+  reg <- region(vars)[colnames(W)]
+  used <- colSums(abs(W)) > 0
+  if (!length(reg) || any(vapply(reg[used], is.null, logical(1)))) return(NULL)
+  pts <- as.matrix(pts[, covs, drop = FALSE])
+  span <- vapply(covs, function(v) diff(range(data[[v]], na.rm = TRUE)), 0)
+  out <- matrix(FALSE, nrow(pts), ncol(W))
+  out[, used] <- vapply(reg[used], function(r) !pm_in_region(pts, r, span), logical(nrow(pts)))
+  share <- colMeans(out %*% t(W != 0) > 0)                                       # (of each contrast's points)
+  bad <- which(share >= pm_advice_limits$range_points)
+  if (!length(bad)) return(NULL)
+  lab <- rownames(W)[bad]
+  short <- if (length(lab) > 6) c(lab[1:6], "...") else lab
+  lo <- if (length(covs) == 1) max(vapply(reg[used], function(r) r$r[1], 0))
+  hi <- if (length(covs) == 1) min(vapply(reg[used], function(r) r$r[2], 0))
+  pm_advice("contr_overlap", paste0(
+    length(bad), " of ", nrow(W), " contrast(s) (", paste(short, collapse = "; "),
+    ") compare curves that have data over ",
+    "different ranges of ", paste(covs, collapse = ", "), ": up to ", round(100*max(share)), "% of their points lie ",
+    "outside the data of one of the curves, where the contrast is the model's extrapolation. ",
+    if (length(covs) == 1 && hi > lo) paste0("All the curves have data from ", format(signif(lo, 4)), " to ",
+                                              format(signif(hi, 4)), ": use at = seq(", format(signif(lo, 4)), ", ",
+                                              format(signif(hi, 4)), ", length.out = 50).") else
+      "Restrict 'at' to the points all the curves of a contrast cover."), "caution")
+}
+
 ## Rule covariate_confounded: a factor of the model with pairs of levels
 ## whose ranges of a covariate also in the model nearly do not overlap
 ## (overlap below pm_advice_limits$overlap of their joint range). The
@@ -1534,7 +1563,8 @@ pm_semipred_advice <- function(x, fit, curve_df = NULL, cells = NULL) {
   sig <- x$significant
   if (!identical(s$band, "simultaneous") && is.data.frame(sig) && nrow(sig) > 0) {
     rows$band <- pm_advice("pointwise_regions", pm_pointwise_text(
-      if (!is.null(x$pairs)) "the curves differ" else "the slope or curvature differs from 0", "curve"), "note")
+      if (!is.null(x$pairs)) "the curves differ" else "the slope or curvature differs from 0",
+      if (is.null(s$contr_weights)) "curve" else "set of contrasts"), "note")
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
@@ -1571,8 +1601,12 @@ pm_advice_ranges <- function(x, data, model, cells = NULL) {
       rows$cell <- pm_advice_cell_ranges(tab, character(0), covs, data, character(0), region)
     }
   }
-  if (is.data.frame(x$pairs) && length(s$contrast) == 2 && all(covs %in% names(x$pairs))) {
-    rows$overlap <- pm_advice_contr_overlap(unique(x$pairs[covs]), s$contrast, vars, covs, data, region)
+  if (is.data.frame(x$pairs) && (length(s$contrast) == 2 || !is.null(s$contr_weights)) &&
+        all(covs %in% names(x$pairs))) {
+    W <- s$contr_weights
+    rows$overlap <- if (is.null(W)) pm_advice_contr_overlap(unique(x$pairs[covs]), s$contrast, vars, covs, data,
+                                                                       region) else
+      pm_advice_contrasts_overlap(unique(x$pairs[covs]), W, vars, covs, data, region)
     # the two curves of the contrast, made of their cells: rows of both levels at the contrast's points ('cells':
     # their factor levels from the grid; otherwise the labels split at ":", when that is unambiguous)
     if (length(avg) && length(vars) >= 1) {

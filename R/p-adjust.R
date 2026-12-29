@@ -241,7 +241,9 @@ pm_with_seed <- function(seed, expr) {
 ## max_g P(|t_df_g| < |T_g|), and the band of row g uses the t quantile of
 ## its own df at the simulated (1 - level) quantile of that maximum. Returns
 ## one value per row then; one value when every df is infinite.
-pm_sim_crit <- function(D, C, level, nsim = 10000, df = Inf, draws = FALSE) {
+## 'by' (an integer per row, 1, 2, ...; with draws = TRUE): also M_by, the maximum of each draw over the rows of each
+## group (a contrast of curves): a column per group, the one the group's rows alone would give.
+pm_sim_crit <- function(D, C, level, nsim = 10000, df = Inf, draws = FALSE, by = NULL) {
   D <- as.matrix(D)
   C <- as.matrix(C)
   se <- sqrt(rowSums((D %*% C) * D))
@@ -256,9 +258,18 @@ pm_sim_crit <- function(D, C, level, nsim = 10000, df = Inf, draws = FALSE) {
   e <- eigen(C, symmetric = TRUE)
   A <- e$vectors * rep(sqrt(pmax(e$values, 0)), each = nrow(e$vectors))   # columns scaled
   DA <- D[ok, , drop = FALSE] %*% A
+  gr <- if (!is.null(by)) split(seq_len(sum(ok)), factor(by[ok], levels = seq_len(max(by)))) else list(seq_len(sum(ok)))
+  # (a row per draw, a column per group: the largest f(T[i, ], i) of its rows i)
+  top <- function(T, f) vapply(gr, function(i) if (length(i)) f(T[i, , drop = FALSE], i) else rep(-Inf, ncol(T)),
+                               numeric(ncol(T)))
+  cmax <- function(T, i) apply(T, 2, max)
+  # (in batches of draws, for the memory)
+  batches <- function(f, size) do.call(rbind, unname(lapply(split(seq_len(nsim), ceiling(seq_len(nsim)/size)), f)))
   M <- pm_with_seed(20240403, {
     Z <- matrix(stats::rnorm(ncol(A)*nsim), ncol(A))
-    if (!tdist) apply(abs(DA %*% Z)/se[ok], 2, max) else {
+    if (!tdist) {
+      batches(function(j) top(abs(DA %*% Z[, j, drop = FALSE])/se[ok], cmax), if (sum(ok) > 2000) 1000 else nsim)
+    } else {
       # W_g/df_g: one uniform per draw for all rows (comonotone), its exact
       # chi-square quantile on each row's df (the Wilson-Hilferty cube-root
       # approximation used before made the critical value up to 0.8% too large
@@ -269,20 +280,53 @@ pm_sim_crit <- function(D, C, level, nsim = 10000, df = Inf, draws = FALSE) {
       # one quantile per distinct df and draw (the rows share the draw's uniform); rows with df Inf or > 1e8: 1
       ud <- unique(d[!big])
       iu <- match(d, ud)
-      unlist(lapply(split(seq_len(nsim), ceiling(seq_len(nsim)/1000)), function(j) {
+      batches(function(j) {
         T <- abs(DA %*% Z[, j, drop = FALSE])/se[ok]
         r <- matrix(1, length(d), length(j))
-        if (length(ud)) {
-          u <- rep(stats::pnorm(zu[j]), each = length(ud))
-          r[!big, ] <- (matrix(stats::qchisq(u, rep(ud, length(j))), length(ud)) / ud)[iu[!big], , drop = FALSE]
-        }
-        apply(matrix(stats::pt(T/sqrt(r), rep(d, length(j))), nrow(T)), 2, max)
-      }))
+        if (length(ud)) r[!big, ] <- pm_chisq_ratio(stats::pnorm(zu[j]), ud)[iu[!big], ]
+        top(T/sqrt(r), function(T, i) pm_max_pt(T, d[i]))
+      }, 1000)
     }
   })
+  M_by <- unname(M)
+  M <- if (ncol(M_by) == 1) M_by[, 1] else apply(M_by, 1, max)
   cr <- if (!tdist) as.numeric(stats::quantile(M, 1 - level)) else stats::qt(as.numeric(stats::quantile(M, 1 - level)), df)
   # (n: the number of points the maximum is taken over, those with a positive SE)
-  if (draws) list(crit = cr, M = M, tdist = tdist, n = sum(ok)) else cr
+  if (draws) c(list(crit = cr, M = M, tdist = tdist, n = sum(ok)), if (!is.null(by)) list(M_by = M_by)) else cr
+}
+
+## qchisq(u, d)/d, a row per df 'd' and a column per probability 'u'. For many df: its logarithm, a smooth function of
+## 1/sqrt(d), from its exact values at 32 Chebyshev nodes (barycentric interpolation; relative error below 1e-9
+## for df >= 1 and the u of the draws, below 1e-6 for df 0.5 and u = 1e-12; tested), since one quantile per df and
+## draw took most of the time of a band over many points.
+pm_chisq_ratio <- function(u, d) {
+  exact <- function(d) matrix(stats::qchisq(rep(u, each = length(d)), rep(d, length(u))), length(d))/d
+  K <- 32
+  if (length(d) <= 2*K) return(exact(d))
+  s <- 1/sqrt(d)
+  a <- min(s)
+  b <- max(s)
+  th <- (2*seq_len(K) - 1)*pi/(2*K)
+  B <- outer((2*s - a - b)/(b - a), cos(th), "-")
+  hit <- B == 0
+  B <- rep((-1)^(seq_len(K) - 1)*sin(th), each = length(d))/B
+  B <- B/rowSums(B)
+  at <- rowSums(hit) > 0
+  B[at, ] <- hit[at, ]                                       # (a df at a node: its value)
+  exp(B %*% log(exact(1/((a + b)/2 + (b - a)/2*cos(th))^2)))
+}
+
+## The largest pt(T[i, j], d[i]) of each column j (T >= 0). pt() grows with T and with the df, so a row can only give
+## it when pt(T, largest df) reaches pt(largest T of the column, smallest df): pt() is computed for those only.
+pm_max_pt <- function(T, d) {
+  m <- apply(T, 2, max)
+  r <- range(d)
+  if (r[1] == r[2]) return(stats::pt(m, r[1]))
+  cut <- pmin(stats::qt(stats::pt(m, r[1], lower.tail = FALSE), r[2], lower.tail = FALSE)*(1 - 1e-6), m)
+  w <- which(T >= rep(cut, each = nrow(T)))
+  P <- matrix(0, nrow(T), ncol(T))
+  P[w] <- stats::pt(T[w], d[(w - 1L) %% nrow(T) + 1L])
+  apply(P, 2, max)
 }
 
 ## Several independent tests of one question, one per trial (residvariogram(by =)):

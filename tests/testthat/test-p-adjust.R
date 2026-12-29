@@ -167,13 +167,13 @@ test_that("pm_sim_crit(): one chi-square quantile per distinct df gives the per-
       Z <- matrix(rnorm(5 * nsim), 5)
       zu <- rnorm(nsim)
       big <- !is.finite(df) | df > 1e8
-      unlist(lapply(split(seq_len(nsim), ceiling(seq_len(nsim)/1000)), function(j) {
+      unlist(unname(lapply(split(seq_len(nsim), ceiling(seq_len(nsim)/1000)), function(j) {
         T <- abs(DA %*% Z[, j, drop = FALSE])/se
         u <- rep(pnorm(zu[j]), each = length(df))
         r <- matrix(qchisq(u, rep(pmin(df, 1e8), length(j))) / rep(pmin(df, 1e8), length(j)), length(df))
         r[big, ] <- 1
         apply(matrix(pt(T/sqrt(r), rep(df, length(j))), nrow(T)), 2, max)
-      }))
+      })))
     })
   }
   for (df in list(rep(12, 8), seq(3.5, 40, length = 8), c(5, 5, Inf, 2e8, 7.25, 7.25, NA, 30))) {

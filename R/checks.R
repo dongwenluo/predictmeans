@@ -114,7 +114,8 @@ pm_check_model <- function(model) {
 ##   the name of a family of contrast_family() ("trt.vs.ctrl", "poly", ...): made from 'src', the Kmatrix() or
 ##     predictmeans() result the means come from.
 ## The attributes of contrast_family(by = ) (the families of the adjustment) are kept.
-pm_ctrmatrix_arg <- function(ctrmatrix, levs, src = NULL, ctrnames = NULL) {
+## 'arg', 'means': the argument's name and what the columns are, for the messages (semipred(contr = ): curves).
+pm_ctrmatrix_arg <- function(ctrmatrix, levs, src = NULL, ctrnames = NULL, arg = "ctrmatrix", means = "means") {
   families <- eval(formals(contrast_family)$family)
   if (is.character(ctrmatrix) && length(ctrmatrix) == 1 && ctrmatrix %in% families) {
     ctrmatrix <- contrast_family(if (is.null(src)) levs else src, ctrmatrix)
@@ -122,12 +123,12 @@ pm_ctrmatrix_arg <- function(ctrmatrix, levs, src = NULL, ctrnames = NULL) {
   is_list <- is.list(ctrmatrix) && !is.data.frame(ctrmatrix)
   if (is_list && length(ctrmatrix) && all(vapply(ctrmatrix, is.numeric, logical(1)))) {
     nms <- names(ctrmatrix)
-    ctrmatrix <- do.call(rbind, lapply(unname(ctrmatrix), pm_ctrmatrix_arg, levs = levs))
+    ctrmatrix <- do.call(rbind, lapply(unname(ctrmatrix), pm_ctrmatrix_arg, levs = levs, arg = arg, means = means))
     if (nrow(ctrmatrix) == length(nms)) rownames(ctrmatrix) <- nms
   }
   if (is.data.frame(ctrmatrix)) ctrmatrix <- as.matrix(ctrmatrix)
   if (!is.numeric(ctrmatrix) || !length(ctrmatrix) || anyNA(ctrmatrix)) {
-    stop("'ctrmatrix' must be a numeric matrix (one row per contrast), a vector or a list of vectors, without missing ",
+    stop("'", arg, "' must be a numeric matrix (one row per contrast), a vector or a list of vectors, without missing ",
          "values, or one of the families ", paste0("\"", families, "\"", collapse = ", "),
          " (see ?contrast_family).", call. = FALSE)
   }
@@ -136,9 +137,10 @@ pm_ctrmatrix_arg <- function(ctrmatrix, levs, src = NULL, ctrnames = NULL) {
   cn <- colnames(ctrmatrix)
   if (any(cn %in% levs) && (!all(cn %in% levs) || anyDuplicated(cn))) {        # (never by position then: wrong signs)
     bad <- unique(c(setdiff(cn, levs), cn[duplicated(cn)]))
-    stop("'ctrmatrix': ", paste0("'", bad, "'", collapse = ", "), if (all(cn %in% levs)) " is given twice" else
-         paste0(if (length(bad) > 1) " are not levels" else " is not a level", " of the means: ",
-                paste(levs, collapse = ", ")), ". Name every weight by its level, or give one weight for each mean, ",
+    stop("'", arg, "': ", paste0("'", bad, "'", collapse = ", "), if (all(cn %in% levs)) " is given twice" else
+         paste0(if (length(bad) > 1) " are not levels" else " is not a level", " of the ", means, ": ",
+                paste(levs, collapse = ", ")), ". Name every weight by its level, or give one weight for each of the ",
+                means, ", ",
          "in this order, without names.", call. = FALSE)
   }
   if (!is.null(cn) && all(cn %in% levs)) {
@@ -146,7 +148,8 @@ pm_ctrmatrix_arg <- function(ctrmatrix, levs, src = NULL, ctrnames = NULL) {
     full[, cn] <- ctrmatrix
     ctrmatrix <- full
   } else if (ncol(ctrmatrix) != length(levs)) {
-    stop("'ctrmatrix' must have one column for each of the ", length(levs), " means: ", paste(levs, collapse = ", "),
+    stop("'", arg, "' must have one column for each of the ", length(levs), " ", means, ": ",
+         paste(levs, collapse = ", "),
          ".", call. = FALSE)
   } else {
     colnames(ctrmatrix) <- levs
