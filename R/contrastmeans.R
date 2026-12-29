@@ -359,7 +359,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     tt <- pm_contrast_t(ctrmatrix, cm, ses, se_mean, cor.contr, Df, adj, level, fam_vec, equivalence, cr,
                         pm_contrast_kind(model, ctrmatrix), inf$vcov_label,
                         rsp = if (!is.null(rsp)) c(rsp, list(
-                          df = if (df_user) Df else function(D) as.numeric(inf$df(D, modelterm)),
+                          df = if (df_user) Df else if (is.null(inf$io)) function(D) as.numeric(inf$df(D, modelterm)),
                           mdf = function(G) as.numeric(inf$df(G %*% K, modelterm)))))
     tab <- tt$tab
     out.put <- tt$out.put
@@ -588,12 +588,13 @@ pm_result_response <- function(x, bs, V) {
   dfs <- function(C) if (is.null(of)) rep(NA_real_, nrow(C)) else pm_basis_df(of, C)
   list(mu = x$means$response, se = x$means$response.std.error, work = r$work,
        V = if (is.null(d)) r$V else V * tcrossprod(d), Vw = if (is.null(d)) r$V/tcrossprod(r$work$d) else V,
-       df = function(C) dfs(if (is.null(d)) C else C * rep(d, each = nrow(C))),
+       df = if (!identical(of$type, "io")) function(C) dfs(if (is.null(d)) C else C * rep(d, each = nrow(C))),
        mdf = dfs)
 }
 
 ## The contrasts C of the back-transformed means: differences (or other combinations) of probabilities, counts, ...
-## (pm_response_diff_cols(), R/response-limits.R)
+## (pm_response_diff_cols(), R/response-limits.R). rsp$df = NULL: the df of the model scale (inner-outer df: those of
+## the stratum of the contrast, R/df-innerouter.R)
 pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams = NULL, eqm = NULL) {
   C <- matrix(C, nrow(C))
   no <- is.na(rsp$se) | is.na(rsp$mu)
@@ -602,7 +603,8 @@ pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams =
   mu <- replace(rsp$mu, no, 0)
   D <- if (is.null(rsp$J)) C else C %*% replace(rsp$J, !is.finite(rsp$J), 0)
   V <- if (is.null(rsp$J)) replace(rsp$V, is.na(rsp$V), 0) else rsp$V
-  pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = rsp$df, level = level, adj = adj, fams = fams,
+  pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = if (is.null(rsp$df)) tab$df else rsp$df,
+                        level = level, adj = adj, fams = fams,
                         dist = pm_dist_contrasts(rsp$work, replace(rsp$Vw, !is.finite(rsp$Vw), 0), C), eqm = eqm,
                         parts = drop(abs(C) %*% replace(rsp$se, no, 0)),
                         low_df = function(r) {                       # (its means and their differences)

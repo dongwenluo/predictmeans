@@ -221,7 +221,9 @@
 #' \code{p.value}, the test of this contrast alone (is it 0 along the whole curve?); and \code{p.adj}, adjusted for the
 #' number of contrasts by the same simulation (below \code{1 - conf_level} exactly when the simultaneous band leaves
 #' out 0 somewhere along that contrast). With \code{"pairwise"} the smallest \code{p.adj} tests that all the curves are
-#' equal.
+#' equal. In simulated split plots with four equal curves that test at 5\% was wrong in 4.6\% (4 blocks) and 4.0\% (8
+#' blocks) of gaussian data sets and in 1.4\% of Poisson ones, against 17, 16 and 7\% without the adjustment for pairs
+#' (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-semipred-contrasts}{the script}).
 #' The pointwise limits and their ranges are not adjusted.
 #'
 #' Contrasts of three or more curves on the response scale are those of the back-transformed curves, with the profile
@@ -509,6 +511,10 @@ pm_sp_df <- function(opt, ds, D) {
   df[is.na(df)] <- Inf
   list(df = df, label = lab, fallback = if (isTRUE(fb > 0)) c(fb, length(df)))
 }
+
+## The df rule of response-scale differences, from their gradient (pm_diff_resp(), R/covariatemeans.R); NULL: the df of
+## the model scale (generalized fits: inner-outer df)
+pm_sp_resp_df <- function(opt, ds) if (pm_sr_gaussian(opt$semireg$semer)) function(G) pm_sp_df(opt, ds, G)$df
 
 ## The critical values: pointwise t, or the simultaneous band simulated by
 ## pm_sim_crit() (R/p-adjust.R), whose draws also give the adjusted p-values.
@@ -804,7 +810,7 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
                        h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
                        va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]],
                        work = bt$work, health = opt$health,
-                       resp = pm_diff_resp(function(G) pm_sp_df(opt, ds, G)$df, ds$sm_Cov, level, opt$simultaneous))
+                       resp = pm_diff_resp(pm_sp_resp_df(opt, ds), ds$sm_Cov, level, opt$simultaneous))
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
                              crit_s = if (opt$simultaneous) crit_c,
@@ -911,7 +917,7 @@ pm_sp_contrasts <- function(opt, ds, cv, W, cells, deriv = 0) {
   crit <- if (opt$simultaneous) sim$crit else stats::qt(1 - level/2, df)
   V <- ds$sig.epsHat^2*as.matrix(ds$sm_Cov)
   x <- ds$pred_df[idx[rep(seq_len(np), nrow(W)), 1], covariate, drop = FALSE]
-  resp <- pm_diff_resp(function(G) pm_sp_df(opt, ds, G)$df, ds$sm_Cov, level, opt$simultaneous)
+  resp <- pm_diff_resp(pm_sp_resp_df(opt, ds), ds$sm_Cov, level, opt$simultaneous)
   # differences of two curves: the pairs' calculation, also on the response scale; other contrasts: their own there
   pairs <- all(pm_sp_is_pair(W))
   one <- length(covariate) == 1

@@ -289,7 +289,9 @@ all contrasts at once. \code{settings$test} has a row per contrast: the largest 
 \code{p.value}, the test of this contrast alone (is it 0 along the whole curve?); and \code{p.adj}, adjusted for the
 number of contrasts by the same simulation (below \code{1 - conf_level} exactly when the simultaneous band leaves
 out 0 somewhere along that contrast). With \code{"pairwise"} the smallest \code{p.adj} tests that all the curves are
-equal.
+equal. In simulated split plots with four equal curves that test at 5\% was wrong in 4.6\% (4 blocks) and 4.0\% (8
+blocks) of gaussian data sets and in 1.4\% of Poisson ones, against 17, 16 and 7\% without the adjustment for pairs
+(\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-semipred-contrasts}{the script}).
 The pointwise limits and their ranges are not adjusted.
 
 Contrasts of three or more curves on the response scale are those of the back-transformed curves, with the profile

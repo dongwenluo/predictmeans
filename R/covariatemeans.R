@@ -542,8 +542,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   res <- pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = if (row_v) bt$hv else bt$h,
                        d1 = if (row_v) bt$dv else bt$d, kind = bt$kind, va = bt$v[a], vb = bt$v[b], work = bt$work,
                        health = health,
-                       resp = pm_diff_resp(function(G) if (is.null(Df) || all(Df %in% c("NULL", ""))) inf$df(G, modelterm)
-                                           else rep_len(Df, nrow(G)), mp$vcov, level, simult))
+                       resp = pm_diff_resp(if (is.null(inf$io) && (is.null(Df) || all(Df %in% c("NULL", ""))))
+                         function(G) inf$df(G, modelterm), mp$vcov, level, simult))
   # the stable table (R/curves.R): pointwise limits, and with a simultaneous
   # band the Scheffe p-values and limits
   tt <- res$table$diff/res$table$ses
@@ -785,13 +785,14 @@ pm_diff_ranges <- function(tab, by = NULL) {
 ## The df and the critical value of the differences h(eta_a) - h(eta_b) along the covariate, for pm_diff_table(): a
 ## function of their gradient G. They are other functions of the coefficients than the differences of the model scale:
 ##  * df: those of G ('dff'), as the pairs of predictmeans(); returned only when they are not those of the model scale;
+##    'dff' = NULL: those of the model scale (the user's df; inner-outer df, R/df-innerouter.R);
 ##  * simultaneous band: for two parallel lines the model scale has one difference, the response scale one per covariate
 ##    value: its critical value (1.96 for a z band) covered 90% (dev/sim-response-limits/, part band). So: that of the
 ##    largest |t| over the rows of G (pm_sim_crit()), and not less than that of the model scale.
 pm_diff_resp <- function(dff, V, level, simult) {
   function(G, ok, df, crit) {
     d <- rep_len(as.numeric(df), nrow(G))
-    if (any(ok)) d[ok] <- as.numeric(dff(G[ok, , drop = FALSE]))
+    if (!is.null(dff) && any(ok)) d[ok] <- as.numeric(dff(G[ok, , drop = FALSE]))
     d[is.na(d)] <- Inf
     own <- !isTRUE(all.equal(d[ok], rep_len(as.numeric(df), nrow(G))[ok]))
     q <- if (!simult) stats::qt(1 - level/2, d) else rep_len(crit, nrow(G))

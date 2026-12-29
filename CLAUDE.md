@@ -121,7 +121,8 @@ effective**. Check every change against all four before it is done:
   (`tests/testthat/test-nested.R`), where emmeans weights by the nesting
   hierarchy or gives NA.
 - `R/inference.R` (`pm_inference()`) decides covariance, df and their labels
-  for every front end; change a df or covariance rule there only.
+  for every front end; change a df or covariance rule there only. Inner-outer df of a response-scale difference are
+  those of the model-scale one (2026-12-29), never computed from its gradient.
 - Kenward-Roger of lmer fits: its q x q matrices are sparse for nested terms with many levels, decided only by
   `pm_kr_woodbury()` (`R/kr.R`, 2026-12-25); never `as.matrix()` one of them outside its dense branch.
 - Kenward-Roger (2026-11-21): `pm_vcov_kr()` (`R/kr.R`) handles lmer prior

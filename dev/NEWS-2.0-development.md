@@ -6586,4 +6586,13 @@ branch.
   several contrasts. Speed: `pm_chisq_ratio()` (chi-square quantiles of more than 64 df by interpolation in 1/sqrt(df),
   error below 1e-9) and `pm_max_pt()` (t probabilities only where the maximum can be; exact): 7.5 s -> 2.8 s for the
   band of a split plot. Found on the way: `semipred()`/`covariatemeans()` lost their class and advice when the plot
-  could not be drawn (`pm_curve_add_plot()`).
+  could not be drawn (`pm_curve_add_plot()`). Size of the test that four curves are equal in split plots
+  (`dev/sim-semipred-contrasts/`): 4.6% (4 blocks), 4.0% (8), 1.4% (Poisson, 6 blocks: conservative); without the
+  adjustment for pairs 17, 16 and 7%.
+- 2026-12-29: response-scale differences of GLMM means (inner-outer df) had the df of a mean (457 for treatments of
+  whole clusters with 27 on the model scale), so their limits were too short and could leave out 0 where the test was
+  not significant: the gradient of h(a) - h(b) uses the intercept, and `pm_io_row_df()` took it for a mean. They now
+  take the df of the same contrast on the model scale (its stratum), in `predictmeans()`, `contrastmeans()` (fit and
+  result), `covariatemeans(contr = )` and `semipred(contr = )`. Not the smallest df of the gradient's coefficients: that
+  depends on the coding of the factors. Kenward-Roger and Satterthwaite df were right. Since the profile limits of
+  2026-12-23, not released (`test-response-diff.R`).

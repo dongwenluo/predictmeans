@@ -315,8 +315,9 @@ pm_tidy_pairs <- function(e, m) {
     } else if (!is.null(rd_J)) rd_W <- rd_J/m$work$d
     if (!is.null(rd_J)) {
       # the df of the response difference D (not proportional to the model-scale difference: it carries the
-      # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given
-      rd_df <- if (perm) NULL else if (isTRUE(e$df_user)) pairs$df else pm_resp_df(e)
+      # variance of the means, e.g. whole-plot strata) from the model's df rule; the user's df as given; inner-outer
+      # df belong to the stratum of the difference, whatever its scale (R/df-innerouter.R)
+      rd_df <- if (perm) NULL else if (isTRUE(e$df_user) || !is.null(e$inf$io)) pairs$df else pm_resp_df(e)
       on_resp <- identical(attr(eqm, "scale"), "response")
       pairs <- pm_response_diff_cols(pairs, means$response[pt$j] - means$response[pt$i],
                                      rd_J[pt$j, , drop = FALSE] - rd_J[pt$i, , drop = FALSE], rd_Vb,
