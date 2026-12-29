@@ -476,7 +476,47 @@ pm_sr_result <- function(semer, st, mc, info, extra) {
   ans <- c(list(semer = semer, call = mc, data = st$data, fomul_vars = st$fomul_vars, sm_vars = st$sm_vars), info, extra,
            list(smooths = st$smooths, cache = new.env(parent = emptyenv())))
   class(ans) <- c("semireg", "list")
+  attr(ans$semer, "semireg_smooths") <- tryCatch(pm_sr_semer_smooths(ans), error = function(e) NULL)
   pm_add_advice(ans, tryCatch(pm_semireg_advice(ans), error = function(e) NULL))
+}
+
+## What the mixed model inside the fit (fit$semer) does not say of itself: its random terms that are smooth blocks
+## ('blocks'), and its smooths with a variance above 0 ('smooths': label, 'x' their covariates, 'by' has it a factor,
+## 'vars' the variables whose levels differ in the smooth: the 'by' factor, variables not fully crossed with it (A for
+## by = AB, or empty cells), and variables within whose levels the covariate does not change). Random curves
+## (s(x) | g) are deviations of the groups, rightly at 0 in a mean. Kept as attr(fit$semer, "semireg_smooths"); read by
+## pm_smooth_blocks() and pm_advice_semer().
+pm_sr_semer_smooths <- function(fit) {
+  sm <- fit$smooths
+  v <- pm_sr_block_vars(fit)
+  d <- Filter(function(x) is.atomic(x) && is.null(dim(x)), as.list(fit$data))
+  code <- lapply(d, function(x) match(x, unique(x)))                     # (integer codes: fast with many rows)
+  cells <- function(nm) Reduce(function(a, b) {
+    z <- (a - 1)*max(b) + b
+    match(z, unique(z))
+  }, code[nm])
+  n_of <- function(nm) max(cells(nm))
+  others <- intersect(all.vars(fit$refit$formula), names(d))
+  one <- function(s, block) {
+    num <- vapply(s$term, function(t) is.null(d[[t]]) || is.numeric(d[[t]]), logical(1))
+    f <- c(s$term[!num], if (!identical(s$by, "NA") && !is.null(s$by.level)) s$by)
+    f <- unique(unlist(lapply(f, function(b) if (is.null(sm$derived[[b]])) b else sm$derived[[b]])))
+    f <- intersect(f, names(d))
+    x <- s$term[num]
+    all_x <- intersect(x, names(d))
+    uncrossed <- if (length(f)) Filter(function(o) n_of(c(f, o)) < n_of(f)*n_of(o), setdiff(others, c(f, x)))
+    within <- if (length(all_x)) Filter(function(o) n_of(c(all_x, o)) == n_of(o) && n_of(o) > 1, setdiff(others, x))
+    list(label = s$label, x = x, by = length(f) > 0, vars = unique(c(f, x, uncrossed, within)))
+  }
+  k <- unlist(lapply(names(sm$maps), function(b) if (!isTRUE(v[[b]] == 0)) vapply(sm$maps[[b]], `[[`, 1, "sm")))
+  list(blocks = names(fit$refit$smoothZ), smooths = lapply(sm$sms[sort(unique(k))], one))
+}
+
+## The random terms of a mixed model that are the smooth blocks of a semireg() fit (none for other models)
+pm_smooth_blocks <- function(model) {
+  b <- attr(model, "semireg_smooths")$blocks
+  if (is.null(b) && methods::is(model, "semerMod")) b <- names(model@semireg_info$smoothZ)  # (fits before 2026-12-29)
+  if (is.null(b)) character(0) else b
 }
 
 ## pm_sr_uncond(), computed once per fit: the correction needs a numerical

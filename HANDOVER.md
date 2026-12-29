@@ -26,7 +26,8 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
 **Since PR #98 (cloud branch, no PR yet).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and their
 results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
 `semipred(contr = )` for several contrasts of curves (`pm_sp_contrasts()`, `R/semipred.R`,
-`test-semipred-contrasts.R`); df of response-scale differences of GLMM means corrected (`test-response-diff.R`)
+`test-semipred-contrasts.R`); df of response-scale differences of GLMM means corrected (`test-response-diff.R`);
+advice `smooths_left_out` for results from `fit$semer` (`pm_advice_semer()`, `test-semireg-semer.R`)
 (2026-12-29). Related test files pass (95 for the contrasts, 64 for the df); full suite, R CMD check and Rule 1 review
 wait for the PR.
 

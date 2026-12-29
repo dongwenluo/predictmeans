@@ -82,7 +82,9 @@ for
     \code{formula()} gives the formula as written.
 }
 Its elements:
-\item{semer}{The fitted \code{lmer} or \code{glmer} model (class \code{semerMod} for gaussian fits).}
+\item{semer}{The fitted \code{lmer} or \code{glmer} model (class \code{semerMod} for gaussian fits). Its smooths are
+  random effects, so \code{predictmeans()}, \code{contrastmeans()} and other functions called on \code{fit$semer}
+  hold them at 0 (advice \code{smooths_left_out} says so): call them on the \code{semireg()} fit itself.}
 \item{call}{The call of \code{semireg()}.}
 \item{data}{A data.frame with generated variables in the fitting.}
 \item{fomul_vars}{Name of variables in the formula of semireg model.}

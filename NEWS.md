@@ -400,6 +400,12 @@
   `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`. In simulated split plots with 4 blocks
   the tests at 5% rejected 4.5 to 5.4% of true hypotheses; the Wald test of the same model fitted by `gam()` 8.8%.
 
+* Results from the mixed model inside a `semireg()` fit (`contrastmeans(fit$semer, ...)` instead of
+  `contrastmeans(fit, ...)`) now say that the smooths are left out (advice `smooths_left_out`). There they are random
+  effects held at 0, so with a curve for each treatment the differences are those of the straight-line parts only: in
+  an example 0.27 (p = 0.25) where the fit gives 0.71 (p = 0.01) and the truth is 0.78. Also in `predictmeans()`,
+  `pm_joint()`, `covariatemeans()` and `pm_slopes()`; use the fit itself.
+
 * **Differences of more than two curves**: `semipred(contr = "pairwise")` compares all pairs of the curves of a
   `semireg()` or `semireg_tmb()` fit, `"trt.vs.ctrl"` and the other families of `contrast_family()` work too, and
   weights that sum to 0 give any contrast of three or more curves

@@ -275,7 +275,7 @@ pm_ranef_advice <- function(object, rc, out, type, not_adjusted = NULL, adjusted
   rows$conv <- dw$dwreml_conv
   if (adjusted) rows$cor <- if (is.null(dw)) pm_ranef_cor_advice(pm_fit(object)) else dw$dwreml_cor
   nl <- vapply(split(tab$level, tab$group), function(l) length(unique(l)), 1L)
-  few <- nl[nl < pm_advice_limits$min_re_levels]
+  few <- nl[nl < pm_advice_limits$min_re_levels & !names(nl) %in% pm_smooth_blocks(pm_fit(object))]
   if (length(few)) {
     rows$few <- pm_advice("few_re_levels", pm_few_levels_text(few, "and so is the shrinkage of its predicted effects"),
                           "note")

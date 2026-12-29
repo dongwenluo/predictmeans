@@ -134,6 +134,7 @@ pm_advice_get <- function(x) {
 #'   \code{fa_other_terms} \tab pm_fa \tab another random term of the genotypes, not in the summary \cr
 #'   \code{smooth_linear} \tab semireg \tab a smooth with variance 0 (its unpenalised part only) \cr
 #'   \code{random_matrix} \tab predictmeans, covariatemeans, pm_slopes \tab a random term whose covariate is a numeric matrix (a spline or spatial basis given as Z): means hold it at 0; curves and slopes are the fixed part only \cr
+#'   \code{smooths_left_out} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab the model is the mixed model inside a \code{semireg()} fit (\code{fit$semer}): its smooths are held at 0, so differences between levels with curves of their own, curves and slopes leave them out (a note when only a common smooth is left out: differences are right); use the fit itself \cr
 #'   \code{reml_restart} \tab semireg \tab lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used \cr
 #'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units or far from 0 (years, dates): both log-likelihoods, and the \code{update()} call that reaches the higher one \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
@@ -943,6 +944,53 @@ pm_matrix_random <- function(model) {
   structure(unique(unlist(hit[keep])), groups = unique(vapply(trm[keep], `[[`, "", "group")))
 }
 
+## smooths_left_out: the mixed model inside a semireg() fit (fit$semer) has its smooths as random effects, so every
+## front end holds them at 0 (pm_sr_semer_smooths(), R/semireg-engine.R). 'what': "means", "contrasts", "tests" (of
+## 'vars', the
+## variables of the term), "curves" or "slopes" (along 'covariate'). A caution where the result leaves out something the
+## fit estimated: differences between levels that have curves of their own, curves and slopes along the covariate of a
+## smooth. A note for means under a common smooth: their differences are right (contrasts and tests: no advice).
+pm_advice_semer <- function(model, what = "means", vars = character(0), covariate = NULL, weights = "equal") {
+  sm <- attr(model, "semireg_smooths")$smooths
+  if (!length(sm)) return(NULL)
+  lab <- function(k) {
+    l <- vapply(sm[k], `[[`, "", "label")
+    paste0(if (length(l) > 1) "the smooths " else "the smooth ", paste(utils::head(l, 3), collapse = ", "),
+           if (length(l) > 3) ", ...", if (length(l) > 1) " are" else " is")
+  }
+  say <- function(k, text, level) pm_advice("smooths_left_out", paste0(
+    "This model is the mixed model inside a semireg() fit (fit$semer): ", lab(k), " left out (held at 0), ", text,
+    " Use the semireg() fit itself: ", switch(what, means = "predictmeans(fit, ...)",
+                                              contrasts = "contrastmeans(fit, ...)",
+                                              tests = "pm_joint(fit, ...)", slopes = "semipred(fit, ..., deriv = 1)",
+                                              "semipred(fit, ...)"), "."), level)
+  if (what %in% c("curves", "slopes")) {
+    along <- vapply(sm, function(s) any(covariate %in% s$x), logical(1))
+    if (any(along)) return(say(along, paste0("so these ", what, " are only the fixed (straight-line) part, not the ",
+                                             "fitted curves."), "caution"))
+    if (what == "slopes") return(NULL)
+  }
+  # (weights that differ between the levels compared also average the curves of a 'by' factor differently)
+  own <- !(is.character(weights) && weights[1] %in% c("equal", "proportional"))
+  diff <- vapply(sm, function(s) any(vars %in% s$vars) || (own && s$by), logical(1))
+  if (any(diff)) {
+    v <- intersect(vars, unlist(lapply(sm[diff], `[[`, "vars")))
+    if (!length(v)) v <- vars
+    return(say(diff, paste0("so ", switch(what, means = "the means are not on the fitted curves, and ", curves =
+      "the curves do not include it, and ", ""), "differences between levels of ", paste(v, collapse = ", "),
+      " leave out how the shapes of their curves differ."), "caution"))
+  }
+  if (what %in% c("contrasts", "tests")) return(NULL)
+  say(rep(TRUE, length(sm)), paste0("so the ", what, " are not at the fitted values; differences between them do not ",
+                                    "depend on it."), "note")
+}
+
+## The same for contrasts and tests of a predictmeans() result of such a model: the result's own caution
+pm_semer_advice_from <- function(x) {
+  a <- pm_advice_get(x)
+  a[a$id == "smooths_left_out" & a$level == "caution", , drop = FALSE]
+}
+
 ## The advice for those fits: 'kind' "means" (the term held at 0: a note) or "curves"/"slopes" (the fixed part only:
 ## a caution); 'covariate' the curve's.
 pm_advice_matrix_random <- function(model, kind = "means", covariate = NULL) {
@@ -1243,6 +1291,7 @@ pm_means_advice <- function(v, parts) {
   # only comparisons the user asked for (the pairs table is always there)
   ntests <- if (isTRUE(v$compare) && is.data.frame(pairs) && !is.null(pairs$p.value)) sum(!is.na(pairs$p.value)) else 0
   rows$rmat <- pm_advice_matrix_random(model, "means")
+  rows$semer <- pm_advice_semer(model, "means", strsplit(s$modelterm, ":", fixed = TRUE)[[1]], weights = v$weights)
   rows <- c(rows, pm_advice_common(model, means$df, ntests, s$adjust, "pairs", s$df_cases, vcov = s$vcov,
                                    component = if (is.null(s$component)) NA_character_ else s$component,
                                    health = if (is.null(h)) FALSE else h))
@@ -1711,6 +1760,7 @@ pm_covariatemeans_advice <- function(x, model, curve_df = NULL, health = TRUE, s
   }
   s <- x$settings
   rows$rmat <- pm_advice_matrix_random(model, "curves", s$covariate)
+  rows$semer <- pm_advice_semer(model, "curves", strsplit(paste(s$modelterm, ""), "[: ]+")[[1]], s$covariate)
   rows <- c(rows, pm_advice_common(model, c(x$means$df, if (is.data.frame(x$pairs)) x$pairs$df), 0, "none", "pairs",
                                    s$df_cases, vcov = if (is.null(s$vcov)) "model" else s$vcov, health = health))
   if (!length(rows)) return(NULL)
@@ -1803,6 +1853,7 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
     }
   }
   rows$rmat <- pm_advice_matrix_random(model, "slopes", s$covariate)
+  rows$semer <- pm_advice_semer(model, "slopes", covariate = s$covariate)
   pairs <- x$pairs
   rows <- c(rows, pm_advice_common(model, x$slopes$df, if (is.data.frame(pairs)) nrow(pairs) else 0, s$adjust,
                                    "pairs of slopes", s$df_cases, vcov = s$vcov,

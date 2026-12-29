@@ -6596,3 +6596,11 @@ branch.
   result), `covariatemeans(contr = )` and `semipred(contr = )`. Not the smallest df of the gradient's coefficients: that
   depends on the coding of the factors. Kenward-Roger and Satterthwaite df were right. Since the profile limits of
   2026-12-23, not released (`test-response-diff.R`).
+- 2026-12-29: advice `smooths_left_out` (the maintainer's question: `contrastmeans(fit, ...)` against
+  `contrastmeans(fit$semer, ...)`). `pm_sr_semer_smooths()` (`R/semireg-engine.R`) keeps with `fit$semer`, as attribute
+  `semireg_smooths`, its smooth blocks and which variables have curves of their own; `pm_advice_semer()` (`R/advice.R`)
+  gives a caution when the differences, curves or slopes asked for leave out something the fit estimated, a note for
+  means under a common smooth (differences right), nothing for contrasts and tests there, for random curves
+  (`(s(x) | g)`) and for smooths with variance 0. Also from the result of `predictmeans(fit$semer)`. Smooth blocks are
+  no longer named as random factors with few levels (`few_re_levels`) by `varcomp()`, `se_ranef()`, `pm_check()` and
+  the front ends on `fit$semer`: `pm_check_re_levels()` leaves them out (`test-semireg-semer.R`).

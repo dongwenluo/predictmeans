@@ -453,8 +453,12 @@ pm_check_fit <- function(model) {
 ## Number of random-effect terms.
 pm_check_nre <- function(model) tryCatch(length(pm_ranef_list(model)), error = function(e) 0L)
 
-## Number of levels of each grouping factor of the random effects (NULL if none).
-pm_check_re_levels <- function(model) tryCatch(pm_re_levels(model), error = function(e) NULL)
+## Number of levels of each grouping factor of the random effects (NULL if none), the smooth blocks of a semireg() fit
+## left out: their "levels" are basis functions.
+pm_check_re_levels <- function(model) {
+  ng <- tryCatch(pm_re_levels(model), error = function(e) NULL)
+  ng[!names(ng) %in% pm_smooth_blocks(model)]
+}
 
 ## The data rows of the residuals (NULL if they cannot be matched).
 pm_check_frame <- function(model, n) {
