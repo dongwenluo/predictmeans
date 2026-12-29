@@ -14,8 +14,8 @@ followed by hand (see "How a block is finished").
 
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
-**State.** 2.0.2 is on CRAN; `main` is at PR #98 (`7f8a163`, merged 2026-12-25, all 9 checks green on `bf0cf80`);
-`local-dev` is there too; the cloud branch `claude/wizardly-gauss-gpqwr4` is active. In PR #98: results independent of units, the dwreml adapter (means part),
+**State.** 2.0.2 is on CRAN; `main` is at PR #99 (`baafbc0`, merged 2026-12-29, all 9 checks green on `4295314`);
+`local-dev` is there too; the cloud branch `claude/wizardly-gauss-gpqwr4` is active. In PR #98 (`7f8a163`, 2026-12-25): results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
 `se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
 `pm_fa()` and `pm_equation()` for dwreml fits; several responses (`lm(cbind())`, `vglm`, stacked `dwreml`);
@@ -23,7 +23,7 @@ lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits sho
 R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
 
-**PR #99 (open since 2026-12-29, cloud branch).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
+**In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
 `semipred(contr = )` for several contrasts of curves (`pm_sp_contrasts()`, `R/semipred.R`,
 `test-semipred-contrasts.R`); df of response-scale differences of GLMM means corrected (`test-response-diff.R`);
@@ -36,9 +36,12 @@ proportions with weights; `bootmodels()` of weighted `lmer` fits and of `glmmTMB
 residuals (`residplot()`, `pm_check()`) of `glmmTMB` fits of proportions. All 196 test files pass, R CMD check
 (without tests and PDF manual) 0 errors, 0 warnings, 0 notes, Rule 1 review done (2026-12-29). After that review,
 checks before the PR (the same model written in several ways; calls must not change the fit) gave two small fixes and
-`test-fit-unchanged.R` (related tests only re-run); they are in the next review's range. The first CI run found ties
-of refitted permutation statistics (`pm_perm_snap()`) and four tests that only pass in the C locale or with every
-suggested package; both fixed. Merge only on the maintainer's word.
+`test-fit-unchanged.R` (related tests only re-run); they are in the next review's range. CI then found, one run at a time:
+- ties of refitted permutation statistics (`pm_perm_snap()`), and tests that passed only in the C locale, with every
+  suggested package or on one machine (`bs = "fs"`): fixed;
+- `p.adj` of a simulated band against the band between two draws (`pm_sim_padj()`; also in 2.0.2): fixed;
+- lme4's stored deviance function reading freed memory (R 4.4; `pm_own_X()`; also in 2.0.2): SEs of
+  `semipred(unconditional = TRUE)` of 5.9 instead of 0.85: fixed. An R 4.4 job is the one that shows such faults: keep it.
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)
@@ -69,7 +72,9 @@ suggested package; both fixed. Merge only on the maintainer's word.
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
 2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
    merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
-   2026-12-29, 8 findings, all fixed with tests. For the next block's review: `09fd1705..HEAD` (those fixes).
+   2026-12-29, 8 findings, all fixed with tests. For the next review, in any case before a CRAN release:
+   `09fd1705..HEAD` (those fixes and the CI fixes of PR #99, which change numbers: `pm_perm_snap()`, `pm_sim_padj()`,
+   `pm_own_X()`).
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
    and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
@@ -114,8 +119,7 @@ their own, unless the maintainer asks. A problem found on the way that is not pa
 ### Shared state (whoever finishes a PR updates this part)
 
 - R package **predictmeans**: **2.0.2 is on CRAN** (accepted 2026-12-23; the tarball built from `9748609`, PR #96, md5
-  `b8e7d46863e5b3fd8407a0e0add99939`). The cloud branch is 2.0.2.9000 (development); `main` still has 2.0.2 until the
-  next PR. Tag `v2.0.2` is on `9748609` (moved there 2026-12-23). GitHub `dongwenluo/predictmeans`, default branch `main`: the
+  `b8e7d46863e5b3fd8407a0e0add99939`). `main` and both dev branches are 2.0.2.9000 (development). Tag `v2.0.2` is on `9748609` (moved there 2026-12-23). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
