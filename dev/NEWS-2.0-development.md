@@ -6690,3 +6690,11 @@ branch.
   around the critical value had p = 0.05 and a band without 0. `pm_sim_padj()` is now the inverse of that quantile
   (bands unchanged, p changes by less than one draw). Test: 2000 statistics at, between and outside the draws, five
   levels, t and normal scale (10 failures before).
+- 2026-12-29: CI (Ubuntu, R 4.4), PR 99: `test-kr.R:201`, SEs of `semipred(unconditional = TRUE)` of a centred
+  quadratic 0.98 for 0.84. A real fault, reproduced with R 4.4.3 from conda-forge (2 of 14 repetitions of that test,
+  SEs up to 6e6): the deviance function kept in the fit gave 247.3 for 261.1. lme4's C++ keeps the address of X;
+  `lFormula()`'s X is an ALTREP wrapper (after `attr<-`), whose data R moves when they are shared and asked for, so
+  the address pointed to freed memory (V held 2005^2, the X of the test's other fit). Not reproduced in R 4.6.2,
+  though X is a wrapper there too. `pm_own_X()` (`X + 0`, an ordinary matrix) at every maker of a deviance function
+  and `merPredD`; 54 repetitions without a failure, and a test that moves the data on purpose (fails in R 4.4 before).
+  lme4's own `lmer()` fits and `devFunOnly = TRUE` hold wrappers too (a report for lme4).

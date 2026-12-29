@@ -309,6 +309,8 @@ effective**. Check every change against all four before it is done:
   refits of permutation and bootstrap tests search as `lmer()` does, like the observed statistic. The printed
   `update()` call must run as printed (`pm_nlminb_control()`); judge a refit by finite coefficients and SEs too: lme4's
   `cs()` fits can have a right log-likelihood with NaN coefficients.
+  X goes to lme4's makers (`mkLmerDevfun()`, `mkGlmerDevfun()`, `merPredD$new()`) only through `pm_own_X()`
+  (2026-12-29): R can move a wrapped (ALTREP) X, and lme4 then reads freed memory.
   Never restore a deviance function from `getME(fit, "theta")` read again: lme4 shares that memory; keep a copy. The
   same for an offset given to `mkGlmerDevfun()` (2026-12-29); `test-fit-unchanged.R` checks that calls change no fit.
 - gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use

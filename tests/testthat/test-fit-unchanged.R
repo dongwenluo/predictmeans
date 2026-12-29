@@ -92,3 +92,33 @@ test_that("randomized quantile residuals of glmmTMB binomial fits equal glm's, h
   expect_equal(res(tmb(b ~ x)), ref, tolerance = 1e-5)
   expect_equal(res(tmb(f ~ x)), ref, tolerance = 1e-5)
 })
+
+test_that("the deviance function kept in a semireg() fit holds an X that R cannot move", {
+  skip_on_cran()
+  # lme4's C++ code keeps the address of X. R (seen in 4.4) moves a matrix held as a wrapper around shared data when
+  # the data are asked for; the function then read the memory of another object: SEs of 5.9 instead of 0.85
+  set.seed(1)
+  d <- expand.grid(r = 1:8, t = 1:10)
+  d$A <- gl(2, 1, 80)
+  d$g <- factor(d$r)
+  d$x <- runif(80)
+  d$y <- sin(6*d$x) + rnorm(80) + rnorm(8)[d$g]
+  l <- quiet(lme4::lmer(y ~ A + t + I(t^2) + (1 | g), d))
+  devs <- list(semireg = quiet(semireg(y ~ A + t + I(t^2) + s(x) + (1 | g), data = d))$semer@semireg_info$devfun,
+               lmer = pm_lmm_devfun(l))
+  for (k in names(devs)) {
+    f <- devs[[k]]
+    pp <- environment(f)$pp
+    th <- pp$theta + 0
+    before <- f(th)
+    X <- pp$X
+    attr(X, "a") <- 1                                          # (shares the data of pp$X, then asks for them)
+    invisible(crossprod(pp$X))
+    rm(X)
+    for (i in 1:20) {
+      gc()
+      z <- lapply(1:200, function(i) runif(length(pp$X)))
+    }
+    expect_identical(f(th), before, label = k)
+  }
+})

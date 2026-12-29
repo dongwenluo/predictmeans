@@ -563,8 +563,8 @@ pm_mer_unscale <- function(model) {
   if (!is.na(int)) b[int] <- b[int] - sum(b[col] * center[col])
   old <- model@pp
   pp <- tryCatch({
-    pp <- lme4::merPredD$new(X = Xr, Zt = old$Zt, Lambdat = old$Lambdat, Lind = old$Lind, theta = model@theta + 0,
-                             n = nrow(Xr))
+    pp <- lme4::merPredD$new(X = pm_own_X(Xr), Zt = old$Zt, Lambdat = old$Lambdat, Lind = old$Lind,
+                             theta = model@theta + 0, n = nrow(Xr))
     pp$updateXwts(old$Xwts + 0)
     pp$updateDecomp()
     pp

@@ -100,6 +100,9 @@ their own, unless the maintainer asks. A problem found on the way that is not pa
   and slope gets which variance is arbitrary there; REML 105.71 or 104.70 for the same data, rows shuffled), and so do
   its SEs and df. The df are right for the fit at hand. No advice says so yet; `semireg()` with `(s(x) | g)` is the choice
   to compare with (not checked).
+- lme4 itself (2.0-6, 2.1-0): the X inside an `lmer()` fit and `lmer(devFunOnly = TRUE)` can be an ALTREP wrapper whose
+  data R moves (R 4.4), which leaves lme4's C++ with the address of freed memory. predictmeans' own functions are safe
+  (`pm_own_X()`, 2026-12-29); not reported to lme4 yet (the maintainer's decision).
 - Simulated bands (`pm_sim_crit()`): the seed is fixed, but the draws go through `eigen()`, whose vectors have no fixed
   sign, so another machine (BLAS) gets other draws: `p.adj` near 0.05 differs by the simulation error (sd 0.002; seen:
   0.050 and 0.055). Draws through a Cholesky factor would be the same everywhere.

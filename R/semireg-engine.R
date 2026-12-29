@@ -220,7 +220,8 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
               nobs = n_fr, ndim = length(rho$lower))
     do.call(lme4::checkConv, a[intersect(names(a), names(formals(lme4::checkConv)))])
   }
-  dfl <- list(fr = lf$fr, X = lf$X, reTrms = reTrms, start = reTrms$theta, drop.unused.levels = drop_unused_levels)
+  dfl <- list(fr = lf$fr, X = pm_own_X(lf$X), reTrms = reTrms, start = reTrms$theta,
+              drop.unused.levels = drop_unused_levels)
   # GLMMs: the optimizer of each stage (glmerControl() holds two, lmerControl()
   # one for both), and glmerControl()'s PIRLS and stage-2 settings, as glmer()
   if (!gaus && inherits(control, "glmerControl")) dfl$control <- control
@@ -241,7 +242,7 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
   # and u by PIRLS) for the smoothing-parameter correction (pm_sr_uncond())
   if (!gaus) return(list(semer = glmm_fit(family), devfun = NULL,
                          devfun0 = function(X = dfl$X) {          # (X: another basis of the fixed effects)
-                           dfl$X <- X
+                           dfl$X <- pm_own_X(X)
                            do.call(lme4::mkGlmerDevfun, c(dfl, list(family = family)))
                          }))
   dfl$REML <- lf$REML
@@ -254,8 +255,9 @@ pm_sr_fit_lme4 <- function(lmerc, st, gaus, family, control, start, verbose, dro
     lme4::optimizeLmer(devfun, start = st, optimizer = here, calc.derivs = calc)
   }
   opt <- pm_sr_restart(devfun, run(start), run, keep, pm_sr_terms(reTrms$Zt, reTrms$Gp, reTrms$cnms),
-                       pm_lmm_search_devfun(function(X) do.call(lme4::mkLmerDevfun, replace(dfl, "X", list(X))),
-                                            dfl$X, dfl$REML))
+                       pm_lmm_search_devfun(function(X) {
+                         do.call(lme4::mkLmerDevfun, replace(dfl, "X", list(pm_own_X(X))))
+                       }, dfl$X, dfl$REML))
   list(semer = lme4::mkMerMod(environment(devfun), opt, reTrms, lf$fr, mc, lme4conv = conv(devfun, opt)),
        devfun = devfun, restart = attr(opt, "pm_restart"))
 }
