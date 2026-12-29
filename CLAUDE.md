@@ -87,6 +87,9 @@ effective**. Check every change against all four before it is done:
   without `DDFM=KR` (checked against a real SAS run); ML fits, GLMMs and glmmTMB: parameters taken as known.
 - `semipred(contr = )` test of equal curves is max-|t| over the covariate
   (simulated); never a Wald F test of the shrunken smooth coefficients.
+- `semipred(contr = )` with several contrasts (2026-12-29; families, weights): one simulation, `pm_sim_crit(by = )`: the
+  maximum over all points of all contrasts gives the band and `p.adj`, the maximum within a contrast its `p.value`; no
+  other adjustment on top. Rows of every contrast only from `pm_sp_contrasts()` (`R/semipred.R`).
 - Back-transformation of curves: one rule for `covariatemeans()` and
   `semipred()`, `pm_cov_back()` (`R/covariatemeans.R`).
 - Class probabilities and the mean class of ordinal fits (native and Bayesian) over other factors: each cell's
@@ -118,7 +121,8 @@ effective**. Check every change against all four before it is done:
   (`tests/testthat/test-nested.R`), where emmeans weights by the nesting
   hierarchy or gives NA.
 - `R/inference.R` (`pm_inference()`) decides covariance, df and their labels
-  for every front end; change a df or covariance rule there only.
+  for every front end; change a df or covariance rule there only. Inner-outer df of a response-scale difference are
+  those of the model-scale one (2026-12-29), never computed from its gradient.
 - Kenward-Roger of lmer fits: its q x q matrices are sparse for nested terms with many levels, decided only by
   `pm_kr_woodbury()` (`R/kr.R`, 2026-12-25); never `as.matrix()` one of them outside its dense branch.
 - Kenward-Roger (2026-11-21): `pm_vcov_kr()` (`R/kr.R`) handles lmer prior
@@ -137,7 +141,8 @@ effective**. Check every change against all four before it is done:
 - Permutation p-values are (b + 1)/(B + 1). `exact = TRUE` (drop the +1) is
   allowed only with `perms` of distinct columns, the user's complete
   enumeration; checked once in `pm_perm_exact()` (`R/perm-engine.R`),
-  otherwise ignored with a warning.
+  otherwise ignored with a warning. Statistics of refitted mixed models within 1e-3 of the observed one are
+  ties, only by `pm_perm_snap()` (2026-12-29).
 - Residual permutations of `lmer` fits (`permlmer()`, `permmodels(method =
   "raw")`) whiten with V = Z Lambda Lambda' Z' + diag(1/w)
   (`pm_whiten(A, pm_mer_resvar(model))`, `R/whiten.R`), add the offset to the
@@ -284,6 +289,14 @@ effective**. Check every change against all four before it is done:
   in `semireg()`; other packages' fitted models through an adapter (`pm_basis()` etc.). Never copy a basis
   another package provides, and never call an I-/C-spline basis a monotone/convex fit without constrained
   fitting.
+- semireg means, pairs, contrasts and joint tests (2026-12-29): SEs and df of every combination come from one basis,
+  `pm_sr_basis()` (`R/semireg-basis.R`), also kept in the result; contrasts of any result go through
+  `pm_basis_contrasts()` / `pm_basis_joint()` (`R/df-basis.R`). Means over empty cells: `pm_srm_common()`.
+- Refits and simulations of semireg fits (2026-12-29): only through `pm_sr_refit()` and `pm_simulate()`
+  (`R/semireg-resample.R`), never from the formula or lme4's `simulate()` (in `fit$semer` the smooths are placeholder
+  factors, and lme4 ignores the weights of `lmer` fits); a function that refits takes the fit through
+  `pm_semer_for_refits()` and stops for `fit$semer` alone (`pm_semer_refit_stop()`). `refit$weights` of a binomial fit
+  hold the trials only when the response is not `cbind()`; check a change with every way to write the response.
 - semireg REML restart (maintainer, 2026-12-23: "Keep it for all"; two starts 2026-12-24): a gaussian lme4 fit with
   some variances at 0 and others not is optimised twice more, from the zeros set to 1 and to 0.1, the highest REML kept
   (`pm_sr_restart()`, `R/semireg-engine.R`; advice `reml_restart`); from 1 alone rounding decided whether the better
@@ -296,12 +309,19 @@ effective**. Check every change against all four before it is done:
   refits of permutation and bootstrap tests search as `lmer()` does, like the observed statistic. The printed
   `update()` call must run as printed (`pm_nlminb_control()`); judge a refit by finite coefficients and SEs too: lme4's
   `cs()` fits can have a right log-likelihood with NaN coefficients.
-  Never restore a deviance function from `getME(fit, "theta")` read again: lme4 shares that memory; keep a copy.
+  X goes to lme4's makers (`mkLmerDevfun()`, `mkGlmerDevfun()`, `merPredD$new()`) only through `pm_own_X()`
+  (2026-12-29): R can move a wrapped (ALTREP) X, and lme4 then reads freed memory.
+  Never restore a deviance function from `getME(fit, "theta")` read again: lme4 shares that memory; keep a copy. The
+  same for an offset given to `mkGlmerDevfun()` (2026-12-29); `test-fit-unchanged.R` checks that calls change no fit.
 - gam covariance (maintainer, 2026-12-03): with no `vcov`, `gam` fits of non-gaussian families use
   `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
   `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in
   `pm_vcov_gam_default()` (`R/vcov.R`, called by `pm_inference()`); bam, several linear predictors and fits without
-  `Vc` keep `vcov(fit)`. df stay the residual df (= emmeans).
+  `Vc` keep `vcov(fit)`. df: the residual df (= emmeans) without random effects. With random effects as
+  `s(., bs = "re")` or `"fs"` (maintainer, 2026-12-29: "Make them the default"; gam, bam, scam) Satterthwaite df, only
+  from `pm_gam_satt_parts()` (`R/gam-random-df.R`), checked against lmer's `KR-expected`; the smoothing parameters of
+  ordinary smooths are held at their estimates, as `semireg()` does; `df_method = "residual"` gives the old ones, with
+  the advice `gam_residual_df`.
 
 ## Layout
 - `R/predictmeans.R` calls the stages in `R/predictmeans-stages.R`, ordinary
@@ -335,7 +355,8 @@ effective**. Check every change against all four before it is done:
   `@exportS3Method NULL`. Do not edit NAMESPACE by hand.
 
 ## Checks
-- Tests: `NOT_CRAN=true TESTTHAT_PARALLEL=TRUE TESTTHAT_CPUS=4 Rscript -e 'devtools::test()'` (about 11 minutes on
+- Tests (in a UTF-8 locale as CI, `LC_ALL=en_US.UTF-8`: in the C locale equations print ASCII and hide failures):
+  `NOT_CRAN=true TESTTHAT_PARALLEL=TRUE TESTTHAT_CPUS=4 Rscript -e 'devtools::test()'` (about 11 minutes on
   4 cores, 25 without the two TESTTHAT variables; the 1.1.1 reference tests only run with NOT_CRAN). Helpers shared by
   test files are in `tests/testthat/helper-*.R` (`quiet()`, `oats_fac()`, ...): look there before writing one. One file: `testthat::test_file(<file>, package =
   "predictmeans", load_package = "source")` (with `pkgload::load_all()` +

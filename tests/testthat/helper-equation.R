@@ -23,3 +23,11 @@ pm_eq_eval <- function(eq, line = 1, data = NULL, smooth_terms = NULL) {
   }
   rowSums(vapply(eq$lines[[line]]$rhs, function(t) rep_len(term_val(t), nrow(mf)), numeric(nrow(mf))))
 }
+
+## The text of a pm_equation() with ASCII names (sigma, (x)) in every locale: in UTF-8 it has Greek letters.
+eq_ascii <- function(eq) {
+  old <- Sys.getlocale("LC_CTYPE")
+  on.exit(suppressWarnings(Sys.setlocale("LC_CTYPE", old)))
+  suppressWarnings(Sys.setlocale("LC_CTYPE", "C"))
+  format(eq)
+}

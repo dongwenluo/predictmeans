@@ -64,12 +64,15 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
   } else if (identical(inf$df_type, "Satterthwaite") && inherits(va, "pm_satt")) {
     out$type <- "S"
     if (means_space) {
-      if (length(va$Jac_list) * m * m > max_size) return(NULL)
+      if (nrow(va$vcov_varpar) * m * m > max_size) return(NULL)
       kk <- function(M) K %*% tcrossprod(as.matrix(M), K)
-      out$satt <- structure(list(vcov_beta = kk(va$vcov_beta), Jac_list = lapply(va$Jac_list, kk),
-                                 vcov_varpar = va$vcov_varpar), class = class(va))
+      out$satt <- structure(list(vcov_beta = kk(va$vcov_beta),
+                                 Jac_list = if (inherits(va, "pm_gam_satt")) pm_gam_satt_dv(va, K, full = TRUE) else
+                                   lapply(va$Jac_list, kk),
+                                 vcov_varpar = va$vcov_varpar), class = "pm_satt")
+      out$satt$max_df <- va$max_df
     } else {
-      if (length(va$Jac_list) * p * p > max_size) return(NULL)
+      if (nrow(va$vcov_varpar) * p * p > max_size) return(NULL)
       out$satt <- va
     }
   } else {
@@ -85,7 +88,8 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
   if (out$type != "one") {
     k <- which(!is.na(means_df))[1]
     d <- if (!is.na(k)) tryCatch(pm_basis_df(out, diag(nrow(K))[k, , drop = FALSE]), error = function(e) NULL)
-    if (is.null(d) || abs(d - means_df[k]) > 1e-8 * max(1, abs(means_df[k]))) return(NULL)
+    # (both Inf: every variance estimated at 0 in a fit with a known scale, z tests)
+    if (is.null(d) || !isTRUE(d == means_df[k] || abs(d - means_df[k]) <= 1e-8 * max(1, abs(means_df[k])))) return(NULL)
   }
   out
 }
@@ -114,9 +118,30 @@ pm_basis_response <- function(e, m, o, bs) {
 
 ## df of each row of C (contrasts of the means) from a basis: the model's df functions on L = C K
 pm_basis_df <- function(bs, C) {
+  if (identical(bs$type, "semireg")) return(pm_sr_means_df(bs, C))          # (R/semireg-basis.R)
   L <- if (identical(bs$space, "means")) rbind(C) else rbind(C) %*% bs$K
   switch(bs$type, one = rep(bs$df, nrow(L)), io = as.numeric(pm_io_row_df(bs$io, bs$coef_names, L, bs$terms)), KR = as.numeric(pm_kr_ddf(L, bs$Phi, bs$PhiA)),
          S = as.numeric(pm_satt_ddf(L, bs$satt)), mv = pm_mv_df(L, bs$mv))
+}
+
+## Contrasts C of a result's means b (covariance V): estimate, SE, correlation 'R', df and 'cr' (contrasts on common
+## cells: none, such results stop in pm_result_basis()). One place for every class; semireg() fits have a rule for each
+## contrast (Kenward-Roger where the smooths cancel) and common cells: pm_sr_contrasts() (R/semireg-basis.R).
+pm_basis_contrasts <- function(bs, C, b, V, settings) {
+  if (bs$type == "semireg") return(pm_sr_contrasts(bs, C, b, V))
+  vc <- C %*% tcrossprod(V, C)
+  se <- sqrt(diag(vc))
+  no <- rep(FALSE, nrow(C))
+  list(est = C %*% b, se = se, R = as.matrix(vc / tcrossprod(se)), df = pm_basis_df(bs, C),
+       cr = list(sub = no, na = no, over = rep(NA_character_, nrow(C))), label = settings$df_method,
+       adjusted = isTRUE(settings$vcov_adjust))
+}
+
+## The joint tests of a result, one for each set of contrasts: c(df1, df2, F, p) in rows, attributes "over" and "label"
+pm_basis_joint <- function(bs, sets, V, settings) {
+  if (bs$type == "semireg") return(pm_sr_joint(bs, sets, V))
+  structure(t(vapply(sets, function(C) pm_basis_ftest(bs, C, V), numeric(4))), over = NA_character_,
+            label = settings$df_method)
 }
 
 ## Joint F test of C b = 0 from a basis: c(df1, df2, F, p), as pm_inference()$ftest() of the model; V: the result's
@@ -170,7 +195,8 @@ pm_refuse_other_result <- function(model, fun) {
 ## The basis of a result, or a stop that says to pass the model (never z tests in its place)
 pm_result_basis <- function(x, fun) {
   bs <- attr(x, "df_basis")
-  why <- if (!is.null(x$means$over) && any(!is.na(x$means$over))) "some means average over empty cells" else
+  over <- is.null(bs$cells) && !is.null(x$means$over) && any(!is.na(x$means$over))
+  why <- if (over) "some means average over empty cells" else
     if (is.null(bs)) paste0("this result keeps no df basis (df: ", x$settings$df_method, "; results made before ",
                             "2.0.3, permutation and Bayesian results, and other df rules have none)")
   if (!is.null(why)) stop(fun, "() of a predictmeans() result: ", why, ". Pass the model and the term instead.",

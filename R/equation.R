@@ -68,7 +68,9 @@
 #'   \item{\code{lmer}, \code{glmer}, \code{lme}, \code{gls}}{The residual structures of \code{lme} and \code{gls} are
 #'     written from the fit: variance functions (\code{varIdent}, \code{varPower}, \code{varExp}, \code{varFixed}) in
 #'     the error variance, correlations (\code{corAR1}, \code{corCAR1}, \code{corCompSymm}, \code{corSymm}) in the
-#'     notes.}
+#'     notes. Random terms over the levels of a factor, \code{(0 + time | id)} and the \code{diag()}, \code{cs()} and
+#'     \code{ar1()} terms of \pkg{lme4} 2.0, are written as a direct product: independent between the levels of
+#'     \code{id}, with one covariance matrix over those of \code{time}.}
 #'   \item{\code{dwreml}}{Any variance structure of the random terms and the residual, as a direct product of one matrix
 #'     per factor, e.g. \eqn{\epsilon \sim N(0, \sigma^2 \Sigma_{Row}(\rho_{Row}) \otimes \Sigma_{Col}(\rho_{Col}))} for
 #'     \code{ar1(Row):ar1(Col)}, with a sentence on each matrix: \code{ar1}, \code{sar}, \code{ear}, \code{cor},
@@ -78,9 +80,10 @@
 #'     left to \code{varcomp()} and \code{\link{pm_fa}()}). Other models (\code{pol}, \code{lin}, \code{own}, ...)
 #'     stop.}
 #'   \item{\code{glmmTMB}}{Families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta and tweedie; covariance
-#'     structures us, diag, homdiag, cs and homcs. The zero-inflation model (logit of the probability of a structural
-#'     zero) and the dispersion model (log of the dispersion parameter as \code{sigma()} of the fit gives it: theta for
-#'     nbinom2) are linear predictors with coefficients \eqn{\beta^{zi}}, \eqn{\beta^{disp}}.}
+#'     structures us, diag, homdiag, cs, homcs, and for the levels of a factor also ar1, hetar1, toep and homtoep. The
+#'     zero-inflation model (logit of the probability of a structural zero) and the dispersion model (log of the
+#'     dispersion parameter as \code{sigma()} of the fit gives it: theta for nbinom2) are linear predictors with
+#'     coefficients \eqn{\beta^{zi}}, \eqn{\beta^{disp}}.}
 #'   \item{\code{polr}, \code{clm}, \code{clmm}, \code{multinom}}{Ordinal fits (\code{clm} without nominal or scale
 #'     effects) as \eqn{g\{P(y \le c)\} = \theta_c - \eta}, the sign convention of MASS and ordinal (a positive effect
 #'     raises the chance of a higher class), with the thresholds \eqn{\theta_c} in the fitted form; \code{multinom} as

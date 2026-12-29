@@ -27,6 +27,8 @@
 #'   observation; Type II Wald chi-square; its \code{permlist} gives bootstrap p-values of the latent pairs in
 #'   \code{predictmeans()}). Responses of \code{lme} and \code{gls} models are simulated from
 #'   the null model's covariance of the data (random effects, correlation and variance structures).
+#'   \code{\link{semireg}} and \code{\link{semireg_tmb}} fits: the null model keeps the smooths, whose random
+#'   coefficients are drawn anew.
 #' @param nsim Number of simulated data sets, the default is 999.
 #' @param type The type of ANOVA table (as in \code{\link{permmodels}}): Type I gives sequential F statistics (for a
 #'   \code{glm} with a known dispersion, the deviance; \code{glmmTMB} has none and uses Type II), Types II and III
@@ -58,6 +60,8 @@ NULL
 #' @export
 bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "3"), seed = NULL, ncore = 1, ...) {
   model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  pm_semer_refit_stop(model, "bootmodels()")
+  model <- pm_semer_for_refits(model)                      # (semireg() fits: R/semireg-resample.R)
   pm_bayes_refuse(model, "bootmodels()")                  # (Bayesian fits: R/bayes-core.R)
   pm_defunct("bootmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_check_count(nsim, "nsim")                             # (R/checks.R)
@@ -71,7 +75,7 @@ bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "
          call. = FALSE)
   }
   if (!inherits(model, c("lm", "lme", "gls", "lmerMod", "glmerMod", "glmmTMB", "clmm"))) {
-    stop("bootmodels() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB and clmm models.", call. = FALSE)
+    stop("bootmodels() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB, clmm and semireg models.", call. = FALSE)
   }
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)

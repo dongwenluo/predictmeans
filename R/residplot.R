@@ -322,11 +322,10 @@ pm_qresid <- function(model, fam, mu) {
   } else on.exit(rm(".Random.seed", envir = globalenv()))
   set.seed(20261114)
   if (inherits(model, "glmmTMB")) {
-    yy <- stats::model.response(stats::model.frame(model))
-    if (is.matrix(yy)) { n <- rowSums(yy); y <- yy[, 1] } else {
-      n <- rep(1, length(yy))
-      y <- if (is.factor(yy)) as.numeric(yy != levels(yy)[1]) else yy
-    }
+    # (as fitted: successes and trials, also of a proportion with the trials as weights)
+    dat <- model$obj$env$data
+    y <- as.vector(dat$yobs)
+    n <- if (fam == "binomial" && length(dat$size)) as.vector(dat$size) else rep(1, length(y))
   } else {
     y <- if (inherits(model, "merMod")) lme4::getME(model, "y") else model$y
     n <- stats::weights(model)

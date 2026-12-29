@@ -563,8 +563,8 @@ pm_mer_unscale <- function(model) {
   if (!is.na(int)) b[int] <- b[int] - sum(b[col] * center[col])
   old <- model@pp
   pp <- tryCatch({
-    pp <- lme4::merPredD$new(X = Xr, Zt = old$Zt, Lambdat = old$Lambdat, Lind = old$Lind, theta = model@theta + 0,
-                             n = nrow(Xr))
+    pp <- lme4::merPredD$new(X = pm_own_X(Xr), Zt = old$Zt, Lambdat = old$Lambdat, Lind = old$Lind,
+                             theta = model@theta + 0, n = nrow(Xr))
     pp$updateXwts(old$Xwts + 0)
     pp$updateDecomp()
     pp
@@ -616,6 +616,7 @@ pm_unpad <- function(model, unscale = TRUE) {
     if (inherits(attr(model@frame, "na.action"), "exclude")) model@frame <- om(model@frame)
     if (unscale) model <- pm_mer_unscale(model)
   } else if (!isS4(model) && is.list(model)) {
+    model <- pm_tmb_name_smooths(model)                      # (glmmTMB's own s(): R/foreign.R)
     if (inherits(model$na.action, "exclude")) class(model$na.action) <- "omit"
     for (nm in intersect(c("model", "frame"), names(model))) {
       if (inherits(attr(model[[nm]], "na.action"), "exclude")) model[[nm]] <- om(model[[nm]])

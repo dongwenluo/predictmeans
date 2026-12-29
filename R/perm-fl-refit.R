@@ -33,8 +33,13 @@ pm_lmm_parts.lmerMod <- function(model) {
   Wof <- function(m) pm_mer_whiten(m)
   bars <- vapply(pm_findbars(stats::formula(model)),
                  function(b) paste0("(", paste(deparse(b), collapse = ""), ")"), "")
-  d <- pm_refit_data(model)
+  sr <- pm_semer_fit(model)                                 # (a semireg() fit: R/semireg-resample.R)
+  d <- if (is.null(sr)) pm_refit_data(model)
   fit_reduced <- function(XN) {
+    if (!is.null(sr)) {
+      m0 <- pm_sr_refit(sr, y = y, X = XN)
+      return(list(f0 = as.vector(XN %*% lme4::fixef(m0)), W = Wof(m0)))
+    }
     dd <- d
     dd$.pm_y <- y
     dd$.pm_X <- XN
@@ -178,6 +183,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
     failures <- max(failures, sum(bad))
     S <- matrix(NA_real_, 1 + length(tk$cols), nperm)
     S[, !bad] <- unlist(res[!bad])
+    S <- pm_perm_snap(S, c(tk$value, t_obs[tk$cols]))
     cn <- paste0("coef:", colnames(X)[tk$cols])
     pval[k] <- pm_perm_p(tk$value, S[1, ], exact)
     pval[cn] <- pm_perm_p(t_obs[tk$cols], S[-1, , drop = FALSE], exact)
@@ -236,7 +242,7 @@ pm_perm_fl_refit_t <- function(perm, L, model, ncore = 1, joint = FALSE) {
   s0 <- stats(P$coefvcov(model))
   one <- function(i) stats(P$coefvcov(P$refit_full((f0 + R0$W$mult(e0[idx[, i]]))[back])))
   sims <- pm_perm_drop(pm_perm_map(seq_len(perm$nperm), one, ncore, P$packages))
-  S <- matrix(unlist(sims$res), nrow = nrow(L) + 1)
+  S <- pm_perm_snap(matrix(unlist(sims$res), nrow = nrow(L) + 1), s0)
   k <- nrow(L)
   # joint = TRUE: the observed |t|, the k x B matrix of permuted |t| (for
   # max-|t|), and the joint Wald F of all rows, observed and permuted
@@ -255,6 +261,9 @@ pm_working_lmm <- function(model) {
   if (any(vapply(pm_re_terms(model), function(tm) tm$nl >= n, logical(1)))) {
     stop("A random effect with one level per observation cannot be used on the working scale; use refit = FALSE.",
          call. = FALSE)
+  }
+  if (!is.null(pm_semer_fit(model))) {                      # (the smooths' designs kept: R/semireg-resample.R)
+    return(pm_semer_for_refits(pm_sr_refit(pm_semer_fit(model), y = wk$z, resvar = wk$resvar, whole = TRUE)))
   }
   d <- pm_refit_data(model)
   d$.pm_z <- wk$z

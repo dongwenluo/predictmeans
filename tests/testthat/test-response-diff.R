@@ -98,3 +98,46 @@ test_that("response differences have their own df (Kenward-Roger of the response
   expect_equal(pb$pairs$response.adj.conf.low[1], pair_limits(pb, 1, exp, qnorm(1 - 0.05 / 6))[1], tolerance = 1e-8)
   expect_null(predictmeans(g, "tension", adj = "tukey")$pairs$response.adj.conf.low)
 })
+
+test_that("GLMM (inner-outer df): a response-scale difference has the df of the model-scale one, whatever the coding", {
+  skip_on_cran()
+  set.seed(12)
+  d <- expand.grid(k = 1:10, B = factor(c("u", "v")), id = factor(1:30))
+  d$A <- factor(c("a", "b", "c"))[as.integer(d$id) %% 3 + 1]
+  d$y <- rpois(nrow(d), exp(0.8 + 0.5*(d$A == "b") + 0.3*(d$B == "v") + rnorm(30, 0, 0.4)[d$id]))
+  d2 <- d
+  contrasts(d2$A) <- contr.sum(3)
+  contrasts(d2$B) <- contr.helmert(2)
+  m <- lme4::glmer(y ~ A*B + (1 | id), family = poisson, data = d)
+  m2 <- lme4::glmer(y ~ A*B + (1 | id), family = poisson, data = d2)
+  pm <- predictmeans(m, "A:B", adj = "none")
+  p <- pm$pairs
+  # A changes between the 30 clusters (27 df), B within them: the limits were computed with the within df for every pair
+  expect_equal(p$df[p$contrast == "a:u - b:u"], 27)
+  expect_gt(p$df[p$contrast == "a:u - a:v"], 500)
+  expect_null(p$response.df)
+  # so they leave out 0 exactly when the model-scale test is significant
+  expect_equal(p$response.conf.low > 0 | p$response.conf.high < 0, p$p.value < 0.05)
+  lim <- c("response", "response.conf.low", "response.conf.high")
+  expect_equal(predictmeans(m2, "A:B", adj = "none")$pairs[lim], p[lim], tolerance = 1e-3, ignore_attr = TRUE)
+  # by hand: the extremes over the region of the two means with qt(0.975, 27), independent-clusters pair
+  i <- match("a:u - b:u", p$contrast)
+  a <- pm$means[pm$means$B == "u" & pm$means$A %in% c("a", "b"), ]
+  th <- seq(0, 2*pi, length.out = 20001)
+  r <- (a$std.error[1]^2 + a$std.error[2]^2 - p$std.error[i]^2)/(2*prod(a$std.error))
+  q <- qt(0.975, 27)
+  g <- exp(a$estimate[1] + q*a$std.error[1]*cos(th)) -
+    exp(a$estimate[2] + q*a$std.error[2]*(r*cos(th) + sqrt(1 - r^2)*sin(th)))
+  expect_equal(c(p$response.conf.low[i], p$response.conf.high[i]), range(g), tolerance = 1e-5)
+  # contrastmeans() from the fit and from the result, and the curves of a line
+  k <- contrastmeans(m, "A:B", "pairwise", adj = "none")$contrasts
+  expect_null(k$response.df)
+  k2 <- contrastmeans(pm, "pairwise", adj = "none")$contrasts
+  o <- match(p$contrast, k$contrast)                       # (the other order of the pairs)
+  expect_equal(k[o, lim], p[lim], tolerance = 1e-6, ignore_attr = TRUE)
+  expect_equal(k2[o, lim], p[lim], tolerance = 1e-6, ignore_attr = TRUE)
+  mk <- lme4::glmer(y ~ A*k + (1 | id), family = poisson, data = d)
+  cv <- covariatemeans(mk, "A", "k", contr = c("b", "a"))$pairs
+  expect_null(cv$response.df)
+  expect_equal(cv$response.conf.low > 0 | cv$response.conf.high < 0, cv$p.value < 0.05)
+})

@@ -9,7 +9,8 @@
 #' \code{autoplot()} draws a result of \code{\link{covariatemeans}} or \code{\link{semipred}} as a \pkg{ggplot2}
 #' object (a \pkg{plotly} widget for \code{type = "3d"}): the curves with their bands and the data, surfaces as
 #' filled contours, slopes (\code{semipred(deriv = )}) with the line at zero, or the difference of two curves
-#' (\code{contr}). It reads the tables of the result only, so the layout can be changed without computing again.
+#' (\code{contr}; several contrasts of the curves: a panel for each). It reads the tables of the
+#' result only, so the layout can be changed without computing again.
 #' \code{plot(x, ...)} draws the same plot (it takes the arguments of \code{autoplot()}).
 #' \code{plot = TRUE} in \code{covariatemeans()} and \code{semipred()} prints it, and \code{$plt} of the result
 #' holds it; their \code{plot_args} (superseded) give the same arguments under their 1.x names. Those settings are
@@ -100,7 +101,7 @@ autoplot.pm_curves <- function(object, type = NULL, group = NULL, panel = NULL,
   if (type %in% c("surface", "3d") && length(cv) != 2) stop("type = \"", type, "\" needs two covariates.", call. = FALSE)
   if (type == "lines" && length(cv) != 1) stop("type = \"lines\" needs one covariate; use type = \"surface\".",
                                                call. = FALSE)
-  if (type == "difference") return(pm_curve_diff_plot(object, scale, interval, title, sty))
+  if (type == "difference") return(pm_curve_diff_plot(object, scale, interval, title, sty, scales))
   slopes <- !is.null(object$slopes)
   tab <- if (slopes) object$slopes else object$means
   vars <- if (setequal(s$modelterm, cv)) character(0) else strsplit(s$modelterm, ":", fixed = TRUE)[[1]]
@@ -316,11 +317,13 @@ pm_curve_3d <- function(pd, obs, cv, zlab, sty) {
 
 ## The plot of the difference of two curves from the pairs table (one
 ## covariate: pm_diff_plot(); two: filled contours with marks where the band
-## leaves out zero).
-pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
+## leaves out zero). Several contrasts: a panel for each.
+pm_curve_diff_plot <- function(x, scale, interval, title, sty, scales = "fixed") {
   s <- x$settings
   p <- x$pairs
   cv <- s$covariate
+  multi <- !is.null(s$contr_weights)
+  dif <- if (multi && is.null(p$level1)) "Contrast" else "Difference"
   simult <- "adj.conf.low" %in% names(p)
   kind <- intersect(c("ratio", "odds.ratio"), names(p))
   kind <- if (length(kind)) kind else "none"
@@ -353,11 +356,15 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
   if (length(cv) == 2) {
     resp <- back && scale == "response"
     pd <- p[cv]
+    if (multi) pd$.contrast <- factor(p$contrast, levels = s$contrast)
     pd$.y <- if (resp) p$response else p$estimate
     pd$.y[is.infinite(pd$.y)] <- NA
     sig <- pd[tab$significant %in% TRUE, , drop = FALSE]
     lev <- s$contrast
-    ttl <- if (is.null(title)) paste("Factor", s$modelterm, "level", lev[1], "vs level", lev[2],
+    ttl <- if (is.null(title) && multi) paste0(dif, "s of the surfaces of '", s$modelterm, "'; marks: where the ",
+                                               (1 - s$level) * 100, "% ", if (simult) "simultaneous band" else "CI",
+                                               " leaves out 0") else
+      if (is.null(title)) paste("Factor", s$modelterm, "level", lev[1], "vs level", lev[2],
                                      "with Points at the Area out of", (1 - s$level) * 100,
                                      if (simult) "% simultaneous band" else
                                        if (identical(s$inference, "Bayesian")) "% credible interval" else "% CI") else if (!isFALSE(title)) title
@@ -365,9 +372,11 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
       ggplot2::geom_contour_filled(ggplot2::aes(z = .data$.y)) +
       ggplot2::geom_point(data = sig, ggplot2::aes(x = .data[[cv[1]]], y = .data[[cv[2]]]), colour = sty$surface_points,
                           size = 2.5, shape = 22, inherit.aes = FALSE) +
-      ggplot2::labs(x = cv[1], y = cv[2], fill = paste0("Difference (", lev[1], " - ", lev[2], ")",
+      ggplot2::labs(x = cv[1], y = cv[2],
+                    fill = paste0(if (multi) dif else paste0("Difference (", lev[1], " - ", lev[2], ")"),
                                                         if (resp) ", response scale")) +
       pm_theme() + ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5))
+    if (multi) plt <- plt + ggplot2::facet_wrap(ggplot2::vars(.data$.contrast))
     if (!is.null(ttl)) plt <- plt + ggplot2::ggtitle(pm_wrap_title(ttl, 11))
     return(plt)
   }
@@ -376,25 +385,35 @@ pm_curve_diff_plot <- function(x, scale, interval, title, sty) {
     if (back) tab$response.LL <- tab$response.UL <- tab$response.diff
     if (kind != "none") tab[[paste0(kind, ".LL")]] <- tab[[paste0(kind, ".UL")]] <- tab[[kind]]
   }
+  if (multi) tab$contrast <- factor(p$contrast, levels = s$contrast)
   res <- list(table = tab, significant = x$significant, kind = if (back) kind else "none", back = back)
   test <- s$test
-  test <- if (!is.null(test$df1)) c(numDF = test$df1, denDF = test$df2, F = test$statistic, p.value = test$p.value) else
+  if (multi) {
+    # (all the contrasts together: the smallest adjusted p-value of their max-|t| tests)
+    test <- if (all(is.finite(test$p.adj))) c(p.value = min(test$p.adj))
+  }
+  test <- if (multi) test else if (!is.null(test$df1)) {
+    c(numDF = test$df1, denDF = test$df2, F = test$statistic, p.value = test$p.value)
+  } else
     if (!is.null(test$statistic)) c(maxt = test$statistic, p.value = test$p.value)
   bt <- s$back_transform
   adjusted <- !is.null(bt) && grepl("bias adjusted", bt$estimate)
   typical <- !is.null(bt) && grepl("typical cluster", bt$estimate)
-  plt <- pm_diff_plot(res, cv, s$contrast, s$modelterm, s$level, if (simult) "simultaneous" else "pointwise", scale,
-                      test, mtitle = if (!isFALSE(title)) title, typical = typical, adjusted = adjusted, style = sty)
+  plt <- pm_diff_plot(res, cv, if (!multi) s$contrast, s$modelterm, s$level,
+                      if (simult) "simultaneous" else "pointwise", scale, test, scales = scales, dif = dif,
+                      mtitle = if (!isFALSE(title)) title, typical = typical, adjusted = adjusted, style = sty)
   clipped <- isTRUE(attr(plt, "pm_clipped"))
   if (isFALSE(title)) plt <- plt + ggplot2::labs(title = NULL)
   d <- s$deriv
   if (!is.null(d) && d > 0) {
     q <- if (d == 1) "slopes" else "curvatures"
-    plt <- plt + ggplot2::labs(y = paste0("The difference of the ", q, " (d", if (d == 2) "2", "/d", cv,
+    plt <- plt + ggplot2::labs(y = paste0(if (dif == "Contrast") "The contrast" else "The difference", " of the ", q,
+                                           " (d", if (d == 2) "2", "/d", cv,
                                           if (d == 2) "2", ")"))
     if (!is.null(plt$labels$title) && is.null(title)) {
-      plt <- plt + ggplot2::ggtitle(sub("^Difference between", paste("Difference between the", q, "of"),
-                                        plt$labels$title))
+      plt <- plt + ggplot2::ggtitle(sub("^(Contrasts|Differences) of the curves", paste("\\1 of the", q),
+                                        sub("^Difference between", paste("Difference between the", q, "of"),
+                                            plt$labels$title)))
     }
   }
   cap <- pm_clip_caption(pm_advice_plot_caption(x, marks = FALSE, gaps = TRUE), clipped)
@@ -491,7 +510,7 @@ pm_curve_add_plot <- function(out, args, draw = FALSE) {
   if (length(args)) attr(out, "plot_args") <- args
   i <- match("plt", names(out))
   if (!is.na(i)) {
-    if (is.null(plt)) out <- out[-i] else out[i] <- list(plt)
+    out[[i]] <- plt                                 # (no plot: removed; out[-i] would drop the class and the advice)
   }
   out
 }

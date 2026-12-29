@@ -1,0 +1,176 @@
+## contrastmeans() and pm_joint() on semireg() fits and on their predictmeans() results: the numbers of the pairs,
+## smooths included (R/semireg-basis.R)
+
+sc_data <- function() {
+  set.seed(7)
+  d <- expand.grid(x = 1:8, A = factor(c("a1", "a2", "a3")), Block = factor(1:6))
+  d$wp <- interaction(d$Block, d$A)
+  d$B <- factor(ifelse((d$x + as.integer(d$Block)) %% 2 == 0, "b1", "b2"))
+  d$y <- 5 + sin(d$x/2)*(1 + (d$A == "a3")) + rnorm(6, 0, .4)[d$Block] + rnorm(18, 0, .3)[d$wp] + rnorm(nrow(d), 0, .5)
+  d$cnt <- rpois(nrow(d), exp(.5 + .3*(d$A == "a2") + .2*sin(d$x/2) + rnorm(6, 0, .3)[d$Block]))
+  d
+}
+pair_cols <- c("contrast", "estimate", "std.error", "df", "conf.low", "conf.high", "statistic", "p.value", "p.adj")
+expect_pairs <- function(k, pm, tol = 1e-8) {
+  expect_equal(k$contrasts[pair_cols], pm$pairs[pair_cols], tolerance = tol, ignore_attr = TRUE)
+}
+
+test_that("a curve for each level: contrasts = pairs, from the fit, a result and a saved result; F = t^2", {
+  skip_on_cran()
+  m <- quiet(semireg(y ~ A + s(x, by = A, k = 5) + (1 | Block) + (1 | wp), data = sc_data()))
+  pm <- predictmeans(m, "A", adj = "holm")
+  k <- contrastmeans(m, "A", "pairwise", adj = "holm")
+  expect_pairs(k, pm)
+  expect_match(k$settings$df_method, "Satterthwaite")
+  expect_false(k$settings$vcov_adjust)
+  f <- tempfile()
+  saveRDS(pm, f)
+  expect_equal(contrastmeans(readRDS(f), "pairwise", adj = "holm")$contrasts, k$contrasts)
+  unlink(f)
+  # a general contrast: from the design and the covariance of the coefficients
+  des <- pm_semi_design(m, "A", NULL, NULL, NULL, m$data)
+  l <- c(1, -.5, -.5)
+  L <- drop(l %*% as.matrix(des$D_mx))
+  k1 <- contrastmeans(m, "A", l, joint = TRUE)
+  expect_equal(k1$contrasts$estimate, sum(L * des$beta_u), tolerance = 1e-10)
+  expect_equal(k1$contrasts$std.error, des$sig.epsHat * sqrt(drop(L %*% as.matrix(des$sm_Cov) %*% L)),
+               tolerance = 1e-10)
+  expect_equal(k1$contrasts$df, pm_sr_satt_ddf(m, rbind(L), des$cov_idx), tolerance = 1e-6)
+  expect_equal(k1$joint$statistic, k1$contrasts$statistic^2, tolerance = 1e-8)
+  expect_equal(k1$joint$p.value, k1$contrasts$p.value, tolerance = 1e-6)
+  # at another value of the covariate: through the result
+  p5 <- predictmeans(m, "A", covariate = c(x = 5))
+  expect_equal(contrastmeans(p5, "pairwise")$contrasts$p.value, p5$pairs$p.value, tolerance = 1e-8)
+  # the joint test does not depend on how "equal means" is written; F = the Wald form of the means
+  j <- pm_joint(m, "A")
+  expect_equal(j$statistic, pm_joint(p5 <- predictmeans(m, "A"), ctrmatrix = "eff")$statistic, tolerance = 1e-8)
+  C <- rbind(c(1, -1, 0), c(1, 0, -1))
+  b <- C %*% coef(p5)
+  expect_equal(j$statistic, drop(t(b) %*% solve(C %*% vcov(p5) %*% t(C), b))/2, tolerance = 1e-8)
+  expect_identical(as.numeric(j$df1), 2)
+  expect_true(j$df2 > 10 && j$df2 < 60)
+  # the user's df
+  k10 <- contrastmeans(m, "A", l, df_method = 10, joint = TRUE)
+  expect_equal(k10$contrasts$df, 10)
+  expect_equal(k10$joint$df2, 10)
+})
+
+test_that("mgcv: a contrast of the same REML model has gam()'s estimate and conditional SE", {
+  skip_on_cran()
+  d <- sc_data()
+  m <- quiet(semireg(y ~ A + s(x, by = A, k = 5), data = d))
+  g <- mgcv::gam(y ~ A + s(x, by = A, k = 5), data = d, method = "REML")
+  nd <- data.frame(A = levels(d$A), x = 5)
+  l <- c(1, -.5, -.5)
+  L <- l %*% predict(g, nd, type = "lpmatrix")
+  op <- options(predictmeans.semi_unconditional = FALSE)
+  on.exit(options(op))
+  k <- contrastmeans(predictmeans(m, "A", covariate = c(x = 5)), l)$contrasts
+  expect_equal(k$estimate, drop(L %*% coef(g)), tolerance = 1e-3)
+  expect_equal(k$std.error, sqrt(drop(L %*% vcov(g) %*% t(L))), tolerance = 1e-3)
+})
+
+test_that("a common smooth: the smooths cancel, Kenward-Roger as for the lmer fit, contrasts and joint tests", {
+  skip_on_cran()
+  m <- quiet(semireg(y ~ A * B + s(x, k = 5) + (1 | Block) + (1 | wp), data = sc_data()))
+  C <- list(a = c(1, -.5, -.5), b = c(0, 1, -1))
+  adj <- if (requireNamespace("mvtnorm", quietly = TRUE)) "mvt" else "holm"
+  k <- contrastmeans(m, "A", C, joint = TRUE, adj = adj)
+  r <- quiet(contrastmeans(m$semer, "A", C, joint = TRUE, adj = adj))
+  num <- setdiff(names(k$contrasts), c("contrast", "p.method", "p.adj", "adj.conf.low", "adj.conf.high"))
+  expect_equal(k$contrasts[num], r$contrasts[num], tolerance = 1e-6)
+  expect_equal(k$contrasts$p.adj, r$contrasts$p.adj, tolerance = 2e-3)
+  expect_equal(unlist(k$joint[1:4]), unlist(r$joint[1:4]), tolerance = 1e-6)
+  expect_identical(k$settings$df_method, "Kenward-Roger (adjusted SEs)")
+  expect_true(k$settings$vcov_adjust)
+  j <- pm_joint(m, "A:B", by = "B")
+  jr <- quiet(pm_joint(m$semer, "A:B", by = "B"))
+  expect_equal(as.data.frame(j)[2:5], as.data.frame(jr)[2:5], tolerance = 1e-6, ignore_attr = TRUE)
+  # a contrast that is no comparison uses the smooth: its df are not Kenward-Roger's
+  mix <- contrastmeans(m, "A", list(mean = c(1, 0, 0), diff = c(1, -1, 0)))
+  expect_match(mix$settings$df_method, "1 of 2 contrasts")
+  pm <- predictmeans(m, "A")
+  expect_equal(mix$contrasts$std.error[1], pm$means$std.error[1], tolerance = 1e-10)
+  # without the adjustment: unadjusted SEs, Satterthwaite (that they are smaller: test-advice-semireg.R)
+  k0 <- contrastmeans(m, "A", "pairwise", vcov_adjust = FALSE)
+  expect_pairs(k0, predictmeans(m, "A", vcov_adjust = FALSE, adj = "none"))
+})
+
+test_that("'atvar' results (means in another order), generalized and glmmTMB fits: contrasts = pairs", {
+  skip_on_cran()
+  d <- sc_data()
+  m <- quiet(semireg(y ~ A * B + s(x, by = A, k = 5) + (1 | Block) + (1 | wp), data = d))
+  pm <- predictmeans(m, "A:B", atvar = "B", adj = "bonferroni")
+  k <- contrastmeans(pm, contrast_family(pm, "pairwise", by = "B"), adj = "bonferroni")
+  expect_equal(k$contrasts[pair_cols[-1]], pm$pairs[pair_cols[-1]], tolerance = 1e-8, ignore_attr = TRUE)
+  expect_equal(pm_joint(pm, by = "A")$p.value, pm_joint(m, "A:B", by = "A")$p.value, tolerance = 1e-8)
+  g <- quiet(semireg(cnt ~ A + s(x, k = 5) + (1 | Block) + (1 | wp), data = d, family = poisson))
+  pg <- predictmeans(g, "A", adj = "none")
+  kg <- contrastmeans(g, "A", "pairwise", joint = TRUE)
+  expect_pairs(kg, pg)
+  expect_equal(kg$contrasts$ratio, pg$pairs$ratio)
+  expect_identical(as.numeric(kg$joint$df2), min(pg$pairs$df))
+  skip_if_not_installed("glmmTMB")
+  t <- quiet(semireg_tmb(y ~ A + s(x, by = A, k = 5) + (1 | Block), data = d, REML = TRUE))
+  expect_pairs(contrastmeans(t, "A", "pairwise"), predictmeans(t, "A", adj = "none"))
+  tn <- quiet(semireg_tmb(cnt ~ A + s(x, k = 5) + (1 | Block), data = d, family = glmmTMB::nbinom2))
+  expect_pairs(contrastmeans(tn, "A", "pairwise"), predictmeans(tn, "A", adj = "none"))
+})
+
+test_that("empty cells: pairs, contrasts and joint tests of a semireg fit on the cells the means share", {
+  skip_on_cran()
+  d <- subset(sc_data(), !(A == "a1" & B == "b2"))
+  # (before 2.0.3: the pairs compared a1 over b1 with a2 over b1 and b2, and the warning said they did not)
+  m <- quiet(semireg(y ~ A * B + s(x, k = 5) + (1 | Block) + (1 | wp), data = d))
+  expect_warning(pm <- predictmeans(m, "A", adj = "none"), "use the cells both means have")
+  r <- quiet(predictmeans(m$semer, "A", adj = "none"))
+  expect_identical(pm$pairs$over, c("B b1", "B b1", NA))
+  expect_identical(pm$means$over, c("B b1", NA, NA))
+  cols <- c(pair_cols[-1], "over")
+  expect_equal(pm$pairs[cols], r$pairs[cols], tolerance = 1e-6, ignore_attr = TRUE)
+  expect_true("empty_cells" %in% advice(pm)$id)
+  k <- quiet(contrastmeans(m, "A", list(a = c(1, -.5, -.5)), joint = TRUE))
+  kr <- quiet(contrastmeans(m$semer, "A", list(a = c(1, -.5, -.5)), joint = TRUE))
+  expect_equal(k$contrasts[pair_cols[-1]], kr$contrasts[pair_cols[-1]], tolerance = 1e-6)
+  expect_identical(k$contrasts$over, "B b1")
+  j <- quiet(pm_joint(m, "A"))
+  expect_equal(unlist(j[1:4]), unlist(quiet(pm_joint(m$semer, "A"))[1:4]), tolerance = 1e-6)
+  expect_identical(j$over, "B b1")
+  expect_true("contrast_common_cells" %in% advice(j)$id)
+  # a curve for each level: the pair is that of the two cells
+  m2 <- quiet(semireg(y ~ A * B + s(x, by = A, k = 5) + (1 | Block) + (1 | wp), data = d))
+  p2 <- quiet(predictmeans(m2, "A"))
+  c2 <- quiet(predictmeans(m2, "A:B"))$pairs
+  num <- c("estimate", "std.error", "df", "p.value")
+  c2 <- c2[c2$level1 == "a1:b1" & c2$level2 == "a2:b1", num]
+  expect_equal(p2$pairs[1, num], c2, tolerance = 1e-6, ignore_attr = TRUE)
+  # (a result does not keep the fit: common cells need the model)
+  expect_error(contrastmeans(p2, "pairwise"), "average over empty cells")
+})
+
+test_that("what semireg() fits cannot use in contrastmeans() and pm_joint() stops with the reason", {
+  skip_on_cran()
+  m <- quiet(semireg(y ~ A + s(x, k = 5), data = sc_data()))
+  # ('weights' as predictmeans(): test-semireg-weights.R)
+  k <- c("estimate", "std.error", "df", "p.value")
+  expect_equal(quiet(contrastmeans(m, "A", "pairwise", weights = "rows"))$contrasts[k],
+               quiet(predictmeans(m, "A", weights = "rows"))$pairs[k], ignore_attr = TRUE)
+  expect_error(contrastmeans(m, "A", "pairwise", vcov = "HC3"), "vcov")
+  expect_error(contrastmeans(m, "A", "pairwise", permlist = list()), "permlist")
+  expect_error(contrastmeans(m, "A"), "ctrmatrix")
+  expect_error(pm_joint(m, "A", df_method = "Satterthwaite"), "their own rule")
+  expect_error(pm_joint(m, "A", mean_type = "lp2"), "mean_type")
+})
+
+test_that("pm_joint(by = ) lists the levels in their order when a cell is empty", {
+  skip_on_cran()
+  set.seed(10)
+  d <- expand.grid(r = 1:3, A = factor(1:3), F = factor(1:3), B = factor(1:4))
+  d$x <- runif(nrow(d))
+  d$y <- d$x + rnorm(4, 0, 0.3)[d$B] + rnorm(nrow(d), 0, 0.3)
+  d <- d[!(d$A == 1 & d$F == 2), ]
+  f <- suppressMessages(semireg(y ~ A*F + s(x, k = 4) + (1 | B), data = d))
+  j <- suppressWarnings(suppressMessages(pm_joint(f, "A:F", by = "F")))
+  expect_identical(as.character(j$F), c("1", "2", "3"))
+  expect_identical(j$df1, c(2, 1, 2))
+})

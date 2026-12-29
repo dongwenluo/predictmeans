@@ -173,7 +173,10 @@ test_that("predictmeans() works for gam models and matches predict.gam", {
   mt <- mt[order(mt$B, mt$A), ]
   expect_equal(mt$Mean, round(as.vector(pg$fit), 4))
   expect_equal(mt$SE, round(as.vector(pg$se.fit), 5))
-  expect_equal(mt$Df[1], round(g$df.residual, 2))
+  # (the block's intercept cancels in no mean: Satterthwaite df, below the residual df; test-gam-random-df.R)
+  expect_lt(mt$Df[1], g$df.residual)
+  expect_equal(suppressMessages(predictmeans(g, "A:B", df_method = "residual"))$mean_table$Df[1],
+               round(g$df.residual, 2))
 })
 
 test_that("predictmeans() works with transformed covariates", {

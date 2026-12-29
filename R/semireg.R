@@ -78,8 +78,9 @@
 #' that
 #' basis and its penalties, and \code{gam()}'s own \code{t2()} when there are no other random effects. \code{te()} is
 #' fitted
-#' as \code{t2()} (with a message): its overlapping penalties cannot be written as random effects; \code{ti()} is not
-#' available.
+#' as \code{t2()} (with a message): its overlapping penalties cannot be written as random effects; \code{ti()},
+#' \code{bs = "ad"} and \code{bs = "sz"} are not available (for the same reason; \code{mgcv::gam()} fits them, and
+#' \code{predictmeans()} takes that fit).
 #' @section A basis of your own:
 #' A basis \code{bs = "user"} must give the same row for the same covariate value whatever data it is given, as
 #' prediction
@@ -226,7 +227,11 @@
 #'     \code{formula()} gives the formula as written.
 #' }
 #' Its elements:
-#' \item{semer}{The fitted \code{lmer} or \code{glmer} model (class \code{semerMod} for gaussian fits).}
+#' \item{semer}{The fitted \code{lmer} or \code{glmer} model (class \code{semerMod} for gaussian fits). Its smooths are
+#'   random effects, so \code{predictmeans()}, \code{contrastmeans()} and other functions called on \code{fit$semer}
+#'   hold them at 0 (advice \code{smooths_left_out} says so): call them on the \code{semireg()} fit itself. So also
+#'   \code{\link{permmodels}()}, \code{\link{bootmodels}()}, \code{\link{CookD}()} and
+#'   \code{\link[=simulate.semireg]{simulate}()}, which refit the model or draw from it.}
 #' \item{call}{The call of \code{semireg()}.}
 #' \item{data}{A data.frame with generated variables in the fitting.}
 #' \item{fomul_vars}{Name of variables in the formula of semireg model.}
@@ -443,9 +448,13 @@ pm_semireg_lme4 <- function(formula, data, family = NULL, REML = TRUE,
                        names(st$Zt), s2 = if (gaus) 1 else stats::sigma(semer)^2)
   }
   # what a refit needs (tests of the smooth terms, anova.semireg())
+  # (a cbind() response brings its trials itself: lme4's stored weights are weights x trials)
+  w_fit <- semer@resp$weights
+  y <- stats::model.response(semer@frame)
+  if (!gaus && is.matrix(y)) w_fit <- ifelse(rowSums(y) > 0, w_fit/rowSums(y), 1)
   refit <- list(engine = "lme4", formula = st$formula, data = st$data, smoothZ = st$smoothZN,
                 family = if (gaus) NULL else family, REML = REML,
-                control = control, weights = semer@resp$weights,
+                control = control, weights = w_fit,
                 offset = if (any(semer@resp$offset != 0)) semer@resp$offset)
   pm_sr_result(semer, st, mc, info, list(lmerc = lmerc, devfun0 = fit$devfun0, refit = refit))
 }

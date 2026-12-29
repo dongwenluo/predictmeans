@@ -379,17 +379,44 @@ pm_lmm_search_devfun <- function(make, X, reml) {
 ## and Lambdat.
 pm_lmm_devfun <- function(model, X = NULL) {
   g <- function(nm) lme4::getME(model, nm)
-  th <- g("theta") + 0
-  Lt <- g("Lambdat")
-  Lt@x <- Lt@x + 0
-  rt <- list(Zt = g("Zt"), theta = th, Lind = g("Lind"), Lambdat = Lt, lower = g("lower"), flist = g("flist"),
-             cnms = model@cnms, Gp = g("Gp"))
-  f <- lme4::mkLmerDevfun(model@frame, if (is.null(X)) g("X") else X, rt, REML = lme4::isREML(model), start = th)
+  rt <- pm_re_parts(g)
+  th <- rt$theta
+  f <- lme4::mkLmerDevfun(model@frame, pm_own_X(if (is.null(X)) g("X") else X), rt, REML = lme4::isREML(model),
+                          start = th)
   f(th)
   cov <- pm_mer_cov(model)
   if (!pm_mer_has_rho(cov)) return(f)
   e <- environment(f)
   pm_devfun_par(f, pm_mer_theta_fun(model, cov), e$pp, e$resp)
+}
+
+## The fixed-effects matrix for lme4's makers of deviance functions, in memory that stays where it is. lme4's C++ code
+## keeps the address of X. After a change of its attributes R holds a large matrix as a "wrapper" around shared data
+## (ALTREP), which it moves to a new address when the data are asked for again; the old memory is freed and used for
+## something else, and the deviance function goes on with those numbers (2026-12-29, R 4.4: SEs of semipred() with
+## unconditional = TRUE of 5.9 instead of 0.85, from the X of another fit). A sum is an ordinary matrix.
+pm_own_X <- function(X) X + 0
+
+## The random-effect pieces of a fit for lme4's makers of deviance functions, in memory of their own
+pm_re_parts <- function(g) {
+  Lt <- g("Lambdat")
+  Lt@x <- Lt@x + 0
+  list(Zt = g("Zt"), theta = g("theta") + 0, Lind = g("Lind"), Lambdat = Lt, lower = g("lower"), flist = g("flist"),
+       cnms = g("cnms"), Gp = g("Gp"))
+}
+
+## The deviance function of a glmer fit from its own X and Z (weights and offset from its model frame): of (theta,
+## beta), or of theta for nAGQ = 0
+pm_glmm_devfun <- function(model) {
+  g <- function(nm) lme4::getME(model, nm)
+  rt <- pm_re_parts(g)
+  nAGQ <- g("devcomp")$dims[["nAGQ"]]
+  fr <- model@frame
+  # (a copy: lme4 writes offset + X beta into the memory of the offset it is given, here the fit's own)
+  if (!is.null(fr[["(offset)"]])) fr[["(offset)"]] <- fr[["(offset)"]] + 0
+  f <- lme4::mkGlmerDevfun(fr, pm_own_X(g("X")), rt, family = stats::family(model), nAGQ = 0L)
+  f(rt$theta)
+  if (nAGQ > 0) lme4::updateGlmerDevfun(f, rt, nAGQ = nAGQ) else f
 }
 
 ## The deviance function 'f' of theta as one of other parameters; its environment holds 'pp' and 'resp' as lme4's does.

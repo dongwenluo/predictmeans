@@ -453,8 +453,12 @@ pm_check_fit <- function(model) {
 ## Number of random-effect terms.
 pm_check_nre <- function(model) tryCatch(length(pm_ranef_list(model)), error = function(e) 0L)
 
-## Number of levels of each grouping factor of the random effects (NULL if none).
-pm_check_re_levels <- function(model) tryCatch(pm_re_levels(model), error = function(e) NULL)
+## Number of levels of each grouping factor of the random effects (NULL if none), the smooth blocks of a semireg() fit
+## left out: their "levels" are basis functions.
+pm_check_re_levels <- function(model) {
+  ng <- tryCatch(pm_re_levels(model), error = function(e) NULL)
+  ng[!names(ng) %in% pm_smooth_blocks(model)]
+}
 
 ## The data rows of the residuals (NULL if they cannot be matched).
 pm_check_frame <- function(model, n) {
@@ -545,7 +549,7 @@ pm_check_zeros <- function(model, nsim = 200) {
   if (is.null(kind) || !kind %in% c("poisson", "negbin")) return(NULL)
   y <- tryCatch(stats::model.response(stats::model.frame(model)), error = function(e) NULL)
   if (!is.numeric(y) || is.matrix(y)) return(NULL)
-  sims <- tryCatch(suppressWarnings(suppressMessages(pm_with_seed(20261121, stats::simulate(model, nsim = nsim)))),
+  sims <- tryCatch(suppressWarnings(suppressMessages(pm_with_seed(20261121, pm_simulate(model, nsim)))),
                    error = function(e) NULL)
   if (is.null(sims)) return(NULL)
   z <- vapply(sims, function(s) sum(as.matrix(s) == 0), numeric(1))

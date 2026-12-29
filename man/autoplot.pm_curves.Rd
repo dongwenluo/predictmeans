@@ -58,7 +58,8 @@ A \code{ggplot} object, or for \code{type = "3d"} a \pkg{plotly} widget. Add to 
 \code{autoplot()} draws a result of \code{\link{covariatemeans}} or \code{\link{semipred}} as a \pkg{ggplot2}
 object (a \pkg{plotly} widget for \code{type = "3d"}): the curves with their bands and the data, surfaces as
 filled contours, slopes (\code{semipred(deriv = )}) with the line at zero, or the difference of two curves
-(\code{contr}). It reads the tables of the result only, so the layout can be changed without computing again.
+(\code{contr}; several contrasts of the curves: a panel for each). It reads the tables of the
+result only, so the layout can be changed without computing again.
 \code{plot(x, ...)} draws the same plot (it takes the arguments of \code{autoplot()}).
 \code{plot = TRUE} in \code{covariatemeans()} and \code{semipred()} prints it, and \code{$plt} of the result
 holds it; their \code{plot_args} (superseded) give the same arguments under their 1.x names. Those settings are

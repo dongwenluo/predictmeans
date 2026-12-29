@@ -133,6 +133,11 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
     Omega_u_list <- numeric(0)
     for (tm in re) {
       nc <- length(tm$comps)
+      # (a smooth of glmmTMB's own: one variance, its coefficients are no terms)
+      if (tm$group %in% pm_tmb_smooths(model)) {
+        tm$comps <- "(Intercept)"
+        nc <- 1
+      }
       for (k in seq_len(nc)) {
         nm <- sub("\\.\\(Intercept\\)$", "", paste(tm$group, tm$comps[k], sep = "."))
         cols <- tm$cols[seq(k, length(tm$cols), by = nc)]

@@ -20,7 +20,12 @@
 ## A term gets the df of the stratum of its innermost column (nlme's
 ## fixDF$terms); means (rows that use the intercept) take the df of their
 ## term, so all the means of a term share one df whatever the coding, while
-## contrasts take the smallest df of the coefficients they use.
+## contrasts take the smallest df of the coefficients they use. A difference or
+## contrast of back-transformed means takes the df of the same contrast on the
+## model scale: its gradient h'(a) x_a - h'(b) x_b uses the intercept, so it
+## would be taken for a mean (457 df for treatments of whole clusters with 27),
+## and with the smallest df of its coefficients the answer would depend on the
+## coding of the factors.
 
 ## The fixed-effect design and the grouping factors of a model; 'drop':
 ## grouping factors left out (the smooth blocks of a semireg() fit, which

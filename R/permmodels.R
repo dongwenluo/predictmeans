@@ -3,14 +3,15 @@
 #' @description
 #' Permutation t tests of the coefficients of the fixed effects and permutation F (or chi-square) tests of the
 #' terms of a model fitted by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
-#' \code{glmmTMB} or \code{gam}. p-values are (b + 1)/(B + 1): b of the B permuted statistics at least as large as
-#' the observed one. Results are the same for any \code{ncore}.
+#' \code{glmmTMB}, \code{gam} or \code{\link{semireg}}. p-values are (b + 1)/(B + 1): b of the B permuted statistics
+#' at least as large as the observed one. Results are the same for any \code{ncore}.
 #' @usage
 #' permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3), 
 #'   test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
 #'   method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...)
 #' @param model Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
-#'   \code{glmer}, \code{glmmTMB}, \code{gam}, \code{bam} or \code{ordinal::clmm}. For a \code{clmm}, each main-effect
+#'   \code{glmer}, \code{glmmTMB}, \code{gam}, \code{bam}, \code{\link{semireg}}, \code{\link{semireg_tmb}} or
+#'   \code{ordinal::clmm}. For a \code{clmm}, each main-effect
 #'   term of a variable applied to whole clusters (constant within the clusters of a random effect) is tested by
 #'   re-randomising it: its values are relabelled among the clusters within strata (the other cluster-level
 #'   variables, such as fixed blocks, and coarser random effects the clusters are nested in), the model refitted and its
@@ -151,6 +152,10 @@
 #'     line is in every reduced model. The tests are those of the parametric terms (\code{anova()} of the fit tests the
 #'     smooths), without refits, as with \code{refit = FALSE}. Comparisons between few groups of a \code{bs = "re"} term
 #'     then reject too often, as above: fit those with \code{lmer} or \code{\link{semireg}}.}
+#'   \item{\code{semireg} and \code{semireg_tmb}}{As \code{lmer}, \code{glmer} and \code{glmmTMB}, the smooths being
+#'     random effects whose variances (smoothing parameters) are estimated again in every refit. The tests are those of
+#'     the fixed effects in \code{anova()} of the fit, which also tests the smooths; the result cannot be given to
+#'     \code{predictmeans()} as \code{permlist}: use \code{\link{semipred}(contr = )} for curves.}
 #' }
 #' Type III tests are of the sum-to-zero hypotheses (as SAS), whatever the contrasts of the fit.
 #'
@@ -234,6 +239,8 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
                        test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
                        method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...) {
   model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields (R/foreign.R)
+  pm_semer_refit_stop(model, "permmodels()")
+  model <- pm_semer_for_refits(model)                      # (semireg() fits: R/semireg-resample.R)
   pm_bayes_refuse(model, "permmodels()")                  # (Bayesian fits: R/bayes-core.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("permmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
@@ -310,6 +317,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   if (nperm==0) stop("permutation can't produce useful data!")
   failnote <- pm_perm_failnote(failures)
   exact <- pm_perm_complete(exact, failures)   # (R/perm-engine.R)
+  mixed <- inherits(model, c("merMod", "lme", "gls", "glmmTMB"))         # (iterative refits: pm_perm_snap())
 
   # lmer: the tables with Satterthwaite df and p-values (as lmerTest's), however
   # the model was fitted (R/anova.R)
@@ -318,6 +326,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 	model_tTable <- if (!is.null(lt)) lt$coef else pm_coef_table(model)
     Tvalue <- colnames(model_tTable)[grep("value", colnames(model_tTable))][1] 
     T_coef <- sapply(permmod, function(x) abs(x[[3]][, Tvalue]))
+    if (mixed) T_coef <- pm_perm_snap(T_coef, abs(model_tTable[, Tvalue]))
     Tper.p <- pm_perm_p(abs(model_tTable[, Tvalue]), T_coef, exact)
 	if ("(Intercept)" %in% rownames(model_tTable)) Tper.p[1] <- NA
 	COEFFICENTS <- round(cbind(model_tTable, "Perm_p_value"=Tper.p),4)
@@ -338,6 +347,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
     }
   }
   T_terms <- sapply(permmod, function(x) x[[2]][, stats_value])
+  if (mixed) T_terms <- pm_perm_snap(T_terms, key_anova[, stats_value])
   stats.p <- pm_perm_p(key_anova[, stats_value], T_terms, exact)
   if ("(Intercept)" %in% rownames(key_anova)) stats.p[1] <- NA
   dist <- pm_perm_dist(key_anova[, stats_value], T_terms, stats.p, rownames(key_anova),
@@ -500,7 +510,7 @@ pm_perm_raw.lmerMod <- function(model, data, seed, perms, nperm, type, test_stat
   Ls <- if (type %in% c("I", "1")) pm_type1_L(getME(model, "X"), attr(terms(model), "term.labels")) else NULL
   one <- function(k, map3) {
     r <- idx[, k]
-    rfitmodel <- pm_mer_refit(model, xbeta[r] + W$mult(wterrors[r]))
+    rfitmodel <- pm_quiet(pm_mer_refit(model, xbeta[r] + W$mult(wterrors[r])))    # (singular fits: not said each time)
     if (class(rfitmodel)[1] %in% c("lmerMod", "glmerMod")) pm_perm_stats(rfitmodel, type, test_statistic, Ls, map3)
   }
   packages <- "lme4"

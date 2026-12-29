@@ -82,8 +82,8 @@ is the df. gam and gamm4 give the residual df, but these means and pairs rest on
   - semireg's bases work in `s()` (P1, P2).
 - Cons:
   - Random effects only as `s(g, bs = "re")`: slow for many levels, and no correlated random slopes.
-  - predictmeans gives the residual df: limits that cover too little in designed experiments, 0.92 against
-    0.94-0.96 above.
+  - predictmeans gave the residual df: limits that cover too little in designed experiments, 0.92 against
+    0.94-0.96 above. Since 2026-12-29 Satterthwaite df are the default (`dev/sim-gam-random-df/`).
 
 **`gamm4()`**
 - The lme4 random structure of semireg (it is the same model), but predictmeans reads its `$gam` with the residual
@@ -108,7 +108,7 @@ is the df. gam and gamm4 give the residual df, but these means and pairs rest on
 
 **Summary:** for designed experiments (blocks, whole plots, subjects) use `semireg()`, or `semireg_tmb()` for its
 families and AR1. For large observational data, shape constraints, `te()`/`ti()` or location-scale families use
-gam, bam or scam, keeping in mind that their df are residual df.
+gam, bam or scam.
 
 ## Vignette (`vignettes/smooth.Rmd.orig`)
 
@@ -116,6 +116,28 @@ gam, bam or scam, keeping in mind that their df are residual df.
   SEs and df 165 against 15, followed by the coverage table above.
 - A new section, "semireg(), semireg_tmb() or another fitter?": a short table of when to use which, with the timing
   line.
+
+## Contrasts and joint tests (2026-12-29)
+
+`contrastmeans()` and `pm_joint()` take `semireg()` fits and their `predictmeans()` results. The rule for a contrast of
+the means: the smooths cancel (fixed effects only) -> Kenward-Roger, as `lmer`; else Satterthwaite with the smoothing
+parameters held; generalized fits: the strata's df. The joint F uses Kenward-Roger when the smooths cancel in every row,
+else Fai and Cornelius' df from Satterthwaite's. Size in split plots with 4 blocks: 5.3% (contrast) and 5.4% (joint, a
+curve per treatment); the same F from `gam()` on its residual df: 8.8% (`dev/sim-semireg-contrasts/`).
+
+## Several contrasts of curves (2026-12-29)
+
+`semipred(contr = "pairwise")`, another family or weights. One simulation of the estimates gives the largest |t| over all
+points of all contrasts (band, `p.adj`) and within each contrast (`p.value`). No Bonferroni or Holm step on top: the
+joint maximum already counts points and contrasts, with their correlation. Size with four equal curves: 4.6%
+(4 blocks), 4.0% (8 blocks), 1.4% (Poisson, 6 blocks); without it 17, 16 and 7% (`dev/sim-semipred-contrasts/`).
+
+## Permutation, bootstrap, Cook's distance, simulation (2026-12-29)
+
+`permmodels(fit)`, `bootmodels(fit)`, `CookD(fit)`: the mixed model with the smooths as random effects, each refit
+with the smooths' own designs (`pm_sr_refit()`) and new smoothing parameters; the tests are those of the fixed effects
+of `anova(fit)`. `simulate(fit)` keeps the estimated curves by default: the curve is the same in a new experiment, the
+blocks are not. bootmodels() draws new curves, as its null model says (random coefficients).
 
 ## Questions for an outside check
 
@@ -128,6 +150,15 @@ gam, bam or scam, keeping in mind that their df are residual df.
    `lme4::lmer()`-based fits for n of 10,000 or more?
 4. Check: does `gamm4()` refuse `te()` smooths and ask for `t2()`, because the penalties of `te()` overlap and
    cannot be written as independent random-effect blocks?
+5. Check: in a mixed model with a penalized spline per treatment, is the difference of two treatment means at one time a
+   linear combination of fixed and random (spline) coefficients, so that the Kenward-Roger adjustment for fixed effects
+   does not apply to it?
+6. Check: for a joint F test of several such contrasts, is Fai and Cornelius' (1996) df, from the Satterthwaite df of
+   the orthogonalized contrasts, an accepted choice (as in lmerTest)?
+7. Check: does the critical value from the simulated maximum of |t| over all covariate points and all pairs of curves
+   control the familywise error over both at once, so that no further adjustment for the number of pairs is needed?
+8. Check: does lme4's `simulate()` for an `lmer()` fit with prior weights draw every observation with variance sigma^2,
+   not sigma^2/w?
 
 ### Outside-check answers (2026-12-23), each tested
 1. Holds (yes, with the same basis, the re terms left out of the mean, and gam's default `Vp`). A split plot (6 blocks,

@@ -14,6 +14,7 @@ pm_dw_eq_models <- list(
   ear = list(cor = TRUE, name = "EAR(1)", text = "simultaneous autoregression with correlated errors (competition)"),
   cor = list(cor = TRUE, name = "uniform", text = "between any two levels"),
   corg = list(cor = TRUE, name = "general", text = "one for each pair of levels"),
+  toep = list(cor = TRUE, name = "Toeplitz", text = "between levels r and s, one for each distance in their order"),
   us = list(cor = FALSE, name = "unstructured"), chol = list(cor = FALSE, name = "unstructured"),
   ante = list(cor = FALSE, name = "antedependence"), rr = list(cor = FALSE), vm = list(cor = FALSE))
 
@@ -130,7 +131,8 @@ pm_dw_eq_matrix <- function(z, sect = "") {
   S <- pm_eq_mat(switch(z$base, rr = "Lambda", vm = "K", diag = "D", "Sigma"), z$sub,
                  idx = if (nzchar(z$v) || z$base %in% c("us", "chol", "ante", "corg", "diag")) sect else "")
   own <- switch(z$v, h = "a variance for each level", v = "one variance", "")
-  rho <- pm_eq_sym("rho", z$sub, sup = if (z$base == "ar1") "|r - s|" else "", subtext = TRUE, idx = sect)
+  rho <- pm_eq_sym("rho", z$sub, sup = if (z$base == "ar1") "|r - s|" else "", subtext = TRUE,
+                   idx = if (z$base == "toep") "|r - s|" else sect)
   where <- switch(z$base,
     rr = list(paste0(": the loadings of the levels", of, " on ", length(z$levels), " factor",
                      if (length(z$levels) > 1) "s", ".")),
@@ -138,7 +140,7 @@ pm_dw_eq_matrix <- function(z, sect = "") {
     diag = list(paste0(": a diagonal matrix, a variance for each level", of, ".")),
     if (d$cor) c(list(if (!nzchar(own)) paste0(": the ", d$name, " correlation matrix", of) else
                    paste0(": the covariance matrix", of, ": ", own, ", and ", d$name, " correlations")),
-                 if (z$base %in% c("ar1", "cor")) list(": ", rho, " ") else list(", "), list(d$text, ".")) else
+                 if (z$base %in% c("ar1", "cor", "toep")) list(": ", rho, " ") else list(", "), list(d$text, ".")) else
       list(paste0(": the ", d$name, " covariance matrix", of, ".")))
   node <- if (z$base == "rr") pm_eq_prod(S, pm_eq_mat("Lambda", z$sub, hat = "t")) else
     if (isTRUE(d$cor) && z$base != "corg") {
@@ -268,7 +270,7 @@ pm_dw_eq_values <- function(s, x, s2, group, type, sect = "") {
       next
     }
     if (z$base %in% c("us", "chol", "ante")) {
-      V <- pm_dw_vc_matrix(z$base, x[z$par], length(lev)) * s2
+      V <- if (is.null(z$V)) pm_dw_vc_matrix(z$base, x[z$par], length(lev)) * s2 else z$V
       sd <- sqrt(diag(V))
       out <- c(out, lapply(seq_along(lev), function(i) line("sigma", tag(paste0(first, lev[i])), V[i, i], "2")))
       if (length(lev) <= 5) {

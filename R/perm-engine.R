@@ -202,6 +202,18 @@ pm_perm_p <- function(obs, sims, exact = FALSE, digits = 6, rel_tol = NULL) {
   p
 }
 
+## Statistics of mixed models refitted to permuted data ('sims', a row per test), those that equal the observed ones set
+## to them. The optimiser stops at slightly different points: refits to the unpermuted data differed from the fit by up
+## to 1.2e-4 of the statistic (or 1e-5 near 0), and rounding (pm_perm_p()) then took up to 14% of the equal
+## statistics as smaller (p = 0.5 for 1 with the identity permutation; 420 fits of lmer, lme, glmer and semireg,
+## 2026-12-29).
+pm_perm_snap <- function(sims, obs) {
+  o <- rep_len(as.vector(obs), length(sims))
+  same <- which(abs(sims - o) <= pmax(1e-3 * abs(o), 1e-5))
+  sims[same] <- o[same]
+  sims
+}
+
 ## |t| of the contrasts in the rows of rK for each refit in a permlist (a list
 ## of lists with $coef and $vcov): a k x B matrix. Only the variances are
 ## formed (rowSums((K V) * K), not the k x k K V K': 10 times faster at 50 means).
@@ -353,8 +365,10 @@ pm_perm_vcov_adjust <- function(model, permlist, vcov_adjust, vcov_adjust_defaul
 ## not available for GLMMs).
 pm_perm_auto_method <- function(model) {
   if (inherits(model, "clmm")) return("raw")                    # (clmm: whole clusters, R/perm-clmm.R)
-  fl <- vapply(class(model), function(k) !is.null(utils::getS3method("pm_fl_design", k, optional = TRUE,
-                                                                     envir = asNamespace("predictmeans"))), NA)
+  has <- function(k) !is.null(utils::getS3method("pm_fl_design", k, optional = TRUE,
+                                                 envir = asNamespace("predictmeans")))
+  # (is(): an lmerMod class of another package, or semireg()'s semerMod)
+  fl <- vapply(if (isS4(model)) methods::is(model) else class(model), has, NA)
   # (aov with Error() and semireg fits have their own messages and routes)
   if (!any(fl) && !inherits(model, c("semireg", "aovlist"))) {
     stop("permmodels() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and clmm models, not ",

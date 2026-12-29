@@ -8,7 +8,8 @@ CookD(model, group=NULL, plot=TRUE, id=3, ...)
 }
 \arguments{
 \item{model}{Model object returned by \code{aov} (without \code{Error()}), \code{lm}, \code{glm}, \code{gls},
-\code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{gam}.}
+\code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}, \code{\link{semireg}} or
+\code{\link{semireg_tmb}} (the fixed effects, each refit with its own smoothing parameters).}
 
 \item{group}{Optional name (in "quotes") of a variable whose levels are deleted one at a time (e.g. the
 clusters of a mixed model); the default \code{NULL} deletes single observations.}
@@ -26,7 +27,8 @@ Invisibly, the Cook's distances (named by observation or group).
 }
 \description{
 Cook's distances of the observations (or groups of observations) of a model fitted by \code{aov}, \code{lm},
-  \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{mgcv::gam}, with a plot.
+  \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{mgcv::gam} or
+  \code{\link{semireg}}, with a plot.
 }
 \details{
 Cook's distance of an observation (or of a group of observations, \code{group}) is

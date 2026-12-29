@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-25)
+# Handover: predictmeans (state at 2026-12-29)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -10,18 +10,35 @@ The next sessions may be run by an AI other than Claude. Everything needed is in
 Claude-only tools except the review agent, whose checklist is in `.claude/agents/rule1-reviewer.md` and can be
 followed by hand (see "How a block is finished").
 
-## Status and next steps (2026-12-25): start here
+## Status and next steps (2026-12-29): start here
 
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
-**State.** 2.0.2 is on CRAN; `main` is at PR #97 (`0fa2df0`); the cloud branch `claude/wizardly-gauss-gpqwr4` is active and
-ahead of `main` (PR #98 open since 2026-12-25). Done on it since PR #97: results independent of units, the dwreml adapter (means part),
+**State.** 2.0.2 is on CRAN; `main` is at PR #98 (`7f8a163`, merged 2026-12-25, all 9 checks green on `bf0cf80`);
+`local-dev` is there too; the cloud branch `claude/wizardly-gauss-gpqwr4` is active. In PR #98: results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
 `se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
 `pm_fa()` and `pm_equation()` for dwreml fits; several responses (`lm(cbind())`, `vglm`, stacked `dwreml`);
 `pm_publish()` tables of `heritability()` and `R2_model()`.
 R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
+
+**PR #99 (open since 2026-12-29, cloud branch).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
+their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
+`semipred(contr = )` for several contrasts of curves (`pm_sp_contrasts()`, `R/semipred.R`,
+`test-semipred-contrasts.R`); df of response-scale differences of GLMM means corrected (`test-response-diff.R`);
+advice `smooths_left_out` for results from `fit$semer` (`pm_advice_semer()`, `test-semireg-semer.R`) (2026-12-29).
+Then the gaps of the list below: Satterthwaite df by default for `gam`, `bam`, `scam` fits with random effects
+(`R/gam-random-df.R`), semireg means with weights and on the response scale, resampling and simulation of semireg fits
+(`R/semireg-resample.R`), structured random terms in `pm_equation()`. Corrected on the way, wrong also in CRAN 2.0.2:
+tests of smooths and random effects of binomial `semireg()` fits with `cbind()` and `semireg_tmb()` fits of
+proportions with weights; `bootmodels()` of weighted `lmer` fits and of `glmmTMB` fits of proportions; quantile
+residuals (`residplot()`, `pm_check()`) of `glmmTMB` fits of proportions. All 196 test files pass, R CMD check
+(without tests and PDF manual) 0 errors, 0 warnings, 0 notes, Rule 1 review done (2026-12-29). After that review,
+checks before the PR (the same model written in several ways; calls must not change the fit) gave two small fixes and
+`test-fit-unchanged.R` (related tests only re-run); they are in the next review's range. The first CI run found ties
+of refitted permutation statistics (`pm_perm_snap()`) and four tests that only pass in the C locale or with every
+suggested package; both fixed. Merge only on the maintainer's word.
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)
@@ -51,20 +68,44 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
    (i) an article on dwreml's variance structures, above all AR1 x AR1 spatial models: done
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
 2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
-   is open: merge (merge commit) when every check of its head commit is green and the maintainer says so.
-3. CRAN release (suggested as 2.1.0): only when the maintainer asks.
-4. The paper outline and the Piepho note: with the maintainer.
+   merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
+   2026-12-29, 8 findings, all fixed with tests. For the next block's review: `09fd1705..HEAD` (those fixes).
+3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
+   review"). (1) contrasts
+   and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
+   curves: done. (3) `gam()` fits with `s(., bs = "re")` on the residual df (10% false positives with 4
+   blocks): done, Satterthwaite df are the default (the maintainer, 2026-12-29).
+   (4) `predictmeans()` of semireg fits with `weights`, `average = "response"`, overall means of zero-inflated fits:
+   done. (5) messages for `glmmTMB` fits with their own `s()`, `bs = "ad"` and `"sz"` in `semireg()`: done. (6) few
+   blocks: the pairs hold 5% also with 3 or 4 blocks, no change needed (`dev/sim-semireg-few-blocks/`). (7)
+   `bootmodels()`, `permmodels()`, `CookD()`, `simulate()` for semireg fits (`R/semireg-resample.R`) and `ar1()` and
+   other structures in `pm_equation()`: done.
+4. CRAN release (suggested as 2.1.0, late January 2027: CRAN asks for 1-2 months between releases, and `main` corrects
+   wrong results of 2.0.2): only when the maintainer asks. Before it: the reverse dependency `eda4treeR` against `main`.
+5. The paper outline and the Piepho note: with the maintainer.
 
 **Reviews (the maintainer, 2026-12-25: keep the necessary ones):** one Rule 1 review per finished block, before its PR.
 Its findings get the smallest fix and a test; the fixes are covered by the next block's review, not by a review of
 their own, unless the maintainer asks. A problem found on the way that is not part of the block goes in the list below.
 
 **Known problems, not fixed:**
+- `gamm()$gam` and `gamm4()$gam` fits use the residual df: the `gam` part does not hold the random effects, so neither
+  Satterthwaite df nor the advice `gam_residual_df` can be given.
 - `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE`: when the data were changed after the fit, the means are
   of the changed data, without a word (also in `main`). A trial check stopped 4 right calls of 116 (`survreg()` with
   `cluster()`), so it was not kept (dev log, 2026-12-25).
 - Prediction-error SEs of `se_ranef()` for ML fits, GLMMs and `glmmTMB` take the variance parameters as known, so their
   limits are too short in small trials (REML fits allow for them since 2026-12-25). Not tried for GLMMs.
+- `gam()` with `s(x, g, bs = "fs")`: mgcv's own fit depends on the row order and the machine (which part of a curve's level
+  and slope gets which variance is arbitrary there; REML 105.71 or 104.70 for the same data, rows shuffled), and so do
+  its SEs and df. The df are right for the fit at hand. No advice says so yet; `semireg()` with `(s(x) | g)` is the choice
+  to compare with (not checked).
+- lme4 itself (2.0-6, 2.1-0): the X inside an `lmer()` fit and `lmer(devFunOnly = TRUE)` can be an ALTREP wrapper whose
+  data R moves (R 4.4), which leaves lme4's C++ with the address of freed memory. predictmeans' own functions are safe
+  (`pm_own_X()`, 2026-12-29); not reported to lme4 yet (the maintainer's decision).
+- Simulated bands (`pm_sim_crit()`): the seed is fixed, but the draws go through `eigen()`, whose vectors have no fixed
+  sign, so another machine (BLAS) gets other draws: `p.adj` near 0.05 differs by the simulation error (sd 0.002; seen:
+  0.050 and 0.055). Draws through a Cholesky factor would be the same everywhere.
 - `semireg()` with a random slope: 2 of 396 simulated fits stop at a local optimum of their own (0.013 and 0.017 in the
   deviance).
 

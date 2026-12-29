@@ -472,8 +472,11 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   out <- pm_curve_result(means = means_tab, settings = settings, legacy = list(plt = FALSE, pred_df = pltdf))
   attr(out, "plot_data") <- plot_data
   attr(out, "sep_na") <- sum(sep_rows & is.na(means_tab$estimate))   # (no limit of one sign: not "not estimable")
-  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health, svy = svy$svy),
-                                     error = function(e) NULL))
+  out <- pm_add_advice(out, if (is.null(vcov)) pm_advice_gam_df(model, KK, used = means_tab$df,
+                                                                method = settings$df_method,
+                                                                single = "the curves"),
+                       tryCatch(pm_covariatemeans_advice(out, model, health = health, svy = svy$svy),
+                                error = function(e) NULL))
   pm_curve_add_plot(out, pargs, draw)
 }
 
@@ -542,8 +545,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   res <- pm_diff_table(x[a], Ka, Kb, mp$coef, mp$vcov, df, crit, h = if (row_v) bt$hv else bt$h,
                        d1 = if (row_v) bt$dv else bt$d, kind = bt$kind, va = bt$v[a], vb = bt$v[b], work = bt$work,
                        health = health,
-                       resp = pm_diff_resp(function(G) if (is.null(Df) || all(Df %in% c("NULL", ""))) inf$df(G, modelterm)
-                                           else rep_len(Df, nrow(G)), mp$vcov, level, simult))
+                       resp = pm_diff_resp(if (is.null(inf$io) && (is.null(Df) || all(Df %in% c("NULL", ""))))
+                         function(G) inf$df(G, modelterm), mp$vcov, level, simult))
   # the stable table (R/curves.R): pointwise limits, and with a simultaneous
   # band the Scheffe p-values and limits
   tt <- res$table$diff/res$table$ses
@@ -567,7 +570,9 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
   curve_df <- tryCatch(inf$df(rbind(Ka, Kb), modelterm), error = function(e) NULL)
-  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df, health, svy = svy$svy),
+  pm_add_advice(out, if (settings$vcov %in% c("model", "unconditional (smoothing parameters)"))
+    pm_advice_gam_df(model, diffs = L, used = df, method = settings$df_method, what = "differences"),
+                tryCatch(pm_covariatemeans_advice(out, model, curve_df, health, svy = svy$svy),
                               error = function(e) NULL))
 }
 
@@ -689,7 +694,7 @@ pm_cov_back <- function(model, trans, bias_adjust = FALSE, sigma = NULL, exclude
   # d2: h'' (pm_slopes(scale = "response")); only without the bias adjustment
   # work: what the limits of differences need (pm_work_h(), R/response-limits.R); s2: the variance of every row (v: NULL)
   list(work = list(h = trans, method = bs$method, s2 = if (ba) bs$s2), h = h, d = d, d2 = if (!ba) bf$d2, kind = kind, link_scale = link_scale, adjusted = ba, hv = hv, dv = dv, v = v,
-       sd = sd)
+       sd = sd, bias = bs)
 }
 
 ## The difference between two curves a and b at the values x, the one
@@ -765,24 +770,34 @@ pm_diff_table <- function(x, Ka, Kb, coef, V, df, crit, h = NULL, d1 = NULL, kin
     out$response.includes0 <- out$response.LL <= 0 & out$response.UL >= 0
   }
   out$significant <- !out$includes0
-  runs <- rle(out$significant %in% TRUE)       # (a point without limits is not a region of difference)
+  list(table = out, significant = pm_diff_ranges(out), kind = if (back) kind else "none", back = back, resp = rs)
+}
+
+## The ranges of x where the band of a difference (pm_diff_table()$table) leaves out zero; 'by' (1, 2, ... per row,
+## the rows of each together): for each of several differences, column 'by'.
+pm_diff_ranges <- function(tab, by = NULL) {
+  g <- if (is.null(by)) 1L else as.integer(by)
+  runs <- rle(ifelse(tab$significant %in% TRUE, g, 0L))       # (a point without limits is not a region of difference)
   end <- cumsum(runs$lengths)
   start <- end - runs$lengths + 1L
-  sig <- data.frame(from = out$xvar[start[runs$values]], to = out$xvar[end[runs$values]],
-                    direction = ifelse(out$diff[start[runs$values]] > 0, ">", "<"))
-  list(table = out, significant = sig, kind = if (back) kind else "none", back = back, resp = rs)
+  k <- runs$values > 0
+  sig <- data.frame(from = tab$xvar[start[k]], to = tab$xvar[end[k]],
+                    direction = ifelse(tab$diff[start[k]] > 0, ">", "<"))
+  if (!is.null(by)) sig <- cbind(by = runs$values[k], sig)
+  sig
 }
 
 ## The df and the critical value of the differences h(eta_a) - h(eta_b) along the covariate, for pm_diff_table(): a
 ## function of their gradient G. They are other functions of the coefficients than the differences of the model scale:
 ##  * df: those of G ('dff'), as the pairs of predictmeans(); returned only when they are not those of the model scale;
+##    'dff' = NULL: those of the model scale (the user's df; inner-outer df, R/df-innerouter.R);
 ##  * simultaneous band: for two parallel lines the model scale has one difference, the response scale one per covariate
 ##    value: its critical value (1.96 for a z band) covered 90% (dev/sim-response-limits/, part band). So: that of the
 ##    largest |t| over the rows of G (pm_sim_crit()), and not less than that of the model scale.
 pm_diff_resp <- function(dff, V, level, simult) {
   function(G, ok, df, crit) {
     d <- rep_len(as.numeric(df), nrow(G))
-    if (any(ok)) d[ok] <- as.numeric(dff(G[ok, , drop = FALSE]))
+    if (!is.null(dff) && any(ok)) d[ok] <- as.numeric(dff(G[ok, , drop = FALSE]))
     d[is.na(d)] <- Inf
     own <- !isTRUE(all.equal(d[ok], rep_len(as.numeric(df), nrow(G))[ok]))
     q <- if (!simult) stats::qt(1 - level/2, d) else rep_len(crit, nrow(G))
@@ -794,9 +809,11 @@ pm_diff_resp <- function(dff, V, level, simult) {
 ## The plot of pm_diff_table(): contr_scale "model" draws the difference, as
 ## the ratio or odds ratio when there is one (log axis, line at 1);
 ## "response" the response-scale difference, with marks where the curves
-## differ on the model scale.
+## differ on the model scale. levs = NULL: several contrasts of the curves (column 'contrast' of the table and of the
+## ranges), a panel for each; 'dif': what they are called.
 pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_scale = "model", test = NULL,
-                         mtitle = NULL, typical = FALSE, adjusted = FALSE, style = pm_curve_style()) {
+                         mtitle = NULL, typical = FALSE, adjusted = FALSE, style = pm_curve_style(), scales = "fixed",
+                         dif = "Difference") {
   out <- res$table
   ratio <- if (res$kind %in% c("ratio", "odds.ratio")) res$kind else character(0)
   what <- if (res$back && contr_scale == "response") "response" else if (length(ratio)) ratio else "diff"
@@ -805,18 +822,25 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
     diff = data.frame(y = out$diff, lo = out$LL, hi = out$UL),
     data.frame(y = out[[what]], lo = out[[paste0(what, ".LL")]], hi = out[[paste0(what, ".UL")]]))
   pd$x <- out$xvar
+  multi <- is.null(levs)
+  over1 <- what %in% c("ratio", "odds.ratio")
+  strip <- function(l) if (over1) sub(" - ", " / ", l, fixed = TRUE) else l     # ("b / a" for a ratio)
+  if (multi) pd$contrast <- factor(strip(out$contrast), levels = strip(levels(out$contrast)))
   pd$y[!is.finite(pd$y) | (what %in% c("ratio", "odds.ratio") & pd$y %in% 0)] <- NA   # (limits: not drawn)
-  cl <- pm_clip_band(pd, ref = if (length(ratio) && what != "response") 1 else 0,
+  cl <- pm_clip_band(pd, by = if (multi && scales %in% c("free", "free_y")) "contrast",
+                     ref = if (length(ratio) && what != "response") 1 else 0,
                      log = length(ratio) > 0 && what != "response", y = "y", lo = "lo", hi = "hi")
   pd <- cl$pd
-  pair <- paste0(levs[1], if (what %in% c("ratio", "odds.ratio")) " / " else " - ", levs[2])
-  ylab <- switch(what, response = paste0("Difference (", pair, "), response scale"),
-                 diff = paste0("Difference (", pair, ")", if (res$back) ", model scale" else ""),
-                 ratio = paste0("Ratio (", pair, "), log axis"),
-                 odds.ratio = paste0("Odds ratio (", pair, "), log axis"))
+  pair <- if (!multi) paste0(" (", levs[1], if (over1) " / " else " - ", levs[2], ")")
+  ylab <- switch(what, response = paste0(dif, pair, ", response scale"),
+                 diff = paste0(dif, pair, if (res$back) ", model scale" else ""),
+                 ratio = paste0("Ratio", pair, ", log axis"),
+                 odds.ratio = paste0("Odds ratio", pair, ", log axis"))
   if (is.null(mtitle) || mtitle %in% c("NULL", "")) {
-    mtitle <- paste0(switch(what, ratio = "Ratio of '", odds.ratio = "Odds ratio of '", "Difference between '"),
-                     modelterm, "' ", levs[1], if (what %in% c("ratio", "odds.ratio")) " to " else " and ", levs[2],
+    mtitle <- paste0(if (multi) paste0(dif, "s of the curves of '", modelterm, "'") else
+                       paste0(switch(what, ratio = "Ratio of '", odds.ratio = "Odds ratio of '",
+                                     "Difference between '"),
+                              modelterm, "' ", levs[1], if (over1) " to " else " and ", levs[2]),
                      " along ", covariate, " with ", (1 - level)*100, "% ",
                      if (band == "simultaneous") "simultaneous " else "", "CI")
   }
@@ -824,11 +848,14 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
   sub <- c(if (!is.null(test) && is.finite(test[["p.value"]])) {
              if ("F" %in% names(test)) paste0("Lines equal: F(", test[["numDF"]], ", ", format(round(test[["denDF"]], 1)),
                                                ") = ", format(round(test[["F"]], 2)), ", p ", pfmt(test[["p.value"]]))
+             else if (multi) paste0(if (dif == "Difference") "Curves equal" else "All contrasts 0", ": p ",
+                                    pfmt(test[["p.value"]]))
              else paste0("Curves equal: max |t| = ", format(round(test[["maxt"]], 2)), ", p ", pfmt(test[["p.value"]]))
            },
            if (what == "response") paste0(
              "band", if (adjusted) " (bias-adjusted means)" else if (typical) " (random effects at zero)" else "",
-             "; marks: where the lines differ on the model scale"),
+             "; marks: where the ", if (dif == "Contrast") "contrast is not 0" else "lines differ",
+             " on the model scale"),
            if (what != "response" && any(out$significant, na.rm = TRUE))
              paste0("marks: where the band leaves out ", if (what %in% c("ratio", "odds.ratio")) 1 else 0))
   ref <- if (what %in% c("ratio", "odds.ratio")) 1 else 0
@@ -845,6 +872,9 @@ pm_diff_plot <- function(res, covariate, levs, modelterm, level, band, contr_sca
   if (ref == 1) plt <- plt + ggplot2::scale_y_log10()            # ratios: a log axis
   # marks under the curve where the band leaves out the reference (on the
   # model scale for response-scale plots)
-  plt <- plt + pm_sig_bars(res$significant, pd$x, style)
+  sig <- res$significant
+  if (multi && !is.null(sig)) sig$contrast <- factor(strip(sig$contrast), levels = levels(pd$contrast))
+  plt <- plt + pm_sig_bars(sig, pd$x, style)
+  if (multi) plt <- plt + ggplot2::facet_wrap(ggplot2::vars(.data$contrast), scales = scales)
   structure(plt, pm_clipped = cl$clipped)
 }

@@ -19,6 +19,44 @@
   = FALSE` gives the earlier numbers (SAS `Std Err Pred` without `DDFM=KR`), `type = "conditional"` those of 1.x. ML
   fits, `glmer` and `glmmTMB` fits are as before.
 
+* **Default changed: `gam()`, `bam()` and `scam()` fits with random effects** (`s(g, bs = "re")`, `bs = "fs"`) now get
+  Satterthwaite df, one for each mean and comparison, in every function. The residual df used before (as in mgcv and
+  emmeans; z tests for counts and binary data) are far too many when a comparison rests on a few blocks or whole plots:
+  with 4 blocks 9 to 11% of true null hypotheses of a whole-plot treatment were rejected at 5%, now 4 to 7%. Estimates
+  and standard errors are unchanged, and so are fits without random effects. `df_method = "residual"` gives the residual
+  df; the advice `gam_residual_df` then says when they matter.
+
+* `bootmodels()` of `lmer()` fits with prior `weights` simulated every observation with the same variance (lme4's
+  `simulate()` ignores the weights), so its p-values were wrong when the weights differ. They are now drawn with
+  variance sigma^2/w. The same for the envelope of `residvariogram()` and the bootstrap of `heritability()`.
+
+* Tests of the smooths and random effects of binomial `semireg()` fits with a `cbind(successes, failures)` response, and
+  of `semireg_tmb()` fits of proportions with the trials as `weights`, were wrong (`anova()`, `varcomp(test = TRUE)`):
+  the model without the term was fitted with the wrong number of trials, so p-values were near 0 (`cbind()`) or 1
+  (proportions) whatever the data. The other two ways to write the response were right; now all four agree.
+
+* Permutation tests of mixed models refitted to each permuted data set (`permmodels()`, and `predictmeans()` and
+  `contrastmeans()` with its `permlist`): a statistic equal to the observed one could count as smaller, because the
+  optimiser stops at slightly different points. Statistics within 0.1% of the observed one now count as equal. This
+  matters with few distinct permutations; otherwise p-values change by at most about 1/(nperm + 1).
+* `semireg()` fits (gaussian): SEs of curves with `unconditional = TRUE`, and Satterthwaite df and variance component
+  SEs of fits with random slopes, could now and then be wrong by any amount without a word (seen: SEs of 5.9 instead
+  of 0.85; also in 2.0.2). lme4's stored deviance function read memory that R (seen in 4.4) had given to another
+  object. Estimates and ordinary SEs do not use it. If you used one of these with R 4.4, rerun it.
+* `semipred(band = "simultaneous")`: `p.adj` is now below 0.05 exactly where the band leaves out 0. The p-value counted
+  the 10,000 simulated draws, the band's critical value lies between two of them, so a p-value very close to 0.05 could
+  contradict the band (also in 2.0.2). The bands do not change; the p-values change by less than 0.0001.
+* `residplot()` and `pm_check()` of `glmmTMB()` fits of proportions with the trials as `weights` took every proportion
+  as one trial: wrong quantile residuals, and with them the checks of outliers, normality and equal variances. They now
+  equal those of the same fit with `cbind()`.
+* `bootmodels()` of `glmmTMB()` fits of proportions with the trials as `weights` counted the trials twice in the
+  refits, so its p-values were wrong; they now equal those of the `cbind()` form.
+
+* The mixed model inside a `semireg()` or `semireg_tmb()` fit (`fit$semer`) is no longer refitted from its formula,
+  which holds only the names of the smooths: `CookD(fit$semer)`, `bootmodels(fit$semer)` and `permlmer()` lost the
+  smooths without a word and now stop and say what to use (the fit itself, see New features). `simulate(fit$semer)` of a
+  gaussian fit had the same fault and now draws from the fitted model.
+
 * `permmodels()` of `gam` and `bam` fits treated the smooth's coefficients as fixed effects, so tests of the parametric
   terms were far too conservative or without any meaning. The smooths are now random effects with the fit's smoothing
   parameters: with `s(g, bs = "re")` the results are those of `lmer(... + (1 | g), refit = FALSE)`. Fits that cannot be
@@ -56,6 +94,10 @@
   the 5% level, this one 5%. The SEs are unchanged. Also for `covariatemeans(contr = )` and `semipred(contr = )`.
   Class probabilities (multinomial and non-parallel ordinal fits) now have these differences too: the `response`
   columns of the pairs with the default `mean_type = "prob"`, margins included.
+
+* Pairs of `semireg()` means that average over an empty cell (also in 2.0.2) compared different cells: with no data for
+  `a1:b2`, `a1 - a2` was a1 at b1 against a2 averaged over b1 and b2, although the warning said that pairs use the cells
+  both means have. They now do, as for every other model, and the tables have the column `over`. Means are unchanged.
 
 * `contrastmeans()` and `pm_joint()`: contrast weights with names of which only some are levels of the means now stop
   and name the wrong ones. Before, all names were ignored and the weights used by position.
@@ -362,6 +404,9 @@
   letter, and `adj = "mvt"` stopped. Their difference is now 0 with SE 0 and no test (p-value NA, not counted in the
   adjustment), and they share a letter; advice `pairs_equal_by_model`.
 
+* `covariatemeans()` and `semipred()`: when the plot could not be drawn (a warning says so), the result lost its class
+  and its advice; `print()` then showed a plain list.
+
 ## Changes to the result tables
 
 * `print()` of a `contrastmeans()` result says what its equivalence test tests and leaves out the SEs of the ratios
@@ -385,6 +430,49 @@
   variances as 1.2e-05 instead of 0.0000.
 
 ## New features
+
+* **Contrasts and joint tests of `semireg()` and `semireg_tmb()` fits**: `contrastmeans(fit, "A", ...)` and
+  `pm_joint(fit, "A")` now take these fits, smooths included, with the rules of the pairs of `predictmeans()`:
+  Kenward-Roger where the smooths cancel, Satterthwaite where they do not, the strata's df for generalized fits. They
+  also take the (saved) result, so means at any value of the covariate can be compared:
+  `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`. In simulated split plots with 4 blocks
+  the tests at 5% rejected 4.5 to 5.4% of true hypotheses; the Wald test of the same model fitted by `gam()` 8.8%.
+
+* **`predictmeans()` of `semireg()` and `semireg_tmb()` fits takes `weights` and `average = "response"`**, as for other
+  models (they stopped): means weighted by the data's frequencies, by your weights or over the data rows
+  (`weights = "rows"`), and averages of back-transformed cells. The pairs have the differences of the back-transformed
+  means with their limits (`equivalence_scale = "response"` tests them), also in `contrastmeans()` of a result. For
+  zero-inflated `semireg_tmb()` fits `mean_type = "overall"` gives the overall means (1 - pi) mu, zeros included.
+
+* **`permmodels()`, `bootmodels()`, `CookD()` and `simulate()` take `semireg()` and `semireg_tmb()` fits.** Every refit
+  keeps the smooths and estimates their smoothing parameters again; the tests are those of the fixed effects in
+  `anova(fit)`. `simulate(fit, nsim)` draws new blocks, plots and observations around the estimated curves, or new
+  curves too (`smooths = "new"`). `varcomp()` of a count or binary `semireg()` fit with a variance at 0 now has the
+  SEs of the others.
+
+* `pm_equation()` writes random terms over the levels of a factor: `(0 + time | id)`, the `ar1()`, `cs()` and `diag()`
+  terms of lme4 2.0, and `ar1`, `hetar1`, `toep` and `homtoep` of glmmTMB (they stopped).
+
+* Clear messages where a smooth cannot be used: means, `df_term()`, `pm_equation()` and `permlmer()` of `glmmTMB()` fits
+  with its own `s()` terms stop and print the `semireg_tmb()` call to use, and `varcomp()`, `R2_model()` and other
+  tables call such a term by its name, not `dummy`; `semireg()` stops for `bs = "ad"` and `bs = "sz"` with the smooths
+  to use instead.
+
+* Results from the mixed model inside a `semireg()` fit (`contrastmeans(fit$semer, ...)` instead of
+  `contrastmeans(fit, ...)`) now say that the smooths are left out (advice `smooths_left_out`). There they are random
+  effects held at 0, so with a curve for each treatment the differences are those of the straight-line parts only: in
+  an example 0.27 (p = 0.25) where the fit gives 0.71 (p = 0.01) and the truth is 0.78. Also in `predictmeans()`,
+  `pm_joint()`, `covariatemeans()` and `pm_slopes()`; use the fit itself.
+
+* **Differences of more than two curves**: `semipred(contr = "pairwise")` compares all pairs of the curves of a
+  `semireg()` or `semireg_tmb()` fit, `"trt.vs.ctrl"` and the other families of `contrast_family()` work too, and
+  weights that sum to 0 give any contrast of three or more curves
+  (`contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))`). Each contrast has the numbers of its own call; with
+  `band = "simultaneous"` one band and one `p.adj` hold over all points of all contrasts, and `settings$test` has a test
+  for each contrast, alone (`p.value`) and adjusted (`p.adj`). Also for slopes (`deriv`), surfaces, ratios and the
+  response scale; `autoplot()` draws a panel for each. `covariatemeans(contr = )` still compares two lines.
+
+* Simultaneous bands of curves are up to 2.5 times faster when the points have different df (the same numbers).
 
 * **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose
   means have a linear predictor (`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`, `betaff`,

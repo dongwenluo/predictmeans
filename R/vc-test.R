@@ -506,10 +506,7 @@ pm_vc_boot_parts_fit.merMod <- function(m, tmbf) {
   }
   sim <- function() {
     eta <- eta0 + drop(as.matrix(Z %*% (Lam %*% stats::rnorm(ncol(Z)))))
-    switch(fam$family,
-           gaussian = eta + s*stats::rnorm(length(eta))/sqrt(w),
-           binomial = stats::rbinom(length(eta), size = w, prob = fam$linkinv(eta))/w,
-           poisson = stats::rpois(length(eta), fam$linkinv(eta)))
+    pm_draw_y(fam$linkinv(eta), w, fam, s)              # (R/semireg-resample.R)
   }
   # binomial with trials > 1: refit() needs cbind(successes, failures) (a
   # proportion would lose the weights)
@@ -566,8 +563,7 @@ pm_vc_boot_parts_fit.glm <- function(m, tmbf) {
   mu <- stats::fitted(m)
   if (!fam$family %in% c("binomial", "poisson")) stop("The parametric bootstrap is for binomial and Poisson glm.",
                                                      call. = FALSE)
-  return(list(sim = function() if (fam$family == "binomial") stats::rbinom(length(mu), w, mu)/w else
-    stats::rpois(length(mu), mu),
+  return(list(sim = function() pm_draw_y(mu, w, fam, 1),
     ll = function(y) {
       f <- quiet(stats::glm.fit(X, y, weights = w, offset = off, family = fam))
       f$rank - f$aic/2

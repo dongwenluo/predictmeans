@@ -278,7 +278,9 @@ pm_slopes <- function(model, covariate, modelterm = NULL, at = NULL, conf_level 
   out <- structure(list(slopes = pm_col_order(slopes, vars), pairs = pm_pairs_tidy(pairs), settings = settings),
                    class = "pm_slopes",
                    covariate = covariate, at = at, adjust = adj)
-  out <- pm_add_advice(out, tryCatch(pm_slopes_advice(out, model, health, svy = svy$svy), error = function(e) NULL))
+  out <- pm_add_advice(out, if (is.null(vcov)) pm_advice_gam_df(model, diffs = rbind(L, rL), used = dfs,
+                                                                method = settings$df_method, what = "slopes"),
+                       tryCatch(pm_slopes_advice(out, model, health, svy = svy$svy), error = function(e) NULL))
   pm_as_typed(out, typed)
 }
 

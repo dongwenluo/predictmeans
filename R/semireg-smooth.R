@@ -116,6 +116,16 @@ pm_sm_parse <- function(formula, data = NULL) {
     args <- as.list(e)[-1]
     nms <- if (is.null(names(args))) rep("", length(args)) else names(args)
     bs <- if ("bs" %in% nms) eval(args[["bs"]]) else "tp"
+    # (as ti(): these penalties overlap, so mgcv::smooth2random() has no random effects for them)
+    if (bs[1] %in% c("ad", "sz")) {
+      stop("bs = \"", bs[1],
+           "\" is not available in semireg(): its penalties overlap, and semireg() fits each smooth as ",
+           "independent random-effect blocks. ",
+           if (bs[1] == "ad") "Use one variance with more knots, s(x, bs = \"os\", k = 20)" else
+             "Use a curve for each level, s(x, A), or a common curve and deviations, s(x) + s(x, A, bs = \"fs\")",
+           ", or fit ", deparse1l(e), " with mgcv::gam(), which predictmeans() also accepts (random effects there: ",
+           "s(g, bs = \"re\")).", call. = FALSE)
+    }
     unnamed <- args[nms == ""]
     if ("by" %in% nms && length(all.vars(args[["by"]])) > 1) {
       stop("'by' must be one variable, not ", deparse1l(args[["by"]]), ": ", deparse1l(e), ". For a curve per cell of ",

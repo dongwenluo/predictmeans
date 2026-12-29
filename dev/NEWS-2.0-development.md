@@ -6562,3 +6562,139 @@ branch.
 - 2026-12-25: `test-back-transform.R` on PR #98's CI (R-devel): an SE of an `nbinom2` fit differed from emmeans by 5e-6.
   The data were Poisson counts, so the dispersion was at its limit, where glmmTMB's `vcov()` holds rounding error that
   `pm_tmb_vcov_full()` leaves out; the test now fits overdispersed counts. No package code changed.
+- 2026-12-29: contrasts and joint tests of `semireg()` / `semireg_tmb()` fits (gap 1 of the review of 2026-12-29; both
+  functions stopped). One new file, `R/semireg-basis.R`: `pm_sr_basis()` holds the rule of SEs and df of the means and
+  of any combination of them (Kenward-Roger when the smooths cancel, Satterthwaite with the smoothing parameters held,
+  inner-outer, the user's df) in the space of the means; `predictmeans()` pairs, `contrastmeans()` and `pm_joint()` read
+  it, from the fit or a saved result (`attr(x, "df_basis")`, `type = "semireg"`). `pm_sr_satt_ddf()` and the glmmTMB
+  version share one derivative step (`pm_sr_satt_grad()`), which also gives the matrices (`pm_sr_satt_parts()`).
+  `pm_basis_contrasts()` and `pm_basis_joint()` (`R/df-basis.R`) are the one entry for contrasts of any result.
+  Checks: contrasts = pairs to 1e-8; a common smooth = `lmer` (Kenward-Roger t and F) to 1e-6; estimate and conditional
+  SE = `gam()` to 1e-3; F with 1 df = t^2; snapshot of the semireg family the same to 1e-8 (19 calls). Size
+  (`dev/sim-semireg-contrasts/`): 4.5-5.4% with 4 blocks, 5.7-6.6% with 6 (SE 0.7); `gam()` 8.8 and 8.0%.
+- 2026-12-29: found on the way: pairs of `semireg()` means over empty cells compared unlike cells although the warning
+  said common cells (since 2.0). `pm_srm_common()` now gives their rows by the rule of every other class
+  (`R/empty-cells.R`), with column `over` and the advice `empty_cells`; the same estimate, SE and df as `lmer` with a
+  common smooth. The basis is then in the space of the coefficients. `semipred(contr = )` was right already; both build
+  the rows with `pm_sr_grid_rows()`.
+- 2026-12-29: `semipred(contr = )` takes several contrasts of the curves (gap 2): a family of `contrast_family()`, or
+  weights (`pm_ctrmatrix_arg()`); two levels as before. `pm_sp_contr()` reads the argument, `pm_sp_contrasts()` stacks
+  the rows of all contrasts, `pm_sim_crit(by = )` simulates once: the joint maximum gives the band and `p.adj`, the
+  maximum within a contrast its `p.value` (the draws of the two-curve call, so the same p-value). Pairs go through
+  `pm_diff_table()`, other contrasts on the response scale through `pm_dist_contrasts()` (limits checked by brute
+  force). Empty cells: `pm_sp_common_cells()` takes the contrast matrix. `settings$contr_weights` marks a result with
+  several contrasts. Speed: `pm_chisq_ratio()` (chi-square quantiles of more than 64 df by interpolation in 1/sqrt(df),
+  error below 1e-9) and `pm_max_pt()` (t probabilities only where the maximum can be; exact): 7.5 s -> 2.8 s for the
+  band of a split plot. Found on the way: `semipred()`/`covariatemeans()` lost their class and advice when the plot
+  could not be drawn (`pm_curve_add_plot()`). Size of the test that four curves are equal in split plots
+  (`dev/sim-semipred-contrasts/`): 4.6% (4 blocks), 4.0% (8), 1.4% (Poisson, 6 blocks: conservative); without the
+  adjustment for pairs 17, 16 and 7%.
+- 2026-12-29: response-scale differences of GLMM means (inner-outer df) had the df of a mean (457 for treatments of
+  whole clusters with 27 on the model scale), so their limits were too short and could leave out 0 where the test was
+  not significant: the gradient of h(a) - h(b) uses the intercept, and `pm_io_row_df()` took it for a mean. They now
+  take the df of the same contrast on the model scale (its stratum), in `predictmeans()`, `contrastmeans()` (fit and
+  result), `covariatemeans(contr = )` and `semipred(contr = )`. Not the smallest df of the gradient's coefficients: that
+  depends on the coding of the factors. Kenward-Roger and Satterthwaite df were right. Since the profile limits of
+  2026-12-23, not released (`test-response-diff.R`).
+- 2026-12-29: advice `smooths_left_out` (the maintainer's question: `contrastmeans(fit, ...)` against
+  `contrastmeans(fit$semer, ...)`). `pm_sr_semer_smooths()` (`R/semireg-engine.R`) keeps with `fit$semer`, as attribute
+  `semireg_smooths`, its smooth blocks and which variables have curves of their own; `pm_advice_semer()` (`R/advice.R`)
+  gives a caution when the differences, curves or slopes asked for leave out something the fit estimated, a note for
+  means under a common smooth (differences right), nothing for contrasts and tests there, for random curves
+  (`(s(x) | g)`) and for smooths with variance 0. Also from the result of `predictmeans(fit$semer)`. Smooth blocks are
+  no longer named as random factors with few levels (`few_re_levels`) by `varcomp()`, `se_ranef()`, `pm_check()` and
+  the front ends on `fit$semer`: `pm_check_re_levels()` leaves them out (`test-semireg-semer.R`).
+- 2026-12-29: advice `gam_residual_df` (gap 3): `gam`, `bam`, `scam` fits with `s(., bs = "re")` or `"fs"` keep the
+  residual df, and the advice says when they are too many. `R/gam-random-df.R` computes the Satterthwaite df of every
+  mean and comparison from the fit's own pieces (`Vp`, penalties, smoothing parameters) with the expected REML
+  information: equal to lmer's `KR-expected` df (`test-gam-random-df.R`), within 2% of `semireg()`'s with a smooth
+  besides, and valid for GCV fits. Given when a 5% test on the df used rejects over 6%: a caution for comparisons, a
+  note when only the limits of single means rest on the random effects. Simulation `dev/sim-gam-random-df/`: 4 blocks
+  9.5-10% rejected on the residual df (the advice says 9.1-9.7%), 4.4-5.7% on the df it gives. `gamm()$gam` and
+  `gamm4()$gam` do not show their random effects: no advice (HANDOVER, known problems). `pm_semer_advice_from()` is
+  now `pm_result_cautions()`.
+- 2026-12-29: gap 3, second step (the maintainer: "Make them the default"): Satterthwaite df are the default of `gam`,
+  `bam` and `scam` fits with random-effect smooths, in every front end (`pm_df_rule.gam()`, `pm_gam_satt_parts()`,
+  `R/gam-random-df.R`), t tests also for Poisson and binomial fits. The variances of the random-effect smooths and the
+  scale count as estimated, the smoothing parameters of ordinary smooths are held (the rule of `semireg()`, whose df
+  they now equal to 0.1%; with all of them free a point where a smoothing variance dominates can get 2 df). Fits that
+  cannot be written so (`paraPen`, `gamm()$gam`) keep the residual df, with a message. Joint tests, curves
+  by treatment, random slopes, counts and binary data simulated (`dev/sim-gam-random-df/sim-default.R`).
+- 2026-12-29: gap 4: `predictmeans()` of semireg fits with `weights`, `average = "response"`, response-scale differences
+  in the pairs (and in contrasts of a result), `equivalence_scale = "response"` and `mean_type = "overall"`. One code
+  with the other classes: `pm_average_cols()`, `pm_partial_warning()` (`R/response-scale.R`), `pm_zi_overall()` with the
+  smooths' coefficients, `pm_zi_health()`, `pm_zi_means_message()` (`R/zero-inflation.R`), `pm_ratio_kind()`; semireg's
+  part is `pm_srm_response()`, `pm_srm_overall()` (`R/semireg-means.R`), the df of a gradient `pm_sr_means_df()`
+  (`R/semireg-basis.R`). Pairs of semireg fits of `log(y)` now have the ratio columns (they were only there with a log
+  link). Checked against `lmer()` (a smooth with variance 0: 1e-3 or better, all weights, bias-adjusted or not), `gam()`
+  with the same basis and `semipred()` (`test-semireg-weights.R`).
+- 2026-12-29: gap 3, `pm_joint()` and `contrastmeans()` of a result whose df are all infinite (a Poisson gam with every
+  random-effect variance at 0) said that it kept no df basis: the check of the basis computed Inf - Inf
+  (`pm_df_basis()`). Found by seed 5 of `sim-default.R`.
+- 2026-12-29: gap 5: glmmTMB's own `s()` smooths are recognised by `pm_tmb_smooths()` (`R/foreign.R`): one stop for
+  means, `df_term()`, `pm_equation()` and `permlmer()` with the `semireg_tmb()` call to run, their name instead of
+  glmmTMB's `dummy`, one row per smooth in `R2_glmm()`. `bs = "ad"` and `"sz"` stop in `pm_sm_parse()`: their
+  penalties overlap, so they are no independent random-effect blocks (`test-smooth-unsupported.R`).
+- 2026-12-29: gap 6: pairs of semireg curves at one time in split plots with 3, 4 and 6 blocks: 4.2-5.8% rejected at 5%
+  (1050-1098 sets each, `dev/sim-semireg-few-blocks/`), as the exact test (3.5-5.4%). The 8-9% of the review was a small
+  run: nothing to correct, no advice.
+- 2026-12-29: gap 7: `R/semireg-resample.R`. `permmodels()`, `bootmodels()`, `CookD()` take semireg fits: the front end
+  passes `fit$semer` with the fit attached (`pm_semer_for_refits()`), and every refit goes through `pm_sr_refit()` (new
+  arguments `y`, `X`, `null`, `rows`, `REML`, `resvar`), which keeps the smooths' designs. `pm_semer_refit_stop()` stops
+  `fit$semer` alone: a refit from its formula took the placeholder factor for the smooth (residual SD 0.73, not 0.39),
+  without a word, in `CookD()`, `bootmodels()` and `permlmer()`. lme4's `simulate()` was wrong twice (lme4 2.1): it
+  rebuilds Z from the formula (so for `fit$semer`), and ignores the prior weights of an lmer fit; `pm_simulate()` now
+  decides for `bootmodels()`, `residvariogram()`, `heritability()` and `pm_check()`, `pm_mer_simulate()` draws from the
+  fit's own Z, Lambda and weights, `pm_draw_y()` the observations (also the bootstrap of `varcomp()`). Unweighted fits:
+  lme4's draws, the same numbers. `simulate.semireg()` holds the curves (`smooths = "estimated"`) or draws new ones;
+  means and covariances checked against theory. `pm_glmm_devfun()`: `varcomp()` of glmer-type fits with a variance at 0.
+  Size of the tests: `dev/sim-semireg-resample/`.
+- 2026-12-29: `pm_equation()`: random terms over the levels of a factor in lme4 and glmmTMB fits, written with dwreml's
+  matrices (`pm_eq_factor_random()`, `R/equation-adapters.R`): us, diag, homdiag, cs, homcs, ar1, hetar1, toep, homtoep
+  (`test-equation-structures.R`). `ou`, `exp`, `gau`, `mat`, `rr` still stop.
+- 2026-12-29: Rule 1 review of `bca57f8..09fd1705`: 8 findings, all fixed with tests. (1) `pm_sr_refit()` of binomial
+  fits counted the trials twice (lme4, `cbind()`: 6 became 36) or not at all (glmmTMB, `k/n` with weights: 6 became
+  1), so `anova()`'s and `varcomp()`'s tests of the smooths were wrong (LRT 2704 and 0, right 43.7; also in 2.0.2);
+  the trials are now stored once (`refit$weights`). Found on the way: glmmTMB's `simulate()` gives counts for a
+  response of proportions, counted twice by a refit: `pm_simulate()` turns them back (`bootmodels()` of plain glmmTMB
+  fits too). (2) `permmodels()` of generalized `semireg()` and of `semireg_tmb()` fits took an `offset()` of the formula
+  out twice. (3) gam families whose scale is a parameter (`scat`, `gaulss`, `betar`): df at most the residual ones
+  (`max_df`); without the limit a 5% test rejected 7.2% (scat) and 13.3% (gaulss), now 4.8% and 6.7%. (4)
+  `simulate.semireg()` draws random curves `(s(x) | g)` anew. (5) A mean with SE 0 had NaN df. (6) A given `sp` counts
+  as estimated (fewer df, on the safe side). (7) `pm_joint(by = )` lists the levels in their order over empty cells. (8)
+  `pm_gam_satt_dv()` uses only the columns a row needs: `covariatemeans()` with 3000 values and 400 levels 4.7 -> 2.2 s.
+- 2026-12-29: checks before the PR: the same model written in several ways (`cbind()` or proportions with trials;
+  offset in the formula or as an argument) through every front end, and the state of the fit and data after each call.
+  Two bugs: (1) `pm_glmm_devfun()` gave lme4 the fit's own offset vector, which lme4 overwrites: after `varcomp()` of
+  a semireg GLMM with a variance at 0 and `offset =`, `permmodels()` gave F = 1e-4 for 7.5 (only on this branch, never
+  released); it now gets a copy. (2) `pm_qresid()` of `glmmTMB` proportions ignored the trials (also in 2.0.2); it now
+  reads successes and trials from the fit's TMB data. Both are kept as `test-fit-unchanged.R`. Timings against `main`:
+  no call slower.
+- 2026-12-29: first CI run of PR 99. (1) Identity permutation p = 0.5 for 1 (Ubuntu, R 4.4): the observed statistic
+  and that of a refit to the same data differ by up to 1.2e-4 of it, and rounding to 6 digits then took up to 14% of
+  equal statistics as smaller (`lmer`, 60 split plots; `lme` 3%, `semireg` 1-2%). `pm_perm_snap()` (`R/perm-engine.R`)
+  sets refitted statistics within 1e-3 (or 1e-5 near 0) of the observed one to it, for `permmodels()` of mixed models
+  (both methods) and their pairs and contrasts: 0 of 2460. The reference permutation results (`dev/snapshot-perm.R`)
+  are identical at tolerance 0. Tried first: the observed statistic from a refit too; it left 1-3% and did nothing for
+  `method = "raw"`. (2) Tests only: ASCII text of equations in a UTF-8 locale (`eq_ascii()`), `adj = "mvt"` without
+  mvtnorm, a tolerance of 1e-4 for the optimum of `gam()` on Windows. Suites run here in the C locale do not show (2):
+  run them with `LC_ALL=en_US.UTF-8`.
+- 2026-12-29: macOS, PR 99: `test-gam-random-df.R` expected 9 df of a `bs = "fs"` fit and got 9.91. The fit differs,
+  not the df: mgcv gives the level and the slope of the curves a variance each, along eigenvectors of two equal
+  eigenvalues, so the split (and with it the REML and the df) depends on the row order and the machine (same data,
+  rows shuffled: REML 105.71 or 104.70, 9.0 or 11.7 df). The df equal those computed from scratch (dense V, expected
+  information) for each fit; the test now checks that, in three row orders.
+- 2026-12-29: CI (Ubuntu, R 4.4), PR 99: `test-semipred-contrasts.R:27`, `p.adj < 0.05` and the simultaneous band
+  disagreed at one point. `pm_sim_padj()` took the share of the 10000 simulated maxima at least as large as the
+  statistic, `pm_sim_crit()` an interpolated quantile of them (R's type 7), so a statistic between the two draws
+  around the critical value had p = 0.05 and a band without 0. `pm_sim_padj()` is now the inverse of that quantile
+  (bands unchanged, p changes by less than one draw). Test: 2000 statistics at, between and outside the draws, five
+  levels, t and normal scale (10 failures before).
+- 2026-12-29: CI (Ubuntu, R 4.4), PR 99: `test-kr.R:201`, SEs of `semipred(unconditional = TRUE)` of a centred
+  quadratic 0.98 for 0.84. A real fault, reproduced with R 4.4.3 from conda-forge (2 of 14 repetitions of that test,
+  SEs up to 6e6): the deviance function kept in the fit gave 247.3 for 261.1. lme4's C++ keeps the address of X;
+  `lFormula()`'s X is an ALTREP wrapper (after `attr<-`), whose data R moves when they are shared and asked for, so
+  the address pointed to freed memory (V held 2005^2, the X of the test's other fit). Not reproduced in R 4.6.2,
+  though X is a wrapper there too. `pm_own_X()` (`X + 0`, an ordinary matrix) at every maker of a deviance function
+  and `merPredD`; 54 repetitions without a failure, and a test that moves the data on purpose (fails in R 4.4 before).
+  lme4's own `lmer()` fits and `devFunOnly = TRUE` hold wrappers too (a report for lme4).

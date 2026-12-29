@@ -11,9 +11,8 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
          vcov = NULL, advice = TRUE, mean_type = NULL)
 }
 \arguments{
-\item{model}{A fitted model, as for \code{\link{predictmeans}}; not a \code{\link{semireg}} fit (use
-\code{anova()} of the fit). Or a \code{predictmeans()} result: tested without the model, with the result's
-settings and the same numbers (as for \code{\link{contrastmeans}}).}
+\item{model}{A fitted model, as for \code{\link{predictmeans}}. Or a \code{predictmeans()} result: tested without the
+model, with the result's settings and the same numbers (as for \code{\link{contrastmeans}}).}
 
 \item{modelterm}{Name (in "quotes") of the model term whose means are compared, e.g. \code{"nitro:Variety"}.}
 
@@ -73,6 +72,12 @@ The F statistic and its denominator degrees of freedom follow the model:
   \code{anova()}; \code{"containment (nlme)"}) or the residual df (\code{gls}).}
 \item{\code{glm} with a known dispersion}{(Poisson, binomial, negative binomial) the Wald chi-square / df
   (denominator df \code{Inf}); \code{df_method = "residual"}: the residual df, as predictmeans 1.x.}
+\item{\code{\link{semireg}} fits}{the means include the smooths, at the covariates' means (at other values: pass the
+  \code{predictmeans()} result). Kenward-Roger when the smooths cancel in every difference (a smooth common to the
+  levels), else the Wald F with Satterthwaite's joint df (gaussian fits) or the inner-outer df (generalized fits).
+  \code{anova()} of the fit tests the terms of the model and each smooth instead.}
+\item{\code{gam}, \code{bam}, \code{scam} with random effects as smooths}{the Wald F with Satterthwaite's joint df
+  (lmerTest's rule); \code{df_method = "residual"}: the residual df.}
 \item{other models}{the Wald F with the residual df (normal-based when there is none).}
 }
 Contrasts that are linear combinations of others are dropped, so \code{df1} is the rank of the set.

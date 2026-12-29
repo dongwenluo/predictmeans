@@ -12,19 +12,21 @@
 ## from vcov(full = TRUE).
 
 ## Rows 'rows' of rg$W: returns list(m, J (gradient), V (covariance of the
-## conditional and zero-inflation fixed coefficients)).
-pm_zi_overall <- function(model, rg, rows) {
+## conditional and zero-inflation fixed coefficients)). 'bc', 'V': the coefficients of the count part that rg$basis()
+## has columns for, when they are not the fixed ones alone (semireg_tmb(): with the smooths' coefficients), and the
+## joint covariance of (bc, zero-inflation coefficients).
+pm_zi_overall <- function(model, rg, rows, bc = NULL, V = NULL) {
   fx <- glmmTMB::fixef(model)
-  bc <- fx$cond
   bz <- fx$zi
-  nc <- length(bc)
-  nz <- length(bz)
-  Vf <- pm_tmb_vcov_full(model)
-  V <- Vf[seq_len(nc + nz), seq_len(nc + nz), drop = FALSE]
+  if (is.null(bc)) {
+    bc <- fx$cond
+    nb <- length(bc) + length(bz)
+    V <- pm_tmb_vcov_full(model)[seq_len(nb), seq_len(nb), drop = FALSE]
+  }
   grid <- rg$grid
   Xf <- as.matrix(rg$basis(grid))
   W0 <- as.matrix(rg$W[rows, , drop = FALSE])
-  if (any((W0 != 0) %*% !pm_grid_estimable(rg, Xf) > 0)) {        # (R/Kmatrix.R; outside review F01)
+  if (any((W0 != 0) %*% (!pm_grid_estimable(rg, Xf)) > 0)) {        # (R/Kmatrix.R; outside review F01)
     stop("mean_type = \"overall\": a cell of the means cannot be estimated (the fit is rank deficient there), so ",
          "its zero-inflated mean is not identified; take the conditional means, or leave out the aliased term.",
          call. = FALSE)
@@ -77,11 +79,22 @@ pm_zi_overall_est <- function(opt, est) {
   inf$df <- function(L, terms) df0(as.matrix(L) %*% K0, terms)
   inf$mp <- mp
   fct <- est$ctr.matrix$fctnames[rows, , drop = FALSE]
-  # (complete separation, R/fit-health.R: a cell of the grid whose conditional mean runs to the boundary adds its
-  # boundary value 0 to these response-scale averages, with no uncertainty in the limit (its weight times mu, and
-  # mu's derivative, go to 0); so a mean has no finite MLE only when all its weight is on such cells. Those means
-  # become the directions in the space of the means.)
-  h <- opt$health
+  h <- pm_zi_health(opt$health, o, nm)
+  e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal, h)
+  est$ctr.matrix$K <- Kn
+  est$ctr.matrix$fctnames <- fct
+  utils::modifyList(est, list(ctr.matrix = est$ctr.matrix, KK = Kn, inf = inf, mp = mp, vcovm = C, K = e$K,
+                              health_rows = h,
+                              label = e$label, pm = e$pm, ses = e$ses, ndf = e$ndf, mt = e$mt, bkmt = e$mt,
+                              mean.table = e$mean.table, se.table = e$se.table))
+}
+
+## The fit's health (pm_fit_health()) in the space of the overall means 'nm' ('o': pm_zi_overall()):
+## (complete separation, R/fit-health.R: a cell of the grid whose conditional mean runs to the boundary adds its
+## boundary value 0 to these response-scale averages, with no uncertainty in the limit (its weight times mu, and
+## mu's derivative, go to 0); so a mean has no finite MLE only when all its weight is on such cells. Those means
+## become the directions in the space of the means.)
+pm_zi_health <- function(h, o, nm) {
   if (!is.null(h$sep_dir)) {
     sc <- pm_separated_rows(o$Xc, h)
     allsep <- as.vector((o$W != 0) %*% !sc) == 0
@@ -93,12 +106,7 @@ pm_zi_overall_est <- function(opt, est) {
     # (such a mean is exactly 0: on the log scale it runs to -Inf; R/fit-health.R)
     h$sep_cone <- if (!is.null(h$sep_dir)) pm_cone_make(h$sep_dir, -diag(ncol(h$sep_dir)))
   }
-  e <- pm_estimate_means(Kn, fct, est$mdf, opt$vars, mp, opt$ndecimal, h)
-  est$ctr.matrix$K <- Kn
-  est$ctr.matrix$fctnames <- fct
-  utils::modifyList(est, list(ctr.matrix = est$ctr.matrix, KK = Kn, inf = inf, mp = mp, vcovm = C, K = e$K, health_rows = h,
-                              label = e$label, pm = e$pm, ses = e$ses, ndf = e$ndf, mt = e$mt, bkmt = e$mt,
-                              mean.table = e$mean.table, se.table = e$se.table))
+  h
 }
 
 ## The covariance of the fixed and random coefficients of the conditional
@@ -178,6 +186,16 @@ pm_zi_check <- function(model, mean_type, deriv = 0) {
   }
   if (deriv > 0) stop("mean_type = \"overall\" is for the curves, not their derivatives.", call. = FALSE)
   "overall"
+}
+
+## The zero-inflation message of predictmeans(), by mean_type.
+pm_zi_means_message <- function(model, mean_type) {
+  zi <- pm_zi_component(model)
+  if (is.null(zi)) return(invisible(NULL))
+  message(if (identical(mean_type, "overall")) paste0(
+    "The model has zero inflation: the means are the overall means (1 - pi) mu (mean_type = \"overall\"), ",
+    "averaged over the cells of the grid; 'estimate' is their log, the ratios are of these means.") else
+    paste(attr(zi, "note"), "mean_type = \"overall\" gives the overall means."))
 }
 
 ## The zero-inflation message of the curve functions, by mean_type.

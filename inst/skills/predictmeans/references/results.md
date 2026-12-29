@@ -23,8 +23,8 @@ They match SAS `LSMEANS` and emmeans. Nothing is printed or drawn during the cal
   comparisons (unadjusted unless `adj` is given). Use `adj = "none"` for unadjusted comparisons.
 - `conf_level`: default 0.95; tests, LSDs and letters use the significance level `1 - conf_level`
   (`settings$level`).
-- `df_method`: `"auto"` (Kenward-Roger for REML `lmer`, `lme`, `gls`; Satterthwaite for ML fits;
-  `"inner-outer"` for GLMMs: df of the grouping level at which each effect varies; z tests,
+- `df_method`: `"auto"` (Kenward-Roger for REML `lmer`, `lme`, `gls`; Satterthwaite for ML fits and
+  `gam` with random effects; `"inner-outer"` for GLMMs: df of the grouping level at which each effect varies; z tests,
   `"asymptotic (z)"`, for Poisson/binomial/negative binomial `glm`), `"Kenward-Roger"` (observed information, as
   SAS `DDFM=KR`), `"KR-expected"` (expected information, as pbkrtest/emmeans), `"KR-average"` (Genstat's df),
   `"Satterthwaite"`, `"containment"` (SAS `DDFM=CONTAIN`), `"between-within"` (SAS `DDFM=BETWITHIN`),

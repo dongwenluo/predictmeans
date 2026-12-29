@@ -51,11 +51,15 @@ pm_satt_joint_ddf <- function(nu) {
 pm_satt_ddf <- function(L, parts) {
   if (!is.matrix(L)) L <- matrix(L, nrow = 1)
   if (!nrow(L)) return(stats::setNames(numeric(0), character(0)))    # (a term without coefficients)
-  var_con <- rowSums((L %*% parts$vcov_beta) * L)
-  grad <- vapply(parts$Jac_list, function(J) rowSums((L %*% J) * L), numeric(nrow(L)))
-  grad <- matrix(grad, nrow = nrow(L))
+  gam <- inherits(parts, "pm_gam_satt")
+  grad <- if (gam) pm_gam_satt_dv(parts, L) else                                  # (R/gam-random-df.R)
+    matrix(vapply(parts$Jac_list, function(J) rowSums((L %*% J) * L), numeric(nrow(L))), nrow = nrow(L))
+  nz <- if (gam) which(colSums(is.na(L) | L != 0) > 0) else seq_len(ncol(L))
+  var_con <- rowSums((L[, nz, drop = FALSE] %*% parts$vcov_beta[nz, nz, drop = FALSE]) * L[, nz, drop = FALSE])
   denom <- rowSums((grad %*% parts$vcov_varpar) * grad)
   df <- 2 * var_con^2/denom
-  df[!is.na(df) & df > 1e10] <- Inf             # (no estimated parameter in it, as in pm_kr_ddf_formula())
+  # (no estimated parameter in it, as in pm_kr_ddf_formula(); 'max_df': the fit's limit, R/gam-random-df.R)
+  df[!is.na(var_con) & (var_con == 0 | (!is.na(df) & df > (if (gam) 1e6 else 1e10)))] <- Inf
+  if (!is.null(parts$max_df)) df <- pmin(df, parts$max_df)
   stats::setNames(df, rownames(L))
 }

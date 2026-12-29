@@ -17,7 +17,9 @@
 #'   covariance and df method are used without the model (also after \code{saveRDS()}), with the same numbers as from
 #'   the model. Then \code{modelterm} may be left out (\code{contrastmeans(result, contrasts)}), and \code{permlist}, \code{df_method}, \code{weights},
 #'   \code{vcov}, \code{vcov_adjust} and \code{mean_type} can't be given (they are the result's). Results with
-#'   means over empty cells, permutation and Bayesian results stop: pass the model.
+#'   means over empty cells, permutation and Bayesian results stop: pass the model. A \code{\link{semireg}()} fit: the
+#'   contrasts of its means, smooths included, with the rules of its pairs (\code{\link{predictmeans}}); for means at
+#'   other covariate values pass the result, e.g. \code{predictmeans(fit, "A", covariate = c(x = 5))}.
 #' @param modelterm Name (in "quotes") of the model term whose means the contrasts compare, e.g. "A" or
 #'   "A:B" (the order of the factors does not matter).
 #' @param ctrmatrix The contrasts, as one of:
@@ -64,8 +66,8 @@
 #'   see \code{\link{Kmatrix}}).
 #' @param df_method Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"}
 #'   (Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
-#'   Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS
-#'   \code{DDFM=CONTAIN}), and
+#'   Satterthwaite for ML fits and for \code{gam} fits with random effects), \code{"Kenward-Roger"},
+#'   \code{"Satterthwaite"} or \code{"containment"} (SAS \code{DDFM=CONTAIN}), and
 #'   for \code{lmer}, \code{lme} and \code{gls} models \code{"between-within"} (SAS \code{DDFM=BETWITHIN}), and
 #'   \code{"KR-expected"} (Kenward-Roger with the expected information, as \pkg{pbkrtest}; \code{"Kenward-Roger"} uses
 #'   the observed information, as SAS \code{DDFM=KR}), \code{"KR-average"} (the average information, as Genstat); for
@@ -211,11 +213,14 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     return(pm_contrastmeans_result(model, if (!missing(modelterm)) modelterm, if (!missing(ctrmatrix)) ctrmatrix,
                                    ctrnames, adj, conf_level, equivalence, joint, given))
   }
-  if (inherits(model, "semireg")) {
-    # (it took the fit as a plain model: SEs neither the semireg pairs' nor the mixed model's, df Inf as "residual")
-    stop("contrastmeans() does not handle semireg() fits: use predictmeans(fit, modelterm) for their pairs (smooths ",
-         "included, Kenward-Roger for fixed-effect contrasts). (contrastmeans(fit$semer, ...) gives contrasts of the ",
-         "fixed part only: the linear part of each smooth, its spline part set to 0.)", call. = FALSE)
+  if (inherits(model, "semireg")) {               # the contrasts of its means, smooths included
+    r <- pm_semireg_result(model, modelterm, "contrastmeans", weights = weights, df_method = df_method,
+                           vcov_adjust = vcov_adjust, vcov = vcov, mean_type = mean_type,
+                           permlist = if (!missing(permlist)) permlist)
+    out <- pm_contrastmeans_result(r, NULL, if (!missing(ctrmatrix)) ctrmatrix, ctrnames, adj, conf_level, equivalence,
+                                   joint, character(0))
+    out$settings$from_result <- NULL
+    return(pm_add_advice(out, pm_sr_fit_conv_advice(model)))
   }
   model <- pm_lp_arg(model, mean_type, "contrastmeans")       # "lp2", ...: a predictor of a gam (R/adapter.R)
   level <- pm_conf_alpha(conf_level)
@@ -354,7 +359,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
     tt <- pm_contrast_t(ctrmatrix, cm, ses, se_mean, cor.contr, Df, adj, level, fam_vec, equivalence, cr,
                         pm_contrast_kind(model, ctrmatrix), inf$vcov_label,
                         rsp = if (!is.null(rsp)) c(rsp, list(
-                          df = if (df_user) Df else function(D) as.numeric(inf$df(D, modelterm)),
+                          df = if (df_user) Df else if (is.null(inf$io)) function(D) as.numeric(inf$df(D, modelterm)),
                           mdf = function(G) as.numeric(inf$df(G %*% K, modelterm)))))
     tab <- tt$tab
     out.put <- tt$out.put
@@ -426,7 +431,11 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   out$settings <- c(out$settings, pm_mv_settings(model))      # (several responses: R/multi-response.R)
   out$settings$user_weights <- km$user_weights     # (weights = your own: the combinations and their scaled weights)
   class(out) <- "contrastmeans"
-  out <- pm_add_advice(out, pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health),
+  out <- pm_add_advice(out, pm_advice_semer(model, "contrasts", unlist(strsplit(modelterm, ":")), weights = weights),
+                       if (is.null(vcov)) pm_advice_gam_df(model, diffs = rK, used = tab$df,
+                                                           method = out$settings$df_method,
+                                                           what = "contrasts"),
+                       pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health),
                        pm_advice_survey(model, utils::modifyList(out$settings, list(weights = pm_weights_label(weights))),
                                         NULL), if (!mv$auto) pm_advice_responses(out$settings, ctrmatrix))
   out
@@ -484,24 +493,22 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   V <- stats::vcov(x)
   V[!ok, ] <- 0
   V[, !ok] <- 0
-  cm <- ctrmatrix %*% b
-  vc <- ctrmatrix %*% tcrossprod(V, ctrmatrix)
-  ses <- sqrt(diag(vc))
+  ct <- pm_basis_contrasts(bs, ctrmatrix, b, V, s)          # (R/df-basis.R)
+  cm <- ct$est
+  ses <- ct$se
   cm[up | dn] <- ifelse(up & dn, NA, ifelse(up, Inf, -Inf))[up | dn]
   ses[up | dn] <- NA
   pm_mv_scheffe(NULL, adj, ctrmatrix %*% bs$K, bs$mv, s$response_factor)      # (R/multi-response.R)
-  Df <- pm_basis_df(bs, ctrmatrix)
   if (length(fam_lab) != nr) fam_lab <- fam_by <- NULL
   fam_vec <- if (is.null(fam_lab)) rep("all", nr) else as.character(fam_lab)
-  cr <- list(sub = rep(FALSE, nr), na = rep(FALSE, nr), over = rep(NA_character_, nr))
   kind <- if (any(abs(rowSums(ctrmatrix)) > 1e-8)) NULL else bs$kind
   if (!is.null(equivalence)) {
     equivalence <- pm_equiv_arg(equivalence, if (is.null(attr(equivalence, "scale"))) "comparison" else
       attr(equivalence, "scale"), kind = kind, has_response = !is.null(bs$response),
       fun = "contrastmeans")
   }
-  tt <- pm_contrast_t(ctrmatrix, cm, ses, sqrt(diag(V)), as.matrix(vc / tcrossprod(ses)), Df, adj, level, fam_vec,
-                      equivalence, cr, kind, if (isTRUE(bs$user_vcov)) s$vcov, rsp = pm_result_response(x, bs, V))
+  tt <- pm_contrast_t(ctrmatrix, cm, ses, sqrt(diag(V)), ct$R, ct$df, adj, level, fam_vec,
+                      equivalence, ct$cr, kind, if (isTRUE(bs$user_vcov)) s$vcov, rsp = pm_result_response(x, bs, V))
   out <- list("The t tests of the specified contrasts" = round(tt$out.put, 4), "K" = ctrmatrix)
   jt_raw <- NULL
   if (isTRUE(joint)) {
@@ -511,8 +518,8 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   }
   out$contrasts <- pm_col_order(tt$tab, "contrast")
   out$joint <- jt_raw
-  out$settings <- list(modelterm = s$modelterm, level = level, adjust = adj, df_method = s$df_method,
-                       df_cases = s$df_cases, vcov_adjust = isTRUE(s$vcov_adjust), vcov = s$vcov,
+  out$settings <- list(modelterm = s$modelterm, level = level, adjust = adj, df_method = ct$label,
+                       df_cases = s$df_cases, vcov_adjust = ct$adjusted, vcov = s$vcov,
                        families = if (is.null(fam_by)) NULL else list(by = fam_by, n = length(unique(fam_vec))),
                        source = s$source, mean_type = s$mean_type, covariates = s$covariates,
                        equivalence = pm_equiv_margins(equivalence), nperm = NA_integer_, model_class = s$model_class,
@@ -522,7 +529,7 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   out$settings$survey_margins <- s$survey_margins
   class(out) <- "contrastmeans"
   adv <- tryCatch(pm_contrast_advice(NULL, tt$tab, adj, s$df_cases, s$vcov, health = FALSE), error = function(e) NULL)
-  pm_add_advice(out, adv, pm_survey_advice(x), pm_advice_responses(s, ctrmatrix))
+  pm_add_advice(out, pm_result_cautions(x), adv, pm_survey_advice(x), pm_advice_responses(s, ctrmatrix))
 }
 
 ## The t tests of contrastmeans(), of a model or of a predictmeans() result: unadjusted and adjusted p-values within
@@ -585,12 +592,15 @@ pm_result_response <- function(x, bs, V) {
   dfs <- function(C) if (is.null(of)) rep(NA_real_, nrow(C)) else pm_basis_df(of, C)
   list(mu = x$means$response, se = x$means$response.std.error, work = r$work,
        V = if (is.null(d)) r$V else V * tcrossprod(d), Vw = if (is.null(d)) r$V/tcrossprod(r$work$d) else V,
-       df = function(C) dfs(if (is.null(d)) C else C * rep(d, each = nrow(C))),
+       df = if (!identical(of$type, "io") && !identical(of$rule, "io")) {
+         function(C) dfs(if (is.null(d)) C else C * rep(d, each = nrow(C)))
+       },
        mdf = dfs)
 }
 
 ## The contrasts C of the back-transformed means: differences (or other combinations) of probabilities, counts, ...
-## (pm_response_diff_cols(), R/response-limits.R)
+## (pm_response_diff_cols(), R/response-limits.R). rsp$df = NULL: the df of the model scale (inner-outer df: those of
+## the stratum of the contrast, R/df-innerouter.R)
 pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams = NULL, eqm = NULL) {
   C <- matrix(C, nrow(C))
   no <- is.na(rsp$se) | is.na(rsp$mu)
@@ -599,7 +609,8 @@ pm_contrast_response <- function(tab, C, rsp, level = 0.05, adj = "none", fams =
   mu <- replace(rsp$mu, no, 0)
   D <- if (is.null(rsp$J)) C else C %*% replace(rsp$J, !is.finite(rsp$J), 0)
   V <- if (is.null(rsp$J)) replace(rsp$V, is.na(rsp$V), 0) else rsp$V
-  pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = rsp$df, level = level, adj = adj, fams = fams,
+  pm_response_diff_cols(tab, drop(C %*% mu), D, V, bad, df = if (is.null(rsp$df)) tab$df else rsp$df,
+                        level = level, adj = adj, fams = fams,
                         dist = pm_dist_contrasts(rsp$work, replace(rsp$Vw, !is.finite(rsp$Vw), 0), C), eqm = eqm,
                         parts = drop(abs(C) %*% replace(rsp$se, no, 0)),
                         low_df = function(r) {                       # (its means and their differences)

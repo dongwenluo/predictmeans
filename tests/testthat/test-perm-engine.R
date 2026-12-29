@@ -179,3 +179,12 @@ test_that("failed refits: advice when 5% or more are left out", {
   expect_equal(a$id, "failed_resamples")
   expect_match(a$text, "99 of 999 refits failed")
 })
+
+test_that("a refitted statistic near the observed one is the observed one", {
+  obs <- c(4, 0.002)
+  sims <- cbind(c(4 - 4e-4, 0.002 - 5e-6), c(3.99, 0.0019), c(4.001, 0.0021), c(NA, 1))
+  z <- pm_perm_snap(sims, obs)
+  expect_identical(z, cbind(obs, c(3.99, 0.0019), c(4, 0.0021), c(NA, 1), deparse.level = 0))
+  expect_equal(pm_perm_p(obs, z), c(3/4, 4/5))
+  expect_equal(pm_perm_p(obs, sims), c(2/4, 3/5))
+})

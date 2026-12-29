@@ -2,7 +2,7 @@
 #'
 #' @description
 #' Predicted curves (or surfaces) of a semiparametric model along a covariate, with pointwise or simultaneous
-#' bands; their slopes (\code{deriv}), or the difference between two curves (\code{contr}). The result holds the
+#' bands; their slopes (\code{deriv}), or the difference between two or more curves (\code{contr}). The result holds the
 #' tables in the layout of \code{\link{predictmeans}} (see \code{\link{tidy.pm_curves}}) and the plot, which
 #' \code{autoplot()} returns.
 #' @usage
@@ -32,14 +32,17 @@
 #'   (\code{"s(x)[2]"}); a term as written then picks its own basis, and an ambiguous one stops with the labels.
 #'   \code{settings$sm_term} records the blocks used, \code{settings$sm_left_out} the blocks left out (noted by
 #'   \code{\link{pm_publish}()}).
-#' @param contr Two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or \code{c("d", "a")}): the
-#'   difference of their curves (level 4 minus level 1), with limits, along \code{covariate}. With several factors
-#'   (\code{modelterm = "A:B"}) the two are cells of the table of curves, as positions in it (the first factor varies
-#'   slowest: \code{a:u, a:v, b:u, b:v}) or as labels such as \code{"Lamb:Resistant"}; any two cells can be compared,
-#'   also ones that differ in both factors. The stop for a wrong value lists the cells with their positions. Compare
-#'   cells of the model fitted: a factor of the cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model
-#'   from \code{s(x, A*B)} (one variance for all cell deviations instead of one per term), whose curves and, above all,
-#'   SEs can differ (\code{vignette("smooth")}).
+#' @param contr The difference of two curves: two levels of \code{modelterm} (numbers or names, e.g. \code{c(4, 1)} or
+#'   \code{c("d", "a")}), the first minus the second. Or several contrasts of the curves at once: \code{"pairwise"} (all
+#'   pairs) or another family of \code{\link{contrast_family}} (\code{"trt.vs.ctrl"}, \code{"consec"}, \code{"poly"},
+#'   ...), or weights that sum to 0 (a named vector, a named list, or a matrix with a row per contrast and a column per
+#'   curve, as \code{ctrmatrix} of \code{\link{contrastmeans}}), e.g.
+#'   \code{list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))}. For a term of several factors (\code{"A:B"}) the curves
+#'   are its cells, in the order of the table of curves (the first factor slowest: \code{a:u, a:v, b:u, b:v}) or by
+#'   name (\code{"Lamb:Resistant"}); any two can be compared, and the stop for a wrong value lists them. A factor of the
+#'   cells (\code{interaction(A, B)}) in \code{s(x, C)} is a different model from \code{s(x, A*B)}, whose curves and,
+#'   above all, SEs can differ (\code{vignette("smooth")}). See \sQuote{Comparing two curves} and \sQuote{Several
+#'   contrasts of curves}.
 #' @param at The values of \code{covariate} to predict at (\code{covariateV} before 2.0): a numeric vector (one
 #'   covariate), or a matrix or data frame with one column per covariate (two covariates, e.g. a surface), each row
 #'   one prediction point. Named columns are matched to \code{covariate} by name; an unnamed matrix is taken in the
@@ -98,7 +101,8 @@
 #'   standardised deviation over the predicted points, from 10000 draws of the estimates' distribution (Ruppert,
 #'   Wand and Carroll, 2003); for gaussian fits a multivariate t with the df of each point. The band is
 #'   simultaneous over the predicted points (the grid or \code{at}, jointly over all curves; with \code{contr} over
-#'   the points of the difference), not over the continuum between them: a finer grid gives a slightly wider band.
+#'   the points of the difference, or of all the contrasts), not over the continuum between them: a
+#'   finer grid gives a slightly wider band.
 #'   \code{settings$band_points} holds the number of points. The same argument as in \code{\link{covariatemeans}},
 #'   where lines of a parametric model use Scheffe's critical value instead (over the whole line); for smooths that
 #'   would be far too wide.
@@ -209,6 +213,23 @@
 #' the band of a generalized model's difference used the standard error of the link-scale difference multiplied by a
 #' weight
 #' evaluated at the difference of the means, which is not a standard error of any difference.
+#' @section Several contrasts of curves:
+#' \code{contr = "pairwise"}, another family or a set of weights gives one table \code{pairs} with the rows of every
+#' contrast (column \code{contrast}), each with the numbers of its own two-curve call. What is joint is the
+#' multiplicity: with \code{band = "simultaneous"} the band (\code{adj.conf.*}) and \code{p.adj} hold over all points of
+#' all contrasts at once. \code{settings$test} has a row per contrast: the largest \eqn{|t|} along the covariate;
+#' \code{p.value}, the test of this contrast alone (is it 0 along the whole curve?); and \code{p.adj}, adjusted for the
+#' number of contrasts by the same simulation (below \code{1 - conf_level} exactly when the simultaneous band leaves
+#' out 0 somewhere along that contrast). With \code{"pairwise"} the smallest \code{p.adj} tests that all the curves are
+#' equal. In simulated split plots with four equal curves that test at 5\% was wrong in 4.6\% (4 blocks) and 4.0\% (8
+#' blocks) of gaussian data sets and in 1.4\% of Poisson ones, against 17, 16 and 7\% without the adjustment for pairs
+#' (\href{https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-semipred-contrasts}{the script}).
+#' The pointwise limits and their ranges are not adjusted.
+#'
+#' Contrasts of three or more curves on the response scale are those of the back-transformed curves, with the profile
+#' limits of \code{\link{contrastmeans}}. With empty cells each contrast is taken on the cells its curves all have; a
+#' pair without a common cell is left out with a message. Pairs of one factor's curves within the levels of another:
+#' \code{contr = contrast_family(predictmeans(model, "A:B"), "pairwise", by = "B")}.
 #' @section Zero inflation:
 #' For a \code{glmmTMB} fit with zero inflation (\code{ziformula}) the means are by default those of the conditional
 #' (count) part, not the overall mean; \code{mean_type = "overall"} gives the overall means and their ratios. A message says so. See the section \emph{Zero inflation} of
@@ -224,7 +245,8 @@
 #'   \code{response.adj.conf.*}). \code{NULL} with \code{contr} or \code{deriv}.}
 #' \item{slopes}{With \code{deriv = 1} (\code{2}): the slopes (curvatures) in the same columns, with
 #'   \code{statistic}, \code{p.value} and, with a simultaneous band, \code{p.adj}.}
-#' \item{pairs}{With \code{contr}: the difference of the two curves, as \code{covariatemeans()$pairs}; with a
+#' \item{pairs}{With \code{contr}: the difference of the two curves (or every contrast, one below the other), as
+#'   \code{covariatemeans()$pairs}; with a
 #'   simultaneous band \code{p.adj} is the share of the simulated maxima at least as large (below 0.05 exactly where
 #'   the band leaves out zero; the smallest value is 1/10000).}
 #' \item{settings}{The options: \code{df_method}, \code{band}, \code{deriv}, \code{unconditional},
@@ -233,16 +255,18 @@
 #'   simulated maxima at least as large, from the covariance of the fixed and smooth coefficients: the smallest level at
 #'   which the simultaneous band leaves out zero somewhere). A Wald F test of the smooth coefficients is not used:
 #'   they are shrunken, and the statistic would not have an F distribution. In a simulation of equal curves
-#'   (200 data sets) it rejected 3.0\% at the 5\% level.}
+#'   (200 data sets) it rejected 3.0\% at the 5\% level. Several contrasts: a data frame with a row for each, also with
+#'   \code{p.adj} (see \sQuote{Several contrasts of curves}), and their weights in \code{contr_weights}.}
 #' \item{significant}{With \code{contr} or \code{deriv}: the ranges of the covariate where the band asked for
-#'   leaves out zero.}
+#'   leaves out zero (with a column \code{contrast} for several contrasts).}
 #' \item{plt}{\code{autoplot()} of the result with \code{plot_args}: a ggplot (one plotly widget for \code{threeD});
 #'   drawn only when \code{plot = TRUE}.}
 #' \item{pred_df}{The 1.x table: a data.frame with the predicted values, their limits \code{LL} and \code{UL} (the band
 #'   asked for), \code{SE} and
 #'   \code{df}; for generalized fits the means and limits are on the response scale (limits \code{h(eta -+ crit SE)}),
 #'   \code{SE} on the link scale and \code{SE_mu} on the response scale (delta method), \code{df} when the limits
-#'   are t; with \code{contr} the columns described in \sQuote{Comparing two curves}.}
+#'   are t; with \code{contr} the columns described in \sQuote{Comparing two curves} (several contrasts: the table
+#'   \code{pairs}).}
 #' @references
 #' Ruppert, D., Wand, M. P. and Carroll, R. J. (2003), \emph{Semiparametric Regression}, Cambridge University Press.
 #' @seealso \code{\link{semireg}}, \code{\link{tidy.pm_curves}}, \code{\link{semiboundary}},
@@ -298,6 +322,16 @@
 #' fbin <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | cl), family = binomial, data = db)
 #' autoplot(semipred(fbin, "g", "x"))
 #' head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a"))))
+#'
+#' # several curves: all pairs in one band and one table of tests, or your own contrasts
+#' set.seed(4)
+#' d3 <- expand.grid(x = 0:10, g = factor(c("a", "b", "c")), block = factor(1:4))
+#' d3$y <- sin(d3$x/2)*(1 + (d3$g == "c")) + rnorm(4, 0, 0.4)[d3$block] + rnorm(nrow(d3), 0, 0.4)
+#' f3 <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | block), data = d3)
+#' p3 <- semipred(f3, "g", "x", contr = "pairwise", band = "simultaneous")
+#' p3
+#' autoplot(p3)
+#' semipred(f3, "g", "x", contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1)))
 #'
 #' # curves by two factors with an empty cell (no data for a:v): its curve is NA, the curves
 #' # of A average the cells each level has, and contr compares A on the cells both have
@@ -380,9 +414,8 @@ pm_sp_setup <- function(model, modelterm, covariate, contr, covariateV, boundary
       stop("'contr' compares two levels of a factor term: give 'modelterm' (a factor, or factors as \"A:B\").",
            call. = FALSE)
     }
-    if (length(contr) != 2) stop("'contr' must name two levels of '", modelterm, "'.", call. = FALSE)
-    # one factor or several: positions or labels are resolved against the cells of the table of curves in
-    # pm_sp_contrast() (one rule; the levels of the grid, so numbers and labels name the same curves)
+    # one factor or several: positions, labels or weights are resolved against the cells of the table of curves by
+    # pm_sp_contr() (one rule; the levels of the grid, so numbers and labels name the same curves)
   }
   if (!is.null(covariateV)) covariateV <- pm_sp_at(covariateV, covariate)
   list(semireg = semireg, modelterm = modelterm, covariate = covariate, covariateV = covariateV,
@@ -478,6 +511,10 @@ pm_sp_df <- function(opt, ds, D) {
   df[is.na(df)] <- Inf
   list(df = df, label = lab, fallback = if (isTRUE(fb > 0)) c(fb, length(df)))
 }
+
+## The df rule of response-scale differences, from their gradient (pm_diff_resp(), R/covariatemeans.R); NULL: the df of
+## the model scale (generalized fits: inner-outer df)
+pm_sp_resp_df <- function(opt, ds) if (pm_sr_gaussian(opt$semireg$semer)) function(G) pm_sp_df(opt, ds, G)$df
 
 ## The critical values: pointwise t, or the simultaneous band simulated by
 ## pm_sim_crit() (R/p-adjust.R), whose draws also give the adjusted p-values.
@@ -632,43 +669,110 @@ pm_sp_curve_table <- function(opt, ds, cv, deriv) {
        curve_test = NULL, df_label = cv$df_label, df_fallback = cv$df_fallback, band_points = cv$sim_m$n)
 }
 
+## The curves of the table: their labels (one factor's levels, or cells of several factors pasted with ":") in the
+## order of the table, that of each row ('lab'), and the rows of each curve (idx: points x curves).
+pm_sp_cells <- function(opt, pred_df) {
+  vars <- opt$vars_tab
+  lab <- do.call(paste, c(lapply(pred_df[vars], as.character), sep = ":"))
+  levs <- unique(lab)
+  # (levels that contain ":" could paste two cells to one label: the cells are then not identified by labels)
+  if (length(levs) != nrow(unique(pred_df[vars]))) {
+    stop("The levels of ", paste(vars, collapse = ", "), " contain ':' so that two cells of '",
+         opt$modelterm, "' have the ",
+         "same label; rename the levels (without ':') to compare cells.", call. = FALSE)
+  }
+  list(lab = lab, levels = levs,
+       idx = matrix(unlist(split(seq_along(lab), factor(lab, levels = levs))), ncol = length(levs)))
+}
+
+## What 'contr' asks for: the positions of two curves (two numbers or labels), or a matrix of weights (contrasts x
+## curves) from a family of contrast_family(), a matrix, a data frame or a list of weights, as the 'ctrmatrix' of
+## contrastmeans() (pm_ctrmatrix_arg(), R/checks.R). 'none': the curves without an estimate (no data in the cell).
+pm_sp_contr <- function(contr, cells, none, modelterm) {
+  levs <- cells$levels
+  known <- paste(paste0(seq_along(levs), " = ", levs), collapse = ", ")
+  no_curve <- function(k) stop("The curve of '", levs[k], "' cannot be estimated (no data in this ",
+                               "cell): choose another cell.",
+                               call. = FALSE)
+  plain <- is.atomic(contr) && is.null(dim(contr))
+  # (a named vector of weights that sum to 0 is a contrast: positions cannot sum to 0)
+  weights <- plain && is.numeric(contr) && !is.null(names(contr)) && all(names(contr) %in% levs) &&
+    isTRUE(abs(sum(contr)) < 1e-8)
+  if (plain && length(contr) == 2 && !weights) {
+    if (is.character(contr)) {
+      i <- match(contr, levs)
+      if (anyNA(i)) stop("'contr' must be two of the cells of '", modelterm, "' (positions in the table of curves, or ",
+                         "labels): ", known, "; not ", paste(contr[is.na(i)], collapse = ", "), ".", call. = FALSE)
+      contr <- i
+    }
+    if (any(!contr %in% seq_along(levs)) || contr[1] == contr[2]) {
+      stop("'contr' must be two different positions among the cells of '", modelterm, "': ", known, ".", call. = FALSE)
+    }
+    # a cell without data has no curve: its model-scale estimate is NA (whatever the response column is called)
+    for (k in contr) if (none[k]) no_curve(k)
+    return(contr)
+  }
+  families <- eval(formals(contrast_family)$family)
+  if (plain && is.character(contr)) {
+    if (length(contr) != 1 || !contr %in% families) {
+      stop("'contr' must be two curves of '", modelterm, "' (positions or labels: ", known,
+           "), a family of contrasts (",
+           paste0("\"", families, "\"", collapse = ", "),
+           "), or weights of the curves (a matrix with a row per contrast, ",
+           "or a named list).", call. = FALSE)
+    }
+    if (sum(!none) < 2) stop("'contr' needs at least two curves with data.", call. = FALSE)
+    if (any(none)) message("Left out of the contrasts (no data in the cell): ", paste(levs[none], collapse = ", "))
+    contr <- contrast_family(levs[!none], contr)
+  }
+  W <- pm_ctrmatrix_arg(contr, levs, arg = "contr", means = "curves")
+  W <- matrix(W, nrow(W), dimnames = dimnames(W))                           # (without the attributes of the families)
+  size <- apply(abs(W), 1, max)
+  if (any(size == 0)) stop("'contr': a contrast has only zero weights.", call. = FALSE)
+  if (any(abs(rowSums(W)) > 1e-8*size)) {
+    stop("'contr': the weights of a contrast of curves must sum to 0 (", paste(levs, collapse = ", "), "). To average ",
+         "the curves of a factor, leave it out of 'modelterm'.", call. = FALSE)
+  }
+  used <- colSums(abs(W)) > 0
+  if (any(used & none)) no_curve(which(used & none)[1])
+  pair <- pm_sp_is_pair(W)
+  lab <- rownames(W)
+  if (is.null(lab)) lab <- character(nrow(W))
+  own <- ifelse(pair, paste(levs[max.col(W, "first")], "-", levs[max.col(-W, "first")]),
+                paste("contrast", seq_len(nrow(W))))
+  rownames(W) <- ifelse(is.na(lab) | !nzchar(lab), own, lab)
+  if (anyDuplicated(rownames(W))) stop("'contr': two contrasts have the same name.", call. = FALSE)
+  W
+}
+
+## The rows of the contrasts are dense (contrasts x points, a column per coefficient): their size checked first
+## (200 MB; 30 curves in all pairs at 60 points are 26100 rows).
+pm_sp_size <- function(nc, np, p) {
+  if (as.numeric(nc)*np*p > 2.5e7) {
+    stop(nc, " contrasts at ", np, " points are too many for one table: give fewer points in 'at' or only the ",
+         "contrasts of interest.", call. = FALSE)
+  }
+}
+
+## The rows of W that are differences of two curves (weights 1 and -1).
+pm_sp_is_pair <- function(W) rowSums(W != 0) == 2 & rowSums(W == 1) == 1 & rowSums(W == -1) == 1
+
 ## semipred() stage 4 (contr): the difference between the two curves
 ## (surfaces): the one calculation of covariatemeans(contr = ) (pm_diff_table(),
 ## R/covariatemeans.R), with the covariance of the fixed and smooth
-## coefficients; and the max-|t| test of equal curves.
+## coefficients; and the max-|t| test of equal curves. Several contrasts: pm_sp_contrasts().
 pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
-  covariate <- opt$covariate; modelterm <- opt$modelterm; contr <- opt$contr; level <- opt$level
+  covariate <- opt$covariate; level <- opt$level
   pred_df <- cv$pred_df; response <- cv$response; bt <- cv$bt
   significant <- NULL
-  # the levels (one factor) or cells (several factors, pasted with ":") compared, in the order of the table of
-  # curves; 'contr' as positions in it, or as labels
   vars <- opt$vars_tab
-  lab <- do.call(paste, c(lapply(pred_df[vars], as.character), sep = ":"))
-  grp_fct_levl <- unique(lab)
-  # (levels that contain ":" could paste two cells to one label: the cells are then not identified by labels)
-  if (length(grp_fct_levl) != nrow(unique(pred_df[vars]))) {
-    stop("The levels of ", paste(vars, collapse = ", "), " contain ':' so that two cells of '", modelterm, "' have the ",
-         "same label; rename the levels (without ':') to compare cells.", call. = FALSE)
-  }
+  cells <- pm_sp_cells(opt, pred_df)
+  lab <- cells$lab
+  grp_fct_levl <- cells$levels
   grp_fct <- factor(lab, levels = grp_fct_levl)
-  if (is.character(contr)) {
-    i <- match(contr, grp_fct_levl)
-    if (anyNA(i)) stop("'contr' must be two of the cells of '", modelterm, "' (positions in the table of curves, or ",
-                       "labels): ", paste(paste0(seq_along(grp_fct_levl), " = ", grp_fct_levl), collapse = ", "),
-                       "; not ", paste(contr[is.na(i)], collapse = ", "), ".", call. = FALSE)
-    contr <- i
-  }
-  if (any(!contr %in% seq_along(grp_fct_levl)) || contr[1] == contr[2]) {
-    stop("'contr' must be two different positions among the cells of '", modelterm, "': ",
-         paste(paste0(seq_along(grp_fct_levl), " = ", grp_fct_levl), collapse = ", "), ".", call. = FALSE)
-  }
-  # a cell without data has no curve: its model-scale estimate is NA (whatever the response column is called)
-  for (k in contr) {
-    if (all(is.na(cv$eta_hat[grp_fct == grp_fct_levl[k]]))) {
-      stop("The curve of '", grp_fct_levl[k], "' cannot be estimated (no data in this cell): choose another cell.",
-           call. = FALSE)
-    }
-  }
+  none <- colSums(!is.na(matrix(cv$eta_hat[cells$idx], nrow(cells$idx)))) == 0
+  contr <- pm_sp_contr(opt$contr, cells, none, opt$modelterm)
+  if (is.matrix(contr)) return(pm_sp_contrasts(opt, ds, cv, contr, cells, deriv))
   plt_df_lst <- lapply(split(pred_df, grp_fct), function(x) x[, !names(x) %in% vars, drop = FALSE])
   plt_df_contr <- plt_df_lst[[grp_fct_levl[contr[1]]]] - plt_df_lst[[grp_fct_levl[contr[2]]]]
   diff_covarn <- setdiff(names(plt_df_contr), c("SE", response, "LL", "UL"))
@@ -678,11 +782,15 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
   D_b <- D_mx_lst[[grp_fct_levl[contr[2]]]]
   # a level whose curve averages over an empty cell: the two curves compared on
   # the cells both have, as predictmeans() pairs (R/empty-cells.R)
-  cc <- pm_sp_common_cells(ds, which(grp_fct == grp_fct_levl[contr[1]]), which(grp_fct == grp_fct_levl[contr[2]]),
+  nr <- nrow(D_a)
+  cc <- pm_sp_common_cells(ds, Matrix::sparseMatrix(i = rep(seq_len(nr), 2), j = as.vector(cells$idx[, contr]),
+                                                    x = rep(c(1, -1), each = nr), dims = c(nr, nrow(ds$D_mx))),
                            opt, deriv, !is.null(bt$v))
   if (!is.null(cc)) {
-    D_a <- cc$D_a
-    D_b <- cc$D_b
+    if (any(cc$na)) stop("The two curves of 'contr' have no cell in common (empty cells), so they cannot be compared.",
+                         call. = FALSE)
+    D_a <- pm_sp_part_rows(ds, cc$W)
+    D_b <- pm_sp_part_rows(ds, -cc$W)
   }
   dfl <- pm_sp_df(opt, ds, D_a - D_b)
   df_c <- dfl$df
@@ -702,7 +810,7 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
                        h = if (is.null(bt$v)) bt$h else bt$hv, d1 = if (is.null(bt$v)) bt$d else bt$dv, kind = bt$kind,
                        va = v_ab[[grp_fct_levl[contr[1]]]], vb = v_ab[[grp_fct_levl[contr[2]]]],
                        work = bt$work, health = opt$health,
-                       resp = pm_diff_resp(function(G) pm_sp_df(opt, ds, G)$df, ds$sm_Cov, level, opt$simultaneous))
+                       resp = pm_diff_resp(pm_sp_resp_df(opt, ds), ds$sm_Cov, level, opt$simultaneous))
   tab <- res$table
   pairs_tab <- pm_diff_pairs(tab, covariate, grp_fct_levl[contr], level, kind = res$kind, back = res$back,
                              crit_s = if (opt$simultaneous) crit_c,
@@ -759,45 +867,190 @@ pm_sp_contrast <- function(opt, ds, cv, deriv = 0) {
        curve_df = curve_df, contr_cells = contr_cells)
 }
 
-## semipred(contr = ) when a curve averages over an empty cell: the rows of
-## the two curves' designs (fixed part and smooth basis) on the cells both
-## levels have, point by point, from the weights of the common-cell
-## comparisons of Kmatrix() (pm_empty_cells()$compare(), R/empty-cells.R), so
-## the difference is that of predictmeans() pairs. 'ia', 'ib': the grid rows
-## of the two levels (same covariate values, same order). NULL when neither
-## curve averages over an empty cell; a stop when they share no cell, and
-## where the common-cell rows are not built (derivatives, overall means of a
-## zero-inflated fit, row-wise bias_adjust variances, a surface's boundary):
-## the rows of D there are not plain basis rows, so rebuilding them from the
-## basis would compare the wrong quantity.
-pm_sp_common_cells <- function(ds, ia, ib, opt, deriv = 0, row_var = FALSE) {
+## semipred() stage 4, several contrasts of the curves ('W': contrasts x curves, pm_sp_contr()): the points of each
+## contrast below each other in one table, so the df, the band and the tests come from one calculation. The
+## simultaneous band and p.adj hold jointly over the points and the contrasts (one simulated maximum, pm_sim_crit());
+## the test of each contrast is the max-|t| over its own points ('p.value': that of the call with its two curves) and
+## adjusted for the others ('p.adj', from the joint maximum: below the level exactly where the joint band leaves out
+## zero somewhere along that contrast).
+pm_sp_contrasts <- function(opt, ds, cv, W, cells, deriv = 0) {
+  covariate <- opt$covariate; level <- opt$level; bt <- cv$bt
+  idx <- cells$idx
+  np <- nrow(idx)
+  D <- as.matrix(ds$D_mx)
+  pm_sp_size(nrow(W), np, ncol(D))
+  # rows of the table: the points of contrast 1, of contrast 2, ...; C: their weights over the rows of D
+  weights <- function(W) {
+    at <- which(W != 0, arr.ind = TRUE)
+    Matrix::sparseMatrix(i = as.vector(outer(seq_len(np), (at[, 1] - 1)*np, "+")), j = as.vector(idx[, at[, 2]]),
+                         x = rep(W[at], each = np), dims = c(nrow(W)*np, nrow(D)))
+  }
+  cc <- pm_sp_common_cells(ds, weights(W), opt, deriv, !is.null(bt$v))
+  if (!is.null(cc) && any(cc$na)) {
+    bad <- rowsum(as.integer(cc$na), rep(seq_len(nrow(W)), each = np))[, 1] > 0
+    txt <- paste(rownames(W)[bad], collapse = ", ")
+    if (all(bad)) stop("The curves of 'contr' have no cell in common (empty cells), so they cannot be compared: ",
+                       txt, ".",
+                       call. = FALSE)
+    message("Left out (their curves have no cell in common): ", txt)
+    keep <- rep(!bad, each = np)
+    W <- W[!bad, , drop = FALSE]
+    cc <- list(W = cc$W[keep, , drop = FALSE], sub = cc$sub[keep], over = cc$over[keep])
+    if (!any(cc$sub)) cc <- NULL
+  }
+  id <- rep(seq_len(nrow(W)), each = np)
+  rows_of <- function(s) {                       # the curves with positive (s = 1) or negative weights, summed
+    P <- s*W
+    P[P < 0] <- 0
+    R <- as.matrix(weights(P) %*% replace(D, is.na(D), 0))
+    if (!is.null(cc)) R[cc$sub, ] <- pm_sp_part_rows(ds, s*cc$W[cc$sub, , drop = FALSE])
+    colnames(R) <- colnames(D)
+    R
+  }
+  D_a <- rows_of(1)
+  D_b <- rows_of(-1)
+  D_d <- D_a - D_b
+  dfl <- pm_sp_df(opt, ds, D_d)
+  df <- dfl$df
+  bnd <- pm_separated_rows(D_d, opt$health)
+  sim <- pm_sim_crit(if (any(bnd)) D_d * !bnd else D_d, ds$sm_Cov, level, df = df, draws = TRUE, by = id)
+  crit <- if (opt$simultaneous) sim$crit else stats::qt(1 - level/2, df)
+  V <- ds$sig.epsHat^2*as.matrix(ds$sm_Cov)
+  x <- ds$pred_df[idx[rep(seq_len(np), nrow(W)), 1], covariate, drop = FALSE]
+  resp <- pm_diff_resp(pm_sp_resp_df(opt, ds), ds$sm_Cov, level, opt$simultaneous)
+  # differences of two curves: the pairs' calculation, also on the response scale; other contrasts: their own there
+  pairs <- all(pm_sp_is_pair(W))
+  one <- length(covariate) == 1
+  ab <- if (pairs) cbind(max.col(W, "first"), max.col(-W, "first"))
+  vrow <- function(k) if (!is.null(bt$v)) bt$v[as.vector(idx[, k])]
+  h <- if (is.null(bt$v)) bt$h else bt$hv
+  d1 <- if (is.null(bt$v)) bt$d else bt$dv
+  res <- pm_diff_table(if (one) x[[1]] else seq_along(id), D_a, D_b, ds$beta_u, V, df, crit, h = if (pairs) h, d1 = d1,
+                       kind = bt$kind, va = vrow(ab[, 1]), vb = vrow(ab[, 2]), work = bt$work, health = opt$health,
+                       resp = resp)
+  if (!pairs && !is.null(h)) {
+    res[c("table", "resp")] <- pm_sp_contrast_response(res$table, ds, W, cells, cc, D, V, h, d1, bt,
+                                                               opt$health, df, crit,
+                                                       resp)
+    res$kind <- bt$kind
+    res$back <- TRUE
+  }
+  tab <- res$table
+  t <- tab$diff/tab$ses
+  pairs_tab <- pm_diff_pairs(tab, covariate,
+                             if (pairs) split(cells$levels[ab[id, ]], rep(1:2, each = length(id))), level,
+                             kind = res$kind, back = res$back, crit_s = if (opt$simultaneous) crit,
+                             p_adj = if (opt$simultaneous) pm_sim_padj(sim, t, df), x = x, resp = res$resp,
+                             contrast = rownames(W)[id])
+  if (!is.null(cc)) pairs_tab$over <- ifelse(cc$sub, cc$over, NA_character_)
+  # the test of each contrast (none where points have an estimate but no SE, as for two curves)
+  tests <- do.call(rbind, lapply(seq_len(nrow(W)), function(k) {
+    r <- which(id == k)
+    tr <- t[r]
+    ok <- any(is.finite(tr)) && !any(is.na(tab$ses[r]) & !is.na(tab$diff[r]))
+    p <- function(M) if (!ok || is.null(M)) NA_real_ else
+      min(pm_sim_padj(list(M = M, tdist = sim$tdist), tr, df[r]), na.rm = TRUE)
+    data.frame(contrast = rownames(W)[k], statistic = if (ok) max(abs(tr), na.rm = TRUE) else NA_real_,
+               method = "max-|t| (simulated)", points = sum(is.finite(tr)),
+               p.value = p(sim$M_by[, k]), p.adj = p(sim$M))
+  }))
+  sig <- if (one) {
+    s <- pm_diff_ranges(tab, id)
+    cbind(contrast = rownames(W)[s$by], s[names(s) != "by"])
+  }
+  used <- which(colSums(abs(W)) > 0)
+  curve_df <- tryCatch(pm_sp_df(opt, ds, D[as.vector(idx[, used]), , drop = FALSE])$df, error = function(e) NULL)
+  list(curve_tab = NULL, pairs_tab = pairs_tab, pred_df = pm_pairs_tidy(pairs_tab), significant = sig,
+       contr_lev = rownames(W), contr_weights = W, curve_test = tests,
+       df_label = if (!is.null(dfl$label)) dfl$label else
+         cv$df_label, df_fallback = dfl$fallback, band_points = sim$n, curve_df = curve_df,
+       contr_cells = cv$pred_df[idx[1, used], opt$vars_tab, drop = FALSE])
+}
+
+## The response scale of contrasts of three or more curves: sum_k c_k h(eta_k) at each point, its delta-method SE and
+## profile limits, as contrastmeans() has them (pm_dist_contrasts(), R/response-limits.R). Each contrast in the space
+## of its own curves (np points x their number; on their common cells where one averages over an empty cell). Returns
+## the table with the columns of pm_diff_table() and its 'resp'.
+pm_sp_contrast_response <- function(tab, ds, W, cells, cc, D, V, h, d1, bt, health, df, crit, resp) {
+  np <- nrow(cells$idx)
+  b <- as.numeric(ds$beta_u)
+  at <- function(f, x, v) as.numeric(if (is.null(v)) f(x) else f(x, v))
+  cell <- if (!is.null(cc)) match(cells$lab[ds$des$KK$refgrid$key], cells$levels)   # (the curve of each grid row)
+  parts <- lapply(seq_len(nrow(W)), function(i) {
+    k <- which(W[i, ] != 0)
+    w <- W[i, k]
+    r <- (i - 1)*np + seq_len(np)
+    row <- as.vector(cells$idx[, k])
+    K <- if (!is.null(cc) && any(cc$sub[r])) {
+      R <- do.call(rbind, lapply(seq_along(k), function(j) {
+        pm_sr_grid_rows(ds$des, (cc$W[r, , drop = FALSE] %*% Matrix::Diagonal(x = as.numeric(cell == k[j])))/w[j])
+      }))
+      colnames(R) <- colnames(D)
+      R
+    } else D[row, , drop = FALSE]
+    KV <- K %*% V
+    m <- pm_separated_apply(K, health, as.numeric(K %*% b), sqrt(pmax(rowSums(KV * K), 0)))
+    v <- if (!is.null(bt$v)) bt$v[row]
+    fin <- is.finite(m$est)
+    G <- ifelse(fin, at(d1, m$est, v), 0) * K
+    G <- Reduce(`+`, lapply(seq_along(k), function(j) w[j]*G[(j - 1)*np + seq_len(np), , drop = FALSE]))
+    mu <- matrix(pm_limit_fix(m$est, at(h, m$est, v)), np)
+    ws <- pm_work_scale(m$est, NULL, m$est, m$se, bt$work$h, NULL, v = if (is.null(v)) bt$work$s2 else v,
+                        method = bt$work$method)
+    list(est = drop(mu %*% w), G = G, sep = rowSums(matrix(m$sep, np)) > 0,
+         dist = pm_dist_contrasts(ws, tcrossprod(KV, K), do.call(cbind, lapply(w, function(z) diag(z, np)))))
+  })
+  G <- do.call(rbind, lapply(parts, `[[`, "G"))
+  se <- sqrt(rowSums((G %*% V) * G))
+  se[is.na(tab$ses) | unlist(lapply(parts, `[[`, "sep"))] <- NA
+  tab$response.diff <- unlist(lapply(parts, `[[`, "est"))
+  tab$response.ses <- se
+  rs <- resp(G, is.finite(se) & se > 0, df, crit)
+  # (the limits of each contrast: the rows of the others are not in its search)
+  dist <- function(q, side) {
+    unlist(lapply(seq_along(parts), function(i) parts[[i]]$dist(q[(i - 1)*np + seq_len(np)], side)))
+  }
+  rs$lim <- pm_response_lim(tab$response.diff, se, dist)
+  list(table = tab, resp = rs)
+}
+
+## Differences and contrasts of curves (rows C over the rows of the table of curves) when a curve averages over an
+## empty cell: on the cells the curves have in common, point by point, from the weights of the common-cell
+## comparisons of Kmatrix() (pm_empty_cells()$compare(), R/empty-cells.R), so the difference is that of predictmeans()
+## pairs. NULL when no curve of C averages over an empty cell, else list(W: weights over the rows of the reference
+## grid, sub: the rows of C compared so, na: no cell in common, over). A stop where the common-cell rows are not built
+## (derivatives, overall means of a zero-inflated fit, row-wise bias_adjust variances, a surface's boundary): the rows
+## of D there are not plain basis rows, so rebuilding them from the basis would compare the wrong quantity.
+pm_sp_common_cells <- function(ds, C, opt, deriv = 0, row_var = FALSE) {
   ec <- ds$des$KK$empty_cells
-  if (is.null(ec) || !any(ec$affected[c(ia, ib)])) return(NULL)
+  if (is.null(ec) || !any(ec$affected[Matrix::colSums(C != 0) > 0])) return(NULL)
   why <- c(if (deriv > 0) "'deriv'", if (opt$mean_type == "overall") "mean_type = \"overall\"",
            if (row_var) "bias_adjust with random slopes or curves", if (!is.null(ds$des$keep)) "'boundary'")
   if (length(why)) {
-    stop("A curve of 'contr' averages over an empty cell (no data), so the two curves are compared on the cells ",
-         "both have; this is not available with ", paste(why, collapse = " or "), ". Compare two cells of the ",
+    stop("A curve of 'contr' averages over an empty cell (no data), so the curves are compared on the cells ",
+         "they have in common; this is not available with ", paste(why, collapse = " or "),
+         ". Compare two cells of the ",
          "full factor term instead (e.g. modelterm = \"A:B\" with a factor of the cells).", call. = FALSE)
   }
-  rg <- ds$des$KK$refgrid
-  nr <- length(ia)
-  C <- Matrix::sparseMatrix(i = c(seq_len(nr), seq_len(nr)), j = c(ia, ib), x = rep(c(1, -1), each = nr),
-                            dims = c(nr, length(ec$affected)))
-  cm <- ec$compare(as.matrix(C))
-  if (any(cm$na)) stop("The two curves of 'contr' have no cell in common (empty cells), so they cannot be compared.",
-                       call. = FALSE)
-  pos <- function(W) { W@x[W@x < 0] <- 0; Matrix::drop0(W) }
-  smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(ds$des$semireg$smooths, nd, ds$des$sm_term))
-  design <- function(W) {
-    g <- list(grid = rg$grid, W = W, empty = rep(FALSE, nr))
-    cbind(as.matrix(pm_refgrid_average(g, rg$basis))[, colnames(ds$des$K), drop = FALSE],
-          as.matrix(pm_refgrid_average(g, smooth_basis)))
-  }
-  D_a <- design(pos(cm$W))
-  D_b <- design(pos(-cm$W))
-  colnames(D_a) <- colnames(D_b) <- colnames(as.matrix(ds$D_mx))
-  list(D_a = D_a, D_b = D_b, over = cm$over)
+  ec$compare(as.matrix(C))[c("W", "sub", "na", "over")]
+}
+
+## The design rows of the grid weights W > 0 (the curves with positive weights of a comparison on common cells).
+pm_sp_part_rows <- function(ds, W) {
+  W@x[W@x < 0] <- 0
+  D <- pm_sr_grid_rows(ds$des, Matrix::drop0(W))
+  colnames(D) <- colnames(as.matrix(ds$D_mx))
+  D
+}
+
+## Rows of the design of the fixed and smooth coefficients (the columns of des$D_mx) for the weights W over the rows of
+## the reference grid: comparisons on common cells (semipred() curves, pm_srm_common())
+pm_sr_grid_rows <- function(des, W) {
+  rg <- des$KK$refgrid
+  g <- list(grid = rg$grid, W = W, empty = rep(FALSE, nrow(W)))
+  smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(des$semireg$smooths, nd, des$sm_term))
+  cbind(as.matrix(pm_refgrid_average(g, rg$basis))[, colnames(des$K), drop = FALSE],
+        as.matrix(pm_refgrid_average(g, smooth_basis)))
 }
 
 ## semipred() stage 5: the classed result (settings, legacy columns, plot
@@ -822,7 +1075,8 @@ pm_sp_result <- function(opt, ds, cv, tb, deriv) {
                                 covariates = pm_cov_fixed(ds$des$pred_df, c(opt$vars_tab, opt$covariate)),
                                 response = pm_response_label_info(semireg, opt$trans_arg, cv$glm_back, !is.null(cv$bt$h),
                                                                   from_formula = is.null(opt$trans_arg)),
-                                contr_scale = if (!is.null(opt$contr)) opt$contr_scale)
+                                contr_scale = if (!is.null(opt$contr)) opt$contr_scale,
+                                contr_weights = tb$contr_weights)     # (several contrasts: contrasts x curves)
   out <- pm_curve_result(means = if (deriv == 0) tb$curve_tab, slopes = if (deriv > 0) tb$curve_tab,
                          pairs = tb$pairs_tab, settings = settings,
                          legacy = list(plt = FALSE, pred_df = pred_df, significant = tb$significant),
@@ -971,7 +1225,7 @@ pm_sr_coef_cov <- function(semireg, blocks, unconditional = NULL, cov = TRUE) {
 ## estimates (beta, u) and their covariance up to sigma^2. Also used by
 ## predictmeans() for semireg fits.
 pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, mod_df, unconditional = NULL,
-                           cov = TRUE, cov_reduce = mean) {
+                           cov = TRUE, cov_reduce = mean, weights = "equal") {
   semer <- semireg$semer
   betaHat <- pm_sr_beta(semer)
   sig.epsHat <- sigma(semer) 
@@ -981,7 +1235,7 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   # basis below is averaged over the same grid rows (pm_refgrid_average()), so
   # cov_reduce acts on the fixed and smooth parts alike. (Without 'modelterm' the rows are the covariates' values:
   # any one of them names the term.)
-  KK <- Kmatrix(semireg, modelterm[1], covariate, covariateV, cov_reduce = cov_reduce)
+  KK <- Kmatrix(semireg, modelterm[1], covariate, covariateV, cov_reduce = cov_reduce, weights = weights)
 
   response <- response0 <- KK$response
   K <- KK$K[, colnames(model.matrix(semer)), drop=FALSE]
@@ -1007,7 +1261,8 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   cc <- pm_sr_coef_cov(semireg, blocks, unconditional, cov)
   smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(semireg$smooths, nd, blocks))
   ZN <- pm_refgrid_average(KK$refgrid, smooth_basis)
-  list(semer = semer, semireg = semireg, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
+  list(semer = semer, semireg = semireg, KK = KK, smooth_basis = smooth_basis, K = K, ZN = ZN, mod_df = mod_df,
+       pred_df = pred_df, response = response,
        response0 = response0, D_mx = cbind(K, ZN), beta_u = c(betaHat, do.call("c", unname(semireg$u_lst[blocks]))),
        sm_Cov = cc$V, sig.epsHat = sig.epsHat, cov_idx = pm_sr_cov_idx(semireg, blocks), sm_term = blocks,
        sm_left_out = setdiff(blk, blocks), unc = cc$unc)

@@ -89,7 +89,7 @@ test_that("semireg means: pairs get the Kenward-Roger SEs and df of the mixed mo
   expect_false(anyNA(kb))
   expect_equal(pb$pairs$std.error[w], pbn$pairs$std.error[kb], tolerance = 1e-8)
   expect_match(pb$settings$df_method, "of fixed effects only")
-  expect_error(contrastmeans(f, "g", ctrmatrix = rbind(c(1, -1, 0, 0))), "does not handle semireg")
+  expect_equal(contrastmeans(f, "g", ctrmatrix = rbind(c(1, -1, 0, 0)))$contrasts$std.error, p$pairs$std.error[1])
   # cells without data: left out, as for other models (outside review 2026-12-21: were rows with response 1, SE 0)
   d$h2 <- factor(rep(1:2, length.out = nrow(d)))                 # g and h2 confounded: half the cells empty
   fe <- suppressMessages(semireg(y ~ g * h2 + s(x) + (1 | blk), data = d))

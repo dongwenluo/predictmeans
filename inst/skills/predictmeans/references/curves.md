@@ -57,20 +57,30 @@ fit <- semireg(y ~ A + s(x, by = A) + (1 | Block), data = d)
 - Equal to `gam(method = "REML")`. Write smooths only as `s()`/`t2()` terms in the formula
   (`vignette("migrating")` for older code).
 - `anova(fit)`: fixed effects plus an LRT of each smooth variance. `semireg_tmb()` needs glmmTMB.
-- `predictmeans()` on a gaussian semireg fit: means with the smooth included, Satterthwaite df.
+- `predictmeans()` on a gaussian semireg fit: means with the smooth included, Satterthwaite df. Contrasts and joint
+  tests: `contrastmeans(fit, "A", "trt.vs.ctrl")`, `pm_joint(fit, "A")`; at another x pass the result:
+  `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`.
+
+- `gam()`, `bam()` with random effects as `s(g, bs = "re")`: Satterthwaite df by default. Not for `gamm()$gam` and
+  `gamm4()$gam` (residual df, too many for whole-plot or between-block comparisons): use `semireg()` or `gam()`.
+- Never pass `fit$semer` for means, contrasts, tests, curves or slopes: the smooths are random effects there and held at
+  0 (advice `smooths_left_out`). It is for `permlmer()` and lme4's own functions.
 
 ## semipred()
 
 ```r
 sp <- semipred(fit, "A", "x")                         # curves
 semipred(fit, "A", "x", contr = c(1, 3))              # difference of two curves
+semipred(fit, "A", "x", contr = "pairwise", band = "simultaneous")   # all pairs: one band, one test table
+semipred(fit, "A", "x", contr = list("c vs a, b" = c(a = -.5, b = -.5, c = 1)))   # any contrast (weights sum to 0)
 semipred(fit, "A", "x", deriv = 1)                    # slopes, with bands
 ```
 
 Class `c("semipred", "pm_curves")`: `$means` (NULL with `contr` or `deriv`), `$slopes` (with `statistic`,
 `p.value` of slope = 0), `$pairs`. Pointwise t limits in `conf.low`/`conf.high`; `band = "simultaneous"` adds
 `adj.conf.*` and `p.adj` (smallest 1e-4). Limits are two-sided at `conf_level`. `$significant`
-gives the ranges. For a multi-factor term, `contr` takes positions or labels (`"Lamb:Resistant"`).
+gives the ranges. Several contrasts: `settings$test` has a row for each, `p.value` for it alone and `p.adj` for all
+contrasts and points together (simultaneous). For a multi-factor term, `contr` takes positions or labels (`"Lamb:Resistant"`).
 
 ## gam and spline bases
 
