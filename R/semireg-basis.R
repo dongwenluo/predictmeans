@@ -16,12 +16,11 @@ pm_sr_basis <- function(semireg, g, modelterm, vcov_adjust = TRUE, df = NULL) {
   des <- g$des
   semer <- des$semer
   p <- length(pm_sr_beta(semer))
-  fam <- tryCatch(stats::family(semer), error = function(e) NULL)
   cells <- !is.null(g$cells)
   K <- if (cells) diag(ncol(g$D)) else g$D
   bs <- list(type = "semireg", K = K, fixed = des$cov_idx <= p, est = if (cells) as.numeric(des$beta_u) else g$est,
              D = if (cells) g$D, V = g$cov_beta, cells = g$cells, order = seq_len(g$n),
-             kind = if (is.list(fam)) switch(fam$link, log = "log", logit = "logit", NULL), rule = "one", df = Inf,
+             rule = "one", df = Inf,
              label = "normal (semireg)", df_cases = NA_character_)
   if (!is.null(df)) {
     bs$df <- df
@@ -66,6 +65,15 @@ pm_sr_rows <- function(bs, C, together = FALSE) {
   }
   no <- rep(FALSE, nrow(C))
   list(C = C, sub = no, na = no, over = rep(NA_character_, nrow(C)))
+}
+
+## The df of combinations C of a result's means as they are, for differences on the response scale (their gradient): the
+## rule of the means, no Kenward-Roger and no common cells
+pm_sr_means_df <- function(bs, C) {
+  C <- unname(rbind(C))[, order(bs$order), drop = FALSE]
+  if (!is.null(bs$cells)) C <- C %*% bs$D
+  bs$kr <- NULL
+  pm_sr_basis_rows(bs, C)$df
 }
 
 ## The rows C of the basis whose smooth parts cancel and that have the Kenward-Roger adjustment

@@ -64,12 +64,53 @@ pm_unsupported_stop <- function(model, means = FALSE, fun = "") {
          "variance components). Use ", u[2], ".", call. = FALSE)
   }
   hit <- intersect(class(model), names(pm_unsupported_smooths))
+  if (means || fun %in% c("", "df_term", "pm_equation")) pm_tmb_smooth_stop(model)
   if (!length(hit)) return(pm_unpad(model))            # (na.exclude fits: no NA rows in residuals; R/utils-refit.R)
   u <- pm_unsupported_smooths[[hit[1]]]
   why <- if (identical(hit[1], "rms")) "its coefficients are named and coded by rms, not by the model frame" else
     "its smooth has no linear basis with coefficients and covariance that predictmeans can use"
   stop("Class '", class(model)[1], "' (", u[1], ") is not handled by predictmeans: ", why, ". Use ", u[2], ".",
        call. = FALSE)
+}
+
+## The smooths a glmmTMB fit has in its own formula (s(), t2() of the conditional model), named as written; none: NULL
+pm_tmb_smooths <- function(model) {
+  if (!inherits(model, "glmmTMB")) return(NULL)
+  info <- model$modelInfo$reTrms$cond$smooth_info
+  lab <- names(model$modelInfo$reStruc$condReStruc)
+  lab[vapply(seq_along(lab), function(j) j <= length(info) && length(info[[j]]) > 0, logical(1))]
+}
+
+## Such fits have no basis for new values that predictmeans' grid can use: a stop with the call of the same model in
+## semireg_tmb(). (varcomp(), R2_model(), se_ranef(), pm_check() and the residual plots need none.)
+pm_tmb_smooth_stop <- function(model) {
+  sm <- pm_tmb_smooths(model)
+  if (!length(sm)) return(invisible(NULL))
+  cl <- stats::getCall(model)
+  cl[[1]] <- quote(semireg_tmb)
+  for (a in c("ziformula", "dispformula")) {                        # (glmmTMB writes its defaults in the call)
+    if (identical(deparse1(cl[[a]]), c(ziformula = "~0", dispformula = "~1")[[a]])) cl[[a]] <- NULL
+  }
+  stop("This glmmTMB fit has smooths of its own (", paste(sm, collapse = ", "), "), which are not handled here. ",
+       "Fit the same model with\n  ", deparse1(cl), "\nand use that fit: predictmeans(), contrastmeans(), ",
+       "semipred() include its smooths.", call. = FALSE)
+}
+
+## glmmTMB calls the random terms of its smooths "dummy" (a factor with one level): their terms as written, "s(x)"
+pm_tmb_name_smooths <- function(model) {
+  if (!length(pm_tmb_smooths(model))) return(model)
+  rt <- model$modelInfo$reTrms$cond
+  lab <- names(model$modelInfo$reStruc$condReStruc)
+  k <- which(names(rt$cnms) == "dummy" & lab %in% pm_tmb_smooths(model))
+  asg <- attr(rt$flist, "assign")
+  one <- rt$flist["dummy"]
+  names(rt$cnms)[k] <- lab[k]
+  flist <- c(as.list(rt$flist), stats::setNames(rep(as.list(one), length(k)), lab[k]))
+  asg[k] <- length(rt$flist) + seq_along(k)
+  keep <- sort(unique(asg))
+  model$modelInfo$reTrms$cond$cnms <- rt$cnms
+  model$modelInfo$reTrms$cond$flist <- structure(flist[keep], assign = match(asg, keep))
+  model
 }
 
 pm_foreign <- function(model, source = pm_fb_source(model)) {

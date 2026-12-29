@@ -45,9 +45,10 @@ pm_boot_fit.default <- function(model, null_f, new_lhs, quiet) {
 
 #' @exportS3Method NULL
 pm_boot_fit.merMod <- function(model, null_f, new_lhs, quiet) {
-  null_fit <- if (is.null(null_f)) model else
+  sr <- pm_semer_fit(model)                                 # (a semireg() fit: R/semireg-resample.R)
+  null_fit <- if (is.null(null_f)) model else if (!is.null(sr)) pm_sr_refit(sr, null = TRUE) else
     pm_refit_same_rows(model, function(data) quiet(pm_refit(model, data = data, formula = null_f)))
-  return(list(null_fit = null_fit, simulate = function(nsim) stats::simulate(null_fit, nsim = nsim),
+  return(list(null_fit = null_fit, simulate = function(nsim) pm_simulate(null_fit, nsim),
               refit = function(y) quiet(pm_mer_refit(model, y)), packages = "lme4"))
 }
 
@@ -118,7 +119,13 @@ pm_boot_fit.lm <- function(model, null_f, new_lhs, quiet) {
 }
 
 #' @exportS3Method NULL
-pm_boot_fit.glmmTMB <- pm_boot_fit.lm
+pm_boot_fit.glmmTMB <- function(model, null_f, new_lhs, quiet) {
+  sr <- pm_semer_fit(model)                                 # (a semireg_tmb() fit: R/semireg-resample.R)
+  if (is.null(sr)) return(pm_boot_fit.lm(model, null_f, new_lhs, quiet))
+  null_fit <- if (is.null(null_f)) model else pm_sr_refit(sr, null = TRUE)
+  list(null_fit = null_fit, simulate = function(nsim) as.list(stats::simulate(null_fit, nsim = nsim)),
+       refit = function(y) pm_sr_refit(sr, y = y), packages = "glmmTMB")
+}
 
 ## clmm (B4 G3): random intercepts only, one row per observation (case weights
 ## would need a multinomial draw per row), no offset; the null fit's cut points

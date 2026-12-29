@@ -62,15 +62,16 @@ wait for the PR.
    merged. For the next block's review: `bca57f8..HEAD` (those fixes, the search of
    `R/re-terms.R` where a model has no finite optimum, `0884959`, and the semireg contrasts and
    `semipred()` contrasts of 2026-12-29).
-3. Gaps found by the review of 2026-12-29, in the proposed order; each waits for the maintainer's word. (1) contrasts
+3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
+   review"). (1) contrasts
    and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
    curves: done. (3) `gam()` fits with `s(., bs = "re")` on the residual df (10% false positives with 4
-   blocks): done, advice `gam_residual_df`; the tests keep the residual df (the maintainer's decision of 2026-12-03).
-   (4) `predictmeans()` of semireg fits: no `weights`, no `average = "response"`, no overall mean of zero-inflated fits.
-   (5) unclear messages: `glmmTMB` fits with their own
-   `s()`; `bs = "ad"` and `"sz"` in `semireg()`. (6) advice when a semireg design has about 4 blocks (pairs at one time
-   reject 8-9%). (7) `bootmodels()`, `permmodels()`, `CookD()`, `simulate()` for semireg fits; `ar1()` in
-   `pm_equation()`.
+   blocks): done, Satterthwaite df are the default (the maintainer, 2026-12-29).
+   (4) `predictmeans()` of semireg fits with `weights`, `average = "response"`, overall means of zero-inflated fits:
+   done. (5) messages for `glmmTMB` fits with their own `s()`, `bs = "ad"` and `"sz"` in `semireg()`: done. (6) few
+   blocks: the pairs hold 5% also with 3 or 4 blocks, no change needed (`dev/sim-semireg-few-blocks/`). (7)
+   `bootmodels()`, `permmodels()`, `CookD()`, `simulate()` for semireg fits (`R/semireg-resample.R`) and `ar1()` and
+   other structures in `pm_equation()`: done.
 4. CRAN release (suggested as 2.1.0, late January 2027: CRAN asks for 1-2 months between releases, and `main` corrects
    wrong results of 2.0.2): only when the maintainer asks. Before it: the reverse dependency `eda4treeR` against `main`.
 5. The paper outline and the Piepho note: with the maintainer.
@@ -80,8 +81,8 @@ Its findings get the smallest fix and a test; the fixes are covered by the next 
 their own, unless the maintainer asks. A problem found on the way that is not part of the block goes in the list below.
 
 **Known problems, not fixed:**
-- `gamm()$gam` and `gamm4()$gam` fits use the residual df too, and the `gam` part does not hold the random effects, so
-  the advice `gam_residual_df` cannot be given.
+- `gamm()$gam` and `gamm4()$gam` fits use the residual df: the `gam` part does not hold the random effects, so neither
+  Satterthwaite df nor the advice `gam_residual_df` can be given.
 - `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE`: when the data were changed after the fit, the means are
   of the changed data, without a word (also in `main`). A trial check stopped 4 right calls of 116 (`survreg()` with
   `cluster()`), so it was not kept (dev log, 2026-12-25).

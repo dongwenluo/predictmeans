@@ -1,5 +1,5 @@
 ## gam() with random effects as s(., bs = "re"): size at 5% of the difference of two treatments on the residual df and on
-## the Satterthwaite df of the advice gam_residual_df (R/gam-random-df.R); no treatment effect.
+## the Satterthwaite df (R/gam-random-df.R), the default since the same day; no treatment effect.
 ##   split   split plot: 3 treatments on whole plots in nb blocks, 10 times, one curve; blocks and whole plots random
 ##   unbal   the same, 30% of the rows lost at random
 ##   counts  the same with Poisson counts (z tests in place of the residual df)
@@ -8,14 +8,14 @@
 suppressMessages({library(predictmeans); library(mgcv)})
 a <- commandArgs(TRUE)
 seed <- as.integer(a[1]); nb <- as.integer(a[3])
-parts <- predictmeans:::pm_gam_re_parts; re_df <- predictmeans:::pm_gam_re_df
+parts <- function(m) tryCatch(predictmeans:::pm_gam_satt_parts(m), error = function(e) NULL)
 p2 <- function(t, df) 2*pt(-abs(t), df)
 one <- function(m, truth = NULL) {
   K <- suppressMessages(Kmatrix(m, "A")$K)
   V <- vcov(m); b <- coef(m); used <- if (m$scale.estimated) m$df.residual else Inf
   z <- function(L, mu) {
     pr <- parts(m)
-    d <- if (is.null(pr) || !any(pr$re)) used else re_df(pr, L)$df      # (no variance left: the residual df)
+    d <- if (is.null(pr)) used else as.numeric(predictmeans:::pm_satt_ddf(L, pr))
     t <- (drop(L %*% b) - mu)/sqrt(rowSums((L %*% V)*L))
     c(p2(t, used), p2(t, d), p2(qt(.025, used), d))                     # residual df, Satterthwaite, size the advice says
   }

@@ -9,18 +9,29 @@
 pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05, adj = "none", atvar = NULL,
                              unconditional = getOption("predictmeans.semi_unconditional"), vcov_adjust = TRUE,
                              trans = NULL, bias_adjust = FALSE, sigma = NULL, cov_reduce = mean, df = NULL, compare = TRUE,
-                             equivalence = NULL) {
+                             equivalence = NULL, equivalence_scale = "comparison", weights = "equal", average = "link",
+                             mean_type = "conditional") {
   adj <- pm_match_adj(adj)
-  g <- pm_srm_design(semireg, modelterm, covariate, unconditional, cov_reduce)
+  mean_type <- pm_zi_check(semireg, mean_type)                      # (R/zero-inflation.R)
+  g <- pm_srm_design(semireg, modelterm, covariate, unconditional, cov_reduce, weights)
   bs <- pm_sr_basis(semireg, g, modelterm, vcov_adjust, df)         # (the rule of df and SEs: R/semireg-basis.R)
-  d <- pm_srm_df(g, bs)
   # (fit health once: means and pairs of a completely separated level get NA SEs, R/fit-health.R)
-  h <- pm_fit_health(semireg)
+  h <- h_means <- pm_fit_health(semireg)
+  if (mean_type == "overall") {
+    if (isTRUE(bias_adjust) || identical(bias_adjust, "taylor")) {
+      stop("mean_type = \"overall\" cannot be combined with 'bias_adjust'.", call. = FALSE)
+    }
+    if (identical(average, "response")) average <- "link"      # (overall means are averages of the response already)
+    o <- pm_srm_overall(g, unconditional, h)
+    g <- o$g
+    h_means <- o$health
+    bs$est <- g$est
+  }
+  d <- pm_srm_df(g, bs)
   # (the means' limits are kept apart: the pairs are computed from the finite estimates)
-  sa <- pm_separated_apply(g$D, h, g$est, g$se)
+  sa <- pm_separated_apply(g$D, h_means, g$est, g$se)
   g$se <- sa$se
   g$est_lim <- sa$est
-  fam <- tryCatch(stats::family(g$des$semer), error = function(e) NULL)
   # the back-transformation: one rule with covariatemeans() and semipred()
   # (pm_cov_back(): 'trans', else the inverse link, else the inverse of a
   # response transformed in the formula; bias_adjust over the random effects
@@ -28,34 +39,59 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   # curves)
   bt <- pm_cov_back(g$des$semer, trans, bias_adjust, sigma, exclude = names(semireg$smooths$maps),
                     smooths = semireg$smooths, rg = g$des$KK$refgrid, rows = g$des$keep)
-  means <- pm_srm_means(g, d, bt, level)
+  if (is.null(bt$h) && identical(average, "response")) {
+    warning("'average = \"response\"' applies to back-transformed means (a non-identity link or 'trans'); ignored.",
+            call. = FALSE)
+    average <- "link"
+  }
+  # a log scale: the differences are log ratios of the means; a logit link: log odds ratios
+  bs$kind <- if (!is.null(bt$h)) pm_ratio_kind(bt$work$h, g$des$semer, bt$link_scale)
+  if (!is.null(equivalence)) {                              # (margins on their scale: R/vcov.R)
+    equivalence <- pm_equiv_arg(equivalence, equivalence_scale, kind = bs$kind, has_response = !is.null(bt$h),
+                                trans_I = identical(trans, I))
+  }
+  by_rows <- identical(pm_weights_label(weights), "rows")
+  rs <- pm_srm_response(pm_srm_means(g, d, bt, level), g, bt, bs, h, average, level, unconditional)
+  means <- pm_mask_nonestimable(rs$means, names(g$lab))                # (R/tidy.R)
   pairs <- NULL
   if (g$n > 1) {
-    pt <- pm_srm_pairs(g, d, fam, level, adj, atvar, h, pm_equiv_margins(equivalence))
+    pt <- pm_srm_pairs(g, d, bs$kind, level, adj, atvar, h_means, pm_equiv_margins(equivalence),
+                       if (!is.null(rs$rsp)) pm_result_response(list(means = means), c(bs, list(response = rs$rsp)),
+                                                                g$V))
     pairs <- pt$pairs
     if (!is.null(pt$group) && compare) means <- pm_set_letters(means, pt$group)       # (R/tidy.R; letters only when asked)
   }
-  zi <- pm_zi_component(semireg)
-  if (!is.null(zi)) message(attr(zi, "note"))
+  pm_zi_means_message(semireg, mean_type)                              # (R/zero-inflation.R)
+  over <- pm_over_factors(semireg$semer, g$des$KK$preddf, unlist(strsplit(modelterm, ":")))
+  re <- setdiff(names(pm_re_levels(semireg$semer)), names(semireg$refit$smoothZ))
   settings <- list(modelterm = modelterm, level = level, adjust = adj, compare = compare, letter_ci = FALSE, atvar = atvar,
                    df_method = d$df_label,
                    equivalence = pm_equiv_margins(equivalence),
-                   vcov = "model", source = "model", bias_adjust = bt$sd,
-                   back_transform = pm_curve_back_label(g$des$semer, trans, bt, random = pm_sr_design_re(semireg)),   # (R/curves.R, as semipred)
+                   vcov = "model", source = "model",
+                   bias_adjust = if (identical(average, "response") && length(bt$bias$terms)) NA_real_ else bt$sd,
+                   back_transform = pm_curve_back_label(g$des$semer, trans, bt, random = pm_sr_design_re(semireg),
+                                                        average = average,          # (R/curves.R)
+                                                        over = if (by_rows) "the data rows" else over),
                    response = pm_response_label_info(g$des$semer, trans, isTRUE(bt$link_scale), !is.null(means$response),
                                                      from_formula = is.null(trans)),     # (the scales' labels, R/pm-data.R)
                    df_cases = bs$df_cases,
                    vcov_adjust = any(d$kr$rows), nperm = NA_integer_,
                    covariates = pm_cov_fixed(g$des$KK$fctnames, unlist(strsplit(modelterm, ":"))),   # (as predictmeans)
-                   weights = "equal", weights_by = NA_character_, cov_reduce = pm_cov_reduce_label(cov_reduce),
-                   component = if (is.null(pm_zi_component(semireg))) NA_character_ else "conditional", model_class = "semireg",
+                   average = average, weights = pm_weights_label(weights), weights_by = g$des$KK$weights_by,
+                   cov_reduce = if (by_rows) "rows" else pm_cov_reduce_label(cov_reduce),
+                   component = if (is.null(pm_zi_component(semireg))) NA_character_ else mean_type,
+                   model_class = "semireg",
                    version = as.character(utils::packageVersion("predictmeans")))
+  settings$user_weights <- g$des$KK$user_weights
+  settings$estimand <- pm_estimand(settings, over,
+                                   if (!is.null(means$response) && length(re)) re, given = covariate, ba = bt$adjusted)
   vars <- unlist(strsplit(modelterm, ":"))
   V <- g$V
   if (any(g$ne)) V[g$ne, ] <- V[, g$ne] <- NA              # (vcov() of means that cannot be estimated: NA, as predictmeans())
   if (length(atvar)) {               # (as predictmeans(): the means grouped by the levels of 'atvar')
     o <- do.call(order, unname(as.list(means[c(atvar, setdiff(vars, atvar))])))
     bs$order <- o
+    if (!is.null(rs$rsp)) rs$rsp <- pm_srm_rsp_order(rs$rsp, o)
     means <- means[o, , drop = FALSE]
     rownames(means) <- NULL
     if (!is.null(V)) V <- V[o, o, drop = FALSE]
@@ -64,6 +100,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   }
   means <- pm_col_order(means, c(atvar, setdiff(vars, atvar)))                    # (R/tidy.R)
   pairs <- pm_pairs_tidy(pairs, vars, atvar)
+  bs$response <- rs$rsp                            # (contrasts of a result: pm_result_response(), R/contrastmeans.R)
   out <- structure(list(means = means, pairs = pairs, settings = settings), vcov = V,
                    df_basis = pm_sr_basis_keep(bs, semireg),
                    class = c("pm_semimeans", "predictmeans"))
@@ -72,6 +109,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
   rows <- pm_advice_common(semireg$semer, c(means$df, if (is.data.frame(pairs)) pairs$df), 0, adj, "pairs",
                            settings$df_cases, singular = FALSE, health = FALSE)
   rows$bias_ratio <- pm_advice_bias_ratio(out)
+  rows$ratio_scale <- pm_advice_ratio_scale(out)
   rows$conv <- pm_sr_fit_conv_advice(semireg, h)
   if (!is.null(g$cells)) rows$empty <- pm_advice_empty_cells(g$levs[!is.na(g$over)])
   if (any(g$ne)) rows$na <- pm_advice("nonestimable_means", pm_nonestimable_text(sum(g$ne), "mean(s)",
@@ -83,7 +121,7 @@ pm_semireg_means <- function(semireg, modelterm, covariate = NULL, level = 0.05,
 
 ## pm_semireg_means() step 1: the rows of the means (pm_semi_design()), their
 ## estimates and covariance; cells without data marked.
-pm_srm_design <- function(semireg, modelterm, covariate, unconditional, cov_reduce = mean) {
+pm_srm_design <- function(semireg, modelterm, covariate, unconditional, cov_reduce = mean, weights = "equal") {
   mod_df <- semireg$data
   cov_names <- covV <- NULL
   if (!is.null(covariate)) {
@@ -96,7 +134,7 @@ pm_srm_design <- function(semireg, modelterm, covariate, unconditional, cov_redu
     covV <- if (length(covV) == 1) unname(covV) else matrix(covV, nrow = 1, dimnames = list(NULL, cov_names))
   }
   des <- pm_semi_design(semireg, modelterm, cov_names, covV, NULL, mod_df, unconditional = unconditional,
-                        cov_reduce = cov_reduce)
+                        cov_reduce = cov_reduce, weights = weights)
   vars <- unlist(strsplit(modelterm, ":"))
   lab <- des$pred_df[vars]
   rownames(lab) <- NULL
@@ -122,7 +160,8 @@ pm_srm_design <- function(semireg, modelterm, covariate, unconditional, cov_redu
   dimnames(V) <- list(levs, levs)
   n <- length(est)
   CM <- if (n > 1) pm_pair_matrix(n)
-  g <- c(list(des = des, lab = lab, levs = levs, D = D, est = est, V = V, se = sqrt(diag(V)), n = n, CM = CM),
+  g <- c(list(des = des, rows = keep, lab = lab, levs = levs, D = D, est = est, V = V, se = sqrt(diag(V)), n = n,
+              CM = CM),
          pm_srm_estimable(des$KK$K, keep, length(empty), CM))
   # the pairs: contrasts 'C' of 'b' (covariance 'V'), L their rows in the coefficients. Of the means; with means over
   # empty cells, of the coefficients: such pairs are made on the cells both means have (R/empty-cells.R)
@@ -229,13 +268,105 @@ pm_srm_means <- function(g, d, bt, level) {
     means$response.conf.low <- ci$low
     means$response.conf.high <- ci$high
   }
-  pm_mask_nonestimable(means, names(g$lab))                # (R/tidy.R)
+  means
 }
 
-## pm_semireg_means() step 4: the pairs table (the columns of
+## pm_semireg_means() step 4: the response scale of the means as the differences of the pairs and of contrasts need it
+## (the parts of pm_basis_response(), R/df-basis.R: 'd', or 'V' and 'basis', and 'work'), and with average = "response"
+## the averages of the back-transformed cells in place of the back-transformed means (pm_response_average()). Their df:
+## those of their own gradient for gaussian fits (Satterthwaite), as everywhere; the inner-outer df belong to the
+## stratum. Returns list(means, rsp), rsp NULL without a back-transformation.
+pm_srm_response <- function(means, g, bt, bs, h, average, level, unconditional) {
+  if (is.null(bt$h)) return(list(means = means))
+  trans <- bt$work$h
+  method <- bt$bias$method
+  dom <- attr(trans, "domain")
+  v <- if (bt$adjusted) (if (is.null(bt$v)) rep_len(bt$bias$s2, g$n) else bt$v)
+  if (!identical(average, "response")) {
+    d <- as.numeric(bt$d(means$estimate))
+    d[!is.finite(d)] <- 0                                 # (separated means: no response SE, their contrasts are NA)
+    w <- pm_work_scale(means$response, NULL, pm_clamp(means$estimate, dom), means$std.error, trans, NULL, v = v,
+                       method = method)
+    return(list(means = means, rsp = list(work = w, d = d)))
+  }
+  gr <- pm_srm_grid(g)
+  by_row <- length(bt$bias$terms) > 0                     # (random slopes: each cell its own variance)
+  hb <- if (by_row) function(x, v) pm_limit_fix(x, bt$hv(x, v), trans) else bt$h
+  ra <- pm_response_average(gr$rg, g$rows, gr$b, gr$V, hb, if (by_row) bt$dv else bt$d, bs = bt$bias, health = h)
+  ra$se[pm_separated_rows(g$D, h)] <- NA
+  if (any(attr(ra, "partial"))) pm_partial_warning(g$levs[attr(ra, "partial")])                   # (R/response-scale.R)
+  J <- replace(ra$J, !is.finite(ra$J), 0)
+  br <- bs
+  br$K <- J
+  br$kr <- br$cells <- br$D <- NULL
+  if (bs$rule == "S") br$satt <- pm_sr_satt_parts(g$des$semireg, J, g$des$cov_idx)
+  semer <- g$des$semer
+  ac <- pm_average_cols(means, ra, means$estimate, means$std.error, stats::qt(1 - level/2, means$df), trans,
+                        if (bt$adjusted && !by_row) bt$d else function(x) pm_back_deriv(trans, x, semer, bt$link_scale),
+                        if (!by_row) v, method, level, if (bs$rule == "S") function(J) pm_sr_means_df(br, diag(g$n)))
+  list(means = ac$means, rsp = list(work = ac$work, V = J %*% tcrossprod(gr$V, J), basis = br))
+}
+
+## The cells of the reference grid of semireg() means in the coefficients (beta, u): the grid with a basis of the
+## fixed and smooth columns, the coefficients 'b' and their covariance 'V'
+pm_srm_grid <- function(g) {
+  des <- g$des
+  rg <- des$KK$refgrid
+  nms <- c(colnames(des$K), paste0("(smooth ", seq_len(ncol(des$ZN)), ")"))
+  fixed <- rg$basis
+  rg$basis <- function(nd) {
+    B <- as.matrix(fixed(nd))
+    X <- cbind(B[, colnames(des$K), drop = FALSE], as.matrix(des$smooth_basis(nd)))
+    colnames(X) <- nms
+    more <- setdiff(rownames(rg$null_space), colnames(X))           # (aliased columns: the estimability of a cell)
+    cbind(X, B[, more, drop = FALSE])
+  }
+  b <- stats::setNames(as.numeric(des$beta_u), nms)
+  list(rg = rg, b = b, V = as.matrix(des$sig.epsHat^2 * des$sm_Cov))
+}
+
+## The response parts of a result whose means are put in the order 'o' (atvar)
+pm_srm_rsp_order <- function(rsp, o) {
+  for (k in c("m", "s", "v", "d")) if (!is.null(rsp$work[[k]])) rsp$work[[k]] <- rsp$work[[k]][o]
+  if (!is.null(rsp$d)) rsp$d <- rsp$d[o]
+  if (!is.null(rsp$V)) rsp$V <- rsp$V[o, o, drop = FALSE]
+  if (!is.null(rsp$basis)) rsp$basis$order <- o
+  rsp
+}
+
+## Overall means (1 - pi) mu of a zero-inflated semireg_tmb() fit, averaged over the cells of the grid
+## (pm_zi_overall()): the means become log overall means with the joint covariance of the count part (fixed and smooth
+## coefficients) and the zero-inflation part, as in semipred(mean_type = "overall"); the df rule keeps the count
+## part's rows. Returns the design in the space of these means, and the fit's health there.
+pm_srm_overall <- function(g, unconditional, h) {
+  if (!is.null(g$cells)) {
+    stop("mean_type = \"overall\" is not available for means that average over empty cells (their comparisons on ",
+         "common cells); take weights = \"cells\" or the means of the full interaction.", call. = FALSE)
+  }
+  semer <- g$des$semer
+  gr <- pm_srm_grid(g)
+  nb <- length(pm_sr_beta(semer))
+  nz <- ncol(lme4::getME(semer, "Z"))
+  bz <- glmmTMB::fixef(semer)$zi
+  Vj <- pm_tmb_cond_cov(semer, nz, zi = TRUE, full = if (is.null(unconditional)) TRUE else isTRUE(unconditional))
+  idx <- c(g$des$cov_idx, nb + nz + seq_along(bz))
+  o <- pm_zi_overall(semer, gr$rg, g$rows, bc = gr$b, V = Vj[idx, idx, drop = FALSE])
+  J <- o$J/o$m
+  g$est <- log(o$m)
+  g$V <- J %*% tcrossprod(o$V, J)
+  dimnames(g$V) <- list(g$levs, g$levs)
+  g$se <- sqrt(diag(g$V))
+  g$D <- diag(g$n)
+  dimnames(g$D) <- list(NULL, g$levs)
+  if (g$n > 1) g$pr <- list(C = g$CM, b = g$est, V = g$V, L = g$CM %*% g$D)
+  list(g = g, health = pm_zi_health(h, o, g$levs))
+}
+
+## pm_semireg_means() step 5: the pairs table (the columns of
 ## predictmeans()$pairs; families and adjustment, R/p-adjust.R) and the letters
 ## among all means (no atvar).
-pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL) {
+## 'rsp': pm_result_response(), for the differences on the response scale.
+pm_srm_pairs <- function(g, d, kind, level, adj, atvar, health = NULL, eqm = NULL, rsp = NULL) {
   n <- g$n; levs <- g$levs; lab <- g$lab; kr <- d$kr; dfs <- d$dfs
   pp <- pm_pair_index(n)
   df_p <- dfs[-seq_len(n)]
@@ -273,7 +404,8 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   R <- if (adj == "mvt") pm_cor_rows(pr$C, pr$V)
   p_adj <- pm_adjust_p(adj, stat, p, df_p, fams, R = R)
   pairs$p.adj <- p_adj
-  if (!is.null(eqm)) pairs$p.equiv <- pm_tost(pe, pse, df_p, eqm)      # (TOST, R/vcov.R; as predictmeans())
+  on_resp <- identical(attr(eqm, "scale"), "response")
+  if (!is.null(eqm) && !on_resp) pairs$p.equiv <- pm_tost(pe, pse, df_p, eqm)      # (TOST, R/vcov.R; as predictmeans())
   # limits of each pair, and the simultaneous limits that agree with p.adj
   ct <- stats::qt(1 - level/2, df_p)
   pairs$conf.low <- pe - ct*pse
@@ -286,9 +418,11 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
   }
   if (any(g$ne_pair)) pairs[g$ne_pair, vapply(pairs, is.numeric, logical(1))] <- NA   # (pairs not estimable)
   pairs$p.method <- if (adj == "tukey") "tukey" else if (any(is.finite(dfs))) "t" else "z"
-  # a log link: ratios of the means; a logit link: odds ratios
-  kind <- if (is.list(fam)) switch(fam$link, log = "ratio", logit = "odds.ratio", NULL)
   pairs <- pm_ratio_cols(pairs, kind)
+  # the differences of the back-transformed means, with profile limits (as predictmeans() of other classes)
+  if (!is.null(rsp)) {
+    pairs <- pm_contrast_response(pairs, g$CM, rsp, level = level, adj = adj, fams = fams, eqm = if (on_resp) eqm)
+  }
   group <- NULL
   if (is.null(atvar)) {             # letters among all means
     P <- matrix(1, n, n, dimnames = list(levs, levs))
@@ -296,19 +430,4 @@ pm_srm_pairs <- function(g, d, fam, level, adj, atvar, health = NULL, eqm = NULL
     group <- unname(pm_letter_groups(P, !g$ne & !is.na(g$se), level))   # (no letter without an SE)
   }
   list(pairs = pairs, group = group)
-}
-
-
-## Equivalence margins of semireg means (R/vcov.R): ratios on a log or logit link (or trans = exp), as the pairs'
-## ratio columns; the pairs have no response-scale differences, so "response" stops.
-pm_semireg_equiv <- function(semireg, equivalence, scale, trans = NULL) {
-  if (is.null(equivalence)) return(NULL)
-  if (identical(scale, "response")) {
-    stop("equivalence_scale = \"response\" is not available for semireg fits: their pairs are differences on the ",
-         "model scale; give the margins there (or as ratios on a log or logit link).", call. = FALSE)
-  }
-  fam <- tryCatch(stats::family(semireg$semer), error = function(e) NULL)
-  link <- if (is.list(fam)) fam$link else ""
-  kind <- if (!is.null(trans)) (if (identical(trans, exp)) "log") else switch(link, log = "log", logit = "logit", NULL)
-  pm_equiv_arg(equivalence, scale, kind = kind)
 }

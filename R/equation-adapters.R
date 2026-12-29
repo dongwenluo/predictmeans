@@ -54,6 +54,59 @@ pm_eq_check_effects <- function(effects, mf, group) {
   }
 }
 
+## Structured terms over the levels of a factor, (0 + time | id), ar1(0 + time | id), ...: the effects of id:time are a
+## direct product, independent between the levels of id with one matrix over those of time, written as a dwreml term
+## (R/equation-dwreml.R). Its 'base' and variances ("h": one per level, "": one) by glmmTMB's names (lme4:
+## pm_mer_cov()).
+pm_eq_factor_structures <- list(us = c("us", ""), diag = c("diag", "h"), homdiag = c("id", ""), cs = c("cor", "h"),
+                                homcs = c("cor", ""), ar1 = c("ar1", ""), hetar1 = c("ar1", "h"), toep = c("toep", "h"),
+                                homtoep = c("toep", ""))
+
+## The factor whose levels are the effects of a random term (NULL: an intercept, slopes)
+pm_eq_effect_factor <- function(effects, mf) {
+  hit <- Filter(function(v) (is.factor(mf[[v]]) || is.character(mf[[v]])) &&
+                  identical(effects, paste0(v, levels(factor(mf[[v]])))), names(mf))
+  if (length(hit)) hit[[1]]
+}
+
+## Such a term as a part of pm_eq_parts(); 'V': its covariance matrix, 'code': the structure, 'sub': the subscript of
+## its matrix
+pm_eq_factor_random <- function(group, factors, f, code, V, data, pkg) {
+  st <- pm_eq_factor_structures[[code]]
+  if (is.null(st)) pm_eq_no_structure(code, pkg)
+  lev <- levels(factor(data[[f]]))
+  V <- unname(unclass(V))[seq_along(lev), seq_along(lev), drop = FALSE]
+  v <- diag(V)
+  R <- V / tcrossprod(sqrt(v))
+  het <- st[2] == "h"
+  rho <- if (st[1] %in% c("cor", "ar1")) R[2, 1] else if (st[1] == "toep") R[-1, 1]
+  x <- c(if (het) v, rho)
+  z <- list(factor = f, base = st[1], model = code, levels = lev,
+            par = if (st[1] == "us") seq_along(V) else seq_along(x),
+            v = st[2], V = if (st[1] == "us") V, sub = f)
+  ids <- lapply(factors, function(g) list(factor = g, base = "id", model = "id", levels = levels(factor(data[[g]])),
+                                          par = integer(0), v = "", sub = g))
+  s <- list(name = paste(c(factors, f), collapse = ":"), mats = c(ids, list(z)), units = FALSE, effects = "(Intercept)",
+            var = if (!het && st[1] != "us") v[1])
+  s$one <- !is.null(s$var)
+  type <- rep(c("V", "R"), c(if (het) length(v) else 0, length(rho)))
+  v <- pm_dw_eq_values(s, x, 1, s$name, type)
+  list(group = s$name, by = s$name, factors = c(factors, f), obs = FALSE, effects = "(Intercept)",
+       cov = if (st[1] == "id") "single" else "structured", struct = s, fitted = v$lines, V = V, notes = v$notes)
+}
+pm_eq_no_structure <- function(code, pkg) {
+  stop("pm_equation() does not write the ", pkg, " covariance structure ", sub("^het", "", code), "() yet.",
+       call. = FALSE)
+}
+
+## The random terms of an lme4 or glmmTMB fit: those over the levels of a factor, and the others (intercepts and slopes)
+pm_eq_random_term <- function(group, factors, effects, code, V, data, pkg) {
+  f <- if (length(effects) > 1) pm_eq_effect_factor(effects, data)
+  if (!is.null(f)) return(pm_eq_factor_random(group, factors, f, code, V, data, pkg))
+  pm_eq_check_effects(effects, data, group)
+  pm_eq_random(group, factors, effects, pm_eq_structure(code, pkg), V)
+}
+
 ## Random terms in the order the equation lists them: fewer factors first (outer strata), then fewer levels.
 pm_eq_order_random <- function(r, data) {
   n <- vapply(r, function(z) length(unique(do.call(paste, c(lapply(data[z$factors], as.character), sep = "\r")))), 1)
@@ -79,8 +132,7 @@ pm_eq_parts.merMod <- function(model, ...) {
       f <- g
       data[[g]] <<- fl[[g]]
     }
-    pm_eq_check_effects(cn[[k]], mf, g)
-    pm_eq_random(g, f, cn[[k]], pm_eq_structure(cov[[k]]$code, "lme4"), vc[[k]])
+    pm_eq_random_term(g, f, cn[[k]], cov[[k]]$code, vc[[k]], data, "lme4")
   })
   # terms of one group written with || (lme4 keeps them apart): one random term with independent effects
   g <- vapply(random, `[[`, "", "group")
@@ -112,10 +164,7 @@ pm_eq_tmb_families <- c("gaussian", "poisson", "binomial", "Gamma", "nbinom1", "
 pm_eq_structures <- c(us = "unstructured", diag = "independent", homdiag = "identity", homcs = "compound symmetry",
                       cs = "heterogeneous compound symmetry")
 pm_eq_structure <- function(code, pkg) {
-  if (!code %in% names(pm_eq_structures)) {
-    stop("pm_equation() does not write the ", pkg, " covariance structure ", sub("^het", "", code), "() yet.",
-         call. = FALSE)
-  }
+  if (!code %in% names(pm_eq_structures)) pm_eq_no_structure(code, pkg)
   pm_eq_structures[[code]]
 }
 
@@ -150,7 +199,6 @@ pm_eq_parts.glmmTMB <- function(model, ...) {
   data <- mf
   random <- lapply(seq_along(cr), function(k) {
     st <- names(cr[[k]]$blockCode)
-    cov <- pm_eq_structure(st, "glmmTMB")
     g <- trimws(sub("^.*\\|", "", names(cr)[k]))
     f <- strsplit(g, ":", fixed = TRUE)[[1]]
     if (!all(f %in% names(fr))) stop("pm_equation() needs the grouping factors of the random terms by name; ", g,
@@ -158,8 +206,12 @@ pm_eq_parts.glmmTMB <- function(model, ...) {
     for (v in f) data[[v]] <<- fr[[v]]
     V <- vc[[k]]
     eff <- colnames(V)
-    pm_eq_check_effects(eff, fr, g)
-    pm_eq_random(g, f, eff, cov, unclass(V)[seq_along(eff), seq_along(eff), drop = FALSE])
+    e <- pm_eq_effect_factor(eff, fr)
+    if (!is.null(e)) data[[e]] <<- fr[[e]]
+    for (v in setdiff(eff, "(Intercept)")) {
+      if (is.null(e) && !v %in% names(data) && v %in% names(fr)) data[[v]] <<- fr[[v]]
+    }
+    pm_eq_random_term(g, f, eff, st, unclass(V)[seq_along(eff), seq_along(eff), drop = FALSE], data, "glmmTMB")
   })
   random <- pm_eq_order_random(random, data)
   sub_lp <- function(form, b, Xm) {

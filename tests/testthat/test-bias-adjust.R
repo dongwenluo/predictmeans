@@ -193,5 +193,4 @@ test_that("bias_adjust review of block 3: transformed slope variables, semireg m
   expect_equal(predictmeans(fs, "f", bias_adjust = TRUE, sigma = 0.5)$means$response,
                exp(p0$means$estimate + 0.125), tolerance = 1e-10)
   expect_null(predictmeans(fs, "f", trans = I)$means$response)
-  expect_error(predictmeans(fs, "f", average = "response"), "not yet available for semireg")
 })

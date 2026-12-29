@@ -10,7 +10,8 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 }
 \arguments{
 \item{model}{Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
-\code{glmer}, \code{glmmTMB}, \code{gam}, \code{bam} or \code{ordinal::clmm}. For a \code{clmm}, each main-effect
+\code{glmer}, \code{glmmTMB}, \code{gam}, \code{bam}, \code{\link{semireg}}, \code{\link{semireg_tmb}} or
+\code{ordinal::clmm}. For a \code{clmm}, each main-effect
 term of a variable applied to whole clusters (constant within the clusters of a random effect) is tested by
 re-randomising it: its values are relabelled among the clusters within strata (the other cluster-level
 variables, such as fixed blocks, and coarser random effects the clusters are nested in), the model refitted and its
@@ -114,8 +115,8 @@ fails (never p = 1 from failures alone).
 \description{
 Permutation t tests of the coefficients of the fixed effects and permutation F (or chi-square) tests of the
 terms of a model fitted by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
-\code{glmmTMB} or \code{gam}. p-values are (b + 1)/(B + 1): b of the B permuted statistics at least as large as
-the observed one. Results are the same for any \code{ncore}.
+\code{glmmTMB}, \code{gam} or \code{\link{semireg}}. p-values are (b + 1)/(B + 1): b of the B permuted statistics
+at least as large as the observed one. Results are the same for any \code{ncore}.
 }
 \section{Which method}{
 
@@ -175,6 +176,10 @@ models with such a covariate the \code{"raw"} scheme was slightly liberal (6.3\%
     line is in every reduced model. The tests are those of the parametric terms (\code{anova()} of the fit tests the
     smooths), without refits, as with \code{refit = FALSE}. Comparisons between few groups of a \code{bs = "re"} term
     then reject too often, as above: fit those with \code{lmer} or \code{\link{semireg}}.}
+  \item{\code{semireg} and \code{semireg_tmb}}{As \code{lmer}, \code{glmer} and \code{glmmTMB}, the smooths being
+    random effects whose variances (smoothing parameters) are estimated again in every refit. The tests are those of
+    the fixed effects in \code{anova()} of the fit, which also tests the smooths; the result cannot be given to
+    \code{predictmeans()} as \code{permlist}: use \code{\link{semipred}(contr = )} for curves.}
 }
 Type III tests are of the sum-to-zero hypotheses (as SAS), whatever the contrasts of the fit.
 

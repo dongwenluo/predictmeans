@@ -142,7 +142,8 @@ comparison with SAS.
 
 `scam` fits (monotone or convex smooths) take mgcv's route: the basis is scam's own `predict(type = "lpmatrix")`,
 the coefficients its constrained ones (`coefficients.t`) and the covariance `vcov(fit)`, so every mean, curve and
-contrast equals `predict(fit, se.fit = TRUE)`; the df are the residual df, as for `gam`. The SEs are conditional on
+contrast equals `predict(fit, se.fit = TRUE)`; the df are the residual df, or
+Satterthwaite df with random effects as `s(g, bs = "re")`, as for `gam`. The SEs are conditional on
 the smoothing parameters (scam has no correction for them).
 
 `sommer` fits (`mmes()`, and the deprecated `mmer()`), single-trait and gaussian: the fixed effects of the fit and

@@ -45,7 +45,8 @@
 #' The fits equal \code{gam(..., method = "REML")} for gaussian models (with \code{s(g, bs = "re")} for a random
 #' intercept), and \code{semipred()} and \code{predictmeans()} give the curves, means and their standard errors of
 #' \code{predict.gam()}. The variables are used as they are (not centred or scaled). Tensor products: \code{t2(x1, x2)},
-#' as in \code{\link{semireg}} (\code{te()} is fitted as \code{t2()}; \code{ti()} is not available).
+#' as in \code{\link{semireg}} (\code{te()} is fitted as \code{t2()}; \code{ti()}, \code{bs = "ad"} and
+#' \code{bs = "sz"} are not available).
 #' @inheritSection semireg Curves by factor
 #' @usage
 #' semireg_tmb(formula, data, family = gaussian(), ziformula = ~0,

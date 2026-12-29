@@ -549,7 +549,7 @@ pm_check_zeros <- function(model, nsim = 200) {
   if (is.null(kind) || !kind %in% c("poisson", "negbin")) return(NULL)
   y <- tryCatch(stats::model.response(stats::model.frame(model)), error = function(e) NULL)
   if (!is.numeric(y) || is.matrix(y)) return(NULL)
-  sims <- tryCatch(suppressWarnings(suppressMessages(pm_with_seed(20261121, stats::simulate(model, nsim = nsim)))),
+  sims <- tryCatch(suppressWarnings(suppressMessages(pm_with_seed(20261121, pm_simulate(model, nsim)))),
                    error = function(e) NULL)
   if (is.null(sims)) return(NULL)
   z <- vapply(sims, function(s) sum(as.matrix(s) == 0), numeric(1))

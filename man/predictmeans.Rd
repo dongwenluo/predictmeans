@@ -396,6 +396,8 @@ warning):
     \code{glmer}: \code{"containment"}, \code{"between-within"} \cr
   \code{glm}: Poisson, binomial, negative binomial \tab z tests, \code{"asymptotic (z)"} \tab \code{"residual"} \cr
   \code{lm}, \code{aov}, other \code{glm}, \code{gam} \tab \code{"residual"} \tab \cr
+  \code{gam}, \code{bam}, \code{scam} with random effects (\code{s(g, bs = "re")}, \code{"fs"}) \tab
+    \code{"Satterthwaite"} \tab \code{"residual"} \cr
   dwreml \tab \code{"Kenward-Roger"} \tab \code{"KR-average"}, \code{"Satterthwaite"}, \code{"residual"} \cr
 }
 \code{"inner-outer"} is also available for \code{lmer} and \code{lme}, \code{"residual"} for \code{gls}. An
@@ -417,7 +419,14 @@ warning):
     ML \code{lme} and \code{gls} fits predictmeans before 2.0 used \pkg{nlme}'s or the residual df
     (\code{"containment"}): in simulations of ML \code{gls} fits with an unstructured covariance the residual df
     rejected 6.9\% (t) and 9.3-11.7\% (F) of true null hypotheses, Satterthwaite 5.5\% and 6.3-8.8\%; fit by REML for
-    Kenward-Roger, which held 5\%.}
+    Kenward-Roger, which held 5\%.
+
+    \code{gam} fits with random effects: the variances are those of the random effects (with their expected REML
+    information), as \code{"KR-expected"} of the same \code{lmer} model; the smoothing parameters of the other
+    smooths are held at their estimates, as in \code{semireg()}, and for counts and binary data the working weights
+    are taken as known. In simulated split plots with 4 blocks the residual df rejected 9.5-10\%
+    of true null hypotheses about whole plots, these df 4.4-5.7\%. Not for the \code{gam} part of \code{gamm()} and
+    \code{gamm4()}, which does not hold the random effects: residual df.}
   \item{containment}{The SAS \code{DDFM=CONTAIN} df: the smallest rank contribution to \eqn{[X Z]} of the random
     effects that contain \code{modelterm}, or the residual df when none does; all means and comparisons of the term
     share that df. For \code{lme} it is \pkg{nlme}'s df and for \code{gls} the residual df, as predictmeans 1.x. The
@@ -466,7 +475,9 @@ analysis when plots are missing.
 or
 at the values of \code{covariate} (a named vector, e.g. \code{c(construction.date = 1980)}); the result holds only
 the
-\code{means}, \code{pairs} and \code{settings} tables, with any \code{adj}.
+\code{means}, \code{pairs} and \code{settings} tables, with any \code{adj}. \code{weights}, \code{average},
+\code{equivalence_scale} and, for zero-inflated \code{semireg_tmb()} fits, \code{mean_type = "overall"} work as for
+other models (overall means: not over empty cells).
 \itemize{
   \item Gaussian fits: t tests with Satterthwaite df for the combination of fixed and smooth coefficients (the means
     include the smooths' random effects; SAS gives such df to estimates that involve random effects), from the
@@ -483,7 +494,7 @@ the
   \item \code{\link{contrastmeans}()} and \code{\link{pm_joint}()} take the fit or this result: the same rules
     for any contrast and for the joint test.
   \item A number in \code{df_method} sets the df of all means and pairs, and \code{equivalence} adds TOST p-values;
-    \code{vcov}, \code{permlist}, \code{exclude}, \code{data}, \code{mean_type} and other \code{df_method} values
+    \code{vcov}, \code{permlist}, \code{exclude}, \code{data}, other \code{mean_type} and \code{df_method} values
     stop
     with a message (they do not apply).
 }

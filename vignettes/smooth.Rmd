@@ -277,6 +277,7 @@ predictmeans(fm, "QB")
 | 200 | 44.66 | 0.97 | 42.66 | 46.65 |
 | 300 | 51.21 | 0.97 | 49.22 | 53.20 |
 
+Each mean: covariates at their mean.\
 Means at pressure = 1.538.\
 Degrees of freedom of the means (Satterthwaite (fixed + smooth coefficients)): 29.3 to 29.5 (mean 29.4); of the pairs: 29.4.\
 SED: 1.38; LSD (5%): 2.81.
@@ -387,9 +388,8 @@ The smooth terms are written in the formula: `s(t, by = A)` adds the fixed terms
 (the straight lines) itself.
 
 **The same model in `mgcv::gam()`.** With the random effects as `s(., bs = "re")` terms, `gam()` reaches the same
-REML fit, and predictmeans gives the same differences and standard errors. Only the df differ: `gam()` has the
-residual df, `semireg()` the df of the whole-plot comparison. predictmeans says so when it matters: `advice(pg)`
-(`gam_residual_df`) names the random effects and the df to use (`df_method = `):
+REML fit, and predictmeans gives the same differences, standard errors and (nearly) the same Satterthwaite df, those of
+the whole-plot comparison. mgcv's own summaries and emmeans use the residual df (`df_method = "residual"` here):
 
 
 ``` r
@@ -400,11 +400,11 @@ fgam <- gam(y ~ A + s(t, by = A, bs = "os", k = 6) + s(Block, bs = "re") + s(BA,
 pg <- predictmeans(fgam, "A", covariate = c(t = 5), adj = "none")
 data.frame(pair = paste(pm$pairs$level1, pm$pairs$level2), estimate = pm$pairs$estimate,
            se_semireg = pm$pairs$std.error, se_gam = pg$pairs$std.error,
-           df_semireg = pm$pairs$df, df_gam = pg$pairs$df) |> format(digits = 3)
-#>    pair estimate se_semireg se_gam df_semireg df_gam
-#> 1 a1 a2  -0.0618      0.199  0.199       17.6    166
-#> 2 a1 a3  -0.3415      0.199  0.199       17.4    166
-#> 3 a2 a3  -0.2797      0.200  0.200       17.7    166
+           df_semireg = pm$pairs$df, df_gam = pg$pairs$df, df_residual = fgam$df.residual) |> format(digits = 3)
+#>    pair estimate se_semireg se_gam df_semireg df_gam df_residual
+#> 1 a1 a2  -0.0618      0.199  0.199       17.6   17.6         166
+#> 2 a1 a3  -0.3415      0.199  0.199       17.4   17.4         166
+#> 3 a2 a3  -0.2797      0.200  0.200       17.7   17.7         166
 ```
 
 The df matter. In 1000 simulated split plots like this one (`dev/sim-semireg-vs-others/` in the source
@@ -413,7 +413,10 @@ repository), the 95% limits covered as follows; every fitter gave the same stand
 | fitter | the three differences at t = 5 | mean of a1 at t = 5 | df |
 |---|---|---|---|
 | `semireg()`, `semireg_tmb()` | 0.94-0.96 | 0.94 | 16 and 12 |
-| `gam()`, `gamm4()` | 0.93-0.94 | 0.92 | 165-180 |
+| `gam()`, `gamm4()` on the residual df | 0.93-0.94 | 0.92 | 165-180 |
+
+(The `gam` part of `gamm()` and `gamm4()` does not hold the random effects, so predictmeans still has only the residual
+df there.)
 
 **Which differences between curves are needed?** In `s(x, f1*f2)` the curves are a common
 curve plus deviation curves for `f1`, `f2` and `f1:f2`, each with its own variance.
@@ -809,7 +812,7 @@ predictmeans(fp, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.erro
 | A designed experiment (blocks, plots, subjects, crossed or nested effects) with curves | `semireg()` | smoothing variances by REML with the design's; means and differences with the design's df; derivatives, simultaneous bands, tests of equal curves and of each smooth (`anova()`) |
 | As above, with counts (negative binomial, zero inflation), proportions (beta) or AR1 errors | `semireg_tmb()` | glmmTMB's families and covariance structures, the same df; slower |
 | A field trial with a spatial trend | `semireg()` with `bs = "lvis"` or `"pspline2d"` (`?spatial_splines`) | checked against Genstat; the same bases fit the same model in `gam()`, `gamm4()` and brms |
-| Many observations, independent | `gam()`, or `bam()` for very large data | fast; the residual df are right when the observations are independent; `bam()` slows down with a random effect of many levels |
+| Many observations, independent | `gam()`, or `bam()` for very large data | fast; `bam()` slows down with a random effect of many levels |
 | `te()`/`ti()`, soap film, location-scale families | `gam()` | not available in `semireg()` |
 | A monotone or convex curve | `scam::scam()` | shape constraints |
 | A Bayesian fit | brms or `rstanarm::stan_gamm4()` | `s()` with mgcv's bases, or semireg's |

@@ -82,9 +82,8 @@ is the df. gam and gamm4 give the residual df, but these means and pairs rest on
   - semireg's bases work in `s()` (P1, P2).
 - Cons:
   - Random effects only as `s(g, bs = "re")`: slow for many levels, and no correlated random slopes.
-  - predictmeans gives the residual df: limits that cover too little in designed experiments, 0.92 against
-    0.94-0.96 above. Since 2026-12-29 the advice `gam_residual_df` says so and names the Satterthwaite df
-    (`dev/sim-gam-random-df/`).
+  - predictmeans gave the residual df: limits that cover too little in designed experiments, 0.92 against
+    0.94-0.96 above. Since 2026-12-29 Satterthwaite df are the default (`dev/sim-gam-random-df/`).
 
 **`gamm4()`**
 - The lme4 random structure of semireg (it is the same model), but predictmeans reads its `$gam` with the residual
@@ -109,7 +108,7 @@ is the df. gam and gamm4 give the residual df, but these means and pairs rest on
 
 **Summary:** for designed experiments (blocks, whole plots, subjects) use `semireg()`, or `semireg_tmb()` for its
 families and AR1. For large observational data, shape constraints, `te()`/`ti()` or location-scale families use
-gam, bam or scam, keeping in mind that their df are residual df.
+gam, bam or scam.
 
 ## Vignette (`vignettes/smooth.Rmd.orig`)
 
@@ -133,6 +132,13 @@ points of all contrasts (band, `p.adj`) and within each contrast (`p.value`). No
 joint maximum already counts points and contrasts, with their correlation. Size with four equal curves: 4.6%
 (4 blocks), 4.0% (8 blocks), 1.4% (Poisson, 6 blocks); without it 17, 16 and 7% (`dev/sim-semipred-contrasts/`).
 
+## Permutation, bootstrap, Cook's distance, simulation (2026-12-29)
+
+`permmodels(fit)`, `bootmodels(fit)`, `CookD(fit)`: the mixed model with the smooths as random effects, each refit
+with the smooths' own designs (`pm_sr_refit()`) and new smoothing parameters; the tests are those of the fixed effects
+of `anova(fit)`. `simulate(fit)` keeps the estimated curves by default: the curve is the same in a new experiment, the
+blocks are not. bootmodels() draws new curves, as its null model says (random coefficients).
+
 ## Questions for an outside check
 
 1. Check: for a gaussian smooth with random block and whole-plot effects, do `gam(method = "REML")` with
@@ -151,6 +157,8 @@ joint maximum already counts points and contrasts, with their correlation. Size 
    the orthogonalized contrasts, an accepted choice (as in lmerTest)?
 7. Check: does the critical value from the simulated maximum of |t| over all covariate points and all pairs of curves
    control the familywise error over both at once, so that no further adjustment for the number of pairs is needed?
+8. Check: does lme4's `simulate()` for an `lmer()` fit with prior weights draw every observation with variance sigma^2,
+   not sigma^2/w?
 
 ### Outside-check answers (2026-12-23), each tested
 1. Holds (yes, with the same basis, the re terms left out of the mean, and gam's default `Vp`). A split plot (6 blocks,

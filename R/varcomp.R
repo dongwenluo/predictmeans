@@ -671,7 +671,9 @@ pm_vc_glmer <- function(model, ci, level) {
       vp <- list(varpar = c(th, lme4::fixef(model)), size = c(vp$size, se), shift = c(vp$shift, 0 * se),
                  known = c(vp$known, logical(length(se))))
     }
-    devfun <- tryCatch(pm_refit(model, data = pm_refit_data(model), devFunOnly = TRUE), error = function(e) NULL)
+    # (the smooths of a semireg() fit have their own design, which a refit from the formula would lose)
+    devfun <- tryCatch(if (length(pm_smooth_blocks(model))) pm_glmm_devfun(model) else
+      pm_refit(model, data = pm_refit_data(model), devFunOnly = TRUE), error = function(e) NULL)
     V <- if (is.function(devfun)) tryCatch(pm_varpar_vcov(vp, devfun), error = function(e) NULL)
     if (is.null(V)) matrix(NA_real_, length(th), length(th)) else V[seq_along(th), seq_along(th), drop = FALSE]
   }

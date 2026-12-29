@@ -32,9 +32,9 @@ test_that("the skill names only exported functions and real advice ids", {
   ns <- getNamespaceExports("predictmeans")
   other <- c("cat", "readLines", "system.file", "browseVignettes", "plot", "anova", "format", "data", "print",
              "summary", "coef", "vcov", "as.data.frame", "lm", "glm", "lmer", "semireg", "factor", "file.path",
-             "bs", "ns", "poly", "s", "t2", "te", "ti", "pp_check", "list", "c", "library", "cens", "gam",
+             "bs", "ns", "poly", "s", "t2", "te", "ti", "pp_check", "list", "c", "library", "cens", "gam", "bam",
              "predict.gam", "vignette", "autoplot", "options", "attr", "regrid", "str", "table", "range", "xtabs",
-             "Error", "glmer", "glmmTMB", "log", "binom.test", "rr", "vm")       # (rr, vm: dwreml's formulas)
+             "Error", "glmer", "gamm", "gamm4", "glmmTMB", "log", "binom.test", "rr", "vm")  # (rr, vm: dwreml's formulas)
   expect_identical(setdiff(fns, c(ns, other)), character(0))
   ids <- sub("advice ", "", gsub("`", "", regmatches(body, gregexpr("advice `[a-z_]+`", body))[[1]]))
   src <- test_path("..", "..", "R", "advice.R")

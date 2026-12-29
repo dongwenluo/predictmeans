@@ -2,7 +2,8 @@
 #'
 #' @description
 #' Cook's distances of the observations (or groups of observations) of a model fitted by \code{aov}, \code{lm},
-#'   \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{mgcv::gam}, with a plot.
+#'   \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{mgcv::gam} or
+#'   \code{\link{semireg}}, with a plot.
 #' @details
 #' Cook's distance of an observation (or of a group of observations, \code{group}) is
 #' \eqn{D = (\hat\beta - \hat\beta_{(-i)})' V^{-1} (\hat\beta - \hat\beta_{(-i)}) / p}, where
@@ -19,7 +20,8 @@
 #' @usage
 #' CookD(model, group=NULL, plot=TRUE, id=3, ...)
 #' @param model Model object returned by \code{aov} (without \code{Error()}), \code{lm}, \code{glm}, \code{gls},
-#'   \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{gam}.
+#'   \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}, \code{\link{semireg}} or
+#'   \code{\link{semireg_tmb}} (the fixed effects, each refit with its own smoothing parameters).
 #' @param group Optional name (in "quotes") of a variable whose levels are deleted one at a time (e.g. the
 #'   clusters of a mixed model); the default \code{NULL} deletes single observations.
 #' @param plot \code{TRUE} (the default): draw the distances (\pkg{ggplot2}, as the Cook's distance panel of
@@ -43,6 +45,8 @@ NULL
 #' @export
 CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   model <- pm_unsupported_stop(model)                      # scam, gss, SpATS, fields, rms (R/foreign.R)
+  pm_semer_refit_stop(model, "CookD()")
+  model <- pm_semer_for_refits(model)                      # (semireg() fits: R/semireg-resample.R)
   pm_bayes_refuse(model, "CookD()")                  # (Bayesian fits: R/bayes-core.R)
   # arguments removed in 2.0 stop with their 2.0 spelling (R/defunct.R)
   pm_defunct("CookD", match.call(), strict = TRUE, formals_of = formals(sys.function()))
@@ -62,7 +66,8 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
 
   failed <- NULL                               # the message of the first refit that stopped
   refit_coef <- function(keep) {
-    fit <- tryCatch(quiet(pm_refit(model, data = mdf[keep, , drop = FALSE])), error = function(e) {
+    fit <- tryCatch(if (!is.null(st$refit)) st$refit(keep) else
+      quiet(pm_refit(model, data = mdf[keep, , drop = FALSE])), error = function(e) {
       if (is.null(failed)) failed <<- conditionMessage(e)
       NULL
     })
@@ -203,7 +208,7 @@ pm_cookd_plot <- function(cd, id = 3, group = NULL) {
 pm_cookd_setup <- function(model, quiet) UseMethod("pm_cookd_setup")
 #' @exportS3Method NULL
 pm_cookd_setup.default <- function(model, quiet) {
-  stop("CookD() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB and gam models.", call. = FALSE)
+  stop("CookD() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB, gam and semireg models.", call. = FALSE)
 }
 #' @exportS3Method NULL
 pm_cookd_setup.aovlist <- function(model, quiet) {
@@ -221,13 +226,24 @@ pm_cookd_setup.lme <- function(model, quiet) {
 pm_cookd_setup.gls <- pm_cookd_setup.lme
 #' @exportS3Method NULL
 pm_cookd_setup.lmerMod <- function(model, quiet) {
+  if (!is.null(pm_semer_fit(model))) return(pm_cookd_semireg(pm_semer_fit(model)))
   mdf <- pm_refit_data(model)
   list(model = pm_check_refit(model, pm_refit(model, data = mdf, REML = FALSE, check = TRUE)), mdf = mdf)
 }
+## semireg() fits: the fixed coefficients (the design's and the straight-line parts of the smooths) of ML refits with
+## the smooths' designs kept, each with its own smoothing parameters
+pm_cookd_semireg <- function(sr) {
+  list(model = pm_sr_refit(sr, rows = seq_len(nrow(sr$refit$data)), REML = FALSE), mdf = sr$refit$data,
+       refit = function(keep) pm_sr_refit(sr, rows = keep, REML = FALSE))
+}
 #' @exportS3Method NULL
-pm_cookd_setup.glmerMod <- pm_cookd_setup.lm
+pm_cookd_setup.glmerMod <- function(model, quiet) {
+  if (!is.null(pm_semer_fit(model))) return(pm_cookd_semireg(pm_semer_fit(model)))
+  pm_cookd_setup.lm(model, quiet)
+}
 #' @exportS3Method NULL
 pm_cookd_setup.glmmTMB <- function(model, quiet) {
+  if (!is.null(pm_semer_fit(model))) return(pm_cookd_semireg(pm_semer_fit(model)))
   mdf <- pm_refit_data_checked(model)
   if (isTRUE(model$modelInfo$REML)) model <- quiet(pm_refit(model, data = mdf, REML = FALSE, check = TRUE))
   list(model = model, mdf = mdf)

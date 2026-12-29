@@ -66,8 +66,8 @@
 #'   see \code{\link{Kmatrix}}).
 #' @param df_method Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"}
 #'   (Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
-#'   Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS
-#'   \code{DDFM=CONTAIN}), and
+#'   Satterthwaite for ML fits and for \code{gam} fits with random effects), \code{"Kenward-Roger"},
+#'   \code{"Satterthwaite"} or \code{"containment"} (SAS \code{DDFM=CONTAIN}), and
 #'   for \code{lmer}, \code{lme} and \code{gls} models \code{"between-within"} (SAS \code{DDFM=BETWITHIN}), and
 #'   \code{"KR-expected"} (Kenward-Roger with the expected information, as \pkg{pbkrtest}; \code{"Kenward-Roger"} uses
 #'   the observed information, as SAS \code{DDFM=KR}), \code{"KR-average"} (the average information, as Genstat); for
@@ -432,7 +432,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   out$settings$user_weights <- km$user_weights     # (weights = your own: the combinations and their scaled weights)
   class(out) <- "contrastmeans"
   out <- pm_add_advice(out, pm_advice_semer(model, "contrasts", unlist(strsplit(modelterm, ":")), weights = weights),
-                       pm_advice_gam_df(model, diffs = rK, used = tab$df, vcov = out$settings$vcov, what = "contrasts"),
+                       if (is.null(vcov)) pm_advice_gam_df(model, diffs = rK, used = tab$df,
+                                                           method = out$settings$df_method,
+                                                           what = "contrasts"),
                        pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health),
                        pm_advice_survey(model, utils::modifyList(out$settings, list(weights = pm_weights_label(weights))),
                                         NULL), if (!mv$auto) pm_advice_responses(out$settings, ctrmatrix))
@@ -590,7 +592,9 @@ pm_result_response <- function(x, bs, V) {
   dfs <- function(C) if (is.null(of)) rep(NA_real_, nrow(C)) else pm_basis_df(of, C)
   list(mu = x$means$response, se = x$means$response.std.error, work = r$work,
        V = if (is.null(d)) r$V else V * tcrossprod(d), Vw = if (is.null(d)) r$V/tcrossprod(r$work$d) else V,
-       df = if (!identical(of$type, "io")) function(C) dfs(if (is.null(d)) C else C * rep(d, each = nrow(C))),
+       df = if (!identical(of$type, "io") && !identical(of$rule, "io")) {
+         function(C) dfs(if (is.null(d)) C else C * rep(d, each = nrow(C)))
+       },
        mdf = dfs)
 }
 

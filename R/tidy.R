@@ -191,35 +191,18 @@ pm_tidy_response <- function(e, means, crit) {
         }
         ra$se[pm_separated_rows(K, health)] <- NA
         if (any(attr(ra, "partial"))) {
-          warning("average = \"response\": some cells of the means' grid cannot be estimated (factor combinations ",
-                  "that do not occur: factors confounded in the data). Those means average the back-transformed ",
-                  "cells that can (", paste(utils::head(rownames(K)[attr(ra, "partial")], 5), collapse = ", "),
-                  "). To average over all combinations, give the nesting in the formula (G/T) or leave out the ",
-                  "aliased factor.", call. = FALSE)
+          pm_partial_warning(rownames(K)[attr(ra, "partial")])
         }
-        means$response <- ra$mu
-        means$response.std.error <- ra$se
         rd_J <- ra$J
         rd_Vb <- if (is.null(ra$Vb)) mp_$vcov else ra$Vb
         # (random slopes with bias_adjust: each cell its own variance, none of them the means': the inverse itself)
         vw <- if (ba && !length(bs$terms)) v_
-        w <- pm_work_scale(ra$mu, ra$se, pm_clamp(est, dom), se, trans, function(x) if (is.null(vw))
-          pm_back_deriv(trans, x, model, link_scale) else db(x, vw), solve = TRUE, v = vw, method = bs$method)
-        # (the average is another function of the coefficients than the link-scale mean: the df of its own gradient, as
-        # the contrasts of these means, unless the user gave the df; permutation results keep the model's)
-        if (!is.list(e$permlist) && !isTRUE(e$df_user)) {
-          d <- pm_resp_df(e)(ra$J)
-          d[is.na(d)] <- means$df[is.na(d)]
-          if (!isTRUE(all.equal(d, means$df))) {
-            means$response.df <- d
-            crit <- pm_ci_crit(e$slevel, d)
-          }
-        }
-        # (limits on the link scale of the average: inside the range of the response, R/response-limits.R)
-        ci <- pm_back_ci(function(x) pm_work_h(w)$exact(x, seq_along(x)), w$m - crit*w$s, w$m + crit*w$s, NULL,
-                         pole, dom)
-        means$response.conf.low <- ci$low
-        means$response.conf.high <- ci$high
+        # (permutation results keep the model's df)
+        ac <- pm_average_cols(means, ra, est, se, crit, trans, function(x) if (is.null(vw))
+          pm_back_deriv(trans, x, model, link_scale) else db(x, vw), vw, bs$method, e$slevel,
+          if (!is.list(e$permlist) && !isTRUE(e$df_user)) pm_resp_df(e))
+        means <- ac$means
+        w <- ac$work
       } else {
         means$response <- pm_limit_fix(est, hb(est, v_), back)
         means$response.std.error <- abs(db(est, v_))*se
@@ -415,13 +398,7 @@ pm_tidy_settings <- function(e, m) {
     settings$estimand <- sub("\\.$", paste0("; ", pm_survey_text(settings$survey_margins, settings$weights)),
                              settings$estimand)
   }
-  zi <- pm_zi_component(model)
-  if (!is.null(zi)) {
-    message(if (identical(e$mean_type, "overall")) paste0(
-      "The model has zero inflation: the means are the overall means (1 - pi) mu (mean_type = \"overall\"), ",
-      "averaged over the cells of the grid; 'estimate' is their log, the ratios are of these means.") else
-      paste(attr(zi, "note"), "mean_type = \"overall\" gives the overall means."))
-  }
+  pm_zi_means_message(model, e$mean_type)
   settings
 }
 

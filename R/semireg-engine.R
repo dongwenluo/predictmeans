@@ -512,8 +512,10 @@ pm_sr_semer_smooths <- function(fit) {
   list(blocks = names(fit$refit$smoothZ), smooths = lapply(sm$sms[sort(unique(k))], one))
 }
 
-## The random terms of a mixed model that are the smooth blocks of a semireg() fit (none for other models)
+## The random terms of a mixed model that are the smooth blocks of a semireg() fit (or glmmTMB's own; none for other
+## models)
 pm_smooth_blocks <- function(model) {
+  if (inherits(model, "glmmTMB") && length(pm_tmb_smooths(model))) return(pm_tmb_smooths(model))   # (R/foreign.R)
   b <- attr(model, "semireg_smooths")$blocks
   if (is.null(b) && methods::is(model, "semerMod")) b <- names(model@semireg_info$smoothZ)  # (fits before 2026-12-29)
   if (is.null(b)) character(0) else b

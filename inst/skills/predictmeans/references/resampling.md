@@ -29,4 +29,5 @@ permmodels(lm(yield ~ Block + nitro, data = Oats), perms = idx)$ANOVA
   models), refitting each time; the default (`"auto"`) is Freedman-Lane, which permutes residuals per test.
 - `permcombine(y1 = perm1, y2 = perm2)`: combine several responses made with the same permutations (same rows,
   seed and nperm); Fisher or Tippett, min-p adjusted p-values.
+- `semireg()` fits: `permmodels(fit)`, `bootmodels(fit)`, `CookD(fit)`, `simulate(fit)`; never `fit$semer`.
 - `bootmodels()`: bootstrap. Advice `few_permutations` and `failed_resamples` say when to rerun.

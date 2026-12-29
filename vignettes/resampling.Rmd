@@ -50,6 +50,7 @@ fm <- lmer(yield ~ nitro * Variety + (1 | Block/Variety), data = Oats)
 | `glm` | `permmodels()` (Freedman–Lane on the working scale) | — |
 | `lmer`, `lme`, `gls` | `permmodels()` (Freedman–Lane with refits); or the Kenward–Roger F test | `varcomp(test = TRUE)` (`lmer`); `test_method = "bootstrap"` for small data; `permlmer()` |
 | `glmer`, `glmmTMB` | `permmodels()` (Freedman–Lane on the working scale, with refits) | `varcomp(test = TRUE)`, `test_method = "bootstrap"` for small data; `permlmer()`: working scale; quantile residuals for 0/1 responses |
+| `semireg`, `semireg_tmb` | `permmodels()`, `bootmodels()` for the fixed effects (the smooths refitted each time) | `anova()`, `varcomp(test = TRUE)` for the smooths |
 | designed experiments | `permmodels(perms = permindex(...))` for a randomisation test | |
 | `gam`, `bam` | `permmodels()` for the parametric terms (Freedman–Lane, smooths as random effects) | `anova()` for the smooths |
 | `lm`, `glm` with unequal variances | `permmodels(robust = TRUE)` (HC3 statistics, sign flips) | |

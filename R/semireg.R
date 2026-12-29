@@ -78,8 +78,9 @@
 #' that
 #' basis and its penalties, and \code{gam()}'s own \code{t2()} when there are no other random effects. \code{te()} is
 #' fitted
-#' as \code{t2()} (with a message): its overlapping penalties cannot be written as random effects; \code{ti()} is not
-#' available.
+#' as \code{t2()} (with a message): its overlapping penalties cannot be written as random effects; \code{ti()},
+#' \code{bs = "ad"} and \code{bs = "sz"} are not available (for the same reason; \code{mgcv::gam()} fits them, and
+#' \code{predictmeans()} takes that fit).
 #' @section A basis of your own:
 #' A basis \code{bs = "user"} must give the same row for the same covariate value whatever data it is given, as
 #' prediction
@@ -228,7 +229,9 @@
 #' Its elements:
 #' \item{semer}{The fitted \code{lmer} or \code{glmer} model (class \code{semerMod} for gaussian fits). Its smooths are
 #'   random effects, so \code{predictmeans()}, \code{contrastmeans()} and other functions called on \code{fit$semer}
-#'   hold them at 0 (advice \code{smooths_left_out} says so): call them on the \code{semireg()} fit itself.}
+#'   hold them at 0 (advice \code{smooths_left_out} says so): call them on the \code{semireg()} fit itself. So also
+#'   \code{\link{permmodels}()}, \code{\link{bootmodels}()}, \code{\link{CookD}()} and
+#'   \code{\link[=simulate.semireg]{simulate}()}, which refit the model or draw from it.}
 #' \item{call}{The call of \code{semireg()}.}
 #' \item{data}{A data.frame with generated variables in the fitting.}
 #' \item{fomul_vars}{Name of variables in the formula of semireg model.}

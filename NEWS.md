@@ -19,6 +19,22 @@
   = FALSE` gives the earlier numbers (SAS `Std Err Pred` without `DDFM=KR`), `type = "conditional"` those of 1.x. ML
   fits, `glmer` and `glmmTMB` fits are as before.
 
+* **Default changed: `gam()`, `bam()` and `scam()` fits with random effects** (`s(g, bs = "re")`, `bs = "fs"`) now get
+  Satterthwaite df, one for each mean and comparison, in every function. The residual df used before (as in mgcv and
+  emmeans; z tests for counts and binary data) are far too many when a comparison rests on a few blocks or whole plots:
+  with 4 blocks 9 to 11% of true null hypotheses of a whole-plot treatment were rejected at 5%, now 4 to 7%. Estimates
+  and standard errors are unchanged, and so are fits without random effects. `df_method = "residual"` gives the residual
+  df; the advice `gam_residual_df` then says when they matter.
+
+* `bootmodels()` of `lmer()` fits with prior `weights` simulated every observation with the same variance (lme4's
+  `simulate()` ignores the weights), so its p-values were wrong when the weights differ. They are now drawn with
+  variance sigma^2/w. The same for the envelope of `residvariogram()` and the bootstrap of `heritability()`.
+
+* The mixed model inside a `semireg()` or `semireg_tmb()` fit (`fit$semer`) is no longer refitted from its formula,
+  which holds only the names of the smooths: `CookD(fit$semer)`, `bootmodels(fit$semer)` and `permlmer()` lost the
+  smooths without a word and now stop and say what to use (the fit itself, see New features). `simulate(fit$semer)` of a
+  gaussian fit had the same fault and now draws from the fitted model.
+
 * `permmodels()` of `gam` and `bam` fits treated the smooth's coefficients as fixed effects, so tests of the parametric
   terms were far too conservative or without any meaning. The smooths are now random effects with the fit's smoothing
   parameters: with `s(g, bs = "re")` the results are those of `lmer(... + (1 | g), refit = FALSE)`. Fits that cannot be
@@ -400,11 +416,25 @@
   `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`. In simulated split plots with 4 blocks
   the tests at 5% rejected 4.5 to 5.4% of true hypotheses; the Wald test of the same model fitted by `gam()` 8.8%.
 
-* `gam()` fits with random effects as `s(g, bs = "re")` are tested on the residual df (as in mgcv and emmeans), far too
-  many when the comparison rests on a few blocks or whole plots: with 4 blocks 10% of true null hypotheses of a
-  whole-plot treatment were rejected at 5%. The new advice `gam_residual_df` says when this matters, for which random
-  effects, how often a 5% test then rejects, and the Satterthwaite df to use (`df_method = 8`, or fit the model with
-  `semireg()`), which hold the 5%. It is given for `gam`, `bam` and `scam` fits; the numbers are unchanged.
+* **`predictmeans()` of `semireg()` and `semireg_tmb()` fits takes `weights` and `average = "response"`**, as for other
+  models (they stopped): means weighted by the data's frequencies, by your weights or over the data rows
+  (`weights = "rows"`), and averages of back-transformed cells. The pairs have the differences of the back-transformed
+  means with their limits (`equivalence_scale = "response"` tests them), also in `contrastmeans()` of a result. For
+  zero-inflated `semireg_tmb()` fits `mean_type = "overall"` gives the overall means (1 - pi) mu, zeros included.
+
+* **`permmodels()`, `bootmodels()`, `CookD()` and `simulate()` take `semireg()` and `semireg_tmb()` fits.** Every refit
+  keeps the smooths and estimates their smoothing parameters again; the tests are those of the fixed effects in
+  `anova(fit)`. `simulate(fit, nsim)` draws new blocks, plots and observations around the estimated curves, or new
+  curves too (`smooths = "new"`). `varcomp()` of a count or binary `semireg()` fit with a variance at 0 now has the
+  SEs of the others.
+
+* `pm_equation()` writes random terms over the levels of a factor: `(0 + time | id)`, the `ar1()`, `cs()` and `diag()`
+  terms of lme4 2.0, and `ar1`, `hetar1`, `toep` and `homtoep` of glmmTMB (they stopped).
+
+* Clear messages where a smooth cannot be used: means, `df_term()`, `pm_equation()` and `permlmer()` of `glmmTMB()` fits
+  with its own `s()` terms stop and print the `semireg_tmb()` call to use, and `varcomp()`, `R2_model()` and other
+  tables call such a term by its name, not `dummy`; `semireg()` stops for `bs = "ad"` and `bs = "sz"` with the smooths
+  to use instead.
 
 * Results from the mixed model inside a `semireg()` fit (`contrastmeans(fit$semer, ...)` instead of
   `contrastmeans(fit, ...)`) now say that the smooths are left out (advice `smooths_left_out`). There they are random

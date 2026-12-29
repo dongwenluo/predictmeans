@@ -291,6 +291,10 @@ effective**. Check every change against all four before it is done:
 - semireg means, pairs, contrasts and joint tests (2026-12-29): SEs and df of every combination come from one basis,
   `pm_sr_basis()` (`R/semireg-basis.R`), also kept in the result; contrasts of any result go through
   `pm_basis_contrasts()` / `pm_basis_joint()` (`R/df-basis.R`). Means over empty cells: `pm_srm_common()`.
+- Refits and simulations of semireg fits (2026-12-29): only through `pm_sr_refit()` and `pm_simulate()`
+  (`R/semireg-resample.R`), never from the formula or lme4's `simulate()` (in `fit$semer` the smooths are placeholder
+  factors, and lme4 ignores the weights of `lmer` fits); a function that refits takes the fit through
+  `pm_semer_for_refits()` and stops for `fit$semer` alone (`pm_semer_refit_stop()`).
 - semireg REML restart (maintainer, 2026-12-23: "Keep it for all"; two starts 2026-12-24): a gaussian lme4 fit with
   some variances at 0 and others not is optimised twice more, from the zeros set to 1 and to 0.1, the highest REML kept
   (`pm_sr_restart()`, `R/semireg-engine.R`; advice `reml_restart`); from 1 alone rounding decided whether the better
@@ -308,9 +312,11 @@ effective**. Check every change against all four before it is done:
   `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
   `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in
   `pm_vcov_gam_default()` (`R/vcov.R`, called by `pm_inference()`); bam, several linear predictors and fits without
-  `Vc` keep `vcov(fit)`. df stay the residual df (= emmeans). With random effects as `s(., bs = "re")` (2026-12-29) the
-  advice `gam_residual_df` names the Satterthwaite df when the residual ones reject too often; these df only from
-  `pm_gam_re_df()` (`R/gam-random-df.R`), checked against lmer's `KR-expected`.
+  `Vc` keep `vcov(fit)`. df: the residual df (= emmeans) without random effects. With random effects as
+  `s(., bs = "re")` or `"fs"` (maintainer, 2026-12-29: "Make them the default"; gam, bam, scam) Satterthwaite df, only
+  from `pm_gam_satt_parts()` (`R/gam-random-df.R`), checked against lmer's `KR-expected`; the smoothing parameters of
+  ordinary smooths are held at their estimates, as `semireg()` does; `df_method = "residual"` gives the old ones, with
+  the advice `gam_residual_df`.
 
 ## Layout
 - `R/predictmeans.R` calls the stages in `R/predictmeans-stages.R`, ordinary

@@ -70,7 +70,13 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     vcov <- NULL
     sa <- pm_aov_strata(model)
     dfm <- list(df_type = "Satterthwaite", vcov_adj = sa$parts)
-  } else dfm <- pm_df_method(model, df_method)
+  } else {
+    dfm <- pm_df_method(model, df_method)
+    # (a gam with random effects and a covariance of the user's: the df that go with it, e.g. clusters - 1, unless
+    # Satterthwaite was asked for; R/gam-random-df.R)
+    if (!is.null(vcov) && identical(df_method, "auto") && !is.null(dfm$otherwise)) dfm <- dfm$otherwise
+  }
+  gam_re <- inherits(dfm$vcov_adj, "pm_gam_satt")
   df_type <- dfm$df_type
   vcov_adj <- dfm$vcov_adj
   if (any(df_type %in% c("containment", "between-within")) && vcov_adjust && lmer && lme4::getME(model, "is_REML"))
@@ -105,7 +111,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     stats::terms(model$fixDF)                          # nlme's df of each term
   }
   io <- dfm$io                                         # inner-outer df of each coefficient
-  per_row_kr_satt <- any(df_type %in% c("Kenward-Roger", "Satterthwaite")) && (lmer || nlme || aovl)
+  per_row_kr_satt <- any(df_type %in% c("Kenward-Roger", "Satterthwaite")) && (lmer || nlme || aovl || gam_re)
   resid_df <- if (identical(df_type, "asymptotic")) Inf else if (is.null(one_df) && !per_row_kr_satt && is.null(io)) {
     d <- mp$df
     if (is.numeric(d) && length(d) == 1 && is.finite(d) && d > 0) d else Inf    # normal-based when unknown
@@ -141,7 +147,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
       return(pm_io_row_df(io, names(mp$coef), L, terms))
     }
     if (per_row_kr_satt) {
-      if (nlme || aovl) return(as.numeric(pm_nlme_df(L, model, df_type, vcov_adj)))
+      if (nlme || aovl || gam_re) return(as.numeric(pm_nlme_df(L, model, df_type, vcov_adj)))
       return(as.numeric(pm_df_term(model, ctrmatrix = L, type = df_type, vcov_adj = vcov_adj)))
     }
     if (custom) return(rep_len(as.numeric(pm_df(model, L)), n))
@@ -209,7 +215,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
 }
 
 ## Resolve the df method: "auto" is Kenward-Roger for REML fits (lmer, lme,
-## gls), Satterthwaite for ML fits;
+## gls), Satterthwaite for ML fits and for gam fits with random effects (R/gam-random-df.R);
 ## lme and gls also take "Satterthwaite", "KR-expected", "between-within" and
 ## "containment" (nlme's df); other models keep their own df. Kenward-Roger uses the observed
 ## information, "KR-expected" the expected one, "KR-average" the average one
@@ -233,6 +239,8 @@ pm_df_method <- function(model, df_method) {
                                               call. = FALSE)
       else message("inner-outer df not available (", conditionMessage(io), "); using the residual df.")
       if (glmm) return(if (inherits(model, pm_ord_classes)) pm_df_rule(model, "auto", kr_info) else list(df_type = NULL, vcov_adj = NULL))
+    } else if (pm_gam_has_re(model)) {
+      return(pm_df_rule(model, df_method, kr_info))              # (says so: Satterthwaite, R/gam-random-df.R)
     } else {
       warning("'df_method = \"inner-outer\"' needs random effects (lmer, glmer, glmmTMB, clmm, lme); ignored.", call. = FALSE)
       return(list(df_type = NULL, vcov_adj = NULL))

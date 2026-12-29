@@ -127,6 +127,14 @@ permlmer <- function(model0, model1, nperm = 999, ncore=1, plot=FALSE, seed, per
   pm_bayes_refuse(model0, "permlmer()")                  # (Bayesian fits: R/bayes-core.R)
   pm_bayes_refuse(model1, "permlmer()")
   if (is.null(perms)) pm_check_count(nperm, "nperm")       # (R/checks.R)
+  pm_tmb_smooth_stop(model1)                             # (glmmTMB's own s(): R/foreign.R)
+  for (m in list(model0, model1)) {                      # (R/semireg-resample.R)
+    pm_semer_refit_stop(m, "permlmer()")
+    if (inherits(m, "semireg")) {
+      stop("permlmer() does not compare semireg() fits: test fixed effects with anova(fit) or permmodels(fit), and ",
+           "variances (smooths, blocks) with varcomp(fit, test = TRUE).", call. = FALSE)
+    }
+  }
   lmer0 <- pm_unpad(model0)
   lmer1 <- pm_unpad(model1)
 

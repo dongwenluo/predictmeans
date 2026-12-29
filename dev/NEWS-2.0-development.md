@@ -6613,3 +6613,42 @@ branch.
   9.5-10% rejected on the residual df (the advice says 9.1-9.7%), 4.4-5.7% on the df it gives. `gamm()$gam` and
   `gamm4()$gam` do not show their random effects: no advice (HANDOVER, known problems). `pm_semer_advice_from()` is
   now `pm_result_cautions()`.
+- 2026-12-29: gap 3, second step (the maintainer: "Make them the default"): Satterthwaite df are the default of `gam`,
+  `bam` and `scam` fits with random-effect smooths, in every front end (`pm_df_rule.gam()`, `pm_gam_satt_parts()`,
+  `R/gam-random-df.R`), t tests also for Poisson and binomial fits. The variances of the random-effect smooths and the
+  scale count as estimated, the smoothing parameters of ordinary smooths are held (the rule of `semireg()`, whose df
+  they now equal to 0.1%; with all of them free a point where a smoothing variance dominates can get 2 df). Fits that
+  cannot be written so (`paraPen`, `sp` given, `gamm()$gam`) keep the residual df, with a message. Joint tests, curves
+  by treatment, random slopes, counts and binary data simulated (`dev/sim-gam-random-df/sim-default.R`).
+- 2026-12-29: gap 4: `predictmeans()` of semireg fits with `weights`, `average = "response"`, response-scale differences
+  in the pairs (and in contrasts of a result), `equivalence_scale = "response"` and `mean_type = "overall"`. One code
+  with the other classes: `pm_average_cols()`, `pm_partial_warning()` (`R/response-scale.R`), `pm_zi_overall()` with the
+  smooths' coefficients, `pm_zi_health()`, `pm_zi_means_message()` (`R/zero-inflation.R`), `pm_ratio_kind()`; semireg's
+  part is `pm_srm_response()`, `pm_srm_overall()` (`R/semireg-means.R`), the df of a gradient `pm_sr_means_df()`
+  (`R/semireg-basis.R`). Pairs of semireg fits of `log(y)` now have the ratio columns (they were only there with a log
+  link). Checked against `lmer()` (a smooth with variance 0: 1e-3 or better, all weights, bias-adjusted or not), `gam()`
+  with the same basis and `semipred()` (`test-semireg-weights.R`).
+- 2026-12-29: gap 3, `pm_joint()` and `contrastmeans()` of a result whose df are all infinite (a Poisson gam with every
+  random-effect variance at 0) said that it kept no df basis: the check of the basis computed Inf - Inf
+  (`pm_df_basis()`). Found by seed 5 of `sim-default.R`.
+- 2026-12-29: gap 5: glmmTMB's own `s()` smooths are recognised by `pm_tmb_smooths()` (`R/foreign.R`): one stop for
+  means, `df_term()`, `pm_equation()` and `permlmer()` with the `semireg_tmb()` call to run, their name instead of
+  glmmTMB's `dummy`, one row per smooth in `R2_glmm()`. `bs = "ad"` and `"sz"` stop in `pm_sm_parse()`: their
+  penalties overlap, so they are no independent random-effect blocks (`test-smooth-unsupported.R`).
+- 2026-12-29: gap 6: pairs of semireg curves at one time in split plots with 3, 4 and 6 blocks: 4.2-5.8% rejected at 5%
+  (1050-1098 sets each, `dev/sim-semireg-few-blocks/`), as the exact test (3.5-5.4%). The 8-9% of the review was a small
+  run: nothing to correct, no advice.
+- 2026-12-29: gap 7: `R/semireg-resample.R`. `permmodels()`, `bootmodels()`, `CookD()` take semireg fits: the front end
+  passes `fit$semer` with the fit attached (`pm_semer_for_refits()`), and every refit goes through `pm_sr_refit()` (new
+  arguments `y`, `X`, `null`, `rows`, `REML`, `resvar`), which keeps the smooths' designs. `pm_semer_refit_stop()` stops
+  `fit$semer` alone: a refit from its formula took the placeholder factor for the smooth (residual SD 0.73, not 0.39),
+  without a word, in `CookD()`, `bootmodels()` and `permlmer()`. lme4's `simulate()` was wrong twice (lme4 2.1): it
+  rebuilds Z from the formula (so for `fit$semer`), and ignores the prior weights of an lmer fit; `pm_simulate()` now
+  decides for `bootmodels()`, `residvariogram()`, `heritability()` and `pm_check()`, `pm_mer_simulate()` draws from the
+  fit's own Z, Lambda and weights, `pm_draw_y()` the observations (also the bootstrap of `varcomp()`). Unweighted fits:
+  lme4's draws, the same numbers. `simulate.semireg()` holds the curves (`smooths = "estimated"`) or draws new ones;
+  means and covariances checked against theory. `pm_glmm_devfun()`: `varcomp()` of glmer-type fits with a variance at 0.
+  Size of the tests: `dev/sim-semireg-resample/`.
+- 2026-12-29: `pm_equation()`: random terms over the levels of a factor in lme4 and glmmTMB fits, written with dwreml's
+  matrices (`pm_eq_factor_random()`, `R/equation-adapters.R`): us, diag, homdiag, cs, homcs, ar1, hetar1, toep, homtoep
+  (`test-equation-structures.R`). `ou`, `exp`, `gau`, `mat`, `rr` still stop.

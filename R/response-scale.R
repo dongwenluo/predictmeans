@@ -305,3 +305,39 @@ pm_response_average <- function(rg, rows, b, V, hb, db, chunk = 20000L, bs = NUL
   se[is.na(mu)] <- NA_real_
   structure(list(mu = mu, se = se, J = J), partial = part & wok > 0)     # (J: d mu / d b, for differences)
 }
+
+## The response columns of means that average back-transformed cells ('ra': pm_response_average()), for every front end:
+## the average, its SE, its df and its limits. 'est', 'se': the means on the model scale; 'crit': their critical
+## values; 'd1': the derivative of the back-transformation 'trans' (with the variances 'v' of a bias adjustment).
+## 'df_of', a function of gradients: the average is another function of the coefficients than the model-scale mean, so
+## it has the df of its own gradient, as the contrasts of these means (NULL: the model's or the user's df stay).
+## Returns the means and the working scale of the limits, on the link scale of the average, so that they are inside
+## the range of the response (R/response-limits.R).
+pm_average_cols <- function(means, ra, est, se, crit, trans, d1, v, method, level, df_of = NULL) {
+  dom <- attr(trans, "domain")
+  means$response <- ra$mu
+  means$response.std.error <- ra$se
+  w <- pm_work_scale(ra$mu, ra$se, pm_clamp(est, dom), se, trans, d1, solve = TRUE, v = v, method = method)
+  if (!is.null(df_of)) {
+    d <- df_of(ra$J)
+    d[is.na(d)] <- means$df[is.na(d)]
+    if (!isTRUE(all.equal(d, means$df))) {
+      means$response.df <- d
+      crit <- pm_ci_crit(level, d)
+    }
+  }
+  ci <- pm_back_ci(function(x) pm_work_h(w)$exact(x, seq_along(x)), w$m - crit*w$s, w$m + crit*w$s, NULL,
+                   attr(trans, "pole"), dom)
+  means$response.conf.low <- ci$low
+  means$response.conf.high <- ci$high
+  list(means = means, work = w)
+}
+
+## The warning of attr(ra, "partial"): the means 'rows' average only the cells that can be estimated
+pm_partial_warning <- function(rows) {
+  warning("average = \"response\": some cells of the means' grid cannot be estimated (factor combinations ",
+          "that do not occur: factors confounded in the data). Those means average the back-transformed ",
+          "cells that can (", paste(utils::head(rows, 5), collapse = ", "),
+          "). To average over all combinations, give the nesting in the formula (G/T) or leave out the ",
+          "aliased factor.", call. = FALSE)
+}

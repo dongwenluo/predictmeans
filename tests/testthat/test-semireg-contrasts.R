@@ -150,7 +150,10 @@ test_that("empty cells: pairs, contrasts and joint tests of a semireg fit on the
 test_that("what semireg() fits cannot use in contrastmeans() and pm_joint() stops with the reason", {
   skip_on_cran()
   m <- quiet(semireg(y ~ A + s(x, k = 5), data = sc_data()))
-  expect_error(contrastmeans(m, "A", "pairwise", weights = "rows"), "equal")
+  # ('weights' as predictmeans(): test-semireg-weights.R)
+  k <- c("estimate", "std.error", "df", "p.value")
+  expect_equal(quiet(contrastmeans(m, "A", "pairwise", weights = "rows"))$contrasts[k],
+               quiet(predictmeans(m, "A", weights = "rows"))$pairs[k], ignore_attr = TRUE)
   expect_error(contrastmeans(m, "A", "pairwise", vcov = "HC3"), "vcov")
   expect_error(contrastmeans(m, "A", "pairwise", permlist = list()), "permlist")
   expect_error(contrastmeans(m, "A"), "ctrmatrix")

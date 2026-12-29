@@ -184,6 +184,7 @@ reference:
   - permstats
   - permcombine
   - bootmodels
+  - simulate.semireg
 - title: Semiparametric regression
   desc: Penalized splines and surfaces fitted as mixed models, with predictions, differences and derivatives.
   contents:

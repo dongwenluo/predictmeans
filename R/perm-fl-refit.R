@@ -33,8 +33,13 @@ pm_lmm_parts.lmerMod <- function(model) {
   Wof <- function(m) pm_mer_whiten(m)
   bars <- vapply(pm_findbars(stats::formula(model)),
                  function(b) paste0("(", paste(deparse(b), collapse = ""), ")"), "")
-  d <- pm_refit_data(model)
+  sr <- pm_semer_fit(model)                                 # (a semireg() fit: R/semireg-resample.R)
+  d <- if (is.null(sr)) pm_refit_data(model)
   fit_reduced <- function(XN) {
+    if (!is.null(sr)) {
+      m0 <- pm_sr_refit(sr, y = y, X = XN)
+      return(list(f0 = as.vector(XN %*% lme4::fixef(m0)), W = Wof(m0)))
+    }
     dd <- d
     dd$.pm_y <- y
     dd$.pm_X <- XN
@@ -255,6 +260,9 @@ pm_working_lmm <- function(model) {
   if (any(vapply(pm_re_terms(model), function(tm) tm$nl >= n, logical(1)))) {
     stop("A random effect with one level per observation cannot be used on the working scale; use refit = FALSE.",
          call. = FALSE)
+  }
+  if (!is.null(pm_semer_fit(model))) {                      # (the smooths' designs kept: R/semireg-resample.R)
+    return(pm_semer_for_refits(pm_sr_refit(pm_semer_fit(model), y = wk$z, resvar = wk$resvar, whole = TRUE)))
   }
   d <- pm_refit_data(model)
   d$.pm_z <- wk$z

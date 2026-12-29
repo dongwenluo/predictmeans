@@ -514,7 +514,7 @@ pm_h2_delta <- function(model, f) {
 pm_h2_boot <- function(model, comp, methods, nboot, ncore = 1, seed = NULL) {
   if (!is.null(seed)) set.seed(seed)
   seeds <- sample.int(.Machine$integer.max, nboot)
-  ys <- lapply(seeds, function(s) { set.seed(s); stats::simulate(model, nsim = 1)[[1]] })
+  ys <- lapply(seeds, function(s) { set.seed(s); pm_simulate(model)[[1]] })
   one <- function(b) {
     fit <- suppressMessages(suppressWarnings(pm_mer_refit(model, ys[[b]])))
     cb <- tryCatch(pm_h2_components(fit, comp$genotype, comp$n_env_arg, comp$n_rep_arg, need_C = comp$need_C,

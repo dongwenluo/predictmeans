@@ -74,8 +74,8 @@ see \code{\link{Kmatrix}}).}
 
 \item{df_method}{Denominator df, by method or as one number (a fixed df, \code{Df} before 2.0): \code{"auto"}
 (Kenward-Roger for REML fits of \code{lmer}, \code{lme} and \code{gls},
-Satterthwaite for ML fits), \code{"Kenward-Roger"}, \code{"Satterthwaite"} or \code{"containment"} (SAS
-\code{DDFM=CONTAIN}), and
+Satterthwaite for ML fits and for \code{gam} fits with random effects), \code{"Kenward-Roger"},
+\code{"Satterthwaite"} or \code{"containment"} (SAS \code{DDFM=CONTAIN}), and
 for \code{lmer}, \code{lme} and \code{gls} models \code{"between-within"} (SAS \code{DDFM=BETWITHIN}), and
 \code{"KR-expected"} (Kenward-Roger with the expected information, as \pkg{pbkrtest}; \code{"Kenward-Roger"} uses
 the observed information, as SAS \code{DDFM=KR}), \code{"KR-average"} (the average information, as Genstat); for

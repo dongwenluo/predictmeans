@@ -64,12 +64,14 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
   } else if (identical(inf$df_type, "Satterthwaite") && inherits(va, "pm_satt")) {
     out$type <- "S"
     if (means_space) {
-      if (length(va$Jac_list) * m * m > max_size) return(NULL)
+      if (nrow(va$vcov_varpar) * m * m > max_size) return(NULL)
       kk <- function(M) K %*% tcrossprod(as.matrix(M), K)
-      out$satt <- structure(list(vcov_beta = kk(va$vcov_beta), Jac_list = lapply(va$Jac_list, kk),
-                                 vcov_varpar = va$vcov_varpar), class = class(va))
+      out$satt <- structure(list(vcov_beta = kk(va$vcov_beta),
+                                 Jac_list = if (inherits(va, "pm_gam_satt")) pm_gam_satt_dv(va, K, full = TRUE) else
+                                   lapply(va$Jac_list, kk),
+                                 vcov_varpar = va$vcov_varpar), class = "pm_satt")
     } else {
-      if (length(va$Jac_list) * p * p > max_size) return(NULL)
+      if (nrow(va$vcov_varpar) * p * p > max_size) return(NULL)
       out$satt <- va
     }
   } else {
@@ -85,7 +87,8 @@ pm_df_basis <- function(inf, K, model, means_df, terms, Df_user = NULL, perm = F
   if (out$type != "one") {
     k <- which(!is.na(means_df))[1]
     d <- if (!is.na(k)) tryCatch(pm_basis_df(out, diag(nrow(K))[k, , drop = FALSE]), error = function(e) NULL)
-    if (is.null(d) || abs(d - means_df[k]) > 1e-8 * max(1, abs(means_df[k]))) return(NULL)
+    # (both Inf: every variance estimated at 0 in a fit with a known scale, z tests)
+    if (is.null(d) || !isTRUE(d == means_df[k] || abs(d - means_df[k]) <= 1e-8 * max(1, abs(means_df[k])))) return(NULL)
   }
   out
 }
@@ -114,6 +117,7 @@ pm_basis_response <- function(e, m, o, bs) {
 
 ## df of each row of C (contrasts of the means) from a basis: the model's df functions on L = C K
 pm_basis_df <- function(bs, C) {
+  if (identical(bs$type, "semireg")) return(pm_sr_means_df(bs, C))          # (R/semireg-basis.R)
   L <- if (identical(bs$space, "means")) rbind(C) else rbind(C) %*% bs$K
   switch(bs$type, one = rep(bs$df, nrow(L)), io = as.numeric(pm_io_row_df(bs$io, bs$coef_names, L, bs$terms)), KR = as.numeric(pm_kr_ddf(L, bs$Phi, bs$PhiA)),
          S = as.numeric(pm_satt_ddf(L, bs$satt)), mv = pm_mv_df(L, bs$mv))

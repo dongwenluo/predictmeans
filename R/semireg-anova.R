@@ -187,9 +187,18 @@ pm_sr_smooth_tests <- function(object) {
 ## the other smooth blocks and random terms kept; 'random': other random
 ## terms, as texts, instead of the fit's, for the tests of varcomp(),
 ## R/vc-test.R): the fitted model (merMod, glmmTMB, or lm/glm when no random
-## term is left).
-pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALSE) {
+## term is left). For resampling (R/semireg-resample.R), with every smooth's design kept:
+##   y     another response (one value or cbind() row for each row of the fit)
+##   X     a matrix in place of the fixed terms, the response then without the offset
+##   null  no fixed terms but the intercept
+##   rows  only these rows;  REML  ML or REML in place of the fit's
+##   resvar  a gaussian lme4 fit of 'y' with these residual variances (the working model of a GLMM)
+pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALSE, y = NULL, X = NULL, null = FALSE,
+                        rows = NULL, REML = NULL, resvar = NULL) {
   r <- object$refit
+  resample <- !is.null(y) || !is.null(X) || null || !is.null(rows)
+  if (resample) r <- pm_sr_refit_parts(r, y, X, null, rows, resvar)
+  if (!is.null(REML)) r$REML <- REML
   keep <- setdiff(names(r$smoothZ), drop)
   f <- r$formula
   specials <- pm_special_terms(f)        # glmmTMB ar1(), ou(), ...: kept as written
@@ -244,7 +253,7 @@ pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALS
   # reduced model that holds the full optimum (a dropped variance at 0) then cannot stop below it at a local optimum
   # (review of 2026-12-23: LRT 0.21 for a variance estimated at 0 after the full fit's restart, pm_sr_restart())
   fam <- r$family
-  if (identical(cl[[1]], as.name("pm_semireg_lme4")) &&
+  if (!resample && identical(cl[[1]], as.name("pm_semireg_lme4")) &&
       (is.null(fam) || (identical(fam$family, "gaussian") && identical(fam$link, "identity")))) {
     fit <- pm_sr_refit_from_full(object, fit, cl, e)
   }
@@ -252,6 +261,43 @@ pm_sr_refit <- function(object, drop = character(0), random = NULL, whole = FALS
   # by the parametric bootstrap, R/vc-test.R)
   if (whole) return(fit)
   if (is.list(fit) && !is.null(fit$semer)) fit$semer else fit
+}
+
+## The parts 'r' of a refit (fit$refit) with another response, fixed part or rows (arguments of pm_sr_refit())
+pm_sr_refit_parts <- function(r, y, X, null, rows, resvar) {
+  f <- r$formula
+  if (!is.null(y)) {
+    r$data$.pm_y <- y
+    f[[2]] <- quote(.pm_y)
+  }
+  if (null || !is.null(X)) {
+    # (offset() terms of the formula are in r$offset)
+    bars <- c(vapply(pm_plain_bars(f, pm_special_terms(f)), function(b) paste0("(", deparse1(b), ")"), ""),
+              vapply(pm_special_terms(f), deparse1, ""))
+    if (!is.null(X)) {
+      r$data$.pm_X <- X
+      r$offset <- NULL
+    }
+    f <- stats::as.formula(paste(deparse1(f[[2]]), "~", paste(c(if (null) "1" else "0 + .pm_X", bars),
+                                                              collapse = " + ")),
+                           env = environment(f))
+  }
+  r$formula <- f
+  if (!is.null(resvar)) {
+    r$engine <- "lme4"
+    r$family <- NULL
+    r$weights <- 1/resvar
+    r$offset <- NULL
+    r$REML <- TRUE
+    r$control <- lme4::lmerControl(calc.derivs = FALSE, check.conv.singular = "ignore")
+  }
+  if (!is.null(rows)) {
+    r$data <- r$data[rows, , drop = FALSE]
+    r$smoothZ <- lapply(r$smoothZ, function(Z) Z[rows, , drop = FALSE])
+    if (length(r$weights)) r$weights <- r$weights[rows]
+    if (length(r$offset)) r$offset <- r$offset[rows]
+  }
+  r
 }
 
 ## A second refit started from the full fit's variance parameters (matched by name; the reduced model's own value

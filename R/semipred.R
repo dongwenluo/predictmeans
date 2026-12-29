@@ -1225,7 +1225,7 @@ pm_sr_coef_cov <- function(semireg, blocks, unconditional = NULL, cov = TRUE) {
 ## estimates (beta, u) and their covariance up to sigma^2. Also used by
 ## predictmeans() for semireg fits.
 pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, mod_df, unconditional = NULL,
-                           cov = TRUE, cov_reduce = mean) {
+                           cov = TRUE, cov_reduce = mean, weights = "equal") {
   semer <- semireg$semer
   betaHat <- pm_sr_beta(semer)
   sig.epsHat <- sigma(semer) 
@@ -1235,7 +1235,7 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   # basis below is averaged over the same grid rows (pm_refgrid_average()), so
   # cov_reduce acts on the fixed and smooth parts alike. (Without 'modelterm' the rows are the covariates' values:
   # any one of them names the term.)
-  KK <- Kmatrix(semireg, modelterm[1], covariate, covariateV, cov_reduce = cov_reduce)
+  KK <- Kmatrix(semireg, modelterm[1], covariate, covariateV, cov_reduce = cov_reduce, weights = weights)
 
   response <- response0 <- KK$response
   K <- KK$K[, colnames(model.matrix(semer)), drop=FALSE]
@@ -1261,7 +1261,8 @@ pm_semi_design <- function(semireg, modelterm, covariate, covariateV, sm_term, m
   cc <- pm_sr_coef_cov(semireg, blocks, unconditional, cov)
   smooth_basis <- function(nd) do.call(cbind, pm_sm_predict(semireg$smooths, nd, blocks))
   ZN <- pm_refgrid_average(KK$refgrid, smooth_basis)
-  list(semer = semer, semireg = semireg, KK = KK, K = K, ZN = ZN, mod_df = mod_df, pred_df = pred_df, response = response,
+  list(semer = semer, semireg = semireg, KK = KK, smooth_basis = smooth_basis, K = K, ZN = ZN, mod_df = mod_df,
+       pred_df = pred_df, response = response,
        response0 = response0, D_mx = cbind(K, ZN), beta_u = c(betaHat, do.call("c", unname(semireg$u_lst[blocks]))),
        sm_Cov = cc$V, sig.epsHat = sig.epsHat, cov_idx = pm_sr_cov_idx(semireg, blocks), sm_term = blocks,
        sm_left_out = setdiff(blk, blocks), unc = cc$unc)

@@ -13,7 +13,9 @@ distribution: gaussian, binomial, Poisson, Gamma; also \code{MASS::glm.nb}), \co
 \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{ordinal::clmm} (random intercepts, one row per
 observation; Type II Wald chi-square; its \code{permlist} gives bootstrap p-values of the latent pairs in
 \code{predictmeans()}). Responses of \code{lme} and \code{gls} models are simulated from
-the null model's covariance of the data (random effects, correlation and variance structures).}
+the null model's covariance of the data (random effects, correlation and variance structures).
+\code{\link{semireg}} and \code{\link{semireg_tmb}} fits: the null model keeps the smooths, whose random
+coefficients are drawn anew.}
 
 \item{nsim}{Number of simulated data sets, the default is 999.}
 

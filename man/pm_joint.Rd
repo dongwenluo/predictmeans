@@ -76,6 +76,8 @@ The F statistic and its denominator degrees of freedom follow the model:
   \code{predictmeans()} result). Kenward-Roger when the smooths cancel in every difference (a smooth common to the
   levels), else the Wald F with Satterthwaite's joint df (gaussian fits) or the inner-outer df (generalized fits).
   \code{anova()} of the fit tests the terms of the model and each smooth instead.}
+\item{\code{gam}, \code{bam}, \code{scam} with random effects as smooths}{the Wald F with Satterthwaite's joint df
+  (lmerTest's rule); \code{df_method = "residual"}: the residual df.}
 \item{other models}{the Wald F with the residual df (normal-based when there is none).}
 }
 Contrasts that are linear combinations of others are dropped, so \code{df1} is the rank of the set.
