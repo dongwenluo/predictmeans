@@ -61,6 +61,8 @@ fit <- semireg(y ~ A + s(x, by = A) + (1 | Block), data = d)
   tests: `contrastmeans(fit, "A", "trt.vs.ctrl")`, `pm_joint(fit, "A")`; at another x pass the result:
   `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`.
 
+- `gam()` with random effects as `s(g, bs = "re")`: tests use the residual df, too many for whole-plot or
+  between-block comparisons. If `advice()` shows `gam_residual_df`, refit with `semireg()` or give the df it names.
 - Never pass `fit$semer` for means, contrasts, tests, curves or slopes: the smooths are random effects there and held at
   0 (advice `smooths_left_out`). It is for `permlmer()` and lme4's own functions.
 

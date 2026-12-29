@@ -432,6 +432,7 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
   out$settings$user_weights <- km$user_weights     # (weights = your own: the combinations and their scaled weights)
   class(out) <- "contrastmeans"
   out <- pm_add_advice(out, pm_advice_semer(model, "contrasts", unlist(strsplit(modelterm, ":")), weights = weights),
+                       pm_advice_gam_df(model, diffs = rK, used = tab$df, vcov = out$settings$vcov, what = "contrasts"),
                        pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health),
                        pm_advice_survey(model, utils::modifyList(out$settings, list(weights = pm_weights_label(weights))),
                                         NULL), if (!mv$auto) pm_advice_responses(out$settings, ctrmatrix))
@@ -526,7 +527,7 @@ pm_contrastmeans_result <- function(x, modelterm, ctrmatrix, ctrnames, adj, conf
   out$settings$survey_margins <- s$survey_margins
   class(out) <- "contrastmeans"
   adv <- tryCatch(pm_contrast_advice(NULL, tt$tab, adj, s$df_cases, s$vcov, health = FALSE), error = function(e) NULL)
-  pm_add_advice(out, pm_semer_advice_from(x), adv, pm_survey_advice(x), pm_advice_responses(s, ctrmatrix))
+  pm_add_advice(out, pm_result_cautions(x), adv, pm_survey_advice(x), pm_advice_responses(s, ctrmatrix))
 }
 
 ## The t tests of contrastmeans(), of a model or of a predictmeans() result: unadjusted and adjusted p-values within

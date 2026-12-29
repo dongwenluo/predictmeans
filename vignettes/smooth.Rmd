@@ -388,7 +388,8 @@ The smooth terms are written in the formula: `s(t, by = A)` adds the fixed terms
 
 **The same model in `mgcv::gam()`.** With the random effects as `s(., bs = "re")` terms, `gam()` reaches the same
 REML fit, and predictmeans gives the same differences and standard errors. Only the df differ: `gam()` has the
-residual df, `semireg()` the df of the whole-plot comparison:
+residual df, `semireg()` the df of the whole-plot comparison. predictmeans says so when it matters: `advice(pg)`
+(`gam_residual_df`) names the random effects and the df to use (`df_method = `):
 
 
 ``` r

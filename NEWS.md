@@ -400,6 +400,12 @@
   `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`. In simulated split plots with 4 blocks
   the tests at 5% rejected 4.5 to 5.4% of true hypotheses; the Wald test of the same model fitted by `gam()` 8.8%.
 
+* `gam()` fits with random effects as `s(g, bs = "re")` are tested on the residual df (as in mgcv and emmeans), far too
+  many when the comparison rests on a few blocks or whole plots: with 4 blocks 10% of true null hypotheses of a
+  whole-plot treatment were rejected at 5%. The new advice `gam_residual_df` says when this matters, for which random
+  effects, how often a 5% test then rejects, and the Satterthwaite df to use (`df_method = 8`, or fit the model with
+  `semireg()`), which hold the 5%. It is given for `gam`, `bam` and `scam` fits; the numbers are unchanged.
+
 * Results from the mixed model inside a `semireg()` fit (`contrastmeans(fit$semer, ...)` instead of
   `contrastmeans(fit, ...)`) now say that the smooths are left out (advice `smooths_left_out`). There they are random
   effects held at 0, so with a curve for each treatment the differences are those of the straight-line parts only: in

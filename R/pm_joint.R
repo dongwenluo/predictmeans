@@ -207,6 +207,8 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   class(out) <- c("pm_joint", "data.frame")
   if (isTRUE(advice)) {
     out <- pm_add_advice(out, pm_advice_semer(model, "tests", unlist(strsplit(modelterm, ":")), weights = weights),
+                         pm_advice_gam_df(model, diffs = do.call(rbind, sets) %*% K, used = out$df2, what = "tests",
+                                          vcov = inf$vcov_label),
                          pm_joint_advice(model, out, bayes),
                          pm_advice_survey(model, list(weights = pm_weights_label(weights)), NULL))  # ("outer")
   }
@@ -264,7 +266,7 @@ pm_joint_result <- function(x, modelterm, by, ctrmatrix, given, advice) {
   attr(out, "survey_margins") <- s$survey_margins
   attr(out, "survey_weights") <- s$weights
   class(out) <- c("pm_joint", "data.frame")
-  if (isTRUE(advice)) out <- pm_add_advice(out, pm_semer_advice_from(x),
+  if (isTRUE(advice)) out <- pm_add_advice(out, pm_result_cautions(x),
                                            if (!is.null(out$over)) pm_common_cells_advice(),
                                            tryCatch(pm_advice_common(NULL, out$df2, 0, "none", "tests", health = FALSE),
                                                          error = function(e) NULL), pm_survey_advice(x))

@@ -83,7 +83,8 @@ is the df. gam and gamm4 give the residual df, but these means and pairs rest on
 - Cons:
   - Random effects only as `s(g, bs = "re")`: slow for many levels, and no correlated random slopes.
   - predictmeans gives the residual df: limits that cover too little in designed experiments, 0.92 against
-    0.94-0.96 above.
+    0.94-0.96 above. Since 2026-12-29 the advice `gam_residual_df` says so and names the Satterthwaite df
+    (`dev/sim-gam-random-df/`).
 
 **`gamm4()`**
 - The lme4 random structure of semireg (it is the same model), but predictmeans reads its `$gam` with the residual

@@ -308,7 +308,9 @@ effective**. Check every change against all four before it is done:
   `vcov(fit, unconditional = TRUE)` (smoothing-parameter correction), gaussian ones `vcov(fit)`: the rule of
   `semipred()` for semireg, one option `predictmeans.semi_unconditional` for both; set only in
   `pm_vcov_gam_default()` (`R/vcov.R`, called by `pm_inference()`); bam, several linear predictors and fits without
-  `Vc` keep `vcov(fit)`. df stay the residual df (= emmeans).
+  `Vc` keep `vcov(fit)`. df stay the residual df (= emmeans). With random effects as `s(., bs = "re")` (2026-12-29) the
+  advice `gam_residual_df` names the Satterthwaite df when the residual ones reject too often; these df only from
+  `pm_gam_re_df()` (`R/gam-random-df.R`), checked against lmer's `KR-expected`.
 
 ## Layout
 - `R/predictmeans.R` calls the stages in `R/predictmeans-stages.R`, ordinary

@@ -472,8 +472,10 @@ covariatemeans <- function (model, modelterm=NULL, covariate, as_is=FALSE, at=NU
   out <- pm_curve_result(means = means_tab, settings = settings, legacy = list(plt = FALSE, pred_df = pltdf))
   attr(out, "plot_data") <- plot_data
   attr(out, "sep_na") <- sum(sep_rows & is.na(means_tab$estimate))   # (no limit of one sign: not "not estimable")
-  out <- pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, health = health, svy = svy$svy),
-                                     error = function(e) NULL))
+  out <- pm_add_advice(out, pm_advice_gam_df(model, KK, used = means_tab$df, vcov = settings$vcov,
+                                             single = "the curves"),
+                       tryCatch(pm_covariatemeans_advice(out, model, health = health, svy = svy$svy),
+                                error = function(e) NULL))
   pm_curve_add_plot(out, pargs, draw)
 }
 
@@ -567,7 +569,8 @@ pm_cov_difference <- function(contr, KK, pltdf, vars, covariate, modelterm, mp, 
   out <- pm_curve_result(pairs = pairs, settings = settings,
                          legacy = list(plt = FALSE, pred_df = out, test = test, significant = res$significant))
   curve_df <- tryCatch(inf$df(rbind(Ka, Kb), modelterm), error = function(e) NULL)
-  pm_add_advice(out, tryCatch(pm_covariatemeans_advice(out, model, curve_df, health, svy = svy$svy),
+  pm_add_advice(out, pm_advice_gam_df(model, diffs = L, used = df, vcov = settings$vcov, what = "differences"),
+                tryCatch(pm_covariatemeans_advice(out, model, curve_df, health, svy = svy$svy),
                               error = function(e) NULL))
 }
 

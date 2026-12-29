@@ -6604,3 +6604,12 @@ branch.
   (`(s(x) | g)`) and for smooths with variance 0. Also from the result of `predictmeans(fit$semer)`. Smooth blocks are
   no longer named as random factors with few levels (`few_re_levels`) by `varcomp()`, `se_ranef()`, `pm_check()` and
   the front ends on `fit$semer`: `pm_check_re_levels()` leaves them out (`test-semireg-semer.R`).
+- 2026-12-29: advice `gam_residual_df` (gap 3): `gam`, `bam`, `scam` fits with `s(., bs = "re")` or `"fs"` keep the
+  residual df, and the advice says when they are too many. `R/gam-random-df.R` computes the Satterthwaite df of every
+  mean and comparison from the fit's own pieces (`Vp`, penalties, smoothing parameters) with the expected REML
+  information: equal to lmer's `KR-expected` df (`test-gam-random-df.R`), within 2% of `semireg()`'s with a smooth
+  besides, and valid for GCV fits. Given when a 5% test on the df used rejects over 6%: a caution for comparisons, a
+  note when only the limits of single means rest on the random effects. Simulation `dev/sim-gam-random-df/`: 4 blocks
+  9.5-10% rejected on the residual df (the advice says 9.1-9.7%), 4.4-5.7% on the df it gives. `gamm()$gam` and
+  `gamm4()$gam` do not show their random effects: no advice (HANDOVER, known problems). `pm_semer_advice_from()` is
+  now `pm_result_cautions()`.
