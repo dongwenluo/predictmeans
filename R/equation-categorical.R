@@ -108,7 +108,7 @@ pm_eq_cat_coefs <- function(model, parts, conf_level) {
   if (inherits(model, "polr") && is.null(model$Hessian)) {
     return(list(coefficients = NULL, settings = list(level = level, df_method = "asymptotic (z)")))
   }
-  V <- as.matrix(stats::vcov(model))
+  V <- if (inherits(model, "multinom")) NULL else pm_ord_vcov(model)
   if (parts$kind == "ordinal") {
     est <- c(parts$coef, parts$thresholds)
     nm <- c(names(parts$coef), names(parts$thresholds))
@@ -116,6 +116,7 @@ pm_eq_cat_coefs <- function(model, parts, conf_level) {
     B <- parts$coef_classes
     est <- as.vector(t(B))
     nm <- as.vector(t(outer(rownames(B), colnames(B), paste, sep = ":")))
+    V <- pm_multinom_V(model, labels = nm)
   }
   if (!all(nm %in% rownames(V))) stop("pm_equation(): the covariance matrix of this ", class(model)[1],
                                       " fit does not name its coefficients.", call. = FALSE)

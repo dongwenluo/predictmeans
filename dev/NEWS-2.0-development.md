@@ -6698,3 +6698,125 @@ branch.
   though X is a wrapper there too. `pm_own_X()` (`X + 0`, an ordinary matrix) at every maker of a deviance function
   and `merPredD`; 54 repetitions without a failure, and a test that moves the data on purpose (fails in R 4.4 before).
   lme4's own `lmer()` fits and `devFunOnly = TRUE` hold wrappers too (a report for lme4).
+- 2026-12-30: guards against faults that come back in new places (the maintainer: "why some issues has been happened
+  again and again"; "Build the guards"). (1) `test-code-rules.R`: the rules of CLAUDE.md that name one place in the
+  code (`pm_own_X()`, `pm_mer_refit()`, `pm_simulate()`, `pm_num_hessian()`, `R/p-adjust.R`, ...) are checked by
+  reading the calls of every function; on the code before `85343d5` it names the four functions without `pm_own_X()`.
+  It found one call around a rule (`numDeriv::hessian()` in `pm_nlme_T()`, a fallback; same numbers). It also reads
+  the form of the X that lme4 holds, so the memory fault shows on any R version, not in one run in ten on R 4.4.
+  (2) R CMD check runs every Monday on `main`: new versions of lme4, glmmTMB or R show without a change here.
+- 2026-12-30: raw years and units, block 1 (found by the same-model guard). `aov()` with `Error()`: `pm_aov_strata()` and
+  `pm_aov_bases()` decided by the length of each column whether a stratum holds information on it; a covariate near 2000
+  lost its part between the blocks. They now use the orthonormal columns of X (`pm_aov_qx()`; the singular values are
+  cosines). Ordinary fits equal to 1e-10. `glmer()`: lme4's finite-difference Hessian (one step, 1e-4) is wrong with
+  nearly collinear columns or odd units: slope SE 1.5% off at x = 100, half at 300, 2% of the right one at 2000.
+  `pm_glmer_info()` (new `R/glmm-vcov.R`) takes it along orthonormal columns with steps of their own size when
+  `pm_x_hard()` says so (error 1e-6; `dev/sim-raw-years/glmer.R`), used by `pm_vcov.merMod()`, `varcomp()` and
+  `R2_model()`; all other fits keep lme4's numbers. Tests: `test-raw-years.R`.
+- 2026-12-30: raw years and units, block 2 (`R/glmm-vcov.R`; `dev/sim-raw-years/other.R`). `glmmTMB`:
+  `pm_tmb_rescale()` at the entry of every front end (`pm_unpad()`) puts the covariance from TMB's exact gradient
+  along orthonormal columns into `sdr$cov.fixed` (its own: SEs 0.4% off at x of 230, 25 to 60% at 2300, NaN for some
+  raw years); a flat dispersion or a variance at 0 is known. Error now 1e-6. `polr`: exact score and information
+  (`pm_polr_info()`; equal to `clm()` to 1e-5; polr's own SE of a slope with raw years 0.00008 for 0.042). `multinom`:
+  the exact information of the fit's own design, inverted whatever the units. Ordinary fits (`pm_x_hard()` NULL) keep
+  the engine's covariance. `pm_ml_short()`: a fit of polr, multinom or glmmTMB 0.005 or more below its maximum (one
+  Newton step; the rule of lmer) gets the advice `optimum_not_reached` (raw years: 0.02 to 5 below). `clmm`: a stop
+  that says to centre (error over 1%). Noted: `polr(method = "cauchit")` cuts the scale at +-100, so its fit is
+  slightly off (0.002 in the log-likelihood); `clm()` has the right one.
+- 2026-12-30: guard 2, the same-model test (`helper-same-model.R`, `test-same-model-*.R`): 28 pairs of one model
+  written in two ways (trials, binary responses, offsets, weights of 1), and every class of the messy-data test with x
+  in other units, x as raw years and y in other units; every main function must give the same answers or say why not.
+  Exceptions stand in the helper with their reasons.
+- 2026-12-30: what it found besides the two blocks above. TMB's `sdreport()` differences the gradient again, so the
+  joint precision of `glmmTMB` fits (`se_ranef()`, unconditional and zero-inflated curves) had the raw-year fault too:
+  one function, `pm_tmb_joint()`, gives it the Hessian of `pm_tmb_rescale()` (now a rule in `test-code-rules.R`).
+  `CookD()` of GEE fits: the robust covariance of 8 clusters and 7 coefficients has eigenvalues from 3.7 to 2e-7 (one
+  negative with raw years), so the distances were up to 1.2e4 and -1.4e4; now the model-based covariance (Preisser and
+  Qaqish 1996); with independence they equal `cooks.distance()` of `lm()` but for n/(n - p). `coxph()` with
+  `frailty()` and raw years: survival's inner loop fails (the likelihood stays that of the null model): advice
+  `optimum_not_reached`. `cox.zph()` of `A:x`, without A, is another test when x has another origin (p 0.18 to 0.028;
+  A and GLOBAL do not move): said in `pm_check()`. Box-Cox line with equal weights, ties by rounding in the spread
+  test, `.pm_offset` in `pm_equation()`: corrected. polr fits with `model = FALSE` work again (block 2 had broken
+  them). Snapshot of the reference calls against `4d53696d`: identical (tolerance 0). The 109 related test files pass.
+- 2026-12-30: a failed weekly R CMD check opens a GitHub issue "Weekly R CMD check failed" with the failed jobs, assigned
+  to the repository's owner, or adds a comment while that issue is open (job `report-weekly-failure`). The script was run
+  with a stand-in for `gh`; its first real run is the first failing Monday after the merge.
+- 2026-12-30: the pkgdown job failed on `main` after PR #99 (and once in the PR): "Cannot select new package installation
+  task". It was the only workflow without `RENV_CONFIG_AUTOLOADER_ENABLED: false`, so renv replaced the package server
+  by cloud.r-project.org: 244 packages compiled from source in 25 minutes, and 40 downloads failed there in both runs.
+  Added; the next pull request shows it (expected: ready-made packages, a much shorter job).
+- 2026-12-30: Rule 1 review of `09fd1705..28756e5d`: 12 findings, all fixed. (1, 2) `polr` with raw years and a
+  dropped column, or `model = FALSE`: the design was not found or not of full rank, so polr's own SEs (800 times too
+  small) were used: `pm_polr_frame()`, `pm_polr_X()` (only the columns kept); without data and with a nearly singular
+  Hessian a stop. (3) `multinom` with ordinary covariates: nnet's `vcov()` is a g-inverse with a relative cut-off, SEs
+  half or 1/60 of the right ones (temperature 45 +- 6, moisture 0.13 +- 0.012, a rare class; also in 2.0.2):
+  `pm_multinom_V()` inverts the same Hessian in scaled units, (4) also for `pm_equation()` and the fit-health advice.
+  (5) `bootmodels()` coefficients of `glmer` fits: `pm_coef_table.glmerMod()`. (6) the same-model guard forgave
+  everything once a fit said `optimum_not_reached`, and glmer does not fit at x + 2000: new change `far` (x + 300),
+  the SEs of such a fit must be within 25%, the resampling tables' coefficients are compared; checked by planting six
+  old faults, all seen. (7, 9, 10, 11) one limit for every engine was wrong: `pm_x_hard()` now has limits per engine,
+  measured (`dev/sim-raw-years/thresholds.R`), with a third quantity, the part of a column the others leave; `CookD()`
+  no longer warns for ages, `glmmTMB` fits with ordinary covariates keep their own covariance and the last one
+  computed is kept (9.3 s to 3.1 s for the first call, n = 20,000), `clmm` stops only where an error over 1% was seen.
+  (8) `CookD()` does not take `gee::gee()`: removed from the help and NEWS. (12) NEWS on ties. Also: when a covariance
+  cannot be computed again, a message says so. New rule in `test-code-rules.R`: `stats::vcov()` only in listed
+  functions. Snapshot of the 52 reference calls: identical (tolerance 0).
+- 2026-12-30: R CMD check `--as-cran` warned that `test-equation-dwreml.R` names dwreml in `data(package = )`; the name
+  is now in a variable (dwreml is not on CRAN, so it cannot be in Suggests).
+- 2026-12-30: PR #100, first CI run: the new guards failed on four machines, each time for a result that depends on
+  rounding. (1) `glmmTMB` with raw years and a dispersion at its limit (log size 30): the likelihood is flat there and
+  its second derivatives are rounding error (-15 to 131 for 0), so `pm_tmb_rescale()` failed in some fits and the
+  engine's SE was used (0.114 for 0.162, with the message). Beyond 20 the Hessian is now taken with the dispersion at
+  15 and holds it known, with ordinary covariates too (62 simulated fits: the worst was 1.8% off, now right). (2) lme4
+  can end at an SD of 1e-8 instead of 0 (`glmer`): `pm_check()` tested the normality of those effects and `se_ranef()`
+  had SEs of 1e-8: one rule, `pm_ranef_zero()`. (3) `CookD()` gave NA for refits that failed, without a word: a
+  warning. (4) the guard compared SEs of x in other units wrongly when a fit had stopped short (`pm_unit_se()`).
+  Reproduced here by multiplying x by 1 + 1e-7 k: six such runs of the guards over the classes are clean. The website
+  job now installs its packages in 3 minutes; it stopped later because the ready-made igraph needs `libglpk40`,
+  installed now.
+- 2026-12-30: Rule 1 review of 28756e5d..f018e86d: 8 findings, 7 fixed, 1 answered. (1) `pm_ranef_zero()` measured a
+  variance of a generalised fit against 1 or the square of the linear predictor and set real effects to 0 (Gamma with
+  identity link, mean 3000, block SD 1.5, likelihood ratio 164): now the residual variance of the working response
+  (`pm_working()`), at most 1 on log and logit scales. (2) a dispersion held at log size 15 made SEs 15% too large
+  with a mean of 1e6: the point moves with the largest count or number of trials (`pm_tmb_disp_at()`), checked against
+  poisson and binomial fits for means of 5 to 1e7 and 20 to 100,000 trials (ratios within 0.001 where the fit reached
+  its optimum). (3) `nbinom1`: evaluated at -12, smooth with large counts; the SE of 0.18 for 0.06 in one such fit is
+  that of a fit that stopped short (block SD 0.42 for 0.18), which its advice says. (4) SEs that could not be computed
+  again were named in the first call only: advice `vcov_far_covariate`. (5) the guard excused any fault of `CookD()`
+  beside its warning: now NA and distances up to 10 times too large only (a planted factor of 100 is caught). (6)
+  `pm_check()` takes the variance component, not the mean square of the shrunken effects. (7) answered: a failed
+  recomputation without such a covariate already has its advice (`vcov_not_usable`, `optimum_not_reached`). (8) notes
+  corrected. CI of f018e86d: one new test took glmmTMB's own SEs as its reference, 5% off on Ubuntu release by the
+  same rounding error; now the poisson fit. `CookD()` of nbinom fits without overdispersion with raw years: distances
+  0.5 to 12 times the right ones, by machine; its warning says wrong, not only too large. The entry above says 15 and
+  -15 for (2) and (3), and its "now right" held for small counts only.
+- 2026-12-30: CI of f57f70cf (Windows): `glmmTMB` nbinom1 with a mean of 1e6 whose search stopped far from the maximum
+  (block SD 10 times too large, logLik NA): the SE of a difference was 17% too small (0.44 to 1.2 times the right one
+  in 13 of 192 such fits here), glmmTMB's own noisy covariance being used where the recomputed Hessian was not
+  positive definite in the variance parameters. `pm_tmb_rescale()` then takes the covariance of the coefficients given
+  the variance estimates, as lme4 (`pm_tmb_inverse()`): 192 of 192 right, and `optimum_not_reached` says that the fit
+  is no maximum. The same for ordinary families with raw years: `se_ranef()` of a poisson fit had 0.36 to 0.79 of the
+  right SEs or NaN, now right. A variance parameter with negative curvature is no longer taken for flat; known
+  parameters have a precision of 1e8 in TMB's joint precision. Test files are now also run as on "another machine"
+  (every rnorm() draw times 1 + 1e-9 j): `test-raw-years.R` 8 times, `test-glmmtmb.R` 3 times, the guards once, all
+  clean.
+- 2026-12-30: short Rule 1 review of f018e86d..f9bca508: no wrong SE of a mean; 6 findings, all fixed. (1)
+  `pm_ranef_zero()` compared a glmmTMB variance with itself where `pm_working()` stops (zero inflation, dispersion
+  model, truncated, beta-binomial, tweedie), so none was zero: the variances of the working response now come from
+  `pm_tmb_moments()` (`R/working.R`), for these fits too. (2) The effects of an `lme()` fit with one grouping factor
+  had no name in `pm_ranef_list()`, so `pm_check()` tested the rounding noise of a zero variance. (3) `se_ranef()`,
+  `varcomp()`, `R2_model()`, `heritability()`, `permmodels()` and `pm_check()` asked only whether an lmer fit had
+  stopped short: one helper for all, `pm_fit_short()`. (4) Zero-inflation random effects at 0 with raw years:
+  `thetazi` and `thetadisp` are variance parameters too (11 of 29 fits had failed, 0 now). (5) A zero-inflation part
+  that has run to 0: its flat curvature is replaced by its own information (`pm_tmb_flat_zi()`; 3 of 46 failed, 0
+  now). (6) `pm_vc_delta()`: a parameter without a variance leaves only its own components without an SE. Found on the
+  way: `varcomp()` did not name a glmmTMB variance at 0.
+- 2026-12-30: CI of c3aa6a23 (R devel): the test of `pm_tmb_moments()` took the `unique()` values of a product, which
+  differ in the last digit between rows on some machines; it now compares every row. Package code unchanged.
+- 2026-12-30: Rule 1 review of f9bca508..401c833d: no wrong number; 3 findings, all fixed. (1) `pm_tmb_moments()` made
+  n x n values for gaussian fits with a dispersion model and a log link (10,000 rows: 3 s and 1.7 GB, now 0.15 s and
+  0.2 GB). (2) A zero variance of a gaussian fit with a dispersion model was not recognised (the reference of
+  `pm_re_ms()` was `sigma()`, NA there): the reference is now the mean residual variance of the rows,
+  `pm_working_ref()`, and none with `dispformula = ~0`, whose residual variance is a random term. (3) `varcomp()` of a
+  fit with only `equalto()` and `se_ranef()` of a fit without random effects in the conditional model stop with a
+  clear message.

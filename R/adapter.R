@@ -169,6 +169,11 @@ pm_coef.glmmTMB <- function(model, ...) {
 pm_vcov <- function(model, ...) UseMethod("pm_vcov")
 #' @exportS3Method pm_vcov default
 pm_vcov.default <- function(model, ...) as.matrix(stats::vcov(model))
+#' @exportS3Method pm_vcov merMod
+pm_vcov.merMod <- function(model, ...) {
+  own <- pm_glmer_info(model)                               # (raw years, large units: R/glmm-vcov.R)
+  if (is.null(own)) as.matrix(stats::vcov(model)) else own$vcov
+}
 #' @exportS3Method pm_vcov glmmTMB
 pm_vcov.glmmTMB <- function(model, ...) {
   pm_need_tmb()

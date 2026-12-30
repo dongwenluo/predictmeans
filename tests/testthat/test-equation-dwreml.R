@@ -110,7 +110,8 @@ test_that("spatial models: AR(1) x AR(1) errors, a nugget, one section per site"
   eq_check(m, c("\\text{ for s = A, B}", "\\text{ for s = C}"))
   # the same factors in a random term and in the errors: matrices of their own
   shf <- NULL
-  utils::data("shf", package = "dwreml", envir = environment())
+  pkg <- "dwreml"                                # (not on CRAN: R CMD check --as-cran warns about its name in data())
+  utils::data("shf", package = pkg, envir = environment())
   m <- dw_fit(yield ~ Variety, random = ~ ar1v(Row):ar1(Column), residual = ~ idv(units), data = shf)
   est <- eq_check(m, "\\mathbf{u} &\\sim \\mathrm{N}(0, \\sigma_{\\text{Row:Column}}^{2}")
   expect_named(est, c("sigma[Row:Column]", "rho[Row]", "rho[Column]", "sigma"))

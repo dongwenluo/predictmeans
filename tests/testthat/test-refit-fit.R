@@ -99,7 +99,8 @@ test_that("arguments with a value per row stay with their rows: id of geeglm(), 
   skip_if_not_installed("geepack")
   g <- geepack::geeglm(y ~ A + x, id = Blk, data = d, corstr = "exchangeable")
   b <- coef(g) - coef(geepack::geeglm(y ~ A + x, id = Blk, data = d1, corstr = "exchangeable"))
-  expect_equal(quiet(CookD(g, "Blk", plot = FALSE))[["1"]], drop(b %*% solve(vcov(g), b))/3, tolerance = 1e-6)
+  expect_equal(quiet(CookD(g, "Blk", plot = FALSE))[["1"]], drop(b %*% solve(g$geese$vbeta.naiv, b))/3,
+               tolerance = 1e-6)
 })
 
 test_that("an offset of variables that are not columns of the data: the means of offset(log(x))", {

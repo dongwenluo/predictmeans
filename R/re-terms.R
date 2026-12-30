@@ -32,14 +32,23 @@ pm_re_terms <- function(model) {
 ## The mean square of the Z column(s) of each random-effect component, named "group.component" as in varcomp(): the
 ## variance of a slope has the units y^2/x^2, so it is compared with the other variances as variance x mean square,
 ## its share of the variance of an observation (1 for intercepts). 'terms' of pm_re_terms(); NULL when unknown.
-## Attribute "ref": the residual variance, what pm_var_zero() measures a share against (linear mixed models).
+## Attribute "ref": the residual variance, what pm_var_zero() measures a share against (linear mixed models; with a
+## dispersion model in glmmTMB the mean over the rows, with dispformula = ~0 none).
 pm_re_ms <- function(model, terms = NULL) {
   ms <- pm_re_ms_cols(model, terms)
   if (is.null(ms)) return(NULL)
   linear <- inherits(model, "lme") || methods::is(model, "lmerMod") ||
     (inherits(model, "glmmTMB") && stats::family(model)$family == "gaussian" &&
        stats::family(model)$link == "identity")
-  structure(ms, ref = if (linear) tryCatch(stats::sigma(model)^2, error = function(e) NULL))
+  structure(ms, ref = if (linear && inherits(model, "glmmTMB")) pm_working_ref(model) else if (linear)
+    tryCatch(stats::sigma(model)^2, error = function(e) NULL))
+}
+
+## The variance of the working response of a glmmTMB or glmer fit, as the mean information of a row; NULL when unknown.
+pm_working_ref <- function(model) {
+  v <- tryCatch(if (inherits(model, "glmmTMB")) pm_tmb_moments(model)$resvar else pm_working(model)$resvar,
+                error = function(e) NULL)
+  if (!is.null(v)) 1 / mean(1 / v)
 }
 
 pm_re_ms_cols <- function(model, terms) {
@@ -78,6 +87,39 @@ pm_re_ms_of <- function(ms, nm) {
 pm_var_zero <- function(share, ref = NULL) {
   if (!(length(ref) == 1 && is.finite(ref) && ref > 0)) ref <- max(c(share, 1e-300), na.rm = TRUE)
   is.finite(share) & share >= 0 & share <= 1e-6 * ref
+}
+
+## Which variances 'v' of the components 'nm' ("group.component") of a fit are zero, for functions that show random
+## effects: pm_var_zero(), for lmer fits also pm_re_zero(). The residual variance of a generalised fit is that of its
+## working response, on the link scale (R/working.R), at most 1 on a log or logit scale: with counts of millions or a
+## Gamma mean of 3000 +- 1 it is small, and so are real random effects. Families without one: 1 on such a scale, else
+## beside the largest.
+## 'ms': pm_re_ms() of the fit, or its equivalent for other classes.
+pm_ranef_zero <- function(model, nm, v, ms = pm_re_ms(model)) {
+  ref <- attr(ms, "ref")
+  if (is.null(ref) && inherits(model, c("glmerMod", "glmmTMB"))) {
+    ref <- pm_working_ref(model)
+    if (pm_health_scale_free(pm_health_link(model))) ref <- min(ref, 1)
+  }
+  zero <- pm_var_zero(v * pm_re_ms_of(ms, nm), ref)
+  if (methods::is(model, "lmerMod")) zero <- zero | nm %in% names(which(pm_re_zero(model)))
+  zero
+}
+
+## The components ("group.component") of an lme4, glmmTMB or lme fit whose variance is zero by that rule
+pm_ranef_zero_names <- function(model) {
+  v <- if (inherits(model, "lme")) {
+    rs <- model$modelStruct$reStruct
+    unlist(lapply(names(rs), function(g) {
+      d <- diag(as.matrix(nlme::pdMatrix(rs[[g]]))) * model$sigma^2
+      stats::setNames(d, paste(g, nlme::Names(rs[[g]]), sep = "."))
+    }))
+  } else if (inherits(model, c("merMod", "glmmTMB"))) {
+    unlist(lapply(pm_re_terms(model), function(tm) {
+      stats::setNames(diag(tm$vcov), paste(tm$group, tm$comps, sep = "."))
+    }))
+  }
+  if (length(v)) names(v)[pm_ranef_zero(model, names(v), v)]
 }
 
 ## Per parameter of an lme4 fit (pm_mer_par(): its theta, unless a term is cs() or ar1()): the SDs relative to the

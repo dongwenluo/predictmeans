@@ -498,7 +498,7 @@ test_that("CookD() of geeglm fits with waves equals fits without each group", {
   g <- fit(d)
   ref <- vapply(1:10, function(i) {
     b <- coef(g) - coef(fit(d[d$id != i, ]))
-    drop(b %*% solve(vcov(g), b))/length(b)
+    drop(b %*% solve(g$geese$vbeta.naiv, b))/length(b)               # (the model-based covariance)
   }, 0)
   expect_equal(unname(as.vector(quiet(CookD(g, "id", plot = FALSE)))), ref, tolerance = 1e-6)
   # waves that are not those of the fit any more

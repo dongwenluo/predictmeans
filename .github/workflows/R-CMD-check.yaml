@@ -4,6 +4,9 @@ on:
     branches: [main, master]
   pull_request:
   workflow_dispatch:
+  # every Monday (UTC) on main: a new version of lme4, glmmTMB, R, ... can break something while nothing here changes
+  schedule:
+    - cron: '23 14 * * 1'
 
 name: R-CMD-check
 
@@ -78,3 +81,40 @@ jobs:
           Rscript -e 's <- trimws(sub("[(].*", "", strsplit(read.dcf("DESCRIPTION", "Suggests"), ",")[[1]])); s <- s[nzchar(s)]; ok <- vapply(s, requireNamespace, logical(1), quietly = TRUE); cat("Suggests installed:", s[ok], "\nSuggests missing (their tests skip):", if (any(!ok)) s[!ok] else "none", "\n")'
           f=$(find check -name 'testthat.Rout*' 2>/dev/null | head -1)
           if [ -n "$f" ]; then sed -n '/Skipped tests/,/^\[ FAIL/p' "$f"; else echo "no testthat output found"; fi
+
+  # the weekly run has nobody waiting for it: a failure opens an issue (or adds a comment to the one still open)
+  report-weekly-failure:
+    needs: R-CMD-check
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Weekly R CMD check failed"
+          failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure") | "- " + .name')
+          {
+            echo "The weekly R CMD check of main failed: $RUN_URL"
+            echo
+            echo "Failed jobs:"
+            echo "$failed"
+            echo
+            echo "If main has not changed since the last green run, a new version of R or of a package is the likely cause."
+          } > body.md
+          number=$(gh issue list --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file body.md
+          else
+            gh issue create --title "$title" --body-file body.md --assignee "$OWNER"
+          fi

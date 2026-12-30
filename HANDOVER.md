@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-29)
+# Handover: predictmeans (state at 2026-12-30)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -10,12 +10,12 @@ The next sessions may be run by an AI other than Claude. Everything needed is in
 Claude-only tools except the review agent, whose checklist is in `.claude/agents/rule1-reviewer.md` and can be
 followed by hand (see "How a block is finished").
 
-## Status and next steps (2026-12-29): start here
+## Status and next steps (2026-12-30): start here
 
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
-**State.** 2.0.2 is on CRAN; `main` is at PR #98 (`7f8a163`, merged 2026-12-25, all 9 checks green on `bf0cf80`);
-`local-dev` is there too; the cloud branch `claude/wizardly-gauss-gpqwr4` is active. In PR #98: results independent of units, the dwreml adapter (means part),
+**State.** 2.0.2 is on CRAN; `main` is at PR #99 (`baafbc0`, merged 2026-12-29, all 9 checks green on `4295314`);
+`local-dev` is there too; the cloud branch `claude/wizardly-gauss-gpqwr4` is active. In PR #98 (`7f8a163`, 2026-12-25): results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
 `se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
 `pm_fa()` and `pm_equation()` for dwreml fits; several responses (`lm(cbind())`, `vglm`, stacked `dwreml`);
@@ -23,7 +23,24 @@ lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits sho
 R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
 
-**PR #99 (open since 2026-12-29, cloud branch).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
+**On the cloud branch, not in `main` (2026-12-30).** Three guards against faults that come back (the maintainer: "Build
+the guards"; CLAUDE.md, "Checks"): `test-code-rules.R`, `test-same-model-*.R`, a weekly R CMD check. What they found is
+fixed: wrong SEs with a covariate far from 0 (raw years) or in odd units in `glmer`, `glmmTMB`, `polr`, `multinom` and
+`aov(Error())` fits (`R/glmm-vcov.R`; also in 2.0.2), `clmm` stops, and smaller ones (dev log, 2026-12-30). Rule 1
+review of `09fd1705..28756e5d` done (2026-12-30): 12 findings, all fixed with tests (five were wrong SEs given without a
+word: `polr` with a dropped term or `model = FALSE`, `multinom` with ordinary covariates, `multinom` in `pm_equation()`,
+the coefficients of `bootmodels()`; the guard itself passed with old faults planted, now it sees them). R CMD check
+`--as-cran` of `dbee3e29` (without tests and PDF manual): 0 errors, 1 warning (one line of `test-equation-dwreml.R` from PR #98, corrected after it), 1 note (clock).
+PR #100 opened 2026-12-30. Its first CI run found results that depend on rounding (dev log, last entry: `glmmTMB`
+dispersion at its limit, `glmer` variances of 1e-15, failed refits in `CookD()`), fixed in `f018e86d`. Rule 1 review of
+`28756e5d..f018e86d`: 8 findings, 7 fixed with tests, 1 answered (two were wrong answers of `f018e86d` itself: small real
+random effects set to 0, SEs too large with counts of 100,000 and more). CI of `f57f70cf` (Windows) then found an
+SE 17% too small in a `glmmTMB` fit that had stopped short: fixed (`pm_tmb_inverse()`), all 206 test files pass.
+Short Rule 1 review of `f018e86d..f9bca508`: no wrong SE of a mean, 6 findings (two were wrong decisions of `f57f70cf`
+that a variance is not zero), all fixed with tests. Review of `f9bca508..401c833d`: no wrong number, 3 findings, fixed
+(maintainer, 2026-12-30: review, then merge).
+
+**In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
 `semipred(contr = )` for several contrasts of curves (`pm_sp_contrasts()`, `R/semipred.R`,
 `test-semipred-contrasts.R`); df of response-scale differences of GLMM means corrected (`test-response-diff.R`);
@@ -36,9 +53,12 @@ proportions with weights; `bootmodels()` of weighted `lmer` fits and of `glmmTMB
 residuals (`residplot()`, `pm_check()`) of `glmmTMB` fits of proportions. All 196 test files pass, R CMD check
 (without tests and PDF manual) 0 errors, 0 warnings, 0 notes, Rule 1 review done (2026-12-29). After that review,
 checks before the PR (the same model written in several ways; calls must not change the fit) gave two small fixes and
-`test-fit-unchanged.R` (related tests only re-run); they are in the next review's range. The first CI run found ties
-of refitted permutation statistics (`pm_perm_snap()`) and four tests that only pass in the C locale or with every
-suggested package; both fixed. Merge only on the maintainer's word.
+`test-fit-unchanged.R` (related tests only re-run); they are in the next review's range. CI then found, one run at a time:
+- ties of refitted permutation statistics (`pm_perm_snap()`), and tests that passed only in the C locale, with every
+  suggested package or on one machine (`bs = "fs"`): fixed;
+- `p.adj` of a simulated band against the band between two draws (`pm_sim_padj()`; also in 2.0.2): fixed;
+- lme4's stored deviance function reading freed memory (R 4.4; `pm_own_X()`; also in 2.0.2): SEs of
+  `semipred(unconditional = TRUE)` of 5.9 instead of 0.85: fixed. An R 4.4 job is the one that shows such faults: keep it.
 
 **dwreml adapter: done.** (`R/adapter-dwreml.R`, `test-dwreml.R`, evidence in
 `dev/review-dwreml.md`)
@@ -69,7 +89,10 @@ suggested package; both fixed. Merge only on the maintainer's word.
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
 2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
    merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
-   2026-12-29, 8 findings, all fixed with tests. For the next block's review: `09fd1705..HEAD` (those fixes).
+   2026-12-29, 8 findings, all fixed with tests. Rule 1 review of `09fd1705..28756e5d` (the CI fixes of PR #99, the
+   guards and what they found): done 2026-12-30, 12 findings, all fixed with tests. For the next review, in any case
+   before a CRAN release: `401c833d..HEAD` (done 2026-12-30: `28756e5d..f018e86d`, 8 findings,
+   `f018e86d..f9bca508`, 6, and `f9bca508..401c833d`, 3; the fixes of the last come after it).
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
    and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
@@ -89,6 +112,9 @@ Its findings get the smallest fix and a test; the fixes are covered by the next 
 their own, unless the maintainer asks. A problem found on the way that is not part of the block goes in the list below.
 
 **Known problems, not fixed:**
+- Fitting functions that stop short or fail with raw years or odd units (`polr()`, `multinom()`, `glmmTMB()`, `glmer()`,
+  `coxph()` with `frailty()`): predictmeans says so (advice `optimum_not_reached`, warnings) but does not refit; the
+  exceptions of the same-model test are listed in `helper-same-model.R`.
 - `gamm()$gam` and `gamm4()$gam` fits use the residual df: the `gam` part does not hold the random effects, so neither
   Satterthwaite df nor the advice `gam_residual_df` can be given.
 - `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE`: when the data were changed after the fit, the means are
@@ -114,8 +140,7 @@ their own, unless the maintainer asks. A problem found on the way that is not pa
 ### Shared state (whoever finishes a PR updates this part)
 
 - R package **predictmeans**: **2.0.2 is on CRAN** (accepted 2026-12-23; the tarball built from `9748609`, PR #96, md5
-  `b8e7d46863e5b3fd8407a0e0add99939`). The cloud branch is 2.0.2.9000 (development); `main` still has 2.0.2 until the
-  next PR. Tag `v2.0.2` is on `9748609` (moved there 2026-12-23). GitHub `dongwenluo/predictmeans`, default branch `main`: the
+  `b8e7d46863e5b3fd8407a0e0add99939`). `main` and both dev branches are 2.0.2.9000 (development). Tag `v2.0.2` is on `9748609` (moved there 2026-12-23). GitHub `dongwenluo/predictmeans`, default branch `main`: the
   complete, reliable copy of the package. Everything needed to develop, test and build it is in `main`.
 - **Branches kept:** `main`, `local-dev` (local work, the maintainer's Windows machine), `claude/wizardly-gauss-gpqwr4`
   (cloud work), and `gh-pages` (the published site; never touch it by hand). Short-lived branches for one PR are
@@ -615,7 +640,13 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `bca57f8` (2026-12-25, cloud: review of `ae1b8f5..bca57f8`, the default of
+**Last reviewed commit (Rule no. 1):** `401c833d` (2026-12-30, cloud: `f9bca508..401c833d`, 3 findings, fixed in the
+commit after it); before it `f9bca508` (2026-12-30, cloud: short review of `f018e86d..f9bca508`; 6 findings,
+all fixed in the commit after it); before it `f018e86d` (2026-12-30, cloud: review of `28756e5d..f018e86d`, the fixes of the
+review before and of the CI of PR #100; 8 findings, 7 fixed in the commit after it, 1 answered); before it `28756e5d`
+(2026-12-30, cloud: review of `09fd1705..28756e5d`, the CI fixes of PR #99, the guards and what they found; 12 findings, all fixed in the commit after it, which the review of the next
+block covers); before it `09fd1705` (2026-12-29, cloud: review of `bca57f8..09fd1705`; 8 findings, all fixed); before it
+`bca57f8` (2026-12-25, cloud: review of `ae1b8f5..bca57f8`, the default of
 `se_ranef()` and sparse Kenward-Roger; 7 findings, all fixed in the second commit after it, which the review of the next
 block covers); before it `ae1b8f5` (2026-12-25, cloud: review of `9e94946..ae1b8f5`, dwreml second part and
 several responses; 10 findings, all fixed in the commit after `a51882f`, which the review of the next block covers); before

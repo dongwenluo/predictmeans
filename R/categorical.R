@@ -57,8 +57,25 @@ pm_multinom_vcov <- function(model, X, labels) {
     info[i, j] <- H
     info[j, i] <- t(H)
   }
-  V <- tryCatch(chol2inv(chol(info)), error = function(e) MASS::ginv(info))
+  V <- pm_info_inv(info)                                      # (whatever the units: R/glmm-vcov.R)
+  if (is.null(V)) V <- MASS::ginv(info)
   dimnames(V) <- dimnames(info)
+  V
+}
+
+## The covariance of a multinom fit, for every function. nnet's vcov() is a g-inverse of its (exact) Hessian that drops
+## the small directions: with two covariates of different size and a rare class it lost most of the variance (SEs half
+## or a sixtieth of the right ones; review of 2026-12-30). The same Hessian is inverted in scaled units instead; without
+## it, or when it is singular to working precision, the exact information of the fit's design X.
+pm_multinom_V <- function(model, X = NULL, labels = NULL) {
+  if (is.null(X)) {
+    X <- tryCatch(stats::model.matrix(stats::terms(model), stats::model.frame(model), contrasts.arg = model$contrasts),
+                  error = function(e) NULL)
+  }
+  H <- model$Hessian
+  V <- if (!is.null(H) && is.null(pm_x_hard(X))) pm_info_inv(H)
+  if (is.null(V)) V <- if (!is.null(X)) pm_multinom_vcov(model, X, labels) else stats::vcov(model)
+  if (!is.null(labels)) dimnames(V) <- list(labels, labels)
   V
 }
 
@@ -106,8 +123,7 @@ pm_cat_parts <- function(model) {
     p <- ncol(B)
     theta <- as.vector(t(B))
     names(theta) <- if (M == 1) colnames(B) else paste(rep(rownames(B), each = p), colnames(B), sep = ":")
-    V <- if (is.null(model$Hessian) && !is.null(X)) pm_multinom_vcov(model, X, names(theta)) else
-      tryCatch(stats::vcov(model), error = function(e) NULL)
+    V <- tryCatch(pm_multinom_V(model, X, names(theta)), error = function(e) NULL)
     H <- kronecker(diag(M), matrix(1, 1, p))
     col <- rep(seq_len(p), M)
     xnames <- colnames(B)
@@ -427,7 +443,7 @@ pm_cat_attach <- function(res, opt, est) {
   a <- attr(res, "advice")
   if (!is.null(est$cat_cross) && !is.null(a)) attr(res, "advice") <- a[a$id != "nonestimable_means", , drop = FALSE]
   pm_add_advice(res, pm_cat_advice_rows(cf$what, cf$parts, others, est$cat_sep, p, pm_weights_label(opt$weights), isTRUE(out),
-                                        est$cat_cross))
+                                        est$cat_cross), pm_short_advice(pm_ml_short(cf$fit)))
 }
 
 ## The scale line of the summary of class means ('cl': settings$response$classes).

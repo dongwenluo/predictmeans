@@ -73,18 +73,15 @@ pm_aov_strata <- function(carrier) {
   asg <- attr(Xe, "assign")[qe$pivot[seq_len(rk)]]
   n <- nrow(Xe)
   grp <- c(asg, rep(max(asg) + 1L, n - rk))           # stratum of each rotated row; the last is "Within"
-  qtx <- qr.qty(qe, X)
+  # (in the space of the orthonormal columns of X, so that no unit or origin of a covariate matters)
+  qx <- pm_aov_qx(X)
+  qtx <- qr.qty(qe, qx$Q)
   qty <- as.vector(qr.qty(qe, y))
   st <- sort(unique(grp))
-  fits <- lapply(st, function(g) {
-    sel <- grp == g
-    Xi <- qtx[sel, , drop = FALSE]
-    yi <- qty[sel]
-    cols <- colSums(Xi^2) > 1e-5 * pmax(colSums(X^2), 1)
-    r <- if (any(cols)) qr(Xi[, cols, drop = FALSE])$rank else 0L
-    res <- if (any(cols)) stats::lm.fit(Xi[, cols, drop = FALSE], yi)$residuals else yi
-    dfi <- sum(sel) - r
-    list(X = Xi, y = yi, df = dfi, ms = if (dfi > 0) sum(res^2) / dfi else NA_real_)
+  fits <- lapply(pm_aov_bases(qe, grp, X), function(s) {
+    yi <- qty[s$sel]
+    res <- yi - drop(s$U %*% crossprod(s$U, yi))
+    list(X = qtx[s$sel, , drop = FALSE], y = yi, df = s$df, ms = if (s$df > 0) sum(res^2) / s$df else NA_real_)
   })
   df <- vapply(fits, `[[`, numeric(1), "df")
   ms <- vapply(fits, `[[`, numeric(1), "ms")
@@ -100,14 +97,16 @@ pm_aov_strata <- function(carrier) {
   xi <- ms[donor]
   info <- Reduce(`+`, lapply(seq_along(fits), function(i) crossprod(fits[[i]]$X) / xi[i]))
   score <- Reduce(`+`, lapply(seq_along(fits), function(i) crossprod(fits[[i]]$X, fits[[i]]$y) / xi[i]))
-  V <- solve(info)
-  b <- drop(V %*% score)
+  Vq <- solve(info)
+  b <- drop(qx$Rinv %*% (Vq %*% score))
+  V <- pm_sym(qx$Rinv %*% tcrossprod(Vq, qx$Rinv))
   dimnames(V) <- list(colnames(X), colnames(X))
   names(b) <- colnames(X)
   # d V / d xi_d for each stratum with residual df d (its own and the strata it lends to)
   Jac <- lapply(known, function(d) {
     ii <- which(donor == d)
-    V %*% Reduce(`+`, lapply(ii, function(i) crossprod(fits[[i]]$X) / xi[i]^2)) %*% V
+    A <- qx$Rinv %*% Vq
+    pm_sym(A %*% tcrossprod(Reduce(`+`, lapply(ii, function(i) crossprod(fits[[i]]$X) / xi[i]^2)), A))
   })
   parts <- structure(list(vcov_beta = V, vcov_varpar = diag(2 * ms[known]^2 / df[known], nrow = length(known)),
                           Jac_list = Jac), class = "pm_satt")
@@ -181,19 +180,27 @@ pm_aov_qr <- function(ef, dat) {
 
 ## Each stratum of a design (pm_aov_qr()): its rows of Q', an orthonormal
 ## basis U of the treatment design X in them, and its residual df; the
-## residual projector of the stratum is I - U U' on its rows.
+## residual projector of the stratum is I - U U' on its rows. The singular values are the cosines between the design and
+## the stratum: the same for any coding, unit and origin of the columns (until 2026-12-30 a column was judged by its own
+## length, so a covariate far from 0, as a raw year, lost its part between the blocks).
 pm_aov_bases <- function(qe, grp, X) {
-  tX <- qr.qty(qe, X)
+  tX <- qr.qty(qe, pm_aov_qx(X)$Q)
   lapply(sort(unique(grp)), function(g) {
     sel <- which(grp == g)
-    Xi <- tX[sel, , drop = FALSE]
-    cols <- colSums(Xi^2) > 1e-8 * colSums(X^2)
-    U <- if (any(cols)) {
-      qi <- qr(Xi[, cols, drop = FALSE])
-      qr.Q(qi)[, seq_len(qi$rank), drop = FALSE]
-    } else matrix(0, length(sel), 0)
+    sv <- svd(tX[sel, , drop = FALSE], nv = 0)
+    U <- sv$u[, sv$d > 1e-6, drop = FALSE]
     list(sel = sel, U = U, df = length(sel) - ncol(U))
   })
+}
+
+## Orthonormal columns Q of the design X (its estimable part) and, for a full-rank X, Rinv: X = Q R, b = Rinv (Q'...).
+pm_aov_qx <- function(X) {
+  scale <- pmax(sqrt(colSums(X^2)), .Machine$double.xmin)
+  q <- qr(sweep(X, 2, scale, "/"), tol = 1e-11)
+  k <- seq_len(q$rank)
+  full <- q$rank == ncol(X)
+  list(Q = qr.Q(q)[, k, drop = FALSE],
+       Rinv = if (full) backsolve(qr.R(q), diag(ncol(X)))[order(q$pivot), , drop = FALSE] / scale)
 }
 
 ## TRUE when every treatment term lies in a single stratum (an orthogonal design).

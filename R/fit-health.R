@@ -21,6 +21,7 @@
 ##   separated    sparse levels with no response of one kind (complete separation), and for semireg fits the
 ##                smooths of those levels (separated_smooths): curves fitted to no information
 ##   loglik_na    the fit's logLik() is NA (no AIC, BIC or likelihood-ratio test from it)
+##   hard         the SEs of a glmer or glmmTMB fit with raw years could not be computed again (pm_hard_failed())
 ##   short        an lmer() fit that stopped short of its REML (or ML) optimum (pm_lmm_short(), R/re-terms.R)
 ## Bayesian fits (draws, no Wald SEs) have no fit-health check.
 
@@ -48,8 +49,9 @@ pm_health_blocks <- function(model) {
     # (one block per category against the reference: logit scale)
     cf <- stats::coef(model)
     cf <- if (is.matrix(cf)) cf else matrix(cf, 1, dimnames = list(model$lev[2], names(cf)))
-    Vall <- tryCatch(as.matrix(stats::vcov(model)), error = function(e) NULL)
     X <- pm_health_X(model)
+    Vall <- tryCatch(pm_multinom_V(model, labels = as.vector(t(outer(rownames(cf), colnames(cf), paste, sep = ":")))),
+                     error = function(e) NULL)
     return(lapply(rownames(cf), function(k) {
       nm <- paste0(k, ":", colnames(cf))
       V <- if (!is.null(Vall) && all(nm %in% rownames(Vall))) Vall[nm, nm, drop = FALSE]
@@ -268,7 +270,8 @@ pm_fit_health_ <- function(model) {
     tryCatch(suppressWarnings(as.numeric(stats::logLik(fit))), error = function(e) NULL)
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
        few_levels = if (length(few)) few, kind = kind, gam_reml = pm_health_gam_reml(fit),
-       collinear = pm_health_collinear(fit), short = pm_lmm_short(fit),
+       collinear = pm_health_collinear(fit), hard = pm_hard_failed(fit),
+       short = pm_fit_short(fit),
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
        sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = coxc),               # (pm_separated_rows())

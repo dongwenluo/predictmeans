@@ -26,6 +26,46 @@
   and standard errors are unchanged, and so are fits without random effects. `df_method = "residual"` gives the residual
   df; the advice `gam_residual_df` then says when they matter.
 
+* **Covariates far from 0 (raw years such as 2021) or in large or small units** gave wrong standard errors in some model
+  classes, without a word (also in 2.0.2). The same model on the centred covariate was right. Now both give the same:
+    - `glmer()`: lme4's own covariance is wrong there (in an example with years 2016 to 2023 the SE of a slope was half
+      of the right one, those of pairs of means off by up to 6%); predictmeans now computes it accurately itself.
+    - `aov()` with `Error()`: the part of the covariate between the blocks was lost, so SEs of means and pairs were too
+      large.
+    - `glmmTMB()`: its covariance is wrong with a covariate in hundreds or thousands (SEs of slopes half or double the
+      right ones); recomputed from its exact gradients.
+    - `polr()`: SEs then come from the exact information (its own were wrong by any factor), also with `model = FALSE`
+      and with a term that `polr()` drops. Without the data (removed since) predictmeans stops.
+    - `polr()`, `multinom()` and `glmmTMB()` can also stop short of the maximum there: the advice `optimum_not_reached`
+      now says so, by how much, and to centre the covariate.
+    - `clmm()`: its standard errors cannot be repaired; predictmeans stops and says to centre the covariate.
+    - `bootmodels()` of `glmer()` fits: the SEs and z values of the coefficients were lme4's.
+    - `se_ranef()` of `glmmTMB()` fits: SEs were a few percent off.
+    - `CookD()` of `glmer()` and `glmmTMB()` fits warns there (its refits can stop short and give wrong distances,
+      mostly too large), and `pm_check()` of a `coxph()` fit says that the test of a term such as `A:year` depends on the origin.
+
+* **`multinom()` fits with several covariates of different size could have standard errors far too small** (also in
+  2.0.2), with ordinary covariates too: nnet's covariance leaves out directions of small information. In an example with
+  a temperature, a moisture between 0.1 and 0.16 and a rare class, SEs were half or a sixtieth of the right ones.
+  predictmeans now inverts the whole information, in every function. Other fits are unchanged.
+
+* `CookD()` of GEE fits (`geeglm()`) uses the model-based covariance of the coefficients (Preisser and Qaqish
+  1996). The robust one is singular, or nearly, with few clusters: distances of 12,000, or negative ones.
+
+* `CookD()` warns when some of its refits fail and says why; until now their distances were NA without a word.
+  `glmmTMB()` fits whose dispersion runs far beyond its limit (no overdispersion) could have standard errors a few
+  percent off, from rounding error in glmmTMB's covariance; where its search stopped far from the maximum they are
+  now those given the variance estimates, and the advice says so. A variance of a `glmer()` or `glmmTMB()` fit that
+  the search leaves at 1e-15 instead of 0 counts as zero in `se_ranef()`, `varcomp()`, their advice and `pm_check()`
+  (below a millionth of the residual variance on the link scale), in every family. A `glmmTMB()` fit that stopped
+  short of its maximum is named by every function that shows its variances, and `varcomp()` of a fit with raw years
+  keeps the SEs of the other variances when one is 0. Standard errors that may be wrong because of a covariate far
+  from 0 are named in the advice of every result (`vcov_far_covariate`), not only in a message the first time.
+
+* Small corrections: `pm_check()` gives the Box-Cox line also for `lm()` fits whose weights are all equal, and its
+  spread test no longer ranks the rounding errors of residuals that are 0 (`quantreg::rq()`); `pm_equation()` shows the
+  offset of a `semireg()` fit by its own name.
+
 * `bootmodels()` of `lmer()` fits with prior `weights` simulated every observation with the same variance (lme4's
   `simulate()` ignores the weights), so its p-values were wrong when the weights differ. They are now drawn with
   variance sigma^2/w. The same for the envelope of `residvariogram()` and the bootstrap of `heritability()`.
@@ -38,7 +78,7 @@
 * Permutation tests of mixed models refitted to each permuted data set (`permmodels()`, and `predictmeans()` and
   `contrastmeans()` with its `permlist`): a statistic equal to the observed one could count as smaller, because the
   optimiser stops at slightly different points. Statistics within 0.1% of the observed one now count as equal. This
-  matters with few distinct permutations; otherwise p-values change by at most about 1/(nperm + 1).
+  matters with few distinct permutations; otherwise p-values change by less than 0.001.
 * `semireg()` fits (gaussian): SEs of curves with `unconditional = TRUE`, and Satterthwaite df and variance component
   SEs of fits with random slopes, could now and then be wrong by any amount without a word (seen: SEs of 5.9 instead
   of 0.85; also in 2.0.2). lme4's stored deviance function read memory that R (seen in 4.4) had given to another

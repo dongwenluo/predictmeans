@@ -617,6 +617,7 @@ pm_unpad <- function(model, unscale = TRUE) {
     if (unscale) model <- pm_mer_unscale(model)
   } else if (!isS4(model) && is.list(model)) {
     model <- pm_tmb_name_smooths(model)                      # (glmmTMB's own s(): R/foreign.R)
+    if (inherits(model, "glmmTMB")) model <- pm_tmb_rescale(model)         # (raw years, large units: R/glmm-vcov.R)
     if (inherits(model$na.action, "exclude")) class(model$na.action) <- "omit"
     for (nm in intersect(c("model", "frame"), names(model))) {
       if (inherits(attr(model[[nm]], "na.action"), "exclude")) model[[nm]] <- om(model[[nm]])

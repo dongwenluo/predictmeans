@@ -119,7 +119,7 @@ pm_zi_health <- function(h, o, nm) {
 ## (the uncertainty of the variance parameters included: unconditional).
 pm_tmb_cond_cov <- function(m, nb, zi = FALSE, full = FALSE) {
   pm_need("TMB", "the covariance of zero-inflated glmmTMB fits")
-  P <- TMB::sdreport(m$obj, getJointPrecision = TRUE)$jointPrecision
+  P <- pm_tmb_joint(m)$jointPrecision
   nm <- rownames(P)
   ib <- which(nm == "beta")
   iu <- which(nm == "b")[seq_len(nb)]

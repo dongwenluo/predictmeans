@@ -18,6 +18,7 @@ pm_advice <- function(id, text, level = c("note", "caution")) {
 ## are ignored). Rows with an id already present replace the old one.
 ## (the ids of pm_health_advice(), in its order)
 pm_health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
+                   "vcov_far_covariate",
                    "few_re_levels", "aliased_fixed", "collinear_covariate",
                    "gam_reml_aliased", "optimum_not_reached")
 
@@ -137,7 +138,8 @@ pm_advice_get <- function(x) {
 #'   \code{smooths_left_out} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab the model is the mixed model inside a \code{semireg()} fit (\code{fit$semer}): its smooths are held at 0, so differences between levels with curves of their own, curves and slopes leave them out (a note when only a common smooth is left out: differences are right); use the fit itself \cr
 #'   \code{gam_residual_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{gam()} (\code{bam}, \code{scam}) fit with random effects as \code{s(g, bs = "re")} and \code{df_method = "residual"}: these comparisons rest on few levels of the random effects, so on the residual df they reject too often (a note when only the limits of single means do); the default has the right df \cr
 #'   \code{reml_restart} \tab semireg \tab lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used \cr
-#'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units or far from 0 (years, dates): both log-likelihoods, and the \code{update()} call that reaches the higher one \cr
+#'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units or far from 0 (years, dates): both log-likelihoods, and the \code{update()} call that reaches the higher one. Also \code{polr()}, \code{multinom()} and \code{glmmTMB()} fits 0.005 or more below their maximum log-likelihood, mostly with raw years: centre the covariate \cr
+#'   \code{vcov_far_covariate} \tab every front end of a \code{glmer()} or \code{glmmTMB()} fit, varcomp, se_ranef \tab a covariate far from 0 (raw years) or in very large or small units makes the engine's SEs unreliable, and they could not be computed again: centre or rescale it and refit \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
@@ -613,6 +615,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       "zero variance as known); it is finite", if (NROW(cond)) ", and reliable only for coefficients not named above",
       "."), "note")
   }
+  rows$hard <- pm_hard_advice(h$hard)
   if (length(h$few_levels)) rows$few <- pm_advice("few_re_levels", pm_few_levels_text(h$few_levels), "note")
   a <- h$aliased
   # (a dropped interaction column is an empty cell or a nested factor: empty_cells / anova_empty_cells say so; this
@@ -646,10 +649,22 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
 
 ## ---- One wording per fact: the text builders shared by the rules of several front ends ----
 
-## optimum_not_reached: 'short' of pm_lmm_short() (R/re-terms.R), or NULL (no row). 'fit': what the user calls the fit;
+## vcov_far_covariate: 'fun' of pm_hard_failed() (R/glmm-vcov.R), or NULL (no row)
+pm_hard_advice <- function(fun) if (!is.null(fun)) pm_advice("vcov_far_covariate", pm_hard_text(fun), "caution")
+
+## optimum_not_reached: 'short' of pm_fit_short() (R/glmm-vcov.R), or NULL (no row). 'fit': what the user calls the fit;
 ## 'args': other arguments of its update() (permlmer() compares ML fits).
 pm_short_advice <- function(short, fit = "fit", args = "") {
   if (is.null(short)) return(NULL)
+  if (!is.null(short$fun)) {                                  # (pm_ml_short(), R/glmm-vcov.R)
+    return(pm_advice("optimum_not_reached", paste0(
+      short$fun, "() ", if (is.na(short$gain)) "may have stopped" else "stopped", " short of the maximum likelihood",
+      if (!is.na(short$gain)) paste0(": its log-likelihood is about ", signif(short$gain, 2), " below it"),
+      ". These results are those of the fit as given; ", if (short$hard) paste0(
+        "centre or rescale the covariate that is far from 0 (such as a year) or in very large or small units, e.g. ",
+        "I(year - 2000), and refit: the model is the same.") else
+        "refit it with more iterations or a stricter tolerance (see 'control' in its help)."), "caution"))
+  }
   crit <- if (short$reml) "REML" else "maximum likelihood"
   ll <- function(x) format(round(x, 3), nsmall = 3)
   pm_advice("optimum_not_reached", paste0(
@@ -1440,7 +1455,7 @@ pm_r2_advice <- function(model, method, notes = NULL) {
     rows$sing <- pm_advice("singular_fit", pm_singular_text(
       "that random effect gets no share, so the random part of R2 may be understated"), "caution")
   }
-  rows$short <- pm_short_advice(pm_lmm_short(model))
+  rows$short <- pm_short_advice(pm_fit_short(model))
   rows$conv <- pm_advice_dwreml(model, NULL)$dwreml_conv
   if (length(notes$error)) {
     rows$units <- pm_advice("r2_plot_error", paste0(
@@ -1461,7 +1476,8 @@ pm_r2_advice <- function(model, method, notes = NULL) {
 pm_varcomp_advice <- function(model, tab, test = FALSE) {
   model <- pm_fit(model)
   rows <- list()
-  zero <- isTRUE(pm_singular(model))
+  zero <- isTRUE(pm_singular(model)) || inherits(model, "glmmTMB") &&
+    length(tryCatch(pm_ranef_zero_names(model), error = function(e) NULL)) > 0
   if (!zero && is.data.frame(tab) && "vcov" %in% names(tab)) {
     re <- !grepl("^residual|^cor|^var\\.|Residual", rownames(tab))
     zero <- any(tab$vcov[re] == 0, na.rm = TRUE)            # (at its bound: pm_vc_table() sets it to 0)
@@ -1481,7 +1497,8 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
       "To test a variance against zero use varcomp(test = TRUE): it uses the boundary (mixture or bootstrap)",
       "reference, not the naive chi-square, which is conservative."), "note")
   }
-  rows$short <- pm_short_advice(pm_lmm_short(model))
+  rows$short <- pm_short_advice(pm_fit_short(model))
+  rows$hard <- pm_hard_advice(pm_hard_failed(model))
   rows <- c(rows, pm_advice_dwreml(model, NULL))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
@@ -1869,7 +1886,7 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
 ## heritability(): the standard form on unbalanced data, forms that disagree,
 ## a family heritability above 1, mixed-model forms without SEs.
 pm_heritability_advice <- function(x, comp, nboot, model) {
-  rows <- c(list(short = pm_short_advice(pm_lmm_short(model))), pm_advice_dwreml(model, NULL))
+  rows <- c(list(short = pm_short_advice(pm_fit_short(model))), pm_advice_dwreml(model, NULL))
   m <- x$method
   if (comp$s2g <= 0) {
     rows$zero <- pm_advice("h2_genotype_zero", paste(

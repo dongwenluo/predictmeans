@@ -25,8 +25,8 @@
 #' and miss large ones in small data sets; the plots say how large a departure is.
 #' \describe{
 #' \item{Fit}{singular fits (a variance component estimated as zero) and convergence warnings.}
-#' \item{Optimum}{(\code{lmer}; only when it happened) the fit stopped short of its REML or ML optimum: the
-#'   log-likelihoods, and the \code{update()} call that reaches the higher one.}
+#' \item{Optimum}{(only when it happened) the fit stopped short of its REML or ML optimum: by how much, and what to
+#'   do (for \code{lmer} the \code{update()} call that reaches the higher one).}
 #' \item{Outliers}{residuals beyond 3 (of the residuals \code{\link{residplot}} uses: standardized, normalized or
 #'   randomized quantile), against the number expected for normal residuals; worth a look when that many, or one as
 #'   large as the largest (Bonferroni over the observations), has probability below 0.01.}
@@ -135,9 +135,10 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
                                                                   "known; consider simplifying the random effects."),
                              look = TRUE)
   else add("Fit", "Fit", "no warnings")
-  short <- pm_lmm_short(model)                             # (R/re-terms.R)
+  short <- pm_fit_short(model)                             # (R/glmm-vcov.R)
   if (!is.null(short)) {
-    add("Fit", "Optimum", "lmer() stopped short of it", note = pm_short_advice(short)$text, look = TRUE)
+    what <- if (is.null(short$fun)) "lmer() " else paste0(short$fun, "() ", if (is.na(short$gain)) "may have ")
+    add("Fit", "Optimum", paste0(what, "stopped short of it"), note = pm_short_advice(short)$text, look = TRUE)
   }
 
   ## outliers
@@ -201,11 +202,13 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
                  ") in the formula. For counts or proportions a generalized linear model is usually better.")
         }, look = worth)
   }
+  re_zero <- if (pm_check_nre(model)) tryCatch(pm_ranef_zero_names(pm_fit(model)), error = function(e) NULL)
   for (j in seq_len(pm_check_nre(model))) {
     re <- quiet(pm_resid_ranef(model, j, FALSE))
     v <- if (is.null(re$set)) list(re$value) else split(re$value, re$set)
     v <- v[vapply(v, function(x) length(unique(x)) >= 3, NA)]
-    if (!length(v)) next
+    # (a variance of zero, exactly or to rounding: no effects to test)
+    if (!length(v) || paste(re$term, re$what, sep = ".") %in% re_zero) next
     sw <- min(stats::p.adjust(vapply(v, pm_check_shapiro, 0), "holm"))
     m <- max(lengths(v))
     add("Residuals", paste0("Normality of random effects: ", re$term),
@@ -505,8 +508,10 @@ pm_check_family <- function(model) {
 ## Spearman correlation of |residual| with the fitted values (gaussian models).
 pm_check_spread_fitted <- function(model, d, ok) {
   if (pm_check_family(model) != "gaussian" || is.null(d$fitted)) return(NULL)
-  f <- d$fitted[ok]
-  a <- abs(d$resid[ok])
+  # (values equal but for rounding are ties: the residuals of 0 of a median regression, equal fitted values)
+  tie <- function(v) if (isTRUE(stats::sd(v) > 0)) round(v / stats::sd(v), 9) else v
+  f <- tie(d$fitted[ok])
+  a <- tie(abs(d$resid[ok]))
   if (length(unique(f)) < 3 || length(a) < 10) return(NULL)
   ct <- tryCatch(suppressWarnings(stats::cor.test(a, f, method = "spearman", exact = FALSE)), error = function(e) NULL)
   if (is.null(ct) || !is.finite(ct$estimate)) return(NULL)

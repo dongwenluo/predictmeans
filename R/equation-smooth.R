@@ -129,6 +129,11 @@ pm_eq_smooth_where <- function(parts, fitted = FALSE) {
 #' @exportS3Method NULL
 pm_eq_parts.semireg <- function(model, ...) {
   p <- pm_eq_parts(model$semer)
+  # (the 'weights' and 'offset' of the call by their own names: the fit has them as columns .pm_weights and .pm_offset)
+  if (length(p$offsets) && !is.null(model$call$offset)) {
+    p$offsets[p$offsets == ".pm_offset"] <- deparse1(model$call$offset)
+  }
+  if (identical(as.character(p$weights), ".pm_weights")) p$weights <- pm_eq_weights(model$call)
   maps <- model$smooths$maps
   sms <- model$smooths$sms
   blocks <- names(maps)

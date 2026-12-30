@@ -185,8 +185,14 @@ effective**. Check every change against all four before it is done:
   `pm_info_unit()`/`pm_vc_inv()`, variances are compared as variance x mean square of their covariate (`pm_re_ms()`),
   numDeriv through `pm_num_hessian()`/`pm_num_jacobian()`; `test-invariance.R` refits in other units.
   A variance is zero only beside the residual variance (`pm_var_zero()`; nlme: `pm_nlme_keep()`), not the largest.
+  Which shown random effects are zero (`se_ranef()`, `pm_check()`): `pm_ranef_zero()` only (2026-12-30).
   `lmer`/`semireg` fits (maintainer, 2026-12-24): a variance up to 1e-3 of the residual one is also zero when the
   criterion with it at 0 is at least as good; asked only through `pm_re_zero()` / `pm_theta_zero()` (`R/re-terms.R`).
+- Covariates far from 0 (raw years) or in odd units (2026-12-30): covariances of `glmer`, `glmmTMB`, `polr`, `multinom`
+  and `clmm` fits are corrected (or stopped) only in `R/glmm-vcov.R`, when `pm_x_hard()` says so (limits per engine,
+  measured: `dev/sim-raw-years/thresholds.R`); ordinary fits keep the engine's own numbers. `multinom`: always
+  `pm_multinom_V()` (`R/categorical.R`), never nnet's `vcov()`, a g-inverse that can lose most of the variance.
+  TMB's report only through `pm_tmb_joint()`; a fit short of its maximum: `pm_ml_short()`.
 - Structured terms of lme4 >= 2.0 (`diag()`, `cs()`, `ar1()`; 2026-12-24): the structure and lme4's parameters (not its
   theta) are read only by `pm_mer_cov()` / `pm_mer_par()` (`R/mer-cov.R`), VarCorr() through `pm_mer_varcorr()`.
   Kenward-Roger is first-order with the observed information, as for `gls`; a correlation at its bound is known, also
@@ -380,6 +386,12 @@ effective**. Check every change against all four before it is done:
   `vignettes/articles/figures/<name>-*.png`; `variance-structures` likewise (needs dwreml, not on CRAN, and agridat;
   one minute). Tests run on CRAN only when under
   0.5 s; slower ones start with `skip_on_cran()` (CRAN-mode suite about 60 s).
+- Guards against faults that come back (maintainer, 2026-12-30: "Build the guards"): `test-code-rules.R` reads the code
+  (a new "only through ..." rule gets an entry in `code_rules`); `test-same-model-*.R` fits one model in two ways, in
+  other units and with raw years (a new main function goes in `pm_same_functions`, a new way to write a model in
+  `pm_same_pairs`, `helper-same-model.R`; a new class in `helper-messy.R`); R CMD check runs on `main` every Monday (a
+  failure opens a GitHub issue). A fix is finished when its cause is known, every place with the same cause is checked
+  and a test fails on the old code.
 - Small change blocks are committed one by one (related tests only); the Rule 1 review waits until several
   blocks have accumulated (maintainer, 2026-12-04). Before the pull request to `main`, and always before a release,
   run the `rule1-reviewer` agent (`.claude/agents/rule1-reviewer.md`, read-only) on `git diff <last reviewed
