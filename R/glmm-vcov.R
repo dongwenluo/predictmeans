@@ -68,6 +68,9 @@ pm_glmer_cache <- new.env(parent = emptyenv())
 ## large units or far from 0 (SEs 0.4% off with x in hundreds, half of the right ones or double in thousands). Every
 ## function of glmmTMB then reads it (sdr$cov.fixed). For pm_unpad(), the entry of every front end; the fit itself when
 ## its columns are ordinary, or for REML, whose fixed effects have an exact precision.
+## A dispersion far beyond its limit (log size 30: no overdispersion) has a flat likelihood whose derivatives are
+## rounding error, of any size and sign, and the error reaches the others: beyond 20 the Hessian is taken with the
+## dispersion at 15, where the likelihood is the same to 1e-6 and smooth, and it is held known (as pm_tmb_vcov_full()).
 pm_tmb_rescale <- function(model) {
   sdr <- model$sdr
   if (is.null(sdr$cov.fixed) || isTRUE(sdr$pm_rescaled) || isTRUE(model$modelInfo$REML)) return(model)
@@ -83,7 +86,10 @@ pm_tmb_rescale <- function(model) {
     Tm[j, j] <- Rinv * sqrt(nrow(X))
     hard <- TRUE
   }
-  if (!hard) return(model)
+  lim <- pm_tmb_disp_limit(model)
+  flat <- if (isTRUE(lim$reached) && abs(lim$est) > 15) which(names(par) == "betadisp")
+  if (!hard && !(length(flat) && abs(lim$est) > 20)) return(model)
+  par0 <- replace(par, flat, 15 * sign(par[flat]))
   key <- list(par, sdr$cov.fixed, sdr$gradient.fixed)
   if (identical(pm_tmb_cache$key, key)) return(pm_tmb_with(model, pm_tmb_cache$V, pm_tmb_cache$H))
   H <- NULL
@@ -91,17 +97,20 @@ pm_tmb_rescale <- function(model) {
     env <- model$obj$env
     keep <- mget(c("last.par", "last.par.best", "value.best", "last.par1"), envir = env, ifnotfound = list(NULL))
     on.exit(for (nm in names(keep)) if (!is.null(keep[[nm]])) assign(nm, keep[[nm]], envir = env))
-    at <- function(z) as.vector(par + Tm %*% z)
+    at <- function(z) as.vector(par0 + Tm %*% z)
     H <- stats::optimHess(numeric(length(par)), function(z) as.numeric(model$obj$fn(at(z))),
                           function(z) as.vector(model$obj$gr(at(z)) %*% Tm))
+    H[flat, ] <- H[, flat] <- 0
+    H[cbind(flat, flat)] <- 1
     # (a variance at 0 or a dispersion at its limit, where the likelihood is flat: known, as in pm_tmb_vcov_full())
     ok <- !(names(par) %in% c("betadisp", "theta", "psi") & diag(H) < 1e-4)
+    ok[flat] <- FALSE
     V <- matrix(NA_real_, length(par), length(par))
     V[ok, ok] <- pm_sym(Tm[ok, ok] %*% tcrossprod(chol2inv(chol(pm_sym(H[ok, ok]))), Tm[ok, ok]))
     V
   }, error = function(e) NULL)
   if (is.null(V)) {                                           # (not positive definite: glmmTMB's own, with its advice)
-    pm_hard_message("glmmTMB")
+    if (hard) pm_hard_message("glmmTMB")
     H <- NULL
   } else {
     Ti <- solve(Tm)

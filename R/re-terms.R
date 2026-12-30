@@ -80,6 +80,21 @@ pm_var_zero <- function(share, ref = NULL) {
   is.finite(share) & share >= 0 & share <= 1e-6 * ref
 }
 
+## Which variances 'v' of the components 'nm' ("group.component") of a fit are zero, for functions that show random
+## effects: pm_var_zero(), for lmer fits also pm_re_zero(). Generalised fits have no residual variance: a variance on a
+## log or logit scale is measured against 1, on a scale with units against the mean square of the linear predictor.
+## 'ms': pm_re_ms() of the fit, or its equivalent for other classes.
+pm_ranef_zero <- function(model, nm, v, ms = pm_re_ms(model)) {
+  ref <- attr(ms, "ref")
+  if (is.null(ref) && inherits(model, c("merMod", "glmmTMB"))) {
+    ref <- if (pm_health_scale_free(pm_health_link(model))) 1 else
+      tryCatch(mean(stats::family(model)$linkfun(stats::fitted(model))^2), error = function(e) NULL)
+  }
+  zero <- pm_var_zero(v * pm_re_ms_of(ms, nm), ref)
+  if (methods::is(model, "lmerMod")) zero <- zero | nm %in% names(which(pm_re_zero(model)))
+  zero
+}
+
 ## Per parameter of an lme4 fit (pm_mer_par(): its theta, unless a term is cs() or ar1()): the SDs relative to the
 ## residual SD, given the components before, as SDs of an observation (x root mean square of the Z columns). NA for the
 ## elements off the diagonal of a "us" term. For a correlation: what is left of the term's SD at its bound, x

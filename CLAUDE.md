@@ -185,6 +185,7 @@ effective**. Check every change against all four before it is done:
   `pm_info_unit()`/`pm_vc_inv()`, variances are compared as variance x mean square of their covariate (`pm_re_ms()`),
   numDeriv through `pm_num_hessian()`/`pm_num_jacobian()`; `test-invariance.R` refits in other units.
   A variance is zero only beside the residual variance (`pm_var_zero()`; nlme: `pm_nlme_keep()`), not the largest.
+  Which shown random effects are zero (`se_ranef()`, `pm_check()`): `pm_ranef_zero()` only (2026-12-30).
   `lmer`/`semireg` fits (maintainer, 2026-12-24): a variance up to 1e-3 of the residual one is also zero when the
   criterion with it at 0 is at least as good; asked only through `pm_re_zero()` / `pm_theta_zero()` (`R/re-terms.R`).
 - Covariates far from 0 (raw years) or in odd units (2026-12-30): covariances of `glmer`, `glmmTMB`, `polr`, `multinom`

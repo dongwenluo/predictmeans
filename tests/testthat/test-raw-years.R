@@ -270,3 +270,64 @@ test_that("a covariance that can't be computed again: the fit's own, and a word"
   expect_equal(V, vcov(m))
   expect_no_message(pm_ord_vcov(m))
 })
+
+## Found by CI on other machines (PR 100, 2026-12-30): what depended on rounding
+
+test_that("glmmTMB: a dispersion far beyond its limit is rounding error, and does not reach the SEs", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  # (which of these fits had an SE of 0.114 for 0.162 depends on the machine: here the fourth)
+  fit <- function(d) quiet(glmmTMB::glmmTMB(cnt ~ A * x + B + (1 | Blk), d, family = glmmTMB::nbinom2))
+  se <- function(m) quiet(pm_slopes(m, "x", "A"))$slopes$std.error
+  right <- se(fit(pm_conf_data()))
+  size <- numeric(0)
+  for (k in 1:8) {
+    m <- fit(transform(pm_conf_data(), x = x + 300 + k/1000))
+    size <- c(size, glmmTMB::fixef(m)$disp)
+    expect_equal(se(m), right, tolerance = 0.03)                        # (some stop short, by 2% in the SE)
+  }
+  expect_gt(max(size), 20)
+  # with an ordinary covariate too
+  m <- fit(pm_conf_data())
+  m$fit$par[["betadisp"]] <- 30
+  local_mocked_bindings(pm_tmb_disp_limit = function(model) list(est = 30, reached = TRUE))
+  r <- pm_tmb_rescale(m)
+  expect_true(r$sdr$pm_rescaled)
+  j <- names(m$fit$par) == "beta"
+  expect_equal(sqrt(diag(r$sdr$cov.fixed))[j], sqrt(diag(m$sdr$cov.fixed))[j], tolerance = 1e-3)
+})
+
+test_that("glmer: a variance of 1e-15 is zero in se_ranef(), its advice and pm_check(), as one of exactly 0", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(g = gl(8, 12), A = gl(2, 1, 96))
+  d$y <- rep(c(0, 1, 1, 0, 1, 0), 16)
+  gf <- lme4::glFormula(y ~ A + (1 | g), d, family = binomial)
+  at <- function(theta) {
+    f <- lme4::updateGlmerDevfun(do.call(lme4::mkGlmerDevfun, gf), gf$reTrms)
+    par <- c(theta, 0, 0)
+    lme4::mkMerMod(environment(f), list(par = par, fval = f(par), feval = 1, conv = 0, message = ""), gf$reTrms,
+                   fr = gf$fr, mc = quote(lme4::glmer(y ~ A + (1 | g), d, family = binomial)))
+  }
+  for (theta in c(0, 4e-8)) {
+    r <- quiet(se_ranef(at(theta)))
+    expect_identical(range(r$estimate, r$std.error), c(0, 0))
+    expect_true("variance_at_zero" %in% advice(r)$id)
+    expect_false(any(grepl("random effects", quiet(pm_check(at(theta)))$check)))
+  }
+  r <- quiet(se_ranef(at(0.5)))
+  expect_true(all(r$std.error > 0))
+  expect_false("variance_at_zero" %in% advice(r)$id)
+})
+
+test_that("CookD() says how many refits failed", {
+  skip_on_cran()
+  fm <- nlme::lme(yield ~ nitro, random = ~ 1 | Block, data = Oats)
+  refit <- pm_refit
+  local_mocked_bindings(pm_refit = function(model, data = NULL, ...) {
+    if (!is.null(data) && !"I" %in% data$Block) stop("no convergence")
+    refit(model, data = data, ...)
+  })
+  expect_warning(r <- CookD(fm, "Block", plot = FALSE), "1 of 6 refits failed \\(no convergence\\)")
+  expect_identical(sum(is.na(r)), 1L)
+})

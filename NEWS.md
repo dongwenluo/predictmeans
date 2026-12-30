@@ -52,6 +52,11 @@
 * `CookD()` of GEE fits (`geeglm()`) uses the model-based covariance of the coefficients (Preisser and Qaqish
   1996). The robust one is singular, or nearly, with few clusters: distances of 12,000, or negative ones.
 
+* `CookD()` warns when some of its refits fail and says why; until now their distances were NA without a word.
+  `glmmTMB()` fits whose dispersion runs far beyond its limit (no overdispersion) could have standard errors a few
+  percent off, from rounding error in glmmTMB's covariance. A `glmer()` variance that the search leaves at 1e-15 instead
+  of 0 counts as zero in `se_ranef()`, its advice and `pm_check()`.
+
 * Small corrections: `pm_check()` gives the Box-Cox line also for `lm()` fits whose weights are all equal, and its
   spread test no longer ranks the rounding errors of residuals that are 0 (`quantreg::rq()`); `pm_equation()` shows the
   offset of a `semireg()` fit by its own name.

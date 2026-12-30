@@ -205,7 +205,8 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
     re <- quiet(pm_resid_ranef(model, j, FALSE))
     v <- if (is.null(re$set)) list(re$value) else split(re$value, re$set)
     v <- v[vapply(v, function(x) length(unique(x)) >= 3, NA)]
-    if (!length(v)) next
+    # (a variance of zero, exactly or to rounding: no effects to test)
+    if (!length(v) || pm_ranef_zero(pm_fit(model), paste(re$term, re$what, sep = "."), mean(re$value^2))) next
     sw <- min(stats::p.adjust(vapply(v, pm_check_shapiro, 0), "holm"))
     m <- max(lengths(v))
     add("Residuals", paste0("Normality of random effects: ", re$term),

@@ -150,6 +150,9 @@ se_ranef <- function(object, rand_term = NULL, type = c("prediction", "condition
       out$df[keep] <- a$df
     } else se_of <- NULL
   }
+  # (a search can stop at a variance of 1e-15 instead of 0: its effects are 0 too, as the advice says)
+  zero <- pm_ranef_zero_rows(object, rc)
+  out$estimate[zero] <- out$std.error[zero] <- 0
   crit <- function(df) stats::qt(1 - (1 - conf_level)/2, if (is.null(df)) Inf else df)
   out$conf.low <- out$estimate - crit(out$df)*out$std.error
   out$conf.high <- out$estimate + crit(out$df)*out$std.error
@@ -167,7 +170,16 @@ se_ranef <- function(object, rand_term = NULL, type = c("prediction", "condition
     model_class = class(pm_fit(object))[1],
     scale = if (!resp) "identity" else paste0("link (", link$link, ")"),
     conditional = rc$cond_label)
-  pm_add_advice(out, pm_ranef_advice(object, rc, out, type, why, adjusted = !is.null(se_of)))
+  pm_add_advice(out, pm_ranef_advice(object, rc, out, type, why, adjusted = !is.null(se_of),
+                                     zero = unique(tab$group[zero])))
+}
+
+## The rows of rc$tab whose variance is zero (each by its share of the variance of an observation: slopes have other
+## units)
+pm_ranef_zero_rows <- function(object, rc) {
+  fit <- pm_fit(object)
+  pm_ranef_zero(fit, paste(rc$tab$group, rc$tab$term, sep = "."), rc$tab$variance,
+                if (!is.null(rc$ms)) rc$ms else pm_re_ms(fit))
 }
 
 ## The predicted value of each level (intercept rows): k'beta + u, SE from the
@@ -257,14 +269,11 @@ pm_ranef_vars <- function(object, rc, g) {
 
 ## Advice: a variance at zero, few levels, the conditional SE of a term that
 ## contains a fixed factor.
-pm_ranef_advice <- function(object, rc, out, type, not_adjusted = NULL, adjusted = FALSE) {
+pm_ranef_advice <- function(object, rc, out, type, not_adjusted = NULL, adjusted = FALSE,
+                            zero = unique(rc$tab$group[pm_ranef_zero_rows(object, rc)])) {
   rows <- list()
   tab <- rc$tab[rc$tab$group %in% out$group, , drop = FALSE]
-  # (each variance by its share of the variance of an observation, pm_re_ms(): slopes have other units)
-  ms <- if (!is.null(rc$ms)) rc$ms else pm_re_ms(pm_fit(object))
-  share <- function(d) d$variance * pm_re_ms_of(ms, paste(d$group, d$term, sep = "."))
-  zero <- if (methods::is(pm_fit(object), "lmerMod")) names(which(pm_re_zero(pm_fit(object))))
-  vz <- unique(tab$group[pm_var_zero(share(tab), attr(ms, "ref")) | paste(tab$group, tab$term, sep = ".") %in% zero])
+  vz <- intersect(zero, tab$group)
   if (length(vz)) {
     rows$zero <- pm_advice("variance_at_zero", pm_zero_var_text(vz, paste(
       "its predicted effects are all 0 with SE 0, which does not show that the levels are equal"),

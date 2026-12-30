@@ -75,11 +75,13 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   }
   vb.inv <- pm_cookd_inverse(as.matrix(vcovb), model)
 
-  failed <- NULL                               # the message of the first refit that stopped
+  failed <- NULL                               # the message of the first refit that stopped, and how many did
+  nfailed <- 0
   refit_coef <- function(keep) {
     fit <- tryCatch(if (!is.null(st$refit)) st$refit(keep) else
       quiet(pm_refit(model, data = mdf[keep, , drop = FALSE])), error = function(e) {
       if (is.null(failed)) failed <<- conditionMessage(e)
+      nfailed <<- nfailed + 1
       NULL
     })
     # (a gam shares an effect without data out among its coefficients, where an lm has NA)
@@ -115,6 +117,12 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
     if (all(is.na(LOObeta)) && !is.null(failed)) {
       stop("CookD(): every refit without one of the ", if (is.null(group)) "rows" else "groups", " failed (", failed,
            ").", call. = FALSE)
+    }
+    if (nfailed > 0) {
+      hard <- !is.null(pm_x_hard(pm_health_X(model), pivot = 0.01, size = c(0.01, 500), spread = 0))
+      warning("CookD(): ", nfailed, " of ", length(rn), " refits failed (", failed, "); their distances are NA.",
+              if (hard) paste(" A covariate is far from 0 (such as a year) or in very large or small units. Centre or",
+                              "rescale it, e.g. I(year - 2000): the model is the same."), call. = FALSE)
     }
     rK <- t(matrix(LOObeta, length(beta0)) - beta0)
     # p: the number of coefficients; for a gam the effective df (as mgcv's cooks.distance())

@@ -32,7 +32,8 @@ word: `polr` with a dropped term or `model = FALSE`, `multinom` with ordinary co
 the coefficients of `bootmodels()`; the guard itself passed with old faults planted, now it sees them). All 206
 test files (13,925 tests) pass, snapshot unchanged, `check_pkgdown()` clean, R CMD check `--as-cran` (without tests and
 PDF manual): 0 errors, 1 warning (one line of `test-equation-dwreml.R` from PR #98, corrected after it), 1 note (clock).
-Next: the PR, when the maintainer asks.
+PR #100 opened 2026-12-30. Its first CI run found results that depend on rounding (dev log, last entry: `glmmTMB`
+dispersion at its limit, `glmer` variances of 1e-15, failed refits in `CookD()`), fixed with tests; watched until green.
 
 **In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and

@@ -6763,3 +6763,14 @@ branch.
   functions. Snapshot of the 52 reference calls: identical (tolerance 0).
 - 2026-12-30: R CMD check `--as-cran` warned that `test-equation-dwreml.R` names dwreml in `data(package = )`; the name
   is now in a variable (dwreml is not on CRAN, so it cannot be in Suggests).
+- 2026-12-30: PR #100, first CI run: the new guards failed on four machines, each time for a result that depends on
+  rounding. (1) `glmmTMB` with raw years and a dispersion at its limit (log size 30): the likelihood is flat there and
+  its second derivatives are rounding error (-15 to 131 for 0), so `pm_tmb_rescale()` failed in some fits and the
+  engine's SE was used (0.114 for 0.162, with the message). Beyond 20 the Hessian is now taken with the dispersion at
+  15 and holds it known, with ordinary covariates too (62 simulated fits: the worst was 1.8% off, now right). (2) lme4
+  can end at an SD of 1e-8 instead of 0 (`glmer`): `pm_check()` tested the normality of those effects and `se_ranef()`
+  had SEs of 1e-8: one rule, `pm_ranef_zero()`. (3) `CookD()` gave NA for refits that failed, without a word: a
+  warning. (4) the guard compared SEs of x in other units wrongly when a fit had stopped short (`pm_unit_se()`).
+  Reproduced here by multiplying x by 1 + 1e-7 k: six such runs of the guards over the classes are clean. The website
+  job now installs its packages in 3 minutes; it stopped later because the ready-made igraph needs `libglpk40`,
+  installed now.

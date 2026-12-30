@@ -58,6 +58,12 @@ jobs:
           extra-packages: any::pkgdown, local::.
           needs: website
 
+      # The ready-made igraph (loaded while the reference pages are built) needs libglpk.so.40, which
+      # setup-r-dependencies did not install (2026-12-30).
+      - name: Install the library of igraph
+        run: sudo apt-get update && sudo apt-get install -y libglpk40
+        shell: bash
+
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
