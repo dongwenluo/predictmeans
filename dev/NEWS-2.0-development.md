@@ -6790,3 +6790,13 @@ branch.
   same rounding error; now the poisson fit. `CookD()` of nbinom fits without overdispersion with raw years: distances
   0.5 to 12 times the right ones, by machine; its warning says wrong, not only too large. The entry above says 15 and
   -15 for (2) and (3), and its "now right" held for small counts only.
+- 2026-12-30: CI of f57f70cf (Windows): `glmmTMB` nbinom1 with a mean of 1e6 whose search stopped far from the maximum
+  (block SD 10 times too large, logLik NA): the SE of a difference was 17% too small (0.44 to 1.2 times the right one
+  in 13 of 192 such fits here), glmmTMB's own noisy covariance being used where the recomputed Hessian was not
+  positive definite in the variance parameters. `pm_tmb_rescale()` then takes the covariance of the coefficients given
+  the variance estimates, as lme4 (`pm_tmb_inverse()`): 192 of 192 right, and `optimum_not_reached` says that the fit
+  is no maximum. The same for ordinary families with raw years: `se_ranef()` of a poisson fit had 0.36 to 0.79 of the
+  right SEs or NaN, now right. A variance parameter with negative curvature is no longer taken for flat; known
+  parameters have a precision of 1e8 in TMB's joint precision. Test files are now also run as on "another machine"
+  (every rnorm() draw times 1 + 1e-9 j): `test-raw-years.R` 8 times, `test-glmmtmb.R` 3 times, the guards once, all
+  clean.

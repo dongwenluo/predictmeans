@@ -34,8 +34,9 @@ the coefficients of `bootmodels()`; the guard itself passed with old faults plan
 PR #100 opened 2026-12-30. Its first CI run found results that depend on rounding (dev log, last entry: `glmmTMB`
 dispersion at its limit, `glmer` variances of 1e-15, failed refits in `CookD()`), fixed in `f018e86d`. Rule 1 review of
 `28756e5d..f018e86d`: 8 findings, 7 fixed with tests, 1 answered (two were wrong answers of `f018e86d` itself: small real
-random effects set to 0, SEs too large with counts of 100,000 and more). All 206 test files pass (the full run, then
-the 21 files related to its one failure, a guard). Merge when CI is green and the maintainer says.
+random effects set to 0, SEs too large with counts of 100,000 and more). CI of `f57f70cf` (Windows) then found an
+SE 17% too small in a `glmmTMB` fit that had stopped short: fixed (`pm_tmb_inverse()`), all 206 test files pass.
+macOS did not start twice (GitHub had no free machine). Merge when CI is green and the maintainer says.
 
 **In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and

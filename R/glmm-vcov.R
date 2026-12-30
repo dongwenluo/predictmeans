@@ -79,6 +79,8 @@ pm_glmer_cache <- new.env(parent = emptyenv())
 ## A dispersion far beyond its limit (log size 30: no overdispersion) has a flat likelihood whose derivatives are
 ## rounding error, of any size and sign, and the error reaches the others: the Hessian is then taken with the dispersion
 ## at pm_tmb_disp_at(), where the likelihood is smooth, and it is held known (as pm_tmb_vcov_full()).
+## A search that stopped far from the maximum can leave a Hessian that is not positive definite in the variance
+## parameters: the covariance of the coefficients is then the one given them (as lme4's), and pm_ml_short() says so.
 pm_tmb_rescale <- function(model) {
   sdr <- model$sdr
   if (is.null(sdr$cov.fixed) || isTRUE(sdr$pm_rescaled) || isTRUE(model$modelInfo$REML)) return(model)
@@ -100,45 +102,54 @@ pm_tmb_rescale <- function(model) {
   flat <- if (!is.null(to)) which(names(par) == "betadisp")
   par0 <- if (!is.null(to) && abs(lim$est) > abs(to)) replace(par, flat, to) else par
   key <- list(par, sdr$cov.fixed, sdr$gradient.fixed)
-  if (identical(pm_tmb_cache$key, key)) return(pm_tmb_with(model, pm_tmb_cache$V, pm_tmb_cache$H, hard))
-  H <- NULL
-  V <- tryCatch({
+  if (identical(pm_tmb_cache$key, key)) return(pm_tmb_with(model, pm_tmb_cache, hard))
+  H <- tryCatch({
     env <- model$obj$env
     keep <- mget(c("last.par", "last.par.best", "value.best", "last.par1"), envir = env, ifnotfound = list(NULL))
     on.exit(for (nm in names(keep)) if (!is.null(keep[[nm]])) assign(nm, keep[[nm]], envir = env))
     at <- function(z) as.vector(par0 + Tm %*% z)
-    H <- stats::optimHess(numeric(length(par)), function(z) as.numeric(model$obj$fn(at(z))),
-                          function(z) as.vector(model$obj$gr(at(z)) %*% Tm))
-    H[flat, ] <- H[, flat] <- 0
-    H[cbind(flat, flat)] <- 1
-    # (a variance at 0 or a dispersion at its limit, where the likelihood is flat: known, as in pm_tmb_vcov_full())
-    ok <- !(names(par) %in% c("betadisp", "theta", "psi") & diag(H) < 1e-4)
-    ok[flat] <- FALSE
-    V <- matrix(NA_real_, length(par), length(par))
-    V[ok, ok] <- pm_sym(Tm[ok, ok] %*% tcrossprod(chol2inv(chol(pm_sym(H[ok, ok]))), Tm[ok, ok]))
-    V
+    stats::optimHess(numeric(length(par)), function(z) as.numeric(model$obj$fn(at(z))),
+                     function(z) as.vector(model$obj$gr(at(z)) %*% Tm))
   }, error = function(e) NULL)
-  if (is.null(V)) {                                           # (not positive definite: glmmTMB's own, with its advice)
-    if (hard) pm_hard_message("glmmTMB")
-    H <- NULL
-  } else {
-    Ti <- solve(Tm)
-    H <- pm_sym(crossprod(Ti, pm_sym(H) %*% Ti))
-  }
+  vp <- which(names(par) %in% c("betadisp", "theta", "psi"))
+  got <- if (!is.null(H)) pm_tmb_inverse(H, Tm, vp, flat)
+  short <- is.null(got) && !is.null(H)
+  if (short) got <- pm_tmb_inverse(H, Tm, vp, vp)
+  if (is.null(got) && hard) pm_hard_message("glmmTMB")        # (glmmTMB's own, with its advice)
   pm_tmb_cache$key <- key
-  pm_tmb_cache$V <- V
-  pm_tmb_cache$H <- H
-  pm_tmb_with(model, V, H, hard)
+  pm_tmb_cache$V <- got$V
+  pm_tmb_cache$H <- got$H
+  pm_tmb_cache$short <- short
+  pm_tmb_with(model, pm_tmb_cache, hard)
 }
 
-pm_tmb_with <- function(model, V, H, hard) {
-  if (is.null(V)) {
+## list(V, H (in the fit's parameters)) from the Hessian H along the columns Tm, the parameters 'known' held at their
+## estimates; NULL when it is not positive definite. 'vp': the variance parameters. One where the likelihood is flat (a
+## variance at 0, a dispersion at its limit) is known too, as in pm_tmb_vcov_full(). In H a known parameter has a
+## precision of 1e8 (no variance, for TMB's joint precision).
+pm_tmb_inverse <- function(H, Tm, vp, known) {
+  H <- pm_sym(H)
+  known <- union(known, vp[abs(diag(H)[vp]) < 1e-4])
+  H[known, ] <- H[, known] <- 0
+  H[cbind(known, known)] <- 1e8
+  ok <- !seq_len(nrow(H)) %in% known
+  R <- tryCatch(chol(H[ok, ok, drop = FALSE]), error = function(e) NULL)
+  if (is.null(R)) return(NULL)
+  V <- matrix(NA_real_, nrow(H), nrow(H))
+  V[ok, ok] <- pm_sym(Tm[ok, ok] %*% tcrossprod(chol2inv(R), Tm[ok, ok]))
+  Ti <- solve(Tm)
+  list(V = V, H = pm_sym(crossprod(Ti, H %*% Ti)))
+}
+
+pm_tmb_with <- function(model, got, hard) {
+  if (is.null(got$V)) {
     model$sdr$pm_failed <- hard                               # (pm_hard_failed())
     return(model)
   }
-  model$sdr$cov.fixed[] <- V
+  model$sdr$cov.fixed[] <- got$V
   model$sdr$pm_rescaled <- TRUE
-  model$sdr$pm_hessian <- H
+  model$sdr$pm_hessian <- got$H
+  model$sdr$pm_short <- got$short
   model
 }
 
@@ -308,9 +319,10 @@ pm_ml_short <- function(model) {
   }, error = function(e) NULL)
   if (is.null(got$V) || length(got$g) != nrow(got$V)) return(NULL)
   hard <- !is.null(pm_x_hard(got$X))
-  # (a dispersion that ran to its limit: with such a covariate it can be the search that failed)
-  if (hard && got$fun == "glmmTMB" && isTRUE(pm_tmb_disp_limit(model)$reached)) {
-    return(list(fun = got$fun, gain = NA, hard = TRUE))
+  # (a dispersion that ran to its limit: with such a covariate it can be the search that failed; a Hessian that is not
+  # positive definite: not a maximum)
+  if (got$fun == "glmmTMB" && (isTRUE(model$sdr$pm_short) || hard && isTRUE(pm_tmb_disp_limit(model)$reached))) {
+    return(list(fun = got$fun, gain = NA, hard = hard))
   }
   ok <- is.finite(diag(got$V))                                # (a parameter at its limit is known)
   got$g <- got$g[ok]

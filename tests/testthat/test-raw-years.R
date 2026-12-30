@@ -405,6 +405,31 @@ test_that("glmmTMB without overdispersion: the SEs of the simpler fit at any mea
   }
 })
 
+test_that("glmmTMB stopped far from its maximum: the SEs given the variance estimates, and a word", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  # found by CI on Windows (2026-12-30): in some of these fits (which ones depends on the machine) the block SD ends 10
+  # times too large and the Hessian is not positive definite; glmmTMB's own SEs were 0.4 to 1.2 times the right ones
+  set.seed(2)
+  d <- data.frame(g = gl(10, 12), A = gl(2, 1, 120), z = rnorm(120))
+  e <- exp(log(1e6) + 0.1 * (d$A == 2) + rnorm(10, 0, 0.2)[d$g])
+  d$y <- round(e + rnorm(120, 0, 0.9 * sqrt(e)))
+  right <- quiet(predictmeans(glmmTMB::glmmTMB(y ~ A + z + (1 | g), d, family = poisson), "A", adj = "none"))
+  for (k in 1:16) {
+    d$x <- d$z * (1 + 1e-7 * k)
+    m <- quiet(glmmTMB::glmmTMB(y ~ A + x + (1 | g), d, family = glmmTMB::nbinom1, start = list(betadisp = -22)))
+    p <- quiet(predictmeans(m, "A", adj = "none"))
+    expect_equal(p$pairs$std.error / right$pairs$std.error, 1, tolerance = 2e-3)
+    if (isTRUE(quiet(pm_tmb_rescale(m))$sdr$pm_short)) expect_true("optimum_not_reached" %in% advice(p)$id)
+  }
+  # the covariance given the last parameter, whose curvature is negative
+  H <- rbind(c(4, 1, 0.5), c(1, 3, 0.2), c(0.5, 0.2, -1))
+  expect_null(pm_tmb_inverse(H, diag(3), 3, integer(0)))
+  V <- pm_tmb_inverse(H, diag(3), 3, 3)$V
+  expect_equal(V[1:2, 1:2], solve(H[1:2, 1:2]))
+  expect_true(all(is.na(V[3, ])))
+})
+
 test_that("SEs that could not be computed again are named in every result, not in the first one only", {
   skip_on_cran()
   set.seed(1)
