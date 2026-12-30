@@ -6713,3 +6713,12 @@ branch.
   `pm_glmer_info()` (new `R/glmm-vcov.R`) takes it along orthonormal columns with steps of their own size when
   `pm_x_hard()` says so (error 1e-6; `dev/sim-raw-years/glmer.R`), used by `pm_vcov.merMod()`, `varcomp()` and
   `R2_model()`; all other fits keep lme4's numbers. Tests: `test-raw-years.R`.
+- 2026-12-30: raw years and units, block 2 (`R/glmm-vcov.R`; `dev/sim-raw-years/other.R`). `glmmTMB`: `pm_tmb_rescale()`
+  at the entry of every front end (`pm_unpad()`) puts the covariance from TMB's exact gradient along orthonormal columns
+  into `sdr$cov.fixed` (its own: SEs 0.4% off at x of 230, 25 to 60% at 2300, NaN for some raw years); a flat dispersion
+  or a variance at 0 is known. Error now 1e-6. `polr`: exact score and information (`pm_polr_info()`; equal to `clm()`
+  to 1e-5; polr's own SE of a slope with raw years 0.00008 for 0.042). `multinom`: the exact information of the
+  fit's own design, inverted whatever the units. Ordinary fits (`pm_x_hard()` NULL) keep the engine's covariance. `pm_ml_short()`: a fit of polr, multinom or glmmTMB 0.005 or more below
+  its maximum (one Newton step; the rule of lmer) gets the advice `optimum_not_reached` (raw years: 0.02 to 5 below).
+  `clmm`: a stop that says to centre (error over 1%). Noted: `polr(method = "cauchit")` cuts the scale at +-100, so its
+  fit is slightly off (0.002 in the log-likelihood); `clm()` has the right one.

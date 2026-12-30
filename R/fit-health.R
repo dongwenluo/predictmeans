@@ -268,7 +268,7 @@ pm_fit_health_ <- function(model) {
     tryCatch(suppressWarnings(as.numeric(stats::logLik(fit))), error = function(e) NULL)
   list(aliased = pm_health_aliased(model, fit), boundary = bnd, vcov_bad = vcov_bad, engine_nan = engine_nan,
        few_levels = if (length(few)) few, kind = kind, gam_reml = pm_health_gam_reml(fit),
-       collinear = pm_health_collinear(fit), short = pm_lmm_short(fit),
+       collinear = pm_health_collinear(fit), short = if (is.null(s <- pm_lmm_short(fit))) pm_ml_short(fit) else s,
        pdHess = if (inherits(fit, "glmmTMB")) isTRUE(fit$sdr$pdHess) else NA,
        sparse = sparse, separated = if (NROW(sep)) sep, separated_smooths = sep_sm,
        sep_dir = if (!is.null(S)) pm_health_sep_dir(cond, S, cox = coxc),               # (pm_separated_rows())

@@ -53,3 +53,76 @@ test_that("glmer(): SEs with raw years and large units are those of the centred 
   expect_null(pm_glmer_info(m0))
   expect_identical(pm_vcov(m0), as.matrix(vcov(m0)))
 })
+
+test_that("glmmTMB(): SEs with raw years and large units are those of the centred covariate", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  d <- ry_data()
+  fit <- function(f, family) quiet(glmmTMB::glmmTMB(f, data = d, family = family))
+  m0 <- fit(I(count > 3) ~ A * x + (1 | g), binomial)
+  ry_same(fit(I(count > 3) ~ A * year + (1 | g), binomial), m0, "year", tolerance = 0.01)   # (the search stops 0.01 SE off)
+  ry_same(fit(I(count > 3) ~ A * big + (1 | g), binomial), m0, "big", 1000)          # (vcov(): 25% off)
+  # no overdispersion: the dispersion at its limit, where the likelihood is flat
+  m0 <- fit(count ~ A * x + (1 | g), glmmTMB::nbinom2)
+  m <- fit(count ~ A * big + (1 | g), glmmTMB::nbinom2)
+  ry_same(m, m0, "big", 1000)
+  # the fit is not changed, an ordinary one is used as it is
+  par <- m$obj$env$last.par.best
+  invisible(pm_tmb_rescale(m))
+  expect_identical(m$obj$env$last.par.best, par)
+  expect_identical(pm_tmb_rescale(m0), m0)
+})
+
+test_that("polr(): the exact covariance, equal to that of clm(), and a word when polr() stopped short", {
+  skip_if_not_installed("MASS")
+  d <- ry_data()
+  exact <- function(m) pm_info_inv(pm_polr_info(m)$info)
+  for (link in c("logistic", "probit", "cloglog", "loglog", "cauchit")) {
+    m <- quiet(MASS::polr(cls ~ A * x, data = d, Hess = TRUE, method = link, control = list(reltol = 1e-14)))
+    # (cauchit: polr() cuts the scale at +-100, where 0.3% of this distribution is beyond; its fit is slightly off)
+    tol <- if (link == "cauchit") 0.03 else 1e-4
+    expect_equal(exact(m), vcov(m), tolerance = tol, label = link)
+    if (link == "loglog" || !requireNamespace("ordinal", quietly = TRUE)) next
+    cl <- ordinal::clm(cls ~ A * x, data = d, link = if (link == "logistic") "logit" else link)
+    nm <- names(coef(m))
+    expect_equal(exact(m)[nm, nm], vcov(cl)[nm, nm], tolerance = tol, label = link)
+  }
+  w <- quiet(MASS::polr(cls ~ A * x, data = d, weights = rep(1:3, 80), Hess = TRUE))
+  expect_equal(exact(w), vcov(w), tolerance = 1e-3)
+  m0 <- quiet(MASS::polr(cls ~ A * x, data = d, Hess = TRUE))
+  expect_identical(pm_ord_vcov(m0), vcov(m0))                         # (an ordinary fit keeps its own)
+  ry_same(quiet(MASS::polr(cls ~ A * big, data = d, Hess = TRUE)), m0, "big", 1000, tolerance = 1e-3)
+  m <- quiet(MASS::polr(cls ~ A * year, data = d, Hess = TRUE))
+  p <- quiet(predictmeans(m, "A", adj = "none"))
+  p0 <- quiet(predictmeans(m0, "A", adj = "none"))
+  expect_equal(p$pairs$std.error, p0$pairs$std.error, tolerance = 0.02)
+  gain <- as.numeric(logLik(m0) - logLik(m))
+  expect_gt(gain, 0.005)
+  expect_equal(pm_ml_short(m)$gain, gain, tolerance = 0.05)
+  expect_match(advice(p)$text[advice(p)$id == "optimum_not_reached"], "polr\\(\\) stopped short.*centre or rescale")
+  expect_false("optimum_not_reached" %in% advice(p0)$id)
+})
+
+test_that("multinom(): exact covariance in any unit, and a word when it stopped short", {
+  skip_on_cran()
+  skip_if_not_installed("nnet")
+  d <- ry_data()
+  d$cl <- factor(d$cls, ordered = FALSE)
+  m0 <- nnet::multinom(cl ~ A * x, data = d, trace = FALSE)
+  m <- nnet::multinom(cl ~ A * year, data = d, trace = FALSE)
+  b <- nnet::multinom(cl ~ A * big, data = d, trace = FALSE)
+  pr <- function(m) quiet(predictmeans(m, "A", adj = "none"))
+  expect_equal(pr(b)$pairs[c("estimate", "std.error")], pr(m0)$pairs[c("estimate", "std.error")], tolerance = 1e-3)
+  expect_equal(pm_ml_short(m)$gain, as.numeric(logLik(m0) - logLik(m)), tolerance = 0.15)
+  expect_true("optimum_not_reached" %in% advice(pr(m))$id)
+  expect_false("optimum_not_reached" %in% advice(pr(m0))$id)
+})
+
+test_that("clmm() with raw years stops and says what to do", {
+  skip_on_cran()
+  skip_if_not_installed("ordinal")
+  d <- ry_data(2)
+  m0 <- quiet(ordinal::clmm(cls ~ A * x + (1 | g), data = d))
+  expect_error(quiet(predictmeans(quiet(ordinal::clmm(cls ~ A * year + (1 | g), data = d)), "A")), "Centre or rescale")
+  expect_true(all(is.finite(quiet(predictmeans(m0, "A", adj = "none"))$pairs$std.error)))
+})

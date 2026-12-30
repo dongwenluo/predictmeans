@@ -1,4 +1,5 @@
-## The covariance of the fixed effects of GLMM fits whose own numerical Hessian cannot be trusted.
+## The covariance of the coefficients of fits by maximum likelihood whose own numerical Hessian cannot be trusted
+## (glmer, glmmTMB, polr, clmm), and fits that stopped short of the maximum.
 ##
 ## glmer() takes second derivatives of the deviance with one step (1e-4) for every parameter. For a covariate far from 0
 ## (a year such as 2021) or in small or large units the columns of X are nearly collinear, or the step does not fit the
@@ -54,3 +55,147 @@ pm_glmer_info <- function(model) {
 
 ## (one front end asks several times: the last fit is kept)
 pm_glmer_cache <- new.env(parent = emptyenv())
+
+## A glmmTMB fit with the covariance of its parameters from TMB's exact gradient differenced along orthonormal columns
+## (optimHess() as glmmTMB calls it, but in the units of the linear predictors): its own is wrong with a covariate in
+## large units or far from 0 (SEs 0.4% off with x in hundreds, half of the right ones or double in thousands). Every
+## function of glmmTMB then reads it (sdr$cov.fixed). For pm_unpad(), the entry of every front end; the fit itself when
+## its columns are ordinary, or for REML, whose fixed effects have an exact precision.
+pm_tmb_rescale <- function(model) {
+  sdr <- model$sdr
+  if (is.null(sdr$cov.fixed) || isTRUE(sdr$pm_rescaled) || isTRUE(model$modelInfo$REML)) return(model)
+  par <- model$fit$par
+  Tm <- diag(length(par))
+  hard <- FALSE
+  for (part in list(c("beta", "X"), c("betazi", "Xzi"), c("betadisp", "Xdisp"))) {
+    j <- which(names(par) == part[1])
+    X <- if (length(j)) tryCatch(as.matrix(glmmTMB::getME(model, part[2])), error = function(e) NULL)
+    if (is.null(X) || ncol(X) != length(j)) next              # (coefficients mapped together: as they are)
+    Rinv <- pm_x_hard(X)
+    if (is.null(Rinv)) next
+    Tm[j, j] <- Rinv * sqrt(nrow(X))
+    hard <- TRUE
+  }
+  if (!hard) return(model)
+  V <- tryCatch({
+    env <- model$obj$env
+    keep <- mget(c("last.par", "last.par.best", "value.best", "last.par1"), envir = env, ifnotfound = list(NULL))
+    on.exit(for (nm in names(keep)) if (!is.null(keep[[nm]])) assign(nm, keep[[nm]], envir = env))
+    at <- function(z) as.vector(par + Tm %*% z)
+    H <- stats::optimHess(numeric(length(par)), function(z) as.numeric(model$obj$fn(at(z))),
+                          function(z) as.vector(model$obj$gr(at(z)) %*% Tm))
+    # (a variance at 0 or a dispersion at its limit, where the likelihood is flat: known, as in pm_tmb_vcov_full())
+    ok <- !(names(par) %in% c("betadisp", "theta", "psi") & diag(H) < 1e-4)
+    V <- matrix(NA_real_, length(par), length(par))
+    V[ok, ok] <- pm_sym(Tm[ok, ok] %*% tcrossprod(chol2inv(chol(pm_sym(H[ok, ok]))), Tm[ok, ok]))
+    V
+  }, error = function(e) NULL)
+  if (is.null(V)) return(model)                               # (not positive definite: glmmTMB's own, with its advice)
+  model$sdr$cov.fixed[] <- V
+  model$sdr$pm_rescaled <- TRUE
+  model
+}
+
+## The score and the information of a polr() fit at its estimates, exact (polr's covariance is optim()'s numerical
+## Hessian: with raw years the SE of a slope came out as 0.00008 for 0.042). With a = zeta_k - eta and
+## b = zeta_(k-1) - eta of an observation in class k, l = w log(F(a) - F(b)). list(score, info), or NULL when the parts
+## of the fit are not found.
+pm_polr_info <- function(model) {
+  tryCatch({
+    mf <- stats::model.frame(model)
+    b <- model$coefficients
+    X <- stats::model.matrix(model)[, names(b), drop = FALSE]
+    zeta <- model$zeta
+    y <- as.integer(factor(stats::model.response(mf), levels = model$lev))
+    w <- stats::model.weights(mf)
+    if (is.null(w)) w <- rep(1, length(y))
+    link <- pm_ord_link_fd(model$method)
+    d1 <- function(x) ifelse(is.finite(x), link[[2]](x), 0)
+    d2 <- function(x) ifelse(is.finite(x), pm_ord_link_d2(model$method)(x), 0)
+    up <- c(zeta, Inf)[y] - model$lp
+    lo <- c(-Inf, zeta)[y] - model$lp
+    p <- link[[1]](up) - link[[1]](lo)
+    if (max(abs(p - model$fitted.values[cbind(seq_along(y), y)])) > 1e-6) return(NULL)
+    U <- cbind(-X, outer(y, seq_along(zeta), "=="))
+    L <- cbind(-X, outer(y - 1L, seq_along(zeta), "=="))
+    gu <- d1(up) / p
+    gl <- -d1(lo) / p
+    UL <- crossprod(U, w * gu * gl * L)
+    info <- crossprod(U, w * (gu^2 - d2(up) / p) * U) + crossprod(L, w * (gl^2 + d2(lo) / p) * L) + UL + t(UL)
+    nm <- c(names(b), names(zeta))
+    list(score = stats::setNames(drop(crossprod(U, w * gu) + crossprod(L, w * gl)), nm),
+         info = structure(info, dimnames = list(nm, nm)))
+  }, error = function(e) NULL)
+}
+
+## The derivative of the density of a cumulative link (pm_ord_link_fd()).
+pm_ord_link_d2 <- function(link) {
+  f <- pm_ord_link_fd(link)[[2]]
+  switch(link, logistic = , logit = function(x) f(x) * (1 - 2 * stats::plogis(x)),
+         probit = function(x) -x * f(x),
+         cloglog = function(x) f(x) * (1 - exp(x)),
+         loglog = function(x) f(x) * (exp(-x) - 1),
+         cauchit = function(x) -2 * x * f(x) / (1 + x^2))
+}
+
+## The inverse of an information matrix whatever the units of its parameters; NULL when it is not positive definite.
+pm_info_inv <- function(info) {
+  s <- sqrt(diag(info))
+  if (any(!is.finite(s) | s == 0)) return(NULL)
+  V <- tryCatch(chol2inv(chol(info / outer(s, s))) / outer(s, s), error = function(e) NULL)
+  if (!is.null(V)) dimnames(V) <- dimnames(info)
+  V
+}
+
+## clmm() differences its likelihood with one step for all, as glmer(), and keeps nothing to do it again: with columns
+## where that is off by 1% or more, a stop that says what to do.
+pm_clmm_hard_stop <- function(model) {
+  X <- tryCatch(stats::model.matrix(stats::delete.response(model$terms), model$model, contrasts.arg = model$contrasts),
+                error = function(e) NULL)
+  if (is.null(X)) return(invisible())
+  X <- X[, colnames(X) %in% c("(Intercept)", names(model$beta)), drop = FALSE]
+  if (!is.null(pm_x_hard(X, pivot = 0.02, size = c(0.01, 500)))) {
+    stop("The standard errors of this clmm fit are not reliable: a covariate is far from 0 (such as a year) or in ",
+         "very large or small units, where clmm()'s numerical derivatives fail. Centre or rescale it, e.g. ",
+         "I(year - 2000), and refit: the model is the same.", call. = FALSE)
+  }
+}
+
+## A fit by maximum likelihood that stopped short: list(fun, gain (in the log-likelihood, from one Newton step; NA: not
+## known), hard (its columns are far from 0 or in odd units)), or NULL. By the rule of pm_lmm_short(): 0.01 in the
+## deviance, a tenth of a standard error. For the optimisers that stop on a small change of the
+## likelihood only: polr(), multinom(), glmmTMB().
+pm_ml_short <- function(model) {
+  got <- tryCatch({
+    if (inherits(model, "polr")) {
+      s <- pm_polr_info(model)
+      list(fun = "polr", g = s$score, V = if (!is.null(s)) pm_info_inv(s$info), X = stats::model.matrix(model))
+    } else if (inherits(model, "multinom") && !isTRUE(model$decay > 0) && !isTRUE(model$censored)) {
+      X <- stats::model.matrix(stats::terms(model), stats::model.frame(model), contrasts.arg = model$contrasts)
+      list(fun = "multinom", g = as.vector(crossprod(X, as.vector(model$weights) * pm_multinom_resid(model))),
+           V = pm_multinom_vcov(model, X, NULL), X = X)
+    } else if (inherits(model, "glmmTMB") && !is.null(model$sdr$gradient.fixed)) {
+      list(fun = "glmmTMB", g = as.vector(model$sdr$gradient.fixed), V = model$sdr$cov.fixed,
+           X = as.matrix(glmmTMB::getME(model, "X")))
+    }
+  }, error = function(e) NULL)
+  if (is.null(got$V) || length(got$g) != nrow(got$V)) return(NULL)
+  hard <- !is.null(pm_x_hard(got$X))
+  # (a dispersion that ran to its limit: with such a covariate it can be the search that failed)
+  if (hard && got$fun == "glmmTMB" && isTRUE(pm_tmb_disp_limit(model)$reached)) {
+    return(list(fun = got$fun, gain = NA, hard = TRUE))
+  }
+  ok <- is.finite(diag(got$V))                                # (a parameter at its limit is known)
+  got$g <- got$g[ok]
+  got$V <- got$V[ok, ok, drop = FALSE]
+  gain <- sum(got$g * (got$V %*% got$g)) / 2
+  if (!is.finite(gain) || gain < 0.005) return(NULL)
+  list(fun = got$fun, gain = gain, hard = hard)
+}
+
+## The residuals of the classes of a multinom fit, without the reference class.
+pm_multinom_resid <- function(model) {
+  P <- as.matrix(model$fitted.values)
+  R <- as.matrix(model$residuals)
+  if (ncol(P) > 1) R[, -1, drop = FALSE] else R
+}

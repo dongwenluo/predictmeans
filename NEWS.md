@@ -32,6 +32,12 @@
       of the right one, those of pairs of means off by up to 6%); predictmeans now computes it accurately itself.
     - `aov()` with `Error()`: the part of the covariate between the blocks was lost, so SEs of means and pairs were too
       large.
+    - `glmmTMB()`: its covariance is wrong with a covariate in hundreds or thousands (SEs of slopes half or double the
+      right ones); recomputed from its exact gradients.
+    - `polr()`: SEs then come from the exact information (its own were wrong by any factor).
+    - `polr()`, `multinom()` and `glmmTMB()` can also stop short of the maximum there: the advice `optimum_not_reached`
+      now says so, by how much, and to centre the covariate.
+    - `clmm()`: its standard errors cannot be repaired; predictmeans stops and says to centre the covariate.
 
 * `bootmodels()` of `lmer()` fits with prior `weights` simulated every observation with the same variance (lme4's
   `simulate()` ignores the weights), so its p-values were wrong when the weights differ. They are now drawn with

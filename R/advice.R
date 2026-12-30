@@ -137,7 +137,7 @@ pm_advice_get <- function(x) {
 #'   \code{smooths_left_out} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab the model is the mixed model inside a \code{semireg()} fit (\code{fit$semer}): its smooths are held at 0, so differences between levels with curves of their own, curves and slopes leave them out (a note when only a common smooth is left out: differences are right); use the fit itself \cr
 #'   \code{gam_residual_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{gam()} (\code{bam}, \code{scam}) fit with random effects as \code{s(g, bs = "re")} and \code{df_method = "residual"}: these comparisons rest on few levels of the random effects, so on the residual df they reject too often (a note when only the limits of single means do); the default has the right df \cr
 #'   \code{reml_restart} \tab semireg \tab lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used \cr
-#'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units or far from 0 (years, dates): both log-likelihoods, and the \code{update()} call that reaches the higher one \cr
+#'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units or far from 0 (years, dates): both log-likelihoods, and the \code{update()} call that reaches the higher one. Also \code{polr()}, \code{multinom()} and \code{glmmTMB()} fits 0.005 or more below their maximum log-likelihood, mostly with raw years: centre the covariate \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
@@ -650,6 +650,15 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
 ## 'args': other arguments of its update() (permlmer() compares ML fits).
 pm_short_advice <- function(short, fit = "fit", args = "") {
   if (is.null(short)) return(NULL)
+  if (!is.null(short$fun)) {                                  # (pm_ml_short(), R/glmm-vcov.R)
+    return(pm_advice("optimum_not_reached", paste0(
+      short$fun, "() ", if (is.na(short$gain)) "may have stopped" else "stopped", " short of the maximum likelihood",
+      if (!is.na(short$gain)) paste0(": its log-likelihood is about ", signif(short$gain, 2), " below it"),
+      ". These results are those of the fit as given; ", if (short$hard) paste0(
+        "centre or rescale the covariate that is far from 0 (such as a year) or in very large or small units, e.g. ",
+        "I(year - 2000), and refit: the model is the same.") else
+        "refit it with more iterations or a stricter tolerance (see 'control' in its help)."), "caution"))
+  }
   crit <- if (short$reml) "REML" else "maximum likelihood"
   ll <- function(x) format(round(x, 3), nsmall = 3)
   pm_advice("optimum_not_reached", paste0(

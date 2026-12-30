@@ -57,7 +57,8 @@ pm_multinom_vcov <- function(model, X, labels) {
     info[i, j] <- H
     info[j, i] <- t(H)
   }
-  V <- tryCatch(chol2inv(chol(info)), error = function(e) MASS::ginv(info))
+  V <- pm_info_inv(info)                                      # (whatever the units: R/glmm-vcov.R)
+  if (is.null(V)) V <- MASS::ginv(info)
   dimnames(V) <- dimnames(info)
   V
 }
@@ -106,7 +107,7 @@ pm_cat_parts <- function(model) {
     p <- ncol(B)
     theta <- as.vector(t(B))
     names(theta) <- if (M == 1) colnames(B) else paste(rep(rownames(B), each = p), colnames(B), sep = ":")
-    V <- if (is.null(model$Hessian) && !is.null(X)) pm_multinom_vcov(model, X, names(theta)) else
+    V <- if (!is.null(X) && (is.null(model$Hessian) || !is.null(pm_x_hard(X)))) pm_multinom_vcov(model, X, names(theta)) else
       tryCatch(stats::vcov(model), error = function(e) NULL)
     H <- kronecker(diag(M), matrix(1, 1, p))
     col <- rep(seq_len(p), M)
@@ -427,7 +428,7 @@ pm_cat_attach <- function(res, opt, est) {
   a <- attr(res, "advice")
   if (!is.null(est$cat_cross) && !is.null(a)) attr(res, "advice") <- a[a$id != "nonestimable_means", , drop = FALSE]
   pm_add_advice(res, pm_cat_advice_rows(cf$what, cf$parts, others, est$cat_sep, p, pm_weights_label(opt$weights), isTRUE(out),
-                                        est$cat_cross))
+                                        est$cat_cross), pm_short_advice(pm_ml_short(cf$fit)))
 }
 
 ## The scale line of the summary of class means ('cl': settings$response$classes).

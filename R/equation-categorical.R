@@ -108,7 +108,7 @@ pm_eq_cat_coefs <- function(model, parts, conf_level) {
   if (inherits(model, "polr") && is.null(model$Hessian)) {
     return(list(coefficients = NULL, settings = list(level = level, df_method = "asymptotic (z)")))
   }
-  V <- as.matrix(stats::vcov(model))
+  V <- if (inherits(model, c("polr", "clmm"))) pm_ord_vcov(model) else as.matrix(stats::vcov(model))
   if (parts$kind == "ordinal") {
     est <- c(parts$coef, parts$thresholds)
     nm <- c(names(parts$coef), names(parts$thresholds))
