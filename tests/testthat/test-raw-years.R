@@ -514,8 +514,8 @@ test_that("a glmmTMB variance of zero is zero in every family", {
   m1 <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), d, family = Gamma("log")))
   expect_equal(pm_tmb_moments(m1)$resvar, rep(stats::sigma(m1)^2, 120), tolerance = 1e-10)
   m3 <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), d, family = Gamma("log"), dispformula = ~ A))
-  phi <- tapply(pm_tmb_moments(m3)$resvar, d$A, unique)
-  expect_equal(as.vector(phi), unname(exp(-cumsum(glmmTMB::fixef(m3)$disp))), tolerance = 1e-10)
+  phi <- unname(exp(-cumsum(glmmTMB::fixef(m3)$disp)))      # (one per level of A)
+  expect_equal(pm_tmb_moments(m3)$resvar, phi[d$A], tolerance = 1e-10)
 })
 
 test_that("an lme variance of zero with one grouping factor: no normality test of its rounding noise", {

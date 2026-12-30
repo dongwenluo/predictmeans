@@ -6811,3 +6811,5 @@ branch.
   that has run to 0: its flat curvature is replaced by its own information (`pm_tmb_flat_zi()`; 3 of 46 failed, 0
   now). (6) `pm_vc_delta()`: a parameter without a variance leaves only its own components without an SE. Found on the
   way: `varcomp()` did not name a glmmTMB variance at 0.
+- 2026-12-30: CI of c3aa6a23 (R devel): the test of `pm_tmb_moments()` took the `unique()` values of a product, which
+  differ in the last digit between rows on some machines; it now compares every row. Package code unchanged.
