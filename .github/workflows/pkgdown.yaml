@@ -26,6 +26,10 @@ jobs:
       group: pkgdown-${{ github.event_name != 'pull_request' || github.run_id }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # The repository's .Rprofile activates renv, whose lock file names cloud.r-project.org: every package was then
+      # compiled from source (25 minutes), and the job failed when downloads there failed (December 2026). Without it
+      # the ready-made Linux packages of use-public-rspm are installed, as in R-CMD-check.yaml.
+      RENV_CONFIG_AUTOLOADER_ENABLED: false
     permissions:
       contents: write
     steps:

@@ -6741,3 +6741,7 @@ branch.
 - 2026-12-30: a failed weekly R CMD check opens a GitHub issue "Weekly R CMD check failed" with the failed jobs, assigned
   to the repository's owner, or adds a comment while that issue is open (job `report-weekly-failure`). The script was run
   with a stand-in for `gh`; its first real run is the first failing Monday after the merge.
+- 2026-12-30: the pkgdown job failed on `main` after PR #99 (and once in the PR): "Cannot select new package installation
+  task". It was the only workflow without `RENV_CONFIG_AUTOLOADER_ENABLED: false`, so renv replaced the package server
+  by cloud.r-project.org: 244 packages compiled from source in 25 minutes, and 40 downloads failed there in both runs.
+  Added; the next pull request shows it (expected: ready-made packages, a much shorter job).
