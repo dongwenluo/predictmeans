@@ -26,7 +26,7 @@ pm_r2_mixed_parts.merMod <- function(model) {
   family_n <- if (inherits(model, "lmerMod")) "gaussian" else model@resp$family$family
   prior_weight <- if (family_n == "gaussian") weights else
     pm_r2_binary_weight(family_n, model@resp$family$link, unique(model@resp$y), function() model@resp$sqrtWrkWt()^2)
-  list(X = as.matrix(getME(model, "X")), beta = getME(model, "beta"), covB = vcov(model), Z = getME(model, "Z"),
+  list(X = as.matrix(getME(model, "X")), beta = getME(model, "beta"), covB = pm_vcov(model), Z = getME(model, "Z"),
        re = pm_re_terms(model), Lambda = getME(model, "Lambda"), prior_weight = prior_weight, resid_var = NULL)
 }
 #' @exportS3Method NULL

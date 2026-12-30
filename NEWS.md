@@ -26,6 +26,13 @@
   and standard errors are unchanged, and so are fits without random effects. `df_method = "residual"` gives the residual
   df; the advice `gam_residual_df` then says when they matter.
 
+* **Covariates far from 0 (raw years such as 2021) or in large or small units** gave wrong standard errors in some model
+  classes, without a word (also in 2.0.2). The same model on the centred covariate was right. Now both give the same:
+    - `glmer()`: lme4's own covariance is wrong there (in an example with years 2016 to 2023 the SE of a slope was half
+      of the right one, those of pairs of means off by up to 6%); predictmeans now computes it accurately itself.
+    - `aov()` with `Error()`: the part of the covariate between the blocks was lost, so SEs of means and pairs were too
+      large.
+
 * `bootmodels()` of `lmer()` fits with prior `weights` simulated every observation with the same variance (lme4's
   `simulate()` ignores the weights), so its p-values were wrong when the weights differ. They are now drawn with
   variance sigma^2/w. The same for the envelope of `residvariogram()` and the bootstrap of `heritability()`.

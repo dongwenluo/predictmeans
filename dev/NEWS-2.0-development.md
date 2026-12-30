@@ -6705,3 +6705,11 @@ branch.
   It found one call around a rule (`numDeriv::hessian()` in `pm_nlme_T()`, a fallback; same numbers). It also reads
   the form of the X that lme4 holds, so the memory fault shows on any R version, not in one run in ten on R 4.4.
   (2) R CMD check runs every Monday on `main`: new versions of lme4, glmmTMB or R show without a change here.
+- 2026-12-30: raw years and units, block 1 (found by the same-model guard). `aov()` with `Error()`: `pm_aov_strata()` and
+  `pm_aov_bases()` decided by the length of each column whether a stratum holds information on it; a covariate near 2000
+  lost its part between the blocks. They now use the orthonormal columns of X (`pm_aov_qx()`; the singular values are
+  cosines). Ordinary fits equal to 1e-10. `glmer()`: lme4's finite-difference Hessian (one step, 1e-4) is wrong with
+  nearly collinear columns or odd units: slope SE 1.5% off at x = 100, half at 300, 2% of the right one at 2000.
+  `pm_glmer_info()` (new `R/glmm-vcov.R`) takes it along orthonormal columns with steps of their own size when
+  `pm_x_hard()` says so (error 1e-6; `dev/sim-raw-years/glmer.R`), used by `pm_vcov.merMod()`, `varcomp()` and
+  `R2_model()`; all other fits keep lme4's numbers. Tests: `test-raw-years.R`.

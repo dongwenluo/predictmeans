@@ -656,7 +656,8 @@ pm_vc_glmer <- function(model, ci, level) {
   vp <- pm_mer_varpar(model, cov)
   th <- vp$varpar
   H <- model@optinfo$derivs$Hessian
-  Vth <- if (!is.null(H) && nrow(H) == length(th) + length(lme4::fixef(model)) &&
+  own <- pm_glmer_info(model)                               # (raw years, large units: R/glmm-vcov.R)
+  Vth <- if (!is.null(own)) own$theta else if (!is.null(H) && nrow(H) == length(th) + length(lme4::fixef(model)) &&
              max(abs(th - pm_mer_par(model, cov))) <= 1e-3 * max(th)) {
     # Hessian of the deviance in (theta, beta)
     free <- which(!c(vp$known, logical(nrow(H) - length(th))))
@@ -667,7 +668,7 @@ pm_vc_glmer <- function(model, ci, level) {
     # no Hessian (nAGQ = 0: the deviance in theta, beta profiled; or a singular fit, lme4 2.1: in theta and beta), or
     # one at other parameters (a variance at 0)
     if (lme4::getME(model, "devcomp")$dims[["nAGQ"]] > 0) {
-      se <- sqrt(diag(as.matrix(stats::vcov(model))))
+      se <- sqrt(diag(pm_vcov(model)))
       vp <- list(varpar = c(th, lme4::fixef(model)), size = c(vp$size, se), shift = c(vp$shift, 0 * se),
                  known = c(vp$known, logical(length(se))))
     }
