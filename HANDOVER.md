@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-29)
+# Handover: predictmeans (state at 2026-12-30)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -10,7 +10,7 @@ The next sessions may be run by an AI other than Claude. Everything needed is in
 Claude-only tools except the review agent, whose checklist is in `.claude/agents/rule1-reviewer.md` and can be
 followed by hand (see "How a block is finished").
 
-## Status and next steps (2026-12-29): start here
+## Status and next steps (2026-12-30): start here
 
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
@@ -22,6 +22,12 @@ lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits sho
 `pm_publish()` tables of `heritability()` and `R2_model()`.
 R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
+
+**On the cloud branch, not in `main` (2026-12-30).** Three guards against faults that come back (the maintainer: "Build
+the guards"; CLAUDE.md, "Checks"): `test-code-rules.R`, `test-same-model-*.R`, a weekly R CMD check. What they found is
+fixed: wrong SEs with a covariate far from 0 (raw years) or in odd units in `glmer`, `glmmTMB`, `polr`, `multinom` and
+`aov(Error())` fits (`R/glmm-vcov.R`; also in 2.0.2), `clmm` stops, and smaller ones (dev log, 2026-12-30). Related
+tests pass, snapshot unchanged; not done yet: Rule 1 review, R CMD check, then the PR when the maintainer asks.
 
 **In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
@@ -74,7 +80,7 @@ checks before the PR (the same model written in several ways; calls must not cha
    merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
    2026-12-29, 8 findings, all fixed with tests. For the next review, in any case before a CRAN release:
    `09fd1705..HEAD` (those fixes and the CI fixes of PR #99, which change numbers: `pm_perm_snap()`, `pm_sim_padj()`,
-   `pm_own_X()`).
+   `pm_own_X()`; then the guards and what they found). This review is the next step.
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
    and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
@@ -94,6 +100,9 @@ Its findings get the smallest fix and a test; the fixes are covered by the next 
 their own, unless the maintainer asks. A problem found on the way that is not part of the block goes in the list below.
 
 **Known problems, not fixed:**
+- Fitting functions that stop short or fail with raw years or odd units (`polr()`, `multinom()`, `glmmTMB()`, `glmer()`,
+  `coxph()` with `frailty()`): predictmeans says so (advice `optimum_not_reached`, warnings) but does not refit; the
+  exceptions of the same-model test are listed in `helper-same-model.R`.
 - `gamm()$gam` and `gamm4()$gam` fits use the residual df: the `gam` part does not hold the random effects, so neither
   Satterthwaite df nor the advice `gam_residual_df` can be given.
 - `coxph()`, `survreg()`, `multinom()` and fits with `model = FALSE`: when the data were changed after the fit, the means are

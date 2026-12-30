@@ -414,7 +414,8 @@ pm_boxcox_profile <- function(model) {
   if (!is.null(pm_response_trans(model))) return(NULL)
   y <- tryCatch(stats::model.response(stats::model.frame(model)), error = function(e) NULL)
   if (!is.numeric(y) || is.matrix(y) || any(y <= 0) || length(unique(y)) < 5) return(NULL)
-  if (!is.null(model$weights) || !is.null(model$offset)) return(NULL)
+  w <- model$weights                                          # (weights all equal are no weights)
+  if (!is.null(w) && diff(range(w)) > 1e-12 * max(w) || !is.null(model$offset)) return(NULL)
   # profile log-likelihood of lambda: -n/2 log(RSS(lambda)/n) + (lambda - 1) sum(log y)
   qrx <- model$qr
   if (is.null(qrx) || length(y) != nrow(qrx$qr)) return(NULL)

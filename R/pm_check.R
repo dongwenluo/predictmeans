@@ -505,8 +505,10 @@ pm_check_family <- function(model) {
 ## Spearman correlation of |residual| with the fitted values (gaussian models).
 pm_check_spread_fitted <- function(model, d, ok) {
   if (pm_check_family(model) != "gaussian" || is.null(d$fitted)) return(NULL)
-  f <- d$fitted[ok]
-  a <- abs(d$resid[ok])
+  # (values equal but for rounding are ties: the residuals of 0 of a median regression, equal fitted values)
+  tie <- function(v) if (isTRUE(stats::sd(v) > 0)) round(v / stats::sd(v), 9) else v
+  f <- tie(d$fitted[ok])
+  a <- tie(abs(d$resid[ok]))
   if (length(unique(f)) < 3 || length(a) < 10) return(NULL)
   ct <- tryCatch(suppressWarnings(stats::cor.test(a, f, method = "spearman", exact = FALSE)), error = function(e) NULL)
   if (is.null(ct) || !is.finite(ct$estimate)) return(NULL)

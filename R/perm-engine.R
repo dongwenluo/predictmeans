@@ -153,7 +153,8 @@ pm_perm_complete <- function(exact, failures) {
 pm_perm_all_failed <- function(n, why = NULL) {
   stop("All ", n, " refits to the permuted (or simulated) data failed, so there is no resampling p-value",
        if (length(why)) paste0(" (the first one: ", sub("\\.$", "", why), ")"), ". Check ",
-       "that the model can be refitted (update(model)) and converges; a model that fails on every resampled data ",
+       "that the model can be refitted (update(model)) and converges (a covariate far from 0, such as a year, or in ",
+       "very large units can prevent it: centre or rescale it); a model that fails on every resampled data ",
        "set is beyond what the data support.", call. = FALSE)
 }
 

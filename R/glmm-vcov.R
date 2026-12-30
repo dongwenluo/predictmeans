@@ -10,6 +10,7 @@
 ## The orthonormal columns of X, as Rinv (b = Rinv g, X b = Q g), when a numerical Hessian in the coefficients of X with
 ## one step for all is not accurate (error above about 1e-3); else NULL.
 pm_x_hard <- function(X, pivot = 0.05, size = c(0.1, 50)) {
+  if (is.null(X)) return(NULL)                                # (a fit without its data: the engine's own numbers)
   rms <- sqrt(colMeans(X^2))
   if (any(!is.finite(rms) | rms == 0)) return(NULL)
   q <- qr(sweep(X, 2, rms, "/"), tol = 1e-11)
@@ -77,6 +78,7 @@ pm_tmb_rescale <- function(model) {
     hard <- TRUE
   }
   if (!hard) return(model)
+  H <- NULL
   V <- tryCatch({
     env <- model$obj$env
     keep <- mget(c("last.par", "last.par.best", "value.best", "last.par1"), envir = env, ifnotfound = list(NULL))
@@ -93,7 +95,17 @@ pm_tmb_rescale <- function(model) {
   if (is.null(V)) return(model)                               # (not positive definite: glmmTMB's own, with its advice)
   model$sdr$cov.fixed[] <- V
   model$sdr$pm_rescaled <- TRUE
+  Ti <- solve(Tm)
+  model$sdr$pm_hessian <- pm_sym(crossprod(Ti, pm_sym(H) %*% Ti))
   model
+}
+
+## TMB's report of a glmmTMB fit with the joint precision of (fixed, random) parameters: sdreport() differences the
+## gradient again, so with a covariate far from 0 it is given the Hessian of pm_tmb_rescale().
+pm_tmb_joint <- function(model) {
+  H <- pm_tmb_rescale(model)$sdr$pm_hessian
+  if (is.null(H)) return(TMB::sdreport(model$obj, getJointPrecision = TRUE))
+  TMB::sdreport(model$obj, par.fixed = model$fit$par, hessian.fixed = H, getJointPrecision = TRUE)
 }
 
 ## The score and the information of a polr() fit at its estimates, exact (polr's covariance is optim()'s numerical
@@ -128,6 +140,9 @@ pm_polr_info <- function(model) {
   }, error = function(e) NULL)
 }
 
+## The design of a polr() fit; NULL when it cannot be made (model = FALSE without the data).
+pm_polr_X <- function(model) tryCatch(suppressWarnings(stats::model.matrix(model)), error = function(e) NULL)
+
 ## The derivative of the density of a cumulative link (pm_ord_link_fd()).
 pm_ord_link_d2 <- function(link) {
   f <- pm_ord_link_fd(link)[[2]]
@@ -155,16 +170,16 @@ pm_clmm_hard_stop <- function(model) {
   if (is.null(X)) return(invisible())
   X <- X[, colnames(X) %in% c("(Intercept)", names(model$beta)), drop = FALSE]
   if (!is.null(pm_x_hard(X, pivot = 0.02, size = c(0.01, 500)))) {
-    stop("The standard errors of this clmm fit are not reliable: a covariate is far from 0 (such as a year) or in ",
-         "very large or small units, where clmm()'s numerical derivatives fail. Centre or rescale it, e.g. ",
-         "I(year - 2000), and refit: the model is the same.", call. = FALSE)
+    pm_adapter_stop("The standard errors of this clmm fit are not reliable: a covariate is far from 0 (such as a ",
+                    "year) or in very large or small units, where clmm()'s numerical derivatives fail. Centre or ",
+                    "rescale it, e.g. I(year - 2000), and refit: the model is the same.")
   }
 }
 
 ## A fit by maximum likelihood that stopped short: list(fun, gain (in the log-likelihood, from one Newton step; NA: not
 ## known), hard (its columns are far from 0 or in odd units)), or NULL. By the rule of pm_lmm_short(): 0.01 in the
 ## deviance, a tenth of a standard error. For the optimisers that stop on a small change of the
-## likelihood only: polr(), multinom(), glmmTMB().
+## likelihood only: polr(), multinom(), glmmTMB(); and coxph() with a frailty.
 pm_ml_short <- function(model) {
   got <- tryCatch({
     if (inherits(model, "polr")) {
@@ -177,6 +192,12 @@ pm_ml_short <- function(model) {
     } else if (inherits(model, "glmmTMB") && !is.null(model$sdr$gradient.fixed)) {
       list(fun = "glmmTMB", g = as.vector(model$sdr$gradient.fixed), V = model$sdr$cov.fixed,
            X = as.matrix(glmmTMB::getME(model, "X")))
+    } else if (inherits(model, "coxph.penal")) {
+      # (frailty: the inner search fails with nearly collinear columns; coxph() centres each column itself)
+      X <- stats::model.matrix(model)
+      X <- X[, colnames(X) %in% names(stats::coef(model)), drop = FALSE]
+      if (is.null(pm_x_hard(sweep(X, 2, colMeans(X)), size = c(0, Inf)))) return(NULL)
+      return(list(fun = "coxph", gain = NA, hard = TRUE))
     }
   }, error = function(e) NULL)
   if (is.null(got$V) || length(got$g) != nrow(got$V)) return(NULL)

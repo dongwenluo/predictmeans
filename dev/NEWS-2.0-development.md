@@ -6713,12 +6713,28 @@ branch.
   `pm_glmer_info()` (new `R/glmm-vcov.R`) takes it along orthonormal columns with steps of their own size when
   `pm_x_hard()` says so (error 1e-6; `dev/sim-raw-years/glmer.R`), used by `pm_vcov.merMod()`, `varcomp()` and
   `R2_model()`; all other fits keep lme4's numbers. Tests: `test-raw-years.R`.
-- 2026-12-30: raw years and units, block 2 (`R/glmm-vcov.R`; `dev/sim-raw-years/other.R`). `glmmTMB`: `pm_tmb_rescale()`
-  at the entry of every front end (`pm_unpad()`) puts the covariance from TMB's exact gradient along orthonormal columns
-  into `sdr$cov.fixed` (its own: SEs 0.4% off at x of 230, 25 to 60% at 2300, NaN for some raw years); a flat dispersion
-  or a variance at 0 is known. Error now 1e-6. `polr`: exact score and information (`pm_polr_info()`; equal to `clm()`
-  to 1e-5; polr's own SE of a slope with raw years 0.00008 for 0.042). `multinom`: the exact information of the
-  fit's own design, inverted whatever the units. Ordinary fits (`pm_x_hard()` NULL) keep the engine's covariance. `pm_ml_short()`: a fit of polr, multinom or glmmTMB 0.005 or more below
-  its maximum (one Newton step; the rule of lmer) gets the advice `optimum_not_reached` (raw years: 0.02 to 5 below).
-  `clmm`: a stop that says to centre (error over 1%). Noted: `polr(method = "cauchit")` cuts the scale at +-100, so its
-  fit is slightly off (0.002 in the log-likelihood); `clm()` has the right one.
+- 2026-12-30: raw years and units, block 2 (`R/glmm-vcov.R`; `dev/sim-raw-years/other.R`). `glmmTMB`:
+  `pm_tmb_rescale()` at the entry of every front end (`pm_unpad()`) puts the covariance from TMB's exact gradient
+  along orthonormal columns into `sdr$cov.fixed` (its own: SEs 0.4% off at x of 230, 25 to 60% at 2300, NaN for some
+  raw years); a flat dispersion or a variance at 0 is known. Error now 1e-6. `polr`: exact score and information
+  (`pm_polr_info()`; equal to `clm()` to 1e-5; polr's own SE of a slope with raw years 0.00008 for 0.042). `multinom`:
+  the exact information of the fit's own design, inverted whatever the units. Ordinary fits (`pm_x_hard()` NULL) keep
+  the engine's covariance. `pm_ml_short()`: a fit of polr, multinom or glmmTMB 0.005 or more below its maximum (one
+  Newton step; the rule of lmer) gets the advice `optimum_not_reached` (raw years: 0.02 to 5 below). `clmm`: a stop
+  that says to centre (error over 1%). Noted: `polr(method = "cauchit")` cuts the scale at +-100, so its fit is
+  slightly off (0.002 in the log-likelihood); `clm()` has the right one.
+- 2026-12-30: guard 2, the same-model test (`helper-same-model.R`, `test-same-model-*.R`): 28 pairs of one model
+  written in two ways (trials, binary responses, offsets, weights of 1), and every class of the messy-data test with x
+  in other units, x as raw years and y in other units; every main function must give the same answers or say why not.
+  Exceptions stand in the helper with their reasons.
+- 2026-12-30: what it found besides the two blocks above. TMB's `sdreport()` differences the gradient again, so the
+  joint precision of `glmmTMB` fits (`se_ranef()`, unconditional and zero-inflated curves) had the raw-year fault too:
+  one function, `pm_tmb_joint()`, gives it the Hessian of `pm_tmb_rescale()` (now a rule in `test-code-rules.R`).
+  `CookD()` of GEE fits: the robust covariance of 8 clusters and 7 coefficients has eigenvalues from 3.7 to 2e-7 (one
+  negative with raw years), so the distances were up to 1.2e4 and -1.4e4; now the model-based covariance (Preisser and
+  Qaqish 1996); with independence they equal `cooks.distance()` of `lm()` but for n/(n - p). `coxph()` with
+  `frailty()` and raw years: survival's inner loop fails (the likelihood stays that of the null model): advice
+  `optimum_not_reached`. `cox.zph()` of `A:x`, without A, is another test when x has another origin (p 0.18 to 0.028;
+  A and GLOBAL do not move): said in `pm_check()`. Box-Cox line with equal weights, ties by rounding in the spread
+  test, `.pm_offset` in `pm_equation()`: corrected. polr fits with `model = FALSE` work again (block 2 had broken
+  them). Snapshot of the reference calls against `4d53696d`: identical (tolerance 0). The 109 related test files pass.

@@ -111,6 +111,9 @@ pm_check_survival <- function(model, plot = FALSE) {
       add("Proportional hazards", "Proportional hazards (cox.zph)", "not available for this fit", info = TRUE)
     } else {
       tb <- z$table
+      # (the test of A:x alone, without the one of A, is another test when x has another origin)
+      num <- names(which(attr(stats::terms(model), "dataClasses") == "numeric"))
+      moves <- function(k) length(v <- strsplit(k, ":", fixed = TRUE)[[1]]) > 1 && any(v %in% num) && !all(v %in% num)
       for (k in rownames(tb)) {
         p <- tb[k, "p"]
         glob <- k == "GLOBAL"
@@ -118,7 +121,9 @@ pm_check_survival <- function(model, plot = FALSE) {
             paste0(format(signif(tb[k, "df"], 2)), " df, ", z$transform, " time"), p,
             note = if (p < 0.05 && !glob) paste0("The hazard ratio of ", k, " changes with time (see residplot()): ",
                                                  "stratify by it (strata()) or model the change (tt()), or report ",
-                                                 "an average hazard ratio as such.") else "",
+                                                 "an average hazard ratio as such.",
+                                                 if (moves(k)) paste(" This line depends on where the covariate is 0",
+                                                                     "(centre it); 'all terms' does not.")) else "",
             look = p < 0.05)
       }
     }

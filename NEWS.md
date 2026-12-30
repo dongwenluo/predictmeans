@@ -38,6 +38,16 @@
     - `polr()`, `multinom()` and `glmmTMB()` can also stop short of the maximum there: the advice `optimum_not_reached`
       now says so, by how much, and to centre the covariate.
     - `clmm()`: its standard errors cannot be repaired; predictmeans stops and says to centre the covariate.
+    - `se_ranef()` of `glmmTMB()` fits: SEs were a few percent off.
+    - `CookD()` of `glmer()` and `glmmTMB()` fits warns there (its refits can stop short and give distances that are too
+      large), and `pm_check()` of a `coxph()` fit says that the test of a term such as `A:year` depends on the origin.
+
+* `CookD()` of GEE fits (`geeglm()`, `gee()`) uses the model-based covariance of the coefficients (Preisser and Qaqish
+  1996). The robust one is singular, or nearly, with few clusters: distances of 12,000, or negative ones.
+
+* Small corrections: `pm_check()` gives the Box-Cox line also for `lm()` fits whose weights are all equal, and its
+  spread test no longer ranks the rounding errors of residuals that are 0 (`quantreg::rq()`); `pm_equation()` shows the
+  offset of a `semireg()` fit by its own name.
 
 * `bootmodels()` of `lmer()` fits with prior `weights` simulated every observation with the same variance (lme4's
   `simulate()` ignores the weights), so its p-values were wrong when the weights differ. They are now drawn with

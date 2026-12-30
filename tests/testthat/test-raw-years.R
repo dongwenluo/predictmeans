@@ -126,3 +126,40 @@ test_that("clmm() with raw years stops and says what to do", {
   expect_error(quiet(predictmeans(quiet(ordinal::clmm(cls ~ A * year + (1 | g), data = d)), "A")), "Centre or rescale")
   expect_true(all(is.finite(quiet(predictmeans(m0, "A", adj = "none"))$pairs$std.error)))
 })
+
+test_that("what else a covariate far from 0 touches: ranef SEs, Cook's distances, Cox checks, frailty", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  d <- pm_conf_data()
+  y <- transform(d, x = x + 2000)
+  tmb <- function(d) quiet(glmmTMB::glmmTMB(cnt ~ A * x + B + (1 | Blk), d, family = poisson))
+  a <- tmb(d)
+  b <- tmb(y)
+  # (the search with raw years stops a little short: 1%)
+  expect_equal(quiet(se_ranef(b))$std.error, quiet(se_ranef(a))$std.error, tolerance = 0.01)
+  expect_equal(quiet(se_ranef(b, type = "conditional"))$std.error, quiet(se_ranef(a, type = "conditional"))$std.error,
+               tolerance = 0.01)
+  expect_warning(suppressMessages(CookD(b, "Blk", plot = FALSE)), "Centre or rescale it")
+  expect_no_warning(suppressMessages(CookD(lm(y ~ A * x, y), plot = FALSE)))
+  skip_if_not_installed("survival")
+  z <- as.data.frame(quiet(pm_check(survival::coxph(survival::Surv(time, status) ~ A * x + B, y), plot = FALSE)))
+  expect_match(z$note[z$check == "Proportional hazards: A:x"], "depends on where the covariate is 0")
+  ids <- function(m) advice(quiet(predictmeans(m, "B", adj = "none")))$id
+  g <- quiet(survival::coxph(survival::Surv(time, status) ~ A * x + B + frailty(Blk), y))
+  expect_true("optimum_not_reached" %in% ids(g))
+  g <- quiet(survival::coxph(survival::Surv(time, status) ~ A * x + B + frailty(Blk), d))
+  expect_false("optimum_not_reached" %in% ids(g))
+})
+
+test_that("CookD() of geeglm fits uses the model-based covariance: 8 clusters, 7 coefficients", {
+  skip_on_cran()
+  skip_if_not_installed("geepack")
+  d <- pm_conf_data()
+  d <- d[order(d$Blk), ]
+  fit <- function(d) geepack::geeglm(y ~ A * x + B, id = Blk, data = d)
+  a <- CookD(fit(d), plot = FALSE)
+  # (independence: the lm() distances, but for the divisor of the variance)
+  expect_equal(unname(as.vector(a)), unname(cooks.distance(lm(y ~ A * x + B, d))) * nrow(d)/(nrow(d) - 7),
+               tolerance = 1e-6)
+  expect_equal(CookD(fit(transform(d, x = x + 2000)), plot = FALSE), a, tolerance = 1e-4)
+})

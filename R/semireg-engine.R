@@ -567,7 +567,7 @@ pm_sr_uncond <- function(semireg) {
   s2 <- stats::sigma(semer)^2
   if (inherits(semer, "glmmTMB")) {
     pm_need("TMB", "unconditional = TRUE for glmmTMB fits")
-    sdr <- TMB::sdreport(semer$obj, getJointPrecision = TRUE)
+    sdr <- pm_tmb_joint(semer)
     P <- sdr$jointPrecision
     nm <- rownames(P)
     ib <- which(nm == "beta")[seq_len(length(pm_sr_beta(semer)))]
