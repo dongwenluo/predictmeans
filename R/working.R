@@ -104,7 +104,8 @@ pm_working_tmb <- function(model) {
 }
 
 ## The conditional means of a glmmTMB fit and the variances of its working response, for any zero inflation (left out)
-## and dispersion model: a truncated family as the one it is made from; NULL variances for a family not listed.
+## and dispersion model: a truncated family as the one it is made from; NULL variances for a family not listed and for
+## dispformula = ~0 (the residual variance is then a random term).
 pm_tmb_moments <- function(model) {
   fam <- model$modelInfo$family
   fname <- sub("^truncated_", "", fam$family)
@@ -131,7 +132,7 @@ pm_tmb_moments <- function(model) {
     s <- exp(if (fname == "Gamma") -s / 2 else s)
   }
   v <- switch(fname,
-              poisson = mu, binomial = mu * (1 - mu), Gamma = mu^2 * s^2, gaussian = rep(s^2, n),
+              poisson = mu, binomial = mu * (1 - mu), Gamma = mu^2 * s^2, gaussian = if (!identical(deparse(model$modelInfo$allForm$dispformula), "~0")) rep_len(s^2, n),
               nbinom2 = mu * (1 + mu / s), nbinom1 = mu * (1 + s), beta = mu * (1 - mu) / (1 + s),
               betabinomial = mu * (1 - mu) * (1 + (size - 1) / (1 + s)),
               tweedie = s * mu^glmmTMB::family_params(model)[[1]])

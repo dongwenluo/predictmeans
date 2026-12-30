@@ -500,7 +500,8 @@ test_that("a glmmTMB variance of zero is zero in every family", {
     truncated = zero_fit(function() 1 + rpois(120, 2), y ~ A + (1 | g), family = glmmTMB::truncated_poisson),
     betabinomial = zero_fit(function() rbinom(120, 20, rbeta(120, 2, 3)), cbind(y, n - y) ~ A + (1 | g),
                             family = glmmTMB::betabinomial),
-    tweedie = zero_fit(function() rpois(120, 2) * rgamma(120, 2), y ~ A + (1 | g), family = glmmTMB::tweedie))
+    tweedie = zero_fit(function() rpois(120, 2) * rgamma(120, 2), y ~ A + (1 | g), family = glmmTMB::tweedie),
+    gaussian = zero_fit(function() rnorm(120, 10, c(1, 2)[d$A]), y ~ A + (1 | g), dispformula = ~ A))
   for (nm in names(fits)) {
     r <- quiet(se_ranef(fits[[nm]]))
     expect_true(all(r$std.error == 0), info = nm)
@@ -516,6 +517,25 @@ test_that("a glmmTMB variance of zero is zero in every family", {
   m3 <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), d, family = Gamma("log"), dispformula = ~ A))
   phi <- unname(exp(-cumsum(glmmTMB::fixef(m3)$disp)))      # (one per level of A)
   expect_equal(pm_tmb_moments(m3)$resvar, phi[d$A], tolerance = 1e-10)
+  # gaussian: one value per row (not n per row), the row's residual variance in any units of y
+  d$y <- rnorm(120, 10, c(1, 2)[d$A])
+  for (unit in c(1, 1000)) {
+    m4 <- quiet(glmmTMB::glmmTMB(I(y * unit) ~ A + (1 | g), d, dispformula = ~ A))
+    s2 <- unname(exp(2 * cumsum(glmmTMB::fixef(m4)$disp)))
+    expect_equal(pm_tmb_moments(m4)$resvar / s2[d$A], rep(1, 120), tolerance = 1e-10)
+    expect_equal(attr(pm_re_ms(m4), "ref") * mean(1 / s2), 1, tolerance = 1e-10)
+  }
+  # a small real variance is kept
+  expect_false(pm_ranef_zero(m4, "g.(Intercept)", 2.5e-3 * 1e6))
+  # dispformula = ~ 0: the residual variance is a random term, no other to measure against
+  d$obs <- gl(120, 1)
+  m5 <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g) + (1 | obs), d, dispformula = ~ 0))
+  expect_null(attr(pm_re_ms(m5), "ref"))
+  expect_identical(pm_ranef_zero(m5, c("g.(Intercept)", "obs.(Intercept)"), c(2e-9, 0.6)), c(TRUE, FALSE))
+  # no random effects in the conditional model: a clear stop
+  d$y <- rpois(120, 3) * rbinom(120, 1, 0.6)
+  m6 <- quiet(glmmTMB::glmmTMB(y ~ A, d, family = poisson, ziformula = ~ 1 + (1 | g)))
+  expect_error(se_ranef(m6), "has none there")
 })
 
 test_that("an lme variance of zero with one grouping factor: no normality test of its rounding noise", {

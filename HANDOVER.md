@@ -37,7 +37,8 @@ dispersion at its limit, `glmer` variances of 1e-15, failed refits in `CookD()`)
 random effects set to 0, SEs too large with counts of 100,000 and more). CI of `f57f70cf` (Windows) then found an
 SE 17% too small in a `glmmTMB` fit that had stopped short: fixed (`pm_tmb_inverse()`), all 206 test files pass.
 Short Rule 1 review of `f018e86d..f9bca508`: no wrong SE of a mean, 6 findings (two were wrong decisions of `f57f70cf`
-that a variance is not zero), all fixed with tests. Merge when CI is green and the maintainer says.
+that a variance is not zero), all fixed with tests. Review of `f9bca508..401c833d`: no wrong number, 3 findings, fixed
+(maintainer, 2026-12-30: review, then merge).
 
 **In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
@@ -90,8 +91,8 @@ checks before the PR (the same model written in several ways; calls must not cha
    merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
    2026-12-29, 8 findings, all fixed with tests. Rule 1 review of `09fd1705..28756e5d` (the CI fixes of PR #99, the
    guards and what they found): done 2026-12-30, 12 findings, all fixed with tests. For the next review, in any case
-   before a CRAN release: `f9bca508..HEAD` (done 2026-12-30: `28756e5d..f018e86d`, 8 findings, and
-   `f018e86d..f9bca508`, 6 findings; the fixes of the last come after it).
+   before a CRAN release: `401c833d..HEAD` (done 2026-12-30: `28756e5d..f018e86d`, 8 findings,
+   `f018e86d..f9bca508`, 6, and `f9bca508..401c833d`, 3; the fixes of the last come after it).
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
    and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
@@ -639,7 +640,8 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `f9bca508` (2026-12-30, cloud: short review of `f018e86d..f9bca508`; 6 findings,
+**Last reviewed commit (Rule no. 1):** `401c833d` (2026-12-30, cloud: `f9bca508..401c833d`, 3 findings, fixed in the
+commit after it); before it `f9bca508` (2026-12-30, cloud: short review of `f018e86d..f9bca508`; 6 findings,
 all fixed in the commit after it); before it `f018e86d` (2026-12-30, cloud: review of `28756e5d..f018e86d`, the fixes of the
 review before and of the CI of PR #100; 8 findings, 7 fixed in the commit after it, 1 answered); before it `28756e5d`
 (2026-12-30, cloud: review of `09fd1705..28756e5d`, the CI fixes of PR #99, the guards and what they found; 12 findings, all fixed in the commit after it, which the review of the next

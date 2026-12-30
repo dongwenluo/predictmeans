@@ -860,6 +860,10 @@ pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
       }
     }
     if (gaus) parts$residual <- structure(c(residual = stats::sigma(m)^2), type = "var", pair = list())
+    if (!length(parts)) {
+      stop("This glmmTMB fit has no variance component to estimate: the covariance of its random term is given ",
+           "(equalto()).", call. = FALSE)
+    }
     do.call(pm_vc_c, unname(parts))
   }
   pm_vc_delta(fun, pf[pos], ps$V, ci, level, ms = pm_re_ms(model))

@@ -32,14 +32,23 @@ pm_re_terms <- function(model) {
 ## The mean square of the Z column(s) of each random-effect component, named "group.component" as in varcomp(): the
 ## variance of a slope has the units y^2/x^2, so it is compared with the other variances as variance x mean square,
 ## its share of the variance of an observation (1 for intercepts). 'terms' of pm_re_terms(); NULL when unknown.
-## Attribute "ref": the residual variance, what pm_var_zero() measures a share against (linear mixed models).
+## Attribute "ref": the residual variance, what pm_var_zero() measures a share against (linear mixed models; with a
+## dispersion model in glmmTMB the mean over the rows, with dispformula = ~0 none).
 pm_re_ms <- function(model, terms = NULL) {
   ms <- pm_re_ms_cols(model, terms)
   if (is.null(ms)) return(NULL)
   linear <- inherits(model, "lme") || methods::is(model, "lmerMod") ||
     (inherits(model, "glmmTMB") && stats::family(model)$family == "gaussian" &&
        stats::family(model)$link == "identity")
-  structure(ms, ref = if (linear) tryCatch(stats::sigma(model)^2, error = function(e) NULL))
+  structure(ms, ref = if (linear && inherits(model, "glmmTMB")) pm_working_ref(model) else if (linear)
+    tryCatch(stats::sigma(model)^2, error = function(e) NULL))
+}
+
+## The variance of the working response of a glmmTMB or glmer fit, as the mean information of a row; NULL when unknown.
+pm_working_ref <- function(model) {
+  v <- tryCatch(if (inherits(model, "glmmTMB")) pm_tmb_moments(model)$resvar else pm_working(model)$resvar,
+                error = function(e) NULL)
+  if (!is.null(v)) 1 / mean(1 / v)
 }
 
 pm_re_ms_cols <- function(model, terms) {
@@ -89,9 +98,7 @@ pm_var_zero <- function(share, ref = NULL) {
 pm_ranef_zero <- function(model, nm, v, ms = pm_re_ms(model)) {
   ref <- attr(ms, "ref")
   if (is.null(ref) && inherits(model, c("glmerMod", "glmmTMB"))) {
-    rv <- tryCatch(if (inherits(model, "glmmTMB")) pm_tmb_moments(model)$resvar else pm_working(model)$resvar,
-                   error = function(e) NULL)
-    if (!is.null(rv)) ref <- 1 / mean(1 / rv)
+    ref <- pm_working_ref(model)
     if (pm_health_scale_free(pm_health_link(model))) ref <- min(ref, 1)
   }
   zero <- pm_var_zero(v * pm_re_ms_of(ms, nm), ref)

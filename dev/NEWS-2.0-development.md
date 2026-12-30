@@ -6813,3 +6813,10 @@ branch.
   way: `varcomp()` did not name a glmmTMB variance at 0.
 - 2026-12-30: CI of c3aa6a23 (R devel): the test of `pm_tmb_moments()` took the `unique()` values of a product, which
   differ in the last digit between rows on some machines; it now compares every row. Package code unchanged.
+- 2026-12-30: Rule 1 review of f9bca508..401c833d: no wrong number; 3 findings, all fixed. (1) `pm_tmb_moments()` made
+  n x n values for gaussian fits with a dispersion model and a log link (10,000 rows: 3 s and 1.7 GB, now 0.15 s and
+  0.2 GB). (2) A zero variance of a gaussian fit with a dispersion model was not recognised (the reference of
+  `pm_re_ms()` was `sigma()`, NA there): the reference is now the mean residual variance of the rows,
+  `pm_working_ref()`, and none with `dispformula = ~0`, whose residual variance is a random term. (3) `varcomp()` of a
+  fit with only `equalto()` and `se_ranef()` of a fit without random effects in the conditional model stop with a
+  clear message.

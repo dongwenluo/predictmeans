@@ -80,6 +80,9 @@ pm_ranef_cov.glmmTMB <- function(model) {
   pm_need("TMB", "se_ranef() of glmmTMB fits")
   X <- lme4::getME(model, "X")
   q <- ncol(lme4::getME(model, "Z"))
+  if (q == 0) {
+    stop("se_ranef() shows the random effects of the conditional model; this glmmTMB fit has none there.", call. = FALSE)
+  }
   P <- pm_tmb_joint(model)$jointPrecision
   nm <- rownames(P)
   ib <- which(nm == "beta")
