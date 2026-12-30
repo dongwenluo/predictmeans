@@ -23,7 +23,7 @@ lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits sho
 R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
 
-**On the cloud branch, not in `main` (2026-12-30).** Three guards against faults that come back (the maintainer: "Build
+**In PR #100 (merged 2026-12-30, `a080f28`).** Three guards against faults that come back (the maintainer: "Build
 the guards"; CLAUDE.md, "Checks"): `test-code-rules.R`, `test-same-model-*.R`, a weekly R CMD check. What they found is
 fixed: wrong SEs with a covariate far from 0 (raw years) or in odd units in `glmer`, `glmmTMB`, `polr`, `multinom` and
 `aov(Error())` fits (`R/glmm-vcov.R`; also in 2.0.2), `clmm` stops, and smaller ones (dev log, 2026-12-30). Rule 1
@@ -31,14 +31,14 @@ review of `09fd1705..28756e5d` done (2026-12-30): 12 findings, all fixed with te
 word: `polr` with a dropped term or `model = FALSE`, `multinom` with ordinary covariates, `multinom` in `pm_equation()`,
 the coefficients of `bootmodels()`; the guard itself passed with old faults planted, now it sees them). R CMD check
 `--as-cran` of `dbee3e29` (without tests and PDF manual): 0 errors, 1 warning (one line of `test-equation-dwreml.R` from PR #98, corrected after it), 1 note (clock).
-PR #100 opened 2026-12-30. Its first CI run found results that depend on rounding (dev log, last entry: `glmmTMB`
+Its first CI run found results that depend on rounding (dev log, last entry: `glmmTMB`
 dispersion at its limit, `glmer` variances of 1e-15, failed refits in `CookD()`), fixed in `f018e86d`. Rule 1 review of
 `28756e5d..f018e86d`: 8 findings, 7 fixed with tests, 1 answered (two were wrong answers of `f018e86d` itself: small real
 random effects set to 0, SEs too large with counts of 100,000 and more). CI of `f57f70cf` (Windows) then found an
 SE 17% too small in a `glmmTMB` fit that had stopped short: fixed (`pm_tmb_inverse()`), all 206 test files pass.
 Short Rule 1 review of `f018e86d..f9bca508`: no wrong SE of a mean, 6 findings (two were wrong decisions of `f57f70cf`
 that a variance is not zero), all fixed with tests. Review of `f9bca508..401c833d`: no wrong number, 3 findings, fixed
-(maintainer, 2026-12-30: review, then merge).
+(`247a82d`); all 9 CI jobs green on that commit, 206 test files (14,066 tests) pass.
 
 **In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
