@@ -4,6 +4,9 @@ on:
     branches: [main, master]
   pull_request:
   workflow_dispatch:
+  # every Monday (UTC) on main: a new version of lme4, glmmTMB, R, ... can break something while nothing here changes
+  schedule:
+    - cron: '23 14 * * 1'
 
 name: R-CMD-check
 

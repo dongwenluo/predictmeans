@@ -6698,3 +6698,10 @@ branch.
   though X is a wrapper there too. `pm_own_X()` (`X + 0`, an ordinary matrix) at every maker of a deviance function
   and `merPredD`; 54 repetitions without a failure, and a test that moves the data on purpose (fails in R 4.4 before).
   lme4's own `lmer()` fits and `devFunOnly = TRUE` hold wrappers too (a report for lme4).
+- 2026-12-30: guards against faults that come back in new places (the maintainer: "why some issues has been happened
+  again and again"; "Build the guards"). (1) `test-code-rules.R`: the rules of CLAUDE.md that name one place in the
+  code (`pm_own_X()`, `pm_mer_refit()`, `pm_simulate()`, `pm_num_hessian()`, `R/p-adjust.R`, ...) are checked by
+  reading the calls of every function; on the code before `85343d5` it names the four functions without `pm_own_X()`.
+  It found one call around a rule (`numDeriv::hessian()` in `pm_nlme_T()`, a fallback; same numbers). It also reads
+  the form of the X that lme4 holds, so the memory fault shows on any R version, not in one run in ten on R 4.4.
+  (2) R CMD check runs every Monday on `main`: new versions of lme4, glmmTMB or R show without a change here.

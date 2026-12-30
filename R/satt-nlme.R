@@ -259,7 +259,7 @@ pm_nlme_T <- function(R, pt, reml) {
   comp <- lay$comp
   th <- R$th0[-k]
   if (any(comp == "other")) {                  # parts not known here: second differences of the likelihood
-    H <- numDeriv::hessian(R$reml2, R$th0)
+    H <- pm_num_hessian(R$reml2, R$th0)
     return(H - 2 * pm_nlme_info(R, pt, "expected", reml) + 4 * pm_nlme_info(R, pt, "average", reml))
   }
   n <- lay$n
