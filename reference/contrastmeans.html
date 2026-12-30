@@ -100,7 +100,9 @@
 covariance and df method are used without the model (also after <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>), with the same numbers as from
 the model. Then <code>modelterm</code> may be left out (<code>contrastmeans(result, contrasts)</code>), and <code>permlist</code>, <code>df_method</code>, <code>weights</code>,
 <code>vcov</code>, <code>vcov_adjust</code> and <code>mean_type</code> can't be given (they are the result's). Results with
-means over empty cells, permutation and Bayesian results stop: pass the model.</p></dd>
+means over empty cells, permutation and Bayesian results stop: pass the model. A <code><a href="semireg.html">semireg()</a></code> fit: the
+contrasts of its means, smooths included, with the rules of its pairs (<code><a href="predictmeans.html">predictmeans</a></code>); for means at
+other covariate values pass the result, e.g. <code>predictmeans(fit, "A", covariate = c(x = 5))</code>.</p></dd>
 
 
 <dt id="arg-modelterm">modelterm<a class="anchor" aria-label="anchor" href="#arg-modelterm"></a></dt>
@@ -168,8 +170,8 @@ see <code><a href="Kmatrix.html">Kmatrix</a></code>).</p></dd>
 <dt id="arg-df-method">df_method<a class="anchor" aria-label="anchor" href="#arg-df-method"></a></dt>
 <dd><p>Denominator df, by method or as one number (a fixed df, <code>Df</code> before 2.0): <code>"auto"</code>
 (Kenward-Roger for REML fits of <code>lmer</code>, <code>lme</code> and <code>gls</code>,
-Satterthwaite for ML fits), <code>"Kenward-Roger"</code>, <code>"Satterthwaite"</code> or <code>"containment"</code> (SAS
-<code>DDFM=CONTAIN</code>), and
+Satterthwaite for ML fits and for <code>gam</code> fits with random effects), <code>"Kenward-Roger"</code>,
+<code>"Satterthwaite"</code> or <code>"containment"</code> (SAS <code>DDFM=CONTAIN</code>), and
 for <code>lmer</code>, <code>lme</code> and <code>gls</code> models <code>"between-within"</code> (SAS <code>DDFM=BETWITHIN</code>), and
 <code>"KR-expected"</code> (Kenward-Roger with the expected information, as <span class="pkg">pbkrtest</span>; <code>"Kenward-Roger"</code> uses
 the observed information, as SAS <code>DDFM=KR</code>), <code>"KR-average"</code> (the average information, as Genstat); for
@@ -367,13 +369,13 @@ components are those of 1.x:</p>
 <span class="r-in"><span><span class="fu">contrastmeans</span><span class="op">(</span><span class="va">pm</span>, <span class="st">"trt.vs.ctrl"</span>, adj<span class="op">=</span><span class="st">"holm"</span><span class="op">)</span><span class="op">$</span><span class="va">contrasts</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"contrast"</span>, <span class="st">"odds.ratio"</span>, <span class="st">"response"</span>,</span></span>
 <span class="r-in"><span>  <span class="st">"response.conf.low"</span>, <span class="st">"response.conf.high"</span>, <span class="st">"p.adj"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast odds.ratio   response response.conf.low response.conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    2 - 1  0.3707172 -0.1141759        -0.1899800        -0.04744302</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    3 - 1  0.3234651 -0.1240757        -0.2006578        -0.05724563</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    4 - 1  0.2059101 -0.1496585        -0.2291049        -0.08037521</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    2 - 1  0.3707172 -0.1141759        -0.1899800        -0.04744307</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    3 - 1  0.3234651 -0.1240757        -0.2006577        -0.05724567</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    4 - 1  0.2059101 -0.1496585        -0.2291048        -0.08037529</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          p.adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.0012602186</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.0011551175</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.0006973081</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.0012602090</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.0011551099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.0006972966</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

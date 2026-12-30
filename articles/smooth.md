@@ -195,6 +195,54 @@ of `predictmeans()$pairs`, with `p.adj`: the share of the simulated
 maxima at least as large, below 0.05 exactly where the simultaneous band
 leaves out zero.
 
+**Three or more curves.** `contr = "pairwise"` takes all pairs, and
+weights that sum to 0 any contrast
+(`contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))`). The
+simultaneous band and `p.adj` then hold over all points of all
+contrasts, so nothing more is needed for the number of pairs. Below,
+four blocks and three treatments, of which `c` alone has another curve:
+
+``` r
+
+set.seed(4)
+d3 <- expand.grid(x = 0:10, g = factor(c("a", "b", "c")), block = factor(1:4))
+d3$y <- sin(d3$x/2)*(1 + (d3$g == "c")) + rnorm(4, 0, 0.4)[d3$block] +
+  rnorm(nrow(d3), 0, 0.4)
+f3 <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | block), data = d3)
+p3 <- semipred(f3, "g", "x", contr = "pairwise", band = "simultaneous")
+p3
+#> 3 contrast(s) of the curves of 'g' along x
+#> 95% limits; adj.conf.*: 95% simultaneous band; Satterthwaite (fixed + smooth coefficients) df
+#> Curves equal along x? max |t| over the points of each contrast (simulated); p.adj: over all the contrasts; ranges: simultaneous band
+#>  contrast max |t| p.value p.adj  x where not 0                                
+#>  a - b    2.495   0.1537  0.3582 -                                            
+#>  a - c    5.664   0.0001  0.0001 1.0000 to 5.102 (< 0); 7.5510 to 10.000 (> 0)
+#>  b - c    7.472   0.0001  0.0001 0.8163 to 5.306 (< 0); 6.9388 to 10.000 (> 0)
+#> 
+#>  contrast      x estimate std.error  df conf.low conf.high adj.conf.low
+#>     a - b 0.0000   0.1709    0.2371 123  -0.2983    0.6401      -0.6114
+#>     a - b 0.2041   0.1328    0.2064 123  -0.2758    0.5414      -0.5484
+#>     a - b 0.4082   0.0920    0.1881 123  -0.2803    0.4643      -0.5287
+#>  adj.conf.high statistic p.value p.adj
+#>         0.9532    0.7209  0.4723     1
+#>         0.8140    0.6433  0.5212     1
+#>         0.7127    0.4892  0.6256     1
+#> ... 174 more rows: as.data.frame(x) gives the table.
+#> autoplot(x) draws the plot (layouts: ?autoplot.pm_curves).
+#> 
+#> Advice:
+#> i Few levels for block (4): its variance is poorly estimated (often as
+#>   zero); consider it as a fixed effect if its levels are of interest.
+autoplot(p3)
+```
+
+![plot of chunk several-curves](smooth-several-curves-1.png)
+
+plot of chunk several-curves
+
+`p.value` tests one pair alone, `p.adj` allows for the three pairs. The
+smallest `p.adj` tests that all the curves are equal.
+
 ## Which smooths: `sm_term`
 
 By default the curves use every smooth of the fit. `sm_term` picks some:
@@ -263,6 +311,7 @@ predictmeans(fm, "QB")
 | 200 | 44.66 | 0.97 |     42.66 |     46.65 |
 | 300 | 51.21 | 0.97 |     49.22 |     53.20 |
 
+Each mean: covariates at their mean.  
 Means at pressure = 1.538.  
 Degrees of freedom of the means (Satterthwaite (fixed + smooth
 coefficients)): 29.3 to 29.5 (mean 29.4); of the pairs: 29.4.  
@@ -275,6 +324,37 @@ predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 #> 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE
 #> 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE
 ```
+
+Contrasts of these means and the joint test that they are equal take the
+fit, or the result for means at another value of the covariate:
+
+``` r
+
+pm1 <- predictmeans(fm, "QB", covariate = c(pressure = 1))
+contrastmeans(pm1, "pairwise")
+```
+
+| Contrast  | Estimate |   SE |   df | Lower 95% | Upper 95% |     p |
+|:----------|---------:|-----:|-----:|----------:|----------:|------:|
+| 200 - 300 |    -2.51 | 1.31 | 36.7 |     -5.16 |      0.14 | 0.063 |
+
+Degrees of freedom: Satterthwaite (fixed + smooth coefficients).  
+Contrasts at pressure = 1.
+
+``` r
+
+pm_joint(fm, "QB")
+```
+
+| Term | Num df | Den df |     F |       p |
+|:-----|-------:|-------:|------:|--------:|
+| QB   |      1 |   29.4 | 22.70 | \<0.001 |
+
+Test of equal means of QB.  
+Denominator df: Satterthwaite (fixed + smooth coefficients).
+
+`anova(fm)` answers another question: it tests the terms of the model,
+not the means at a pressure.
 
 For gaussian fits the tests are t tests with Satterthwaite df (next
 section), and
@@ -350,11 +430,10 @@ fixed terms `A + A:t` (the straight lines) itself.
 [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html).** With the
 random effects as `s(., bs = "re")` terms,
 [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) reaches the same REML
-fit, and predictmeans gives the same differences and standard errors.
-Only the df differ: [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) has
-the residual df,
-[`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-the df of the whole-plot comparison:
+fit, and predictmeans gives the same differences, standard errors and
+(nearly) the same Satterthwaite df, those of the whole-plot comparison.
+mgcv’s own summaries and emmeans use the residual df
+(`df_method = "residual"` here):
 
 ``` r
 
@@ -365,11 +444,11 @@ fgam <- gam(y ~ A + s(t, by = A, bs = "os", k = 6) + s(Block, bs = "re") + s(BA,
 pg <- predictmeans(fgam, "A", covariate = c(t = 5), adj = "none")
 data.frame(pair = paste(pm$pairs$level1, pm$pairs$level2), estimate = pm$pairs$estimate,
            se_semireg = pm$pairs$std.error, se_gam = pg$pairs$std.error,
-           df_semireg = pm$pairs$df, df_gam = pg$pairs$df) |> format(digits = 3)
-#>    pair estimate se_semireg se_gam df_semireg df_gam
-#> 1 a1 a2  -0.0618      0.199  0.199       17.6    166
-#> 2 a1 a3  -0.3415      0.199  0.199       17.4    166
-#> 3 a2 a3  -0.2797      0.200  0.200       17.7    166
+           df_semireg = pm$pairs$df, df_gam = pg$pairs$df, df_residual = fgam$df.residual) |> format(digits = 3)
+#>    pair estimate se_semireg se_gam df_semireg df_gam df_residual
+#> 1 a1 a2  -0.0618      0.199  0.199       17.6   17.6         166
+#> 2 a1 a3  -0.3415      0.199  0.199       17.4   17.4         166
+#> 3 a2 a3  -0.2797      0.200  0.200       17.7   17.7         166
 ```
 
 The df matter. In 1000 simulated split plots like this one
@@ -379,7 +458,11 @@ covered as follows; every fitter gave the same standard errors:
 | fitter | the three differences at t = 5 | mean of a1 at t = 5 | df |
 |----|----|----|----|
 | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md), [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md) | 0.94-0.96 | 0.94 | 16 and 12 |
-| [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), `gamm4()` | 0.93-0.94 | 0.92 | 165-180 |
+| [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), `gamm4()` on the residual df | 0.93-0.94 | 0.92 | 165-180 |
+
+(The `gam` part of [`gamm()`](https://rdrr.io/pkg/mgcv/man/gamm.html)
+and `gamm4()` does not hold the random effects, so predictmeans still
+has only the residual df there.)
 
 **Which differences between curves are needed?** In `s(x, f1*f2)` the
 curves are a common curve plus deviation curves for `f1`, `f2` and
@@ -730,9 +813,9 @@ advice(semipred(fc2, "A:G", "x"))$id
 # (positions in the table of curves, or labels)
 rS <- with(subset(dc, G == "S"), c(max(tapply(x, A, min)), min(tapply(x, A, max))))
 dcS <- semipred(fc2, "A:G", "x", contr = c("L:S", "E:S"), at = seq(rS[1], rS[2], length.out = 40))
-dcS$settings$test
+print(dcS$settings$test, digits = 2)
 #>   statistic              method points p.value
-#> 1  12.14755 max-|t| (simulated)     40   8e-04
+#> 1        12 max-|t| (simulated)     40 0.00076
 ```
 
 Within one group the comparison is free of the confounding: its points
@@ -848,10 +931,10 @@ predictmeans(fp, "g", covariate = c(x = 1.5))$means[c("g", "estimate", "std.erro
 | A designed experiment (blocks, plots, subjects, crossed or nested effects) with curves | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | smoothing variances by REML with the design’s; means and differences with the design’s df; derivatives, simultaneous bands, tests of equal curves and of each smooth ([`anova()`](https://rdrr.io/r/stats/anova.html)) |
 | As above, with counts (negative binomial, zero inflation), proportions (beta) or AR1 errors | [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md) | glmmTMB’s families and covariance structures, the same df; slower |
 | A field trial with a spatial trend | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) with `bs = "lvis"` or `"pspline2d"` ([`?spatial_splines`](https://dongwenluo.github.io/predictmeans/reference/spatial_splines.md)) | checked against Genstat; the same bases fit the same model in [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), `gamm4()` and brms |
-| Many observations, independent | [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), or [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) for very large data | fast; the residual df are right when the observations are independent; [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) slows down with a random effect of many levels |
+| Many observations, independent | [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html), or [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) for very large data | fast; [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) slows down with a random effect of many levels |
 | [`te()`](https://rdrr.io/pkg/mgcv/man/te.html)/[`ti()`](https://rdrr.io/pkg/mgcv/man/te.html), soap film, location-scale families | [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) | not available in [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) |
 | A monotone or convex curve | [`scam::scam()`](https://rdrr.io/pkg/scam/man/scam.html) | shape constraints |
-| A Bayesian fit | brms or `rstanarm::stan_gamm4()` | [`s()`](https://rdrr.io/pkg/mgcv/man/s.html) with mgcv’s bases, or semireg’s |
+| A Bayesian fit | brms or [`rstanarm::stan_gamm4()`](https://mc-stan.org/rstanarm/reference/stan_gamm4.html) | [`s()`](https://rdrr.io/pkg/mgcv/man/s.html) with mgcv’s bases, or semireg’s |
 
 Time for one smooth and a random intercept of 50 groups (one core):
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)

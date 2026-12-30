@@ -273,7 +273,7 @@ heritability(fm, "Variety", method = "all")
 #>       piepho   0.7375        NA       NA        NA
 #>        oakey   0.7375        NA       NA        NA
 #>  reliability   0.4916        NA       NA        NA
-#>    simulated   0.7553        NA       NA        NA
+#>    simulated   0.7570        NA       NA        NA
 #> 
 #> Simulated form: Monte Carlo SE 0.0029 (10000 draws; nsim for more).
 # \donttest{

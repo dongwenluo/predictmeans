@@ -98,7 +98,7 @@ with(both, c(mean = max(abs(estimate - emmean)), SE = max(abs(std.error - SE)),
 ```
 
     ##         mean           SE           df 
-    ## 1.421085e-14 1.243450e-14 4.230444e-04
+    ## 1.421085e-14 1.598721e-14 4.230354e-04
 
 The means and SEs are equal; the df differ in the fifth digit.
 predictmeans computes Kenward-Roger with the observed information of the
@@ -125,7 +125,7 @@ c(estimate = max(abs(pp$estimate - ep$estimate[k])), p.adj = max(abs(pp$p.adj - 
 ```
 
     ##     estimate        p.adj 
-    ## 0.000000e+00 4.606866e-08
+    ## 1.776357e-15 4.606783e-08
 
 ## Counts on the response scale (glm)
 

@@ -237,7 +237,9 @@ estimates correlations.</p>
 <dd><p>The residual structures of <code>lme</code> and <code>gls</code> are
     written from the fit: variance functions (<code>varIdent</code>, <code>varPower</code>, <code>varExp</code>, <code>varFixed</code>) in
     the error variance, correlations (<code>corAR1</code>, <code>corCAR1</code>, <code>corCompSymm</code>, <code>corSymm</code>) in the
-    notes.</p></dd>
+    notes. Random terms over the levels of a factor, <code>(0 + time | id)</code> and the <code><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag()</a></code>, <code>cs()</code> and
+    <code>ar1()</code> terms of <span class="pkg">lme4</span> 2.0, are written as a direct product: independent between the levels of
+    <code>id</code>, with one covariance matrix over those of <code>time</code>.</p></dd>
 
   <dt><code>dwreml</code></dt>
 <dd><p>Any variance structure of the random terms and the residual, as a direct product of one matrix
@@ -251,9 +253,10 @@ estimates correlations.</p>
 
   <dt><code>glmmTMB</code></dt>
 <dd><p>Families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta and tweedie; covariance
-    structures us, diag, homdiag, cs and homcs. The zero-inflation model (logit of the probability of a structural
-    zero) and the dispersion model (log of the dispersion parameter as <code><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma()</a></code> of the fit gives it: theta for
-    nbinom2) are linear predictors with coefficients \(\beta^{zi}\), \(\beta^{disp}\).</p></dd>
+    structures us, diag, homdiag, cs, homcs, and for the levels of a factor also ar1, hetar1, toep and homtoep. The
+    zero-inflation model (logit of the probability of a structural zero) and the dispersion model (log of the
+    dispersion parameter as <code><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma()</a></code> of the fit gives it: theta for nbinom2) are linear predictors with
+    coefficients \(\beta^{zi}\), \(\beta^{disp}\).</p></dd>
 
   <dt><code>polr</code>, <code>clm</code>, <code>clmm</code>, <code>multinom</code></dt>
 <dd><p>Ordinal fits (<code>clm</code> without nominal or scale

@@ -789,12 +789,15 @@ flat-prior Weibull fit against
   fits and stratified
   [`survreg()`](https://rdrr.io/pkg/survival/man/survreg.html) fits have
   none.
-- brms `cox()` models give hazard ratios and survival curves from their
-  spline baseline hazard, up to the spline’s upper boundary; a Weibull
-  shape or log-normal sigma modelled by predictors gives no curves. The
+- brms
+  [`cox()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
+  models give hazard ratios and survival curves from their spline
+  baseline hazard, up to the spline’s upper boundary; a Weibull shape or
+  log-normal sigma modelled by predictors gives no curves. The
   proportional-hazards checks are for
   [`coxph()`](https://rdrr.io/pkg/survival/man/coxph.html) fits; brms
-  fits are checked with `pp_check()`.
+  fits are checked with
+  [`pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html).
 - The SAS comparison covers the frequentist models. The brms results are
   checked against their closed forms per draw,
   [`integrate()`](https://rdrr.io/r/stats/integrate.html), and

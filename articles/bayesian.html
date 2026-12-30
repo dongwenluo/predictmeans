@@ -188,7 +188,7 @@ Bayesian classes need a <code><a href="../reference/pm_draws.html">pm_draws()</a
 rstanarm’s models are compiled already, so the fit takes seconds (brms
 compiles each model first, then the calls are the same):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">stan_glmer</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">incidence</span>, <span class="va">size</span> <span class="op">-</span> <span class="va">incidence</span><span class="op">)</span> <span class="op">~</span> <span class="va">period</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">herd</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu">lme4</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lme4/man/cbpp.html" class="external-link">cbpp</a></span>,</span>
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mc-stan.org/rstanarm/reference/stan_glmer.html" class="external-link">stan_glmer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">incidence</span>, <span class="va">size</span> <span class="op">-</span> <span class="va">incidence</span><span class="op">)</span> <span class="op">~</span> <span class="va">period</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">herd</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu">lme4</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lme4/man/cbpp.html" class="external-link">cbpp</a></span>,</span>
 <span>                  family <span class="op">=</span> <span class="va">binomial</span>, chains <span class="op">=</span> <span class="fl">4</span>, iter <span class="op">=</span> <span class="fl">2000</span>, refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">pm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"period"</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pm</span><span class="op">)</span></span></code></pre></div>
@@ -781,7 +781,7 @@ same way: each point of a curve, or each slope, is a row of the K
 matrix, so the draws give it. Incidence against herd size, by period,
 from a model with that covariate:</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_s</span> <span class="op">&lt;-</span> <span class="fu">stan_glmer</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">incidence</span>, <span class="va">size</span> <span class="op">-</span> <span class="va">incidence</span><span class="op">)</span> <span class="op">~</span> <span class="va">period</span> <span class="op">+</span> <span class="va">size</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">herd</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu">lme4</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lme4/man/cbpp.html" class="external-link">cbpp</a></span>,</span>
+<code class="sourceCode R"><span><span class="va">fit_s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mc-stan.org/rstanarm/reference/stan_glmer.html" class="external-link">stan_glmer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">incidence</span>, <span class="va">size</span> <span class="op">-</span> <span class="va">incidence</span><span class="op">)</span> <span class="op">~</span> <span class="va">period</span> <span class="op">+</span> <span class="va">size</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">herd</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu">lme4</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lme4/man/cbpp.html" class="external-link">cbpp</a></span>,</span>
 <span>                    family <span class="op">=</span> <span class="va">binomial</span>, chains <span class="op">=</span> <span class="fl">4</span>, iter <span class="op">=</span> <span class="fl">2000</span>, refresh <span class="op">=</span> <span class="fl">0</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/covariatemeans.html">covariatemeans</a></span><span class="op">(</span><span class="va">fit_s</span>, <span class="st">"period"</span>, covariate <span class="op">=</span> <span class="st">"size"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
@@ -888,7 +888,7 @@ reports the largest Rhat, the smallest bulk and tail effective sample
 sizes and divergent transitions; <code><a href="../reference/residplot.html">residplot()</a></code> draws the
 trace and the density of each coefficient by chain. Checks of the model
 itself (does it reproduce the data?) are posterior predictive checks,
-<code>pp_check()</code> of brms and rstanarm.</p>
+<code><a href="https://mc-stan.org/bayesplot/reference/pp_check.html" class="external-link">pp_check()</a></code> of brms and rstanarm.</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_check.html">pm_check</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Checks of a stanreg model (56 observations)</span></span>
@@ -920,7 +920,7 @@ quantiles of the limits (fewer than 1,000).</p>
 <h2 id="survival-models-brms">Survival models (brms)<a class="anchor" aria-label="anchor" href="#survival-models-brms"></a>
 </h2>
 <p>brms survival families (<code>weibull()</code>,
-<code>lognormal()</code>, <code>exponential()</code> with
+<code>lognormal()</code>, <code><a href="https://mc-stan.org/rstanarm/reference/priors.html" class="external-link">exponential()</a></code> with
 <code>cens()</code>, and <code>cox()</code>) give means on the log-time
 scale, time ratios and, for Weibull and exponential models, hazard
 ratios exp(-k d) computed per draw with that draw’s shape k.
@@ -952,9 +952,9 @@ zero-inflated and hurdle families (overall means with
 <code>categorical()</code> (class probabilities) and
 <code>mixture()</code> (the overall mean); no multivariate or non-linear
 formulas, no smooths or special terms. rstanarm:
-<code>stan_glm()</code>, <code>stan_glmer()</code>,
-<code>stan_lmer()</code>, <code>stan_lm()</code>, the <code>.nb</code>
-versions and <code>stan_aov()</code>. MCMCglmm: gaussian, poisson,
+<code><a href="https://mc-stan.org/rstanarm/reference/stan_glm.html" class="external-link">stan_glm()</a></code>, <code><a href="https://mc-stan.org/rstanarm/reference/stan_glmer.html" class="external-link">stan_glmer()</a></code>,
+<code><a href="https://mc-stan.org/rstanarm/reference/stan_glmer.html" class="external-link">stan_lmer()</a></code>, <code><a href="https://mc-stan.org/rstanarm/reference/stan_lm.html" class="external-link">stan_lm()</a></code>, the <code>.nb</code>
+versions and <code><a href="https://mc-stan.org/rstanarm/reference/stan_lm.html" class="external-link">stan_aov()</a></code>. MCMCglmm: gaussian, poisson,
 binary and ordinal models with random intercepts, <code>us()</code> and
 <code>idh()</code> structures, one response (give the data:
 <code>fit$data &lt;- d</code>).</li>
@@ -978,7 +978,7 @@ population means and the marginal survival curves equal
 <code><a href="https://rdrr.io/r/stats/integrate.html" class="external-link">integrate()</a></code> for every draw; that the variance components
 equal brms’ <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code>; that the overall means of
 zero-inflated and hurdle models and the class probabilities of
-cumulative ones equal brms’ <code>posterior_epred()</code>; that each
+cumulative ones equal brms’ <code><a href="https://mc-stan.org/rstantools/reference/posterior_epred.html" class="external-link">posterior_epred()</a></code>; that each
 draw’s R² equals <code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code> of a glmmTMB
 fit held at that draw’s parameters; and that flat-prior fits agree with
 <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph()</a></code> and <code><a href="https://rdrr.io/pkg/survival/man/survreg.html" class="external-link">survreg()</a></code>.</p>

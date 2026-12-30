@@ -102,7 +102,9 @@ distribution: gaussian, binomial, Poisson, Gamma; also <code><a href="https://rd
 <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code> or <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code> (random intercepts, one row per
 observation; Type II Wald chi-square; its <code>permlist</code> gives bootstrap p-values of the latent pairs in
 <code><a href="predictmeans.html">predictmeans()</a></code>). Responses of <code>lme</code> and <code>gls</code> models are simulated from
-the null model's covariance of the data (random effects, correlation and variance structures).</p></dd>
+the null model's covariance of the data (random effects, correlation and variance structures).
+<code><a href="semireg.html">semireg</a></code> and <code><a href="semireg_tmb.html">semireg_tmb</a></code> fits: the null model keeps the smooths, whose random
+coefficients are drawn anew.</p></dd>
 
 
 <dt id="arg-nsim">nsim<a class="anchor" aria-label="anchor" href="#arg-nsim"></a></dt>
@@ -171,14 +173,14 @@ Like the likelihood-ratio test it relies on the model: with overdispersed counts
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435752 NA -23.69685  -6.9698138</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4   0 - 0.6      0    0.6 -44.000000  4.435752 NA -53.65647 -34.3435297</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 NA -32.96683 -16.0331673</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 NA -18.51943   0.1860921</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 NA -18.51942   0.1860877</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic p.value p.adj      lsd  p.method</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 -4.396098    0.01  0.01 9.823632 bootstrap</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 -7.852859    0.01  0.01 9.153926 bootstrap</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 -3.456761    0.01  0.01 8.363520 bootstrap</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 -9.919400    0.01  0.01 9.656470 bootstrap</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 -5.523302    0.01  0.01 8.466833 bootstrap</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -2.066542    0.06  0.06 9.352759 bootstrap</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -2.066542    0.06  0.06 9.352754 bootstrap</span>
 <span class="r-in"><span>  <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

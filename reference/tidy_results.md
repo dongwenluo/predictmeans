@@ -142,7 +142,7 @@ printed `<1e-04`); the others are unrounded.
 #> 3                  residual 177.0831  37.33237 121.82724  280.9241
   tidy(anova(fm))
 #>            term  statistic df1       df2      p.value
-#> 1   (Intercept) 245.137360   1  4.999855 1.932331e-05
+#> 1   (Intercept) 245.137360   1  4.999855 1.932330e-05
 #> 2         nitro  37.685704   3 45.000136 2.457563e-12
 #> 3       Variety   1.485341   2 10.000010 2.723867e-01
 #> 4 nitro:Variety   0.302824   6 45.000136 9.321985e-01

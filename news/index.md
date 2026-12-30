@@ -31,6 +31,179 @@
   without `DDFM=KR`), `type = "conditional"` those of 1.x. ML fits,
   `glmer` and `glmmTMB` fits are as before.
 
+- **Default changed: [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html),
+  [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) and `scam()` fits
+  with random effects** (`s(g, bs = "re")`, `bs = "fs"`) now get
+  Satterthwaite df, one for each mean and comparison, in every function.
+  The residual df used before (as in mgcv and emmeans; z tests for
+  counts and binary data) are far too many when a comparison rests on a
+  few blocks or whole plots: with 4 blocks 9 to 11% of true null
+  hypotheses of a whole-plot treatment were rejected at 5%, now 4 to 7%.
+  Estimates and standard errors are unchanged, and so are fits without
+  random effects. `df_method = "residual"` gives the residual df; the
+  advice `gam_residual_df` then says when they matter.
+
+- **Covariates far from 0 (raw years such as 2021) or in large or small
+  units** gave wrong standard errors in some model classes, without a
+  word (also in 2.0.2). The same model on the centred covariate was
+  right. Now both give the same:
+
+  - [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html): lme4’s own
+    covariance is wrong there (in an example with years 2016 to 2023 the
+    SE of a slope was half of the right one, those of pairs of means off
+    by up to 6%); predictmeans now computes it accurately itself.
+  - [`aov()`](https://rdrr.io/r/stats/aov.html) with `Error()`: the part
+    of the covariate between the blocks was lost, so SEs of means and
+    pairs were too large.
+  - `glmmTMB()`: its covariance is wrong with a covariate in hundreds or
+    thousands (SEs of slopes half or double the right ones); recomputed
+    from its exact gradients.
+  - `polr()`: SEs then come from the exact information (its own were
+    wrong by any factor), also with `model = FALSE` and with a term that
+    `polr()` drops. Without the data (removed since) predictmeans stops.
+  - `polr()`, [`multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html)
+    and `glmmTMB()` can also stop short of the maximum there: the advice
+    `optimum_not_reached` now says so, by how much, and to centre the
+    covariate.
+  - `clmm()`: its standard errors cannot be repaired; predictmeans stops
+    and says to centre the covariate.
+  - [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+    of [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) fits: the
+    SEs and z values of the coefficients were lme4’s.
+  - [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md)
+    of `glmmTMB()` fits: SEs were a few percent off.
+  - [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md)
+    of [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) and
+    `glmmTMB()` fits warns there (its refits can stop short and give
+    wrong distances, mostly too large), and
+    [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+    of a [`coxph()`](https://rdrr.io/pkg/survival/man/coxph.html) fit
+    says that the test of a term such as `A:year` depends on the origin.
+
+- **[`multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html) fits with
+  several covariates of different size could have standard errors far
+  too small** (also in 2.0.2), with ordinary covariates too: nnet’s
+  covariance leaves out directions of small information. In an example
+  with a temperature, a moisture between 0.1 and 0.16 and a rare class,
+  SEs were half or a sixtieth of the right ones. predictmeans now
+  inverts the whole information, in every function. Other fits are
+  unchanged.
+
+- [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md)
+  of GEE fits (`geeglm()`) uses the model-based covariance of the
+  coefficients (Preisser and Qaqish 1996). The robust one is singular,
+  or nearly, with few clusters: distances of 12,000, or negative ones.
+
+- [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md)
+  warns when some of its refits fail and says why; until now their
+  distances were NA without a word. `glmmTMB()` fits whose dispersion
+  runs far beyond its limit (no overdispersion) could have standard
+  errors a few percent off, from rounding error in glmmTMB’s covariance;
+  where its search stopped far from the maximum they are now those given
+  the variance estimates, and the advice says so. A variance of a
+  [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) or `glmmTMB()`
+  fit that the search leaves at 1e-15 instead of 0 counts as zero in
+  [`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md),
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+  their advice and
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  (below a millionth of the residual variance on the link scale), in
+  every family. A `glmmTMB()` fit that stopped short of its maximum is
+  named by every function that shows its variances, and
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  of a fit with raw years keeps the SEs of the other variances when one
+  is 0. Standard errors that may be wrong because of a covariate far
+  from 0 are named in the advice of every result (`vcov_far_covariate`),
+  not only in a message the first time.
+
+- Small corrections:
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  gives the Box-Cox line also for
+  [`lm()`](https://rdrr.io/r/stats/lm.html) fits whose weights are all
+  equal, and its spread test no longer ranks the rounding errors of
+  residuals that are 0
+  ([`quantreg::rq()`](https://rdrr.io/pkg/quantreg/man/rq.html));
+  [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  shows the offset of a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit by its own name.
+
+- [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  of [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) fits with prior
+  `weights` simulated every observation with the same variance (lme4’s
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html) ignores the
+  weights), so its p-values were wrong when the weights differ. They are
+  now drawn with variance sigma^2/w. The same for the envelope of
+  [`residvariogram()`](https://dongwenluo.github.io/predictmeans/reference/residvariogram.md)
+  and the bootstrap of
+  [`heritability()`](https://dongwenluo.github.io/predictmeans/reference/heritability.md).
+
+- Tests of the smooths and random effects of binomial
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits with a `cbind(successes, failures)` response, and of
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits of proportions with the trials as `weights`, were wrong
+  ([`anova()`](https://rdrr.io/r/stats/anova.html),
+  `varcomp(test = TRUE)`): the model without the term was fitted with
+  the wrong number of trials, so p-values were near 0
+  ([`cbind()`](https://rdrr.io/r/base/cbind.html)) or 1 (proportions)
+  whatever the data. The other two ways to write the response were
+  right; now all four agree.
+
+- Permutation tests of mixed models refitted to each permuted data set
+  ([`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+  and
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  and
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  with its `permlist`): a statistic equal to the observed one could
+  count as smaller, because the optimiser stops at slightly different
+  points. Statistics within 0.1% of the observed one now count as equal.
+  This matters with few distinct permutations; otherwise p-values change
+  by less than 0.001.
+
+- [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits (gaussian): SEs of curves with `unconditional = TRUE`, and
+  Satterthwaite df and variance component SEs of fits with random
+  slopes, could now and then be wrong by any amount without a word
+  (seen: SEs of 5.9 instead of 0.85; also in 2.0.2). lme4’s stored
+  deviance function read memory that R (seen in 4.4) had given to
+  another object. Estimates and ordinary SEs do not use it. If you used
+  one of these with R 4.4, rerun it.
+
+- `semipred(band = "simultaneous")`: `p.adj` is now below 0.05 exactly
+  where the band leaves out 0. The p-value counted the 10,000 simulated
+  draws, the band’s critical value lies between two of them, so a
+  p-value very close to 0.05 could contradict the band (also in 2.0.2).
+  The bands do not change; the p-values change by less than 0.0001.
+
+- [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+  and
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  of `glmmTMB()` fits of proportions with the trials as `weights` took
+  every proportion as one trial: wrong quantile residuals, and with them
+  the checks of outliers, normality and equal variances. They now equal
+  those of the same fit with
+  [`cbind()`](https://rdrr.io/r/base/cbind.html).
+
+- [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  of `glmmTMB()` fits of proportions with the trials as `weights`
+  counted the trials twice in the refits, so its p-values were wrong;
+  they now equal those of the
+  [`cbind()`](https://rdrr.io/r/base/cbind.html) form.
+
+- The mixed model inside a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  or
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fit (`fit$semer`) is no longer refitted from its formula, which holds
+  only the names of the smooths: `CookD(fit$semer)`,
+  `bootmodels(fit$semer)` and
+  [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md)
+  lost the smooths without a word and now stop and say what to use (the
+  fit itself, see New features). `simulate(fit$semer)` of a gaussian fit
+  had the same fault and now draws from the fitted model.
+
 - [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
   of `gam` and `bam` fits treated the smooth’s coefficients as fixed
   effects, so tests of the parametric terms were far too conservative or
@@ -98,6 +271,14 @@
   probabilities (multinomial and non-parallel ordinal fits) now have
   these differences too: the `response` columns of the pairs with the
   default `mean_type = "prob"`, margins included.
+
+- Pairs of
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  means that average over an empty cell (also in 2.0.2) compared
+  different cells: with no data for `a1:b2`, `a1 - a2` was a1 at b1
+  against a2 averaged over b1 and b2, although the warning said that
+  pairs use the cells both means have. They now do, as for every other
+  model, and the tables have the column `over`. Means are unchanged.
 
 - [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
   and
@@ -644,7 +825,8 @@
   likelihood (REML) with it at 0 is at least as good; the output then
   says that the fit is singular. The fit itself is not changed.
 
-- **[`diag()`](https://rdrr.io/r/base/diag.html), `cs()` and `ar1()`
+- **[`diag()`](https://rdrr.io/r/base/diag.html),
+  [`cs()`](https://paulbuerkner.com/brms/reference/cs.html) and `ar1()`
   terms of [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html)** (lme4
   2.0 and later; also in 2.0.2) were read as unstructured covariance
   matrices.
@@ -659,7 +841,7 @@
     for `diag(hom = TRUE)`, 17 instead of 72 to 135 for days in an
     `ar1()` model of the `sleepstudy` data. The SEs changed by about 1 %
     or less. Satterthwaite df stopped for `ar1()` and were wrong for
-    `cs()`.
+    [`cs()`](https://paulbuerkner.com/brms/reference/cs.html).
   - [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
     gave NA or wrong rows. It now has the variance (one row, `id.var`,
     with `hom = TRUE`) and the correlation (`cor.id`), with SEs, limits
@@ -669,8 +851,9 @@
     permuted with a wrong covariance when a structured term of the null
     model is part of an unstructured one, and refused some nested models
     (`(1 | g)` within `cs(0 + f | g)`).
-  - A `cs()` fit that lme4 returns without estimates (NaN; the
-    correlation near 1) stops with what to do.
+  - A [`cs()`](https://paulbuerkner.com/brms/reference/cs.html) fit that
+    lme4 returns without estimates (NaN; the correlation near 1) stops
+    with what to do.
 
 - **Random slopes with a correlation of ±1** (`(x | id)` in
   [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) and
@@ -730,6 +913,14 @@
   (p-value NA, not counted in the adjustment), and they share a letter;
   advice `pairs_equal_by_model`.
 
+- [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  and
+  [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md):
+  when the plot could not be drawn (a warning says so), the result lost
+  its class and its advice;
+  [`print()`](https://rdrr.io/r/base/print.html) then showed a plain
+  list.
+
 ### Changes to the result tables
 
 - [`print()`](https://rdrr.io/r/base/print.html) of a
@@ -770,6 +961,113 @@
   0.0000.
 
 ### New features
+
+- **Contrasts and joint tests of
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  and
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits**: `contrastmeans(fit, "A", ...)` and `pm_joint(fit, "A")` now
+  take these fits, smooths included, with the rules of the pairs of
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md):
+  Kenward-Roger where the smooths cancel, Satterthwaite where they do
+  not, the strata’s df for generalized fits. They also take the (saved)
+  result, so means at any value of the covariate can be compared:
+  `contrastmeans(predictmeans(fit, "A", covariate = c(x = 5)), "trt.vs.ctrl")`.
+  In simulated split plots with 4 blocks the tests at 5% rejected 4.5 to
+  5.4% of true hypotheses; the Wald test of the same model fitted by
+  [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) 8.8%.
+
+- **[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  of
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  and
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits takes `weights` and `average = "response"`**, as for other models
+  (they stopped): means weighted by the data’s frequencies, by your
+  weights or over the data rows (`weights = "rows"`), and averages of
+  back-transformed cells. The pairs have the differences of the
+  back-transformed means with their limits
+  (`equivalence_scale = "response"` tests them), also in
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  of a result. For zero-inflated
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits `mean_type = "overall"` gives the overall means (1 - pi) mu,
+  zeros included.
+
+- **[`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+  [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md),
+  [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md)
+  and [`simulate()`](https://rdrr.io/r/stats/simulate.html) take
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  and
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits.** Every refit keeps the smooths and estimates their smoothing
+  parameters again; the tests are those of the fixed effects in
+  `anova(fit)`. `simulate(fit, nsim)` draws new blocks, plots and
+  observations around the estimated curves, or new curves too
+  (`smooths = "new"`).
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  of a count or binary
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit with a variance at 0 now has the SEs of the others.
+
+- [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  writes random terms over the levels of a factor: `(0 + time | id)`,
+  the `ar1()`, [`cs()`](https://paulbuerkner.com/brms/reference/cs.html)
+  and [`diag()`](https://rdrr.io/r/base/diag.html) terms of lme4 2.0,
+  and `ar1`, `hetar1`, `toep` and `homtoep` of glmmTMB (they stopped).
+
+- Clear messages where a smooth cannot be used: means,
+  [`df_term()`](https://dongwenluo.github.io/predictmeans/reference/df_term.md),
+  [`pm_equation()`](https://dongwenluo.github.io/predictmeans/reference/pm_equation.md)
+  and
+  [`permlmer()`](https://dongwenluo.github.io/predictmeans/reference/permlmer.md)
+  of `glmmTMB()` fits with its own
+  [`s()`](https://paulbuerkner.com/brms/reference/s.html) terms stop and
+  print the
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  call to use, and
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md),
+  [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  and other tables call such a term by its name, not `dummy`;
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  stops for `bs = "ad"` and `bs = "sz"` with the smooths to use instead.
+
+- Results from the mixed model inside a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit (`contrastmeans(fit$semer, ...)` instead of
+  `contrastmeans(fit, ...)`) now say that the smooths are left out
+  (advice `smooths_left_out`). There they are random effects held at 0,
+  so with a curve for each treatment the differences are those of the
+  straight-line parts only: in an example 0.27 (p = 0.25) where the fit
+  gives 0.71 (p = 0.01) and the truth is 0.78. Also in
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
+  [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md),
+  [`covariatemeans()`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md)
+  and
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md);
+  use the fit itself.
+
+- **Differences of more than two curves**:
+  `semipred(contr = "pairwise")` compares all pairs of the curves of a
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  or
+  [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fit, `"trt.vs.ctrl"` and the other families of
+  [`contrast_family()`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md)
+  work too, and weights that sum to 0 give any contrast of three or more
+  curves (`contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))`).
+  Each contrast has the numbers of its own call; with
+  `band = "simultaneous"` one band and one `p.adj` hold over all points
+  of all contrasts, and `settings$test` has a test for each contrast,
+  alone (`p.value`) and adjusted (`p.adj`). Also for slopes (`deriv`),
+  surfaces, ratios and the response scale;
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws a panel for each. `covariatemeans(contr = )` still compares two
+  lines.
+
+- Simultaneous bands of curves are up to 2.5 times faster when the
+  points have different df (the same numbers).
 
 - **Several responses in one fit**:
   [`lm()`](https://rdrr.io/r/stats/lm.html) and
@@ -2439,19 +2737,19 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
   with t tests before, now stop with a message.
   [`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html),
   [`VGAM::vglm()`](https://rdrr.io/pkg/VGAM/man/vglm.html) with
-  `multinomial()` and ordinal vglm fits with non-parallel slopes: the
-  class is a factor of the means, pairs within each class.
-  `mean_type = "prob"` (default): class probabilities on the logit
-  scale, back-transformed with limits inside 0-1, pairs as log odds
-  ratios (with two classes the same as a binomial glm); `"prob_diff"`:
-  differences of probabilities (as emmeans’ `mode = "prob"`); `"link"`:
-  the model’s linear predictors; `"mean_class"` for ordinal families.
-  Probabilities averaged over other factors on the probability scale;
-  delta-method SEs, z tests; advice on separation (a class absent at
-  some levels). Checked against emmeans; other functions stop for these
-  fits. Where the cumulative curves of a non-parallel fit cross
-  (negative probabilities), the means that use those points are NA with
-  a caution.
+  [`multinomial()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
+  and ordinal vglm fits with non-parallel slopes: the class is a factor
+  of the means, pairs within each class. `mean_type = "prob"` (default):
+  class probabilities on the logit scale, back-transformed with limits
+  inside 0-1, pairs as log odds ratios (with two classes the same as a
+  binomial glm); `"prob_diff"`: differences of probabilities (as
+  emmeans’ `mode = "prob"`); `"link"`: the model’s linear predictors;
+  `"mean_class"` for ordinal families. Probabilities averaged over other
+  factors on the probability scale; delta-method SEs, z tests; advice on
+  separation (a class absent at some levels). Checked against emmeans;
+  other functions stop for these fits. Where the cumulative curves of a
+  non-parallel fit cross (negative probabilities), the means that use
+  those points are NA with a caution.
 
 - [`ordinal::clm()`](https://rdrr.io/pkg/ordinal/man/clm.html) fits with
   nominal or scale effects (`nominal =`, `scale =`), refused before:
@@ -2515,7 +2813,7 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
   advice now points to it (or to a smooth `t2(row, col)` trend). New
   article “Spatial analysis of a field trial” (Slate Hall: variogram,
   AR1 x AR1 with and without a nugget, the
-  [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) trend).
+  [`t2()`](https://paulbuerkner.com/brms/reference/s.html) trend).
 
 - [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   of gaussian
@@ -2711,9 +3009,10 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
 - [`anova()`](https://rdrr.io/r/stats/anova.html) of
   [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   fits with tests of smooth variances, and joint tests of all blocks of
-  a smooth (a [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) term,
-  `lvis`/`pspline2d` components, the levels of `s(x, by = f)`; `joint =`
-  for own sets). Their p-values are conservative (simulation in
+  a smooth (a [`t2()`](https://paulbuerkner.com/brms/reference/s.html)
+  term, `lvis`/`pspline2d` components, the levels of `s(x, by = f)`;
+  `joint =` for own sets). Their p-values are conservative (simulation
+  in
   [`?anova.semireg`](https://dongwenluo.github.io/predictmeans/reference/anova.semireg.md));
   near your level use `joint_method = "bootstrap"`.
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
@@ -2723,8 +3022,8 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
 
 - Fits print a short account of the smooth terms (a
   [`te()`](https://rdrr.io/pkg/mgcv/man/te.html) term is fitted as
-  [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html); both are shown, and
-  kept in `attr(tidy(fit), "requested")`);
+  [`t2()`](https://paulbuerkner.com/brms/reference/s.html); both are
+  shown, and kept in `attr(tidy(fit), "requested")`);
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and other
@@ -2874,18 +3173,23 @@ Changes since 2.0.0 (CRAN, 2026-11-24).
   work on them too;
   [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
   gives the joint posterior region through 0 (contour probability
-  (b + 1) / (S + 1)). brms `cox()`, `cumulative()` (class probabilities
-  with `mean_type = "prob"`), zero-inflated and hurdle families (overall
-  means with `mean_type = "overall"`: the response averaged over the
-  cells, as brms’ `posterior_epred()`, and their ratios); random slopes
-  in `bias_adjust`,
+  (b + 1) / (S + 1)). brms
+  [`cox()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
+  [`cumulative()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
+  (class probabilities with `mean_type = "prob"`), zero-inflated and
+  hurdle families (overall means with `mean_type = "overall"`: the
+  response averaged over the cells, as brms’
+  [`posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html),
+  and their ratios); random slopes in `bias_adjust`,
   [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
   and marginal survival curves. brms Weibull, log-normal and exponential
   models: time and hazard ratios per draw, and
   [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
   curves (`marginal = TRUE`: averaged over the random effects). brms
-  `categorical()`: class probabilities as for `multinom` fits (with
-  `bias_adjust = TRUE`, averaged over the random effects); `mixture()`:
+  [`categorical()`](https://paulbuerkner.com/brms/reference/brmsfamily.html):
+  class probabilities as for `multinom` fits (with `bias_adjust = TRUE`,
+  averaged over the random effects);
+  [`mixture()`](https://paulbuerkner.com/brms/reference/mixture.html):
   the overall mean, and the means of ordered components. MCMCglmm:
   `us()` and `idh()` random structures, and ordinal fits (class
   probabilities of an observation).
@@ -3370,8 +3674,8 @@ shows 1.1.1 and 2.0 code side by side.
   [`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md):
   mgcv bases, `by =`, `s(x, f)` and `s(x, f1*f2)` deviation curves,
   `bs = "os"`, `bs = "ztps"`, `bs = "user"`,
-  [`t2()`](https://rdrr.io/pkg/mgcv/man/t2.html) tensor products, random
-  curves `(s(x) | g)`, glmmTMB covariance structures.
+  [`t2()`](https://paulbuerkner.com/brms/reference/s.html) tensor
+  products, random curves `(s(x) | g)`, glmmTMB covariance structures.
 - [`semipred()`](https://dongwenluo.github.io/predictmeans/reference/semipred.md):
   simultaneous bands, `deriv = 1, 2`, curve differences with a test,
   `bias_adjust`, `boundary`;

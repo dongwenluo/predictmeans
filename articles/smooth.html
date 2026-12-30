@@ -352,6 +352,51 @@ ultrafiltration rate from a pressure of about 1.2 upwards:</p>
 in the columns of <code>predictmeans()$pairs</code>, with
 <code>p.adj</code>: the share of the simulated maxima at least as large,
 below 0.05 exactly where the simultaneous band leaves out zero.</p>
+<p><strong>Three or more curves.</strong>
+<code>contr = "pairwise"</code> takes all pairs, and weights that sum to
+0 any contrast
+(<code>contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))</code>).
+The simultaneous band and <code>p.adj</code> then hold over all points
+of all contrasts, so nothing more is needed for the number of pairs.
+Below, four blocks and three treatments, of which <code>c</code> alone
+has another curve:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">d3</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, g <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span><span class="op">)</span><span class="op">)</span>, block <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d3</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">d3</span><span class="op">$</span><span class="va">x</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span><span class="op">*</span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="va">d3</span><span class="op">$</span><span class="va">g</span> <span class="op">==</span> <span class="st">"c"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">0</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">[</span><span class="va">d3</span><span class="op">$</span><span class="va">block</span><span class="op">]</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">d3</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.4</span><span class="op">)</span></span>
+<span><span class="va">f3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">x</span>, by <span class="op">=</span> <span class="va">g</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">block</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d3</span><span class="op">)</span></span>
+<span><span class="va">p3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">f3</span>, <span class="st">"g"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="st">"pairwise"</span>, band <span class="op">=</span> <span class="st">"simultaneous"</span><span class="op">)</span></span>
+<span><span class="va">p3</span></span>
+<span><span class="co">#&gt; 3 contrast(s) of the curves of 'g' along x</span></span>
+<span><span class="co">#&gt; 95% limits; adj.conf.*: 95% simultaneous band; Satterthwaite (fixed + smooth coefficients) df</span></span>
+<span><span class="co">#&gt; Curves equal along x? max |t| over the points of each contrast (simulated); p.adj: over all the contrasts; ranges: simultaneous band</span></span>
+<span><span class="co">#&gt;  contrast max |t| p.value p.adj  x where not 0                                </span></span>
+<span><span class="co">#&gt;  a - b    2.495   0.1537  0.3582 -                                            </span></span>
+<span><span class="co">#&gt;  a - c    5.664   0.0001  0.0001 1.0000 to 5.102 (&lt; 0); 7.5510 to 10.000 (&gt; 0)</span></span>
+<span><span class="co">#&gt;  b - c    7.472   0.0001  0.0001 0.8163 to 5.306 (&lt; 0); 6.9388 to 10.000 (&gt; 0)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  contrast      x estimate std.error  df conf.low conf.high adj.conf.low</span></span>
+<span><span class="co">#&gt;     a - b 0.0000   0.1709    0.2371 123  -0.2983    0.6401      -0.6114</span></span>
+<span><span class="co">#&gt;     a - b 0.2041   0.1328    0.2064 123  -0.2758    0.5414      -0.5484</span></span>
+<span><span class="co">#&gt;     a - b 0.4082   0.0920    0.1881 123  -0.2803    0.4643      -0.5287</span></span>
+<span><span class="co">#&gt;  adj.conf.high statistic p.value p.adj</span></span>
+<span><span class="co">#&gt;         0.9532    0.7209  0.4723     1</span></span>
+<span><span class="co">#&gt;         0.8140    0.6433  0.5212     1</span></span>
+<span><span class="co">#&gt;         0.7127    0.4892  0.6256     1</span></span>
+<span><span class="co">#&gt; ... 174 more rows: as.data.frame(x) gives the table.</span></span>
+<span><span class="co">#&gt; autoplot(x) draws the plot (layouts: ?autoplot.pm_curves).</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Advice:</span></span>
+<span><span class="co">#&gt; i Few levels for block (4): its variance is poorly estimated (often as</span></span>
+<span><span class="co">#&gt;   zero); consider it as a fixed effect if its levels are of interest.</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">p3</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="smooth-several-curves-1.png" alt="plot of chunk several-curves"><div class="figcaption">plot of chunk several-curves</div>
+</div>
+<p><code>p.value</code> tests one pair alone, <code>p.adj</code> allows
+for the three pairs. The smallest <code>p.adj</code> tests that all the
+curves are equal.</p>
 </div>
 <div class="section level2">
 <h2 id="which-smooths-sm_term">Which smooths: <code>sm_term</code><a class="anchor" aria-label="anchor" href="#which-smooths-sm_term"></a>
@@ -361,7 +406,7 @@ below 0.05 exactly where the simultaneous band leaves out zero.</p>
 smooth as labelled, a covariate (all its smooths) or a block name
 (<code>names(fm$u_lst)</code>). <code>settings$sm_term</code> records
 the blocks used:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span>, sm_term <span class="op">=</span> <span class="st">"s(pressure, by = QB)"</span><span class="op">)</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">sm_term</span></span>
 <span><span class="co">#&gt; [1] "s_pressure_QB200" "s_pressure_QB300"</span></span>
 <span><span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span>, sm_term <span class="op">=</span> <span class="st">"s(pressure):QB300"</span><span class="op">)</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">sm_term</span></span>
@@ -379,7 +424,7 @@ the ranges are printed with the result and kept in
 <code>significant</code> (here with a simultaneous band, which holds
 over the whole range at once). The table <code>slp$slopes</code> adds
 the t test of slope = 0:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">slp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span>, deriv <span class="op">=</span> <span class="fl">1</span>, band <span class="op">=</span> <span class="st">"simultaneous"</span><span class="op">)</span></span>
 <span><span class="va">slp</span><span class="op">$</span><span class="va">significant</span></span>
 <span><span class="co">#&gt;   level  from       to direction</span></span>
@@ -404,7 +449,7 @@ level.</p>
 means of the blood flow rates include the smooth (as
 <code><a href="../reference/semipred.html">semipred()</a></code> gives at the same pressure), at the mean
 pressure or at values given by name:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
@@ -431,15 +476,66 @@ pressure or at values given by name:</p>
 </tr>
 </tbody>
 </table>
-<p>Means at pressure = 1.538.<br>
+<p>Each mean: covariates at their mean.<br>
+Means at pressure = 1.538.<br>
 Degrees of freedom of the means (Satterthwaite (fixed + smooth
 coefficients)): 29.3 to 29.5 (mean 29.4); of the pairs: 29.4.<br>
 SED: 1.38; LSD (5%): 2.81.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pressure <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span>
 <span><span class="co">#&gt;    QB estimate std.error       df conf.low conf.high estimable</span></span>
 <span><span class="co">#&gt; 1 200 36.30263 0.9244872 36.54526 34.42865  38.17660      TRUE</span></span>
 <span><span class="co">#&gt; 2 300 38.81293 0.9262742 36.79462 36.93576  40.69009      TRUE</span></span></code></pre></div>
+<p>Contrasts of these means and the joint test that they are equal take
+the fit, or the result for means at another value of the covariate:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pm1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pressure <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/contrastmeans.html">contrastmeans</a></span><span class="op">(</span><span class="va">pm1</span>, <span class="st">"pairwise"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Contrast</th>
+<th align="right">Estimate</th>
+<th align="right">SE</th>
+<th align="right">df</th>
+<th align="right">Lower 95%</th>
+<th align="right">Upper 95%</th>
+<th align="right">p</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">200 - 300</td>
+<td align="right">-2.51</td>
+<td align="right">1.31</td>
+<td align="right">36.7</td>
+<td align="right">-5.16</td>
+<td align="right">0.14</td>
+<td align="right">0.063</td>
+</tr></tbody>
+</table>
+<p>Degrees of freedom: Satterthwaite (fixed + smooth
+coefficients).<br>
+Contrasts at pressure = 1.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pm_joint.html">pm_joint</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Term</th>
+<th align="right">Num df</th>
+<th align="right">Den df</th>
+<th align="right">F</th>
+<th align="right">p</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">QB</td>
+<td align="right">1</td>
+<td align="right">29.4</td>
+<td align="right">22.70</td>
+<td align="right">&lt;0.001</td>
+</tr></tbody>
+</table>
+<p>Test of equal means of QB.<br>
+Denominator df: Satterthwaite (fixed + smooth coefficients).</p>
+<p><code>anova(fm)</code> answers another question: it tests the terms
+of the model, not the means at a pressure.</p>
 <p>For gaussian fits the tests are t tests with Satterthwaite df (next
 section), and <code><a href="../reference/semipred.html">semipred()</a></code> uses the same df for its bands
 (column <code>df</code>); generalized fits get the df of the design’s
@@ -462,7 +558,7 @@ that involve random effects), from the variance components of the design
 with the smoothing parameters held at their estimates; in simulations
 normal-based tests rejected a true null hypothesis too often, and normal
 bands of the curves covered 0.91 instead of 0.95.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">11</span><span class="op">)</span></span>
 <span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a1"</span>, <span class="st">"a2"</span>, <span class="st">"a3"</span><span class="op">)</span><span class="op">)</span>, Block <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sp</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">sp</span><span class="op">$</span><span class="va">t</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span><span class="op">[</span><span class="va">sp</span><span class="op">$</span><span class="va">A</span><span class="op">]</span><span class="op">*</span><span class="va">sp</span><span class="op">$</span><span class="va">t</span><span class="op">/</span><span class="fl">10</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">[</span><span class="va">sp</span><span class="op">$</span><span class="va">Block</span><span class="op">]</span> <span class="op">+</span></span>
@@ -505,11 +601,11 @@ bands of the curves covered 0.91 instead of 0.95.</p>
 straight lines) itself.</p>
 <p><strong>The same model in <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code>.</strong> With the
 random effects as <code>s(., bs = "re")</code> terms, <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code>
-reaches the same REML fit, and predictmeans gives the same differences
-and standard errors. Only the df differ: <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> has the
-residual df, <code><a href="../reference/semireg.html">semireg()</a></code> the df of the whole-plot
-comparison:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+reaches the same REML fit, and predictmeans gives the same differences,
+standard errors and (nearly) the same Satterthwaite df, those of the
+whole-plot comparison. mgcv’s own summaries and emmeans use the residual
+df (<code>df_method = "residual"</code> here):</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">mgcv</span><span class="op">)</span></span>
 <span><span class="va">sp</span><span class="op">$</span><span class="va">BA</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">sp</span><span class="op">$</span><span class="va">Block</span>, <span class="va">sp</span><span class="op">$</span><span class="va">A</span><span class="op">)</span></span>
 <span><span class="va">fgam</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">A</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">t</span>, by <span class="op">=</span> <span class="va">A</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">Block</span>, bs <span class="op">=</span> <span class="st">"re"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">BA</span>, bs <span class="op">=</span> <span class="st">"re"</span><span class="op">)</span>,</span>
@@ -517,11 +613,11 @@ comparison:</p>
 <span><span class="va">pg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fgam</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>pair <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">pm</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">level1</span>, <span class="va">pm</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">level2</span><span class="op">)</span>, estimate <span class="op">=</span> <span class="va">pm</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">estimate</span>,</span>
 <span>           se_semireg <span class="op">=</span> <span class="va">pm</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">std.error</span>, se_gam <span class="op">=</span> <span class="va">pg</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">std.error</span>,</span>
-<span>           df_semireg <span class="op">=</span> <span class="va">pm</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">df</span>, df_gam <span class="op">=</span> <span class="va">pg</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">df</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    pair estimate se_semireg se_gam df_semireg df_gam</span></span>
-<span><span class="co">#&gt; 1 a1 a2  -0.0618      0.199  0.199       17.6    166</span></span>
-<span><span class="co">#&gt; 2 a1 a3  -0.3415      0.199  0.199       17.4    166</span></span>
-<span><span class="co">#&gt; 3 a2 a3  -0.2797      0.200  0.200       17.7    166</span></span></code></pre></div>
+<span>           df_semireg <span class="op">=</span> <span class="va">pm</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">df</span>, df_gam <span class="op">=</span> <span class="va">pg</span><span class="op">$</span><span class="va">pairs</span><span class="op">$</span><span class="va">df</span>, df_residual <span class="op">=</span> <span class="va">fgam</span><span class="op">$</span><span class="va">df.residual</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    pair estimate se_semireg se_gam df_semireg df_gam df_residual</span></span>
+<span><span class="co">#&gt; 1 a1 a2  -0.0618      0.199  0.199       17.6   17.6         166</span></span>
+<span><span class="co">#&gt; 2 a1 a3  -0.3415      0.199  0.199       17.4   17.4         166</span></span>
+<span><span class="co">#&gt; 3 a2 a3  -0.2797      0.200  0.200       17.7   17.7         166</span></span></code></pre></div>
 <p>The df matter. In 1000 simulated split plots like this one
 (<code>dev/sim-semireg-vs-others/</code> in the source repository), the
 95% limits covered as follows; every fitter gave the same standard
@@ -544,14 +640,16 @@ errors:</p>
 </tr>
 <tr class="even">
 <td>
-<code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code>, <code>gamm4()</code>
-</td>
+<code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code>, <code>gamm4()</code> on the residual df</td>
 <td>0.93-0.94</td>
 <td>0.92</td>
 <td>165-180</td>
 </tr>
 </tbody>
 </table>
+<p>(The <code>gam</code> part of <code><a href="https://rdrr.io/pkg/mgcv/man/gamm.html" class="external-link">gamm()</a></code> and
+<code>gamm4()</code> does not hold the random effects, so predictmeans
+still has only the residual df there.)</p>
 <p><strong>Which differences between curves are needed?</strong> In
 <code>s(x, f1*f2)</code> the curves are a common curve plus deviation
 curves for <code>f1</code>, <code>f2</code> and <code>f1:f2</code>, each
@@ -559,7 +657,7 @@ with its own variance. <code><a href="https://rdrr.io/r/stats/anova.html" class=
 likelihood ratio against its boundary distribution, as
 <code>varcomp(fit, test = TRUE)</code>) and <code><a href="../reference/varcomp.html">varcomp()</a></code> shows
 their sizes. Here the shapes differ by <code>f1</code> only:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">dd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length <span class="op">=</span> <span class="fl">25</span><span class="op">)</span>, f1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"p"</span>, <span class="st">"q"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                  f2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"u"</span>, <span class="st">"v"</span>, <span class="st">"w"</span><span class="op">)</span><span class="op">)</span>, rep <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span></span>
@@ -578,13 +676,13 @@ their sizes. Here the shapes differ by <code>f1</code> only:</p>
 default the first factor colours the curves and the second makes the
 panels; <code>group</code> and <code>panel</code> swap them, and two
 panel factors give a grid:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">c2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fx</span>, <span class="st">"f1:f2"</span>, <span class="st">"x"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">c2</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="smooth-unnamed-chunk-14-1.png" alt="plot of chunk unnamed-chunk-14"><div class="figcaption">plot of chunk unnamed-chunk-14</div>
 </div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">c2</span>, group <span class="op">=</span> <span class="st">"f2"</span>, panel <span class="op">=</span> <span class="st">"f1"</span>, data <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="smooth-unnamed-chunk-14-2.png" alt="plot of chunk unnamed-chunk-14"><div class="figcaption">plot of chunk unnamed-chunk-14</div>
@@ -599,7 +697,7 @@ permutation test when a level closer to 5% matters.</p>
 negative binomial with zero inflation is available. <code>contr</code>
 gives the difference of two curves on the log scale and as a ratio, with
 a simultaneous band and the ranges where the ratio differs from 1:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">cn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">3</span>, length <span class="op">=</span> <span class="fl">30</span><span class="op">)</span>, trt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ctl"</span>, <span class="st">"trt"</span><span class="op">)</span><span class="op">)</span>, site <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">cn</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/NegBinomial.html" class="external-link">rnbinom</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cn</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">3</span>,</span>
@@ -623,7 +721,7 @@ with one variance for all subjects (Durban et al. 2005). The heights of
 (<code>data(growthIndiana)</code>), fitted as in Harezlak, Ruppert and
 Wand (2018, section 9.2); the fit is the same as that of their
 <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme()</a></code> code:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">growthIndiana</span><span class="op">)</span></span>
 <span><span class="va">gb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">growthIndiana</span>, <span class="va">male</span> <span class="op">==</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="va">black</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">gb</span><span class="op">$</span><span class="va">idnum</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">gb</span><span class="op">$</span><span class="va">idnum</span><span class="op">)</span></span>
@@ -648,7 +746,7 @@ named.</p>
 additive model with a curve in <code>x1</code>, and an effect of
 <code>z</code> that changes smoothly with <code>x2</code>
 (<code>by = z</code>, a numeric variable):</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">da</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">200</span><span class="op">)</span>, x2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">200</span><span class="op">)</span>, z <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">da</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">3</span><span class="op">*</span><span class="va">da</span><span class="op">$</span><span class="va">x1</span><span class="op">)</span> <span class="op">+</span> <span class="va">da</span><span class="op">$</span><span class="va">z</span><span class="op">*</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span><span class="op">*</span><span class="va">pi</span><span class="op">*</span><span class="va">da</span><span class="op">$</span><span class="va">x2</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">0</span>, <span class="fl">0.3</span><span class="op">)</span></span>
@@ -661,7 +759,7 @@ additive model with a curve in <code>x1</code>, and an effect of
 <div class="float">
 <img src="smooth-unnamed-chunk-17-1.png" alt="plot of chunk unnamed-chunk-17"><div class="figcaption">plot of chunk unnamed-chunk-17</div>
 </div>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fa</span>, covariate <span class="op">=</span> <span class="st">"x1"</span>, sm_term <span class="op">=</span> <span class="st">"x1"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="smooth-unnamed-chunk-17-2.png" alt="plot of chunk unnamed-chunk-17"><div class="figcaption">plot of chunk unnamed-chunk-17</div>
@@ -673,7 +771,7 @@ of <code>x1</code> alone.</p>
 (<code>data(copper)</code>): a thin-plate surface over the plane
 (<code>bs = "ztps"</code>) and a curve in depth, on the log scale,
 back-transformed for the plots:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">copper</span><span class="op">)</span></span>
 <span><span class="va">fcu</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">grade</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">zcoord</span>, bs <span class="op">=</span> <span class="st">"os"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">xcoord</span>, <span class="va">ycoord</span>, bs <span class="op">=</span> <span class="st">"ztps"</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>,</span>
 <span>               data <span class="op">=</span> <span class="va">copper</span><span class="op">)</span></span>
@@ -685,7 +783,7 @@ back-transformed for the plots:</p>
 <code>x</code> for two groups, with a random effect of cluster;
 <code>contr</code> gives the log odds ratio of the curves and the odds
 ratio:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">db</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length <span class="op">=</span> <span class="fl">25</span><span class="op">)</span>, g <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span><span class="op">)</span>, cl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">db</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span> <span class="op">+</span> <span class="fl">2</span><span class="op">*</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">pi</span><span class="op">*</span><span class="va">db</span><span class="op">$</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.8</span><span class="op">*</span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">g</span> <span class="op">==</span> <span class="st">"b"</span><span class="op">)</span><span class="op">*</span><span class="va">db</span><span class="op">$</span><span class="va">x</span> <span class="op">+</span></span>
@@ -696,7 +794,7 @@ ratio:</p>
 <div class="float">
 <img src="smooth-unnamed-chunk-19-1.png" alt="plot of chunk unnamed-chunk-19"><div class="figcaption">plot of chunk unnamed-chunk-19</div>
 </div>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fbin</span>, <span class="st">"g"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"b"</span>, <span class="st">"a"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"odds.ratio"</span>, <span class="st">"odds.ratio.conf.low"</span>, <span class="st">"odds.ratio.conf.high"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            x odds.ratio odds.ratio.conf.low odds.ratio.conf.high</span></span>
@@ -758,7 +856,7 @@ curves of <code>A</code> average the cells each level has (with a
 warning), and <code>contr</code> compares the two levels of
 <code>A</code> on the cells both have (column <code>over</code>), as
 <code><a href="../reference/predictmeans.html">predictmeans()</a></code> does:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2061</span><span class="op">)</span></span>
 <span><span class="va">d2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">480</span>, <span class="op">-</span><span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/gl.html" class="external-link">gl</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">240</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                 B <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"u"</span>, <span class="st">"v"</span><span class="op">)</span>, <span class="fl">480</span>, <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/gl.html" class="external-link">gl</a></span><span class="op">(</span><span class="fl">24</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
@@ -770,7 +868,7 @@ warning), and <code>contr</code> compares the two levels of
 <div class="float">
 <img src="smooth-unnamed-chunk-20-1.png" alt="plot of chunk unnamed-chunk-20"><div class="figcaption">plot of chunk unnamed-chunk-20</div>
 </div>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">f2</span>, <span class="st">"A"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">dA</span><span class="op">$</span><span class="va">significant</span></span>
 <span><span class="co">#&gt;       from        to direction</span></span>
@@ -811,7 +909,7 @@ data, shrunk alike towards the common curve.</li>
 <p>So the estimated curves differ a little, and the SEs of differences
 within a level of <code>A</code> can differ a lot. Here the shape
 changes with <code>A</code> only:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4417</span><span class="op">)</span></span>
 <span><span class="va">dd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">480</span>, <span class="fl">0</span>, <span class="fl">3</span><span class="op">)</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/gl.html" class="external-link">gl</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">240</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                 B <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"u"</span>, <span class="st">"v"</span><span class="op">)</span>, <span class="fl">480</span>, <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/gl.html" class="external-link">gl</a></span><span class="op">(</span><span class="fl">24</span>, <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
@@ -860,7 +958,7 @@ each level;</li>
 <code>at</code>, and compare other factors within each level of this one
 (each with its own range).</li>
 </ul>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3391</span><span class="op">)</span></span>
 <span><span class="va">dc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>G <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R"</span>, <span class="st">"S"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">200</span><span class="op">)</span><span class="op">)</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"L"</span>, <span class="st">"E"</span><span class="op">)</span>, <span class="fl">400</span>, <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">dc</span><span class="op">$</span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">dc</span><span class="op">$</span><span class="va">G</span> <span class="op">==</span> <span class="st">"R"</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">400</span>, <span class="op">-</span><span class="fl">70</span>, <span class="op">-</span><span class="fl">25</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">400</span>, <span class="op">-</span><span class="fl">30</span>, <span class="fl">55</span><span class="op">)</span><span class="op">)</span></span>
@@ -873,9 +971,9 @@ each level;</li>
 <span><span class="co"># (positions in the table of curves, or labels)</span></span>
 <span><span class="va">rS</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">dc</span>, <span class="va">G</span> <span class="op">==</span> <span class="st">"S"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">A</span>, <span class="va">min</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">A</span>, <span class="va">max</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">dcS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semipred.html">semipred</a></span><span class="op">(</span><span class="va">fc2</span>, <span class="st">"A:G"</span>, <span class="st">"x"</span>, contr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"L:S"</span>, <span class="st">"E:S"</span><span class="op">)</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="va">rS</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">rS</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, length.out <span class="op">=</span> <span class="fl">40</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">dcS</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">test</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">dcS</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">test</span>, digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   statistic              method points p.value</span></span>
-<span><span class="co">#&gt; 1  12.14755 max-|t| (simulated)     40   8e-04</span></span></code></pre></div>
+<span><span class="co">#&gt; 1        12 max-|t| (simulated)     40 0.00076</span></span></code></pre></div>
 <p>Within one group the comparison is free of the confounding: its
 points lie where both curves have data. In data where a factor’s levels
 sit in different groups of a random effect (each group one level), its
@@ -887,7 +985,7 @@ the residuals within a subject (<code><a href="../reference/semireg_tmb.html">se
 <code>ar1()</code> as the residual covariance,
 <code>dispformula = ~0</code>); treatment means at a time with
 Satterthwaite df:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">9</span><span class="op">)</span></span>
 <span><span class="va">dr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">dr</span><span class="op">$</span><span class="va">A</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a1"</span>, <span class="st">"a2"</span>, <span class="st">"a3"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">32</span><span class="op">)</span><span class="op">)</span></span>
@@ -908,7 +1006,7 @@ in feet, its temperature in degrees F) call for <code><a href="https://rdrr.io/p
 smoothness differs by direction; each of its penalties is a random
 effect with its own variance, and <code>x1 + x2 + x1:x2</code> are added
 to the fixed effects:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">ozoneCalif</span><span class="op">)</span></span>
 <span><span class="va">fo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">ozone</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/t2.html" class="external-link">t2</a></span><span class="op">(</span><span class="va">inversion.base.height</span>, <span class="va">inversion.base.temp</span><span class="op">)</span> <span class="op">+</span></span>
 <span>                <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">daggett.pressure.gradient</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">ozoneCalif</span><span class="op">)</span></span>
@@ -935,7 +1033,7 @@ trend: two years of daily values and a Fourier basis
 <code>null = "none"</code>). The basis function is checked before the
 fit: it must give the same row for the same day whatever data it is
 given.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">ds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>day <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">730</span><span class="op">)</span></span>
 <span><span class="va">ds</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">10</span> <span class="op">+</span> <span class="fl">0.002</span><span class="op">*</span><span class="va">ds</span><span class="op">$</span><span class="va">day</span> <span class="op">+</span> <span class="fl">2</span><span class="op">*</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span><span class="op">*</span><span class="va">pi</span><span class="op">*</span><span class="va">ds</span><span class="op">$</span><span class="va">day</span><span class="op">/</span><span class="fl">365</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">730</span><span class="op">)</span></span>
@@ -953,7 +1051,7 @@ your own; a cubic B-spline basis from <code>splines</code> with a
 second-difference penalty is the P-spline of Eilers and Marx, the same
 fit as <code>s(x, bs = "ps")</code>. The straight line, which the
 penalty leaves alone, becomes the fixed part:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">dp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">0</span>, <span class="fl">3</span><span class="op">)</span>, g <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, <span class="fl">75</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">dp</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span><span class="op">*</span><span class="va">dp</span><span class="op">$</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.5</span><span class="op">*</span><span class="op">(</span><span class="va">dp</span><span class="op">$</span><span class="va">g</span> <span class="op">==</span> <span class="st">"b"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">150</span>, <span class="fl">0</span>, <span class="fl">0.3</span><span class="op">)</span></span>
@@ -1008,8 +1106,7 @@ slower</td>
 <td>Many observations, independent</td>
 <td>
 <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code>, or <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">bam()</a></code> for very large data</td>
-<td>fast; the residual df are right when the observations are
-independent; <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">bam()</a></code> slows down with a random effect of many
+<td>fast; <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">bam()</a></code> slows down with a random effect of many
 levels</td>
 </tr>
 <tr class="odd">
@@ -1027,7 +1124,7 @@ families</td>
 </tr>
 <tr class="odd">
 <td>A Bayesian fit</td>
-<td>brms or <code>rstanarm::stan_gamm4()</code>
+<td>brms or <code><a href="https://mc-stan.org/rstanarm/reference/stan_gamm4.html" class="external-link">rstanarm::stan_gamm4()</a></code>
 </td>
 <td>
 <code><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s()</a></code> with mgcv’s bases, or semireg’s</td>
@@ -1148,7 +1245,7 @@ errors include the uncertainty of the smoothing parameters
 deviation (mgcv’s “logb” link: log(sd - b), b small). The means are of
 the first predictor; <code>mean_type = "lp2"</code> gives those of the
 second:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">mgcv</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span></span>
 <span><span class="va">dl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>g <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span><span class="op">)</span>, <span class="fl">100</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">300</span>, <span class="fl">0</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
@@ -1179,7 +1276,7 @@ here.</p>
 <p><strong>Bone density by ethnic group</strong> (<code>SBMDfem</code>):
 a curve over age, ethnicity as a fixed effect and a random intercept per
 girl; the groups compared at age 15:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">SBMDfem</span><span class="op">)</span></span>
 <span><span class="va">SBMDfem</span><span class="op">$</span><span class="va">idnum</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">SBMDfem</span><span class="op">$</span><span class="va">idnum</span><span class="op">)</span></span>
 <span><span class="va">fsb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">spnbmd</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">age</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span> <span class="op">+</span> <span class="va">ethnicity</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">idnum</span><span class="op">)</span>,</span>
@@ -1226,7 +1323,7 @@ girl; the groups compared at age 15:</p>
 (<code>scallop</code>): a thin-plate surface with the knots of the
 original fit, drawn inside the boundary of the survey area on the scale
 of the catch:</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">scallop</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">scallopKnots</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">scallopBdry</span><span class="op">)</span></span>
 <span><span class="va">fsc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Hyperbolic.html" class="external-link">asinh</a></span><span class="op">(</span><span class="va">tot.catch</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">longitude</span>, <span class="va">latitude</span>, bs <span class="op">=</span> <span class="st">"ztps"</span>,</span>
 <span>                                   xt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>knots <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/SparseM/man/SparseM.ontology.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">scallopKnots</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -1239,7 +1336,7 @@ of the catch:</p>
 <p><strong>Union membership over the wage</strong>
 (<code>wageTUnion</code>): penalised spline logistic regression, the
 probability with its band:</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">wageTUnion</span><span class="op">)</span></span>
 <span><span class="va">fw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/semireg.html">semireg</a></span><span class="op">(</span><span class="va">unionMember</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">wage</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span>, family <span class="op">=</span> <span class="va">binomial</span>,</span>
 <span>              data <span class="op">=</span> <span class="va">wageTUnion</span><span class="op">)</span></span>

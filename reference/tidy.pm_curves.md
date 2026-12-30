@@ -8,9 +8,9 @@ hold their tables in the layout of
 [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md):
 `means` (one row per point of a curve or surface), `slopes`
 (`semipred(deriv = )`) and, with `contr`, `pairs` (the difference of two
-curves at each covariate value), with the same column names (`estimate`,
-`std.error`, `df`, `conf.low`, `conf.high`, ...) and the covariates
-under their own names.
+curves, or each contrast, at each covariate value), with the same column
+names (`estimate`, `std.error`, `df`, `conf.low`, `conf.high`, ...) and
+the covariates under their own names.
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) return
 them,
@@ -65,7 +65,8 @@ print(x, n = 10, digits = getOption("predictmeans.digits", 4), ...)
 
 - n:
 
-  The number of rows printed.
+  The number of rows printed (10; for several contrasts of curves 3,
+  below the table of their tests).
 
 - digits:
 

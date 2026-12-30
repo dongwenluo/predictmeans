@@ -31,6 +31,11 @@ bootmodels(model, nsim = 999, type = c("I", "II", "III", "1", "2", "3"), seed = 
   Responses of `lme` and `gls` models are simulated from the null
   model's covariance of the data (random effects, correlation and
   variance structures).
+  [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  and
+  [`semireg_tmb`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  fits: the null model keeps the smooths, whose random coefficients are
+  drawn anew.
 
 - nsim:
 
@@ -119,13 +124,13 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #> 3 0.2 - 0.4    0.2    0.4 -15.333333  4.435752 NA -23.69685  -6.9698138
 #> 4   0 - 0.6      0    0.6 -44.000000  4.435752 NA -53.65647 -34.3435297
 #> 5 0.2 - 0.6    0.2    0.6 -24.500000  4.435752 NA -32.96683 -16.0331673
-#> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 NA -18.51943   0.1860921
+#> 6 0.4 - 0.6    0.4    0.6  -9.166667  4.435752 NA -18.51942   0.1860877
 #>   statistic p.value p.adj      lsd  p.method
 #> 1 -4.396098    0.01  0.01 9.823632 bootstrap
 #> 2 -7.852859    0.01  0.01 9.153926 bootstrap
 #> 3 -3.456761    0.01  0.01 8.363520 bootstrap
 #> 4 -9.919400    0.01  0.01 9.656470 bootstrap
 #> 5 -5.523302    0.01  0.01 8.466833 bootstrap
-#> 6 -2.066542    0.06  0.06 9.352759 bootstrap
+#> 6 -2.066542    0.06  0.06 9.352754 bootstrap
   # }
 ```

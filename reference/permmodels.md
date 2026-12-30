@@ -2,7 +2,8 @@
 
 Permutation t tests of the coefficients of the fixed effects and
 permutation F (or chi-square) tests of the terms of a model fitted by
-`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB` or `gam`.
+`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam` or
+[`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md).
 p-values are (b + 1)/(B + 1): b of the B permuted statistics at least as
 large as the observed one. Results are the same for any `ncore`.
 
@@ -19,8 +20,10 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 - model:
 
   Model object returned by `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`,
-  `glmer`, `glmmTMB`, `gam`, `bam` or
-  [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html). For a
+  `glmer`, `glmmTMB`, `gam`, `bam`,
+  [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
+  [`semireg_tmb`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+  or [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html). For a
   `clmm`, each main-effect term of a variable applied to whole clusters
   (constant within the clusters of a random effect) is tested by
   re-randomising it: its values are relabelled among the clusters within
@@ -283,6 +286,18 @@ and `method = "freedman-lane"` (4.6%) kept the level.
   few groups of a `bs = "re"` term then reject too often, as above: fit
   those with `lmer` or
   [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md).
+
+- `semireg` and `semireg_tmb`:
+
+  As `lmer`, `glmer` and `glmmTMB`, the smooths being random effects
+  whose variances (smoothing parameters) are estimated again in every
+  refit. The tests are those of the fixed effects in
+  [`anova()`](https://rdrr.io/r/stats/anova.html) of the fit, which also
+  tests the smooths; the result cannot be given to
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  as `permlist`: use
+  [`semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)`(contr = )`
+  for curves.
 
 Type III tests are of the sum-to-zero hypotheses (as SAS), whatever the
 contrasts of the fit.

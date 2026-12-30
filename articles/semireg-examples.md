@@ -217,9 +217,9 @@ kable(anova(mod2$semer))
 
 |                            |        F |  Df |   Df.res |   Pr(\>F) |
 |:---------------------------|---------:|----:|---------:|----------:|
-| (Intercept)                | 3.387879 |   1 | 15.39330 | 0.0850357 |
-| district                   | 1.548713 |   3 | 19.13416 | 0.2343467 |
-| district:construction.date | 1.219511 |   4 | 26.48372 | 0.3261633 |
+| (Intercept)                | 3.387591 |   1 | 15.38870 | 0.0850535 |
+| district                   | 1.548636 |   3 | 19.12924 | 0.2343738 |
+| district:construction.date | 1.219445 |   4 | 26.47722 | 0.3261955 |
 
 - **Tests of the smooth terms**
 
@@ -232,10 +232,10 @@ kable(anova(mod2)$smooth)
 
 | term | variance | logLik | logLik.without | LRT | p.value | test |
 |:---|---:|---:|---:|---:|---:|:---|
-| s_construction_date_districtMokotow | 893.642404 | -1751.525 | -1800.940 | 98.829583 | 0.0000000 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s_construction_date_districtSrodmiescie | 1612.815730 | -1751.525 | -1761.894 | 20.737475 | 0.0000026 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s_construction_date_districtWola | 8.239334 | -1751.525 | -1752.495 | 1.939841 | 0.0818429 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s_construction_date_districtZoliborz | 51.288854 | -1751.525 | -1760.028 | 17.004627 | 0.0000186 | 0.5 chi2(0) + 0.5 chi2(1) |
+| s_construction_date_districtMokotow | 893.665369 | -1751.525 | -1800.940 | 98.829583 | 0.0000000 | 0.5 chi2(0) + 0.5 chi2(1) |
+| s_construction_date_districtSrodmiescie | 1612.992357 | -1751.525 | -1761.894 | 20.737475 | 0.0000026 | 0.5 chi2(0) + 0.5 chi2(1) |
+| s_construction_date_districtWola | 8.240731 | -1751.525 | -1752.495 | 1.939841 | 0.0818429 | 0.5 chi2(0) + 0.5 chi2(1) |
+| s_construction_date_districtZoliborz | 51.292196 | -1751.525 | -1760.028 | 17.004627 | 0.0000186 | 0.5 chi2(0) + 0.5 chi2(1) |
 | s(construction.date):district (4 blocks jointly) | NA | -1751.525 | -1812.510 | 121.968606 | 0.0000000 | binomial mixture of chi2(0..4) |
 
 - **$`R^2`$**
@@ -887,11 +887,11 @@ kable(car::Anova(mod$semer))
 
 |                     |    Chisq |  Df | Pr(\>Chisq) |
 |:--------------------|---------:|----:|------------:|
-| rain                | 29.05127 |   1 |     1.0e-07 |
+| rain                | 29.05128 |   1 |     1.0e-07 |
 | year                | 25.70815 |   3 |     1.1e-05 |
 | temperatureResidual | 72.10172 |   1 |     0.0e+00 |
-| windSpeed           | 76.13481 |   1 |     0.0e+00 |
-| year:dayInSeason    | 45.61102 |   4 |     0.0e+00 |
+| windSpeed           | 76.13484 |   1 |     0.0e+00 |
+| year:dayInSeason    | 45.61101 |   4 |     0.0e+00 |
 
 - **$`R^2`$**
 
@@ -1030,13 +1030,13 @@ kable(anova(mod$semer))
 
 |               |          F |  Df |    Df.res |   Pr(\>F) |
 |:--------------|-----------:|----:|----------:|----------:|
-| (Intercept)   |  0.8534314 |   1 |  14.25096 | 0.3709616 |
-| zcoord        | 26.5094685 |   1 | 417.28577 | 0.0000004 |
-| xcoord        |  0.0247375 |   1 |  13.95960 | 0.8772752 |
-| ycoord        |  1.4111370 |   1 |  14.17006 | 0.2543982 |
+| (Intercept)   |  0.8534315 |   1 |  14.25096 | 0.3709616 |
+| zcoord        | 26.5094683 |   1 | 417.28577 | 0.0000004 |
+| xcoord        |  0.0247375 |   1 |  13.95961 | 0.8772752 |
+| ycoord        |  1.4111371 |   1 |  14.17006 | 0.2543982 |
 | xcoord:ycoord |  0.2820408 |   1 |  15.46128 | 0.6029130 |
-| xcoord:zcoord |  3.9173411 |   1 | 416.02554 | 0.0484493 |
-| ycoord:zcoord | 25.9679209 |   1 | 413.16877 | 0.0000005 |
+| xcoord:zcoord |  3.9173410 |   1 | 416.02554 | 0.0484493 |
+| ycoord:zcoord | 25.9679207 |   1 | 413.16876 | 0.0000005 |
 
 - **Tests of the smooth terms**
 
@@ -1050,7 +1050,7 @@ kable(anova(mod)$smooth)
 | term | variance | logLik | logLik.without | LRT | p.value | test |
 |:---|---:|---:|---:|---:|---:|:---|
 | s_zcoord | 0.0789849 | -159.2031 | -199.6525 | 80.89885 | 0 | 0.5 chi2(0) + 0.5 chi2(1) |
-| s_xcoord_ycoord | 1.7857080 | -159.2031 | -207.6783 | 96.95054 | 0 | 0.5 chi2(0) + 0.5 chi2(1) |
+| s_xcoord_ycoord | 1.7857078 | -159.2031 | -207.6783 | 96.95054 | 0 | 0.5 chi2(0) + 0.5 chi2(1) |
 
 - **$`R^2`$**
 

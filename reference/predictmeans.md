@@ -626,6 +626,7 @@ The default and the other choices of `df_method` for each model class
 | `glmer`, `glmmTMB`, `clmm` | `"inner-outer"` | `"residual"` (not `clmm`); `glmer`: `"containment"`, `"between-within"` |
 | `glm`: Poisson, binomial, negative binomial | z tests, `"asymptotic (z)"` | `"residual"` |
 | `lm`, `aov`, other `glm`, `gam` | `"residual"` |  |
+| `gam`, `bam`, `scam` with random effects (`s(g, bs = "re")`, `"fs"`) | `"Satterthwaite"` | `"residual"` |
 | dwreml | `"Kenward-Roger"` | `"KR-average"`, `"Satterthwaite"`, `"residual"` |
 
 `"inner-outer"` is also available for `lmer` and `lme`, `"residual"` for
@@ -660,6 +661,17 @@ fit chooses its own (no `df_method`), and so do other classes (see
   unstructured covariance the residual df rejected 6.9% (t) and
   9.3-11.7% (F) of true null hypotheses, Satterthwaite 5.5% and
   6.3-8.8%; fit by REML for Kenward-Roger, which held 5%.
+
+  `gam` fits with random effects: the variances are those of the random
+  effects (with their expected REML information), as `"KR-expected"` of
+  the same `lmer` model; the smoothing parameters of the other smooths
+  are held at their estimates, as in
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
+  and for counts and binary data the working weights are taken as known.
+  In simulated split plots with 4 blocks the residual df rejected
+  9.5-10% of true null hypotheses about whole plots, these df 4.4-5.7%.
+  Not for the `gam` part of `gamm()` and `gamm4()`, which does not hold
+  the random effects: residual df.
 
 - containment:
 
@@ -736,7 +748,11 @@ better analysis when plots are missing.
 [`semipred`](https://dongwenluo.github.io/predictmeans/reference/semipred.md)),
 at the covariates' means or at the values of `covariate` (a named
 vector, e.g. `c(construction.date = 1980)`); the result holds only the
-`means`, `pairs` and `settings` tables, with any `adj`.
+`means`, `pairs` and `settings` tables, with any `adj`. `weights`,
+`average`, `equivalence_scale` and, for zero-inflated
+[`semireg_tmb()`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
+fits, `mean_type = "overall"` work as for other models (overall means:
+not over empty cells).
 
 - Gaussian fits: t tests with Satterthwaite df for the combination of
   fixed and smooth coefficients (the means include the smooths' random
@@ -757,9 +773,15 @@ vector, e.g. `c(construction.date = 1980)`); the result holds only the
 - Generalized fits: the inner-outer df of the design's strata (the GLMM
   default; normal-based without random terms besides the smooths).
 
+- [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  and
+  [`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+  take the fit or this result: the same rules for any contrast and for
+  the joint test.
+
 - A number in `df_method` sets the df of all means and pairs, and
   `equivalence` adds TOST p-values; `vcov`, `permlist`, `exclude`,
-  `data`, `mean_type` and other `df_method` values stop with a message
+  `data`, other `mean_type` and `df_method` values stop with a message
   (they do not apply).
 
 ## Back-transformed means

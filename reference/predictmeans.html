@@ -518,7 +518,7 @@ the combinations by their numbers of observations. See <code><a href="../article
 warning):</p><table class="table table"><tr><td><strong>Model</strong></td><td><strong><code>"auto"</code></strong></td><td><strong>Also available</strong></td></tr><tr><td><code>lmer</code>, <code>lme</code>, <code>gls</code>; REML</td><td><code>"Kenward-Roger"</code></td><td><code>"KR-expected"</code>,
     <code>"KR-average"</code>, <code>"Satterthwaite"</code>, <code>"containment"</code>, <code>"between-within"</code></td></tr><tr><td><code>lmer</code>, <code>lme</code>, <code>gls</code>; ML</td><td><code>"Satterthwaite"</code></td><td><code>"containment"</code>,
     <code>"between-within"</code></td></tr><tr><td><code>glmer</code>, <code>glmmTMB</code>, <code>clmm</code></td><td><code>"inner-outer"</code></td><td><code>"residual"</code> (not <code>clmm</code>);
-    <code>glmer</code>: <code>"containment"</code>, <code>"between-within"</code></td></tr><tr><td><code>glm</code>: Poisson, binomial, negative binomial</td><td>z tests, <code>"asymptotic (z)"</code></td><td><code>"residual"</code></td></tr><tr><td><code>lm</code>, <code>aov</code>, other <code>glm</code>, <code>gam</code></td><td><code>"residual"</code></td><td></td></tr><tr><td>dwreml</td><td><code>"Kenward-Roger"</code></td><td><code>"KR-average"</code>, <code>"Satterthwaite"</code>, <code>"residual"</code></td></tr></table><p><code>"inner-outer"</code> is also available for <code>lmer</code> and <code>lme</code>, <code>"residual"</code> for <code>gls</code>. An
+    <code>glmer</code>: <code>"containment"</code>, <code>"between-within"</code></td></tr><tr><td><code>glm</code>: Poisson, binomial, negative binomial</td><td>z tests, <code>"asymptotic (z)"</code></td><td><code>"residual"</code></td></tr><tr><td><code>lm</code>, <code>aov</code>, other <code>glm</code>, <code>gam</code></td><td><code>"residual"</code></td><td></td></tr><tr><td><code>gam</code>, <code>bam</code>, <code>scam</code> with random effects (<code>s(g, bs = "re")</code>, <code>"fs"</code>)</td><td><code>"Satterthwaite"</code></td><td><code>"residual"</code></td></tr><tr><td>dwreml</td><td><code>"Kenward-Roger"</code></td><td><code>"KR-average"</code>, <code>"Satterthwaite"</code>, <code>"residual"</code></td></tr></table><p><code>"inner-outer"</code> is also available for <code>lmer</code> and <code>lme</code>, <code>"residual"</code> for <code>gls</code>. An
 <code>aov</code> with <code>Error()</code> has the df of its strata, a <code><a href="semireg.html">semireg</a></code> fit chooses its own (no
 <code>df_method</code>), and so do other classes (see <code><a href="pm_coef.html">pm_coef</a></code>).</p><dl><dt>Kenward-Roger</dt>
 <dd><p>With adjusted standard errors (<code>vcov_adjust</code>), for any correlation and variance structure
@@ -538,7 +538,13 @@ warning):</p><table class="table table"><tr><td><strong>Model</strong></td><td><
     ML <code>lme</code> and <code>gls</code> fits predictmeans before 2.0 used <span class="pkg">nlme</span>'s or the residual df
     (<code>"containment"</code>): in simulations of ML <code>gls</code> fits with an unstructured covariance the residual df
     rejected 6.9% (t) and 9.3-11.7% (F) of true null hypotheses, Satterthwaite 5.5% and 6.3-8.8%; fit by REML for
-    Kenward-Roger, which held 5%.</p></dd>
+    Kenward-Roger, which held 5%.</p>
+<p><code>gam</code> fits with random effects: the variances are those of the random effects (with their expected REML
+    information), as <code>"KR-expected"</code> of the same <code>lmer</code> model; the smoothing parameters of the other
+    smooths are held at their estimates, as in <code><a href="semireg.html">semireg()</a></code>, and for counts and binary data the working weights
+    are taken as known. In simulated split plots with 4 blocks the residual df rejected 9.5-10%
+    of true null hypotheses about whole plots, these df 4.4-5.7%. Not for the <code>gam</code> part of <code>gamm()</code> and
+    <code>gamm4()</code>, which does not hold the random effects: residual df.</p></dd>
 
   <dt>containment</dt>
 <dd><p>The SAS <code>DDFM=CONTAIN</code> df: the smallest rank contribution to \([X Z]\) of the random
@@ -595,7 +601,9 @@ analysis when plots are missing.</p>
 or
 at the values of <code>covariate</code> (a named vector, e.g. <code>c(construction.date = 1980)</code>); the result holds only
 the
-<code>means</code>, <code>pairs</code> and <code>settings</code> tables, with any <code>adj</code>.</p><ul><li><p>Gaussian fits: t tests with Satterthwaite df for the combination of fixed and smooth coefficients (the means
+<code>means</code>, <code>pairs</code> and <code>settings</code> tables, with any <code>adj</code>. <code>weights</code>, <code>average</code>,
+<code>equivalence_scale</code> and, for zero-inflated <code><a href="semireg_tmb.html">semireg_tmb()</a></code> fits, <code>mean_type = "overall"</code> work as for
+other models (overall means: not over empty cells).</p><ul><li><p>Gaussian fits: t tests with Satterthwaite df for the combination of fixed and smooth coefficients (the means
     include the smooths' random effects; SAS gives such df to estimates that involve random effects), from the
     design's variance components and the residual with the smoothing parameters held at their estimates (as
     <code><a href="semipred.html">semipred()</a></code>).</p></li>
@@ -607,8 +615,10 @@ the
     differences of curves, which use the smooths, keep Satterthwaite).</p></li>
 <li><p>Generalized fits: the inner-outer df of the design's strata (the GLMM default; normal-based without random
     terms besides the smooths).</p></li>
+<li><p><code><a href="contrastmeans.html">contrastmeans()</a></code> and <code><a href="pm_joint.html">pm_joint()</a></code> take the fit or this result: the same rules
+    for any contrast and for the joint test.</p></li>
 <li><p>A number in <code>df_method</code> sets the df of all means and pairs, and <code>equivalence</code> adds TOST p-values;
-    <code>vcov</code>, <code>permlist</code>, <code>exclude</code>, <code>data</code>, <code>mean_type</code> and other <code>df_method</code> values
+    <code>vcov</code>, <code>permlist</code>, <code>exclude</code>, <code>data</code>, other <code>mean_type</code> and <code>df_method</code> values
     stop
     with a message (they do not apply).</p></li>
 </ul></div>

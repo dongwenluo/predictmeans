@@ -171,14 +171,14 @@ summary(pm_egg)
 pm_egg$means[, c("Treatment", "estimate", "response", "response.std.error",
                  "response.conf.low", "response.conf.high")]
 #>   Treatment estimate response response.std.error response.conf.low
-#> 1       Exp 1.790814 5.994327          0.9834967          4.341874
-#> 2      Cont 1.282368 3.605166          0.5965005          2.604227
+#> 1       Exp 1.790814 5.994327          0.9835001          4.341869
+#> 2      Cont 1.282368 3.605166          0.5965024          2.604225
 #>   response.conf.high
-#> 1           8.275680
-#> 2           4.990817
+#> 1           8.275689
+#> 2           4.990822
 pm_egg$pairs[, c("level1", "level2", "p.value", "ratio", "ratio.conf.low", "ratio.conf.high")]
 #>   level1 level2      p.value    ratio ratio.conf.low ratio.conf.high
-#> 1    Exp   Cont 1.594058e-21 1.662705        1.50571        1.836069
+#> 1    Exp   Cont 1.594087e-21 1.662705        1.50571        1.836069
 ```
 
 The `ratio` is the expected count under `Exp` divided by that under
@@ -221,8 +221,8 @@ summary(pm_pop)
 #> Back-transformed by the inverse link: 'response' is the mean (bias adjusted). Over Habitat: the back-transformed cells are averaged.
 pm_pop$means[, c("Treatment", "response", "response.std.error")]
 #>   Treatment response response.std.error
-#> 1       Exp 7.428952          1.2188688
-#> 2      Cont 4.467991          0.7392514
+#> 1       Exp 7.428952          1.2188730
+#> 2      Cont 4.467991          0.7392537
 pm_pop$settings[c("bias_adjust", "average")]
 #> $bias_adjust
 #> [1] 0.6532427
@@ -331,7 +331,7 @@ pm_clin$means[, c("Treatment", "response", "response.conf.low", "response.conf.h
 pm_clin$pairs[, c("level1", "level2", "p.value", "odds.ratio",
                   "odds.ratio.conf.low", "odds.ratio.conf.high")]
 #>    level1 level2    p.value odds.ratio odds.ratio.conf.low odds.ratio.conf.high
-#> 1 control   drug 0.01463252  0.4779715           0.2645683            0.8635078
+#> 1 control   drug 0.01463251  0.4779715           0.2645683            0.8635077
 ```
 
 The change in probability itself is in the `response` columns of the

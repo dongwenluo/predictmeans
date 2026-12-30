@@ -155,7 +155,18 @@ Its elements:
 - semer:
 
   The fitted `lmer` or `glmer` model (class `semerMod` for gaussian
-  fits).
+  fits). Its smooths are random effects, so
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md),
+  [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+  and other functions called on `fit$semer` hold them at 0 (advice
+  `smooths_left_out` says so): call them on the `semireg()` fit itself.
+  So also
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md),
+  [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md),
+  [`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md)
+  and
+  [`simulate()`](https://dongwenluo.github.io/predictmeans/reference/simulate.semireg.md),
+  which refit the model or draw from it.
 
 - call:
 
@@ -316,8 +327,11 @@ is set up without mgcv's sum-to-zero constraint on the whole product
 so its fixed part is exactly those terms; the fit equals `gam()` with
 that basis and its penalties, and `gam()`'s own `t2()` when there are no
 other random effects. `te()` is fitted as `t2()` (with a message): its
-overlapping penalties cannot be written as random effects; `ti()` is not
-available.
+overlapping penalties cannot be written as random effects; `ti()`,
+`bs = "ad"` and `bs = "sz"` are not available (for the same reason;
+[`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) fits them, and
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+takes that fit).
 
 ## A basis of your own
 
@@ -512,15 +526,15 @@ anova(fm)       # fixed effects (Kenward-Roger df) and a likelihood ratio test o
 varcomp(fm)     # variance components, the smooths' among them
 #>                                vcov      SE  2.5 %   97.5 %
 #> Subject.(Intercept)           5.516  2.7179  2.540  19.7478
-#> Subject.pressure.(Intercept) -1.480  1.3641 -2.845   0.6615
-#> Subject.pressure              2.414  1.0703  1.184   7.3436
-#> s_pressure_QB200.(Intercept) 28.917 21.3143 10.057 273.5148
-#> s_pressure_QB300.(Intercept) 24.528 18.6632  8.323 259.3692
+#> Subject.pressure.(Intercept) -1.480  1.3640 -2.845   0.6616
+#> Subject.pressure              2.414  1.0702  1.184   7.3433
+#> s_pressure_QB200.(Intercept) 28.919 21.3165 10.057 273.5704
+#> s_pressure_QB300.(Intercept) 24.529 18.6645  8.323 259.4037
 #> residual                      4.828  0.7119  3.688   6.5945
 predictmeans(fm, "QB", covariate = c(pressure = 1))$means
 #>    QB estimate std.error       df conf.low conf.high estimable
-#> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658      TRUE
-#> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006      TRUE
+#> 1 200 36.30263 0.9244745 36.54796 34.42868  38.17657      TRUE
+#> 2 300 38.81293 0.9262615 36.79733 36.93579  40.69006      TRUE
 semipred(fm, "QB", "pressure")$plt
 
 # \donttest{
@@ -543,7 +557,7 @@ predictmeans(fsp, "A", covariate = c(t = 5), adj = "none")$pairs
 #> 2  a1 - a3     a1     a3  0.1291968 0.1602868 25.01663 -0.20090884 0.45930242
 #> 3  a2 - a3     a2     a3  0.3741527 0.1615742 25.78521  0.04189739 0.70640793
 #>    statistic    p.value      p.adj       lsd p.method
-#> 1 -1.5204680 0.14069551 0.14069551 0.3314711        t
+#> 1 -1.5204680 0.14069552 0.14069552 0.3314711        t
 #> 2  0.8060353 0.42781848 0.42781848 0.3301056        t
 #> 3  2.3156705 0.02879782 0.02879782 0.3322553        t
 
@@ -642,9 +656,9 @@ if (requireNamespace("HRW", quietly = TRUE)) {
 fr <- semireg(Reaction ~ s(Days, bs = "os", k = 4) + (s(Days, k = 4) | Subject),
               data = lme4::sleepstudy)
 anova(fr)$smooth
-#>             term     variance    logLik logLik.without      LRT      p.value
-#> 1         s_Days 6.949753e-07 -862.9684      -862.9684  0.00000 1.000000e+00
-#> 2 s_Days_Subject 2.251321e+02 -862.9684      -871.7951 17.65343 1.325185e-05
+#>             term variance    logLik logLik.without      LRT      p.value
+#> 1         s_Days   0.0000 -862.9684      -862.9684  0.00000 1.000000e+00
+#> 2 s_Days_Subject 225.1464 -862.9684      -871.7951 17.65343 1.325185e-05
 #>                        test
 #> 1 0.5 chi2(0) + 0.5 chi2(1)
 #> 2 0.5 chi2(0) + 0.5 chi2(1)
@@ -659,9 +673,9 @@ if (requireNamespace("HRW", quietly = TRUE)) {
   predictmeans(fw, "district", covariate = c(construction.date = 1980))$means
 }
 #>      district estimate std.error  df conf.low conf.high estimable
-#> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244      TRUE
-#> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785      TRUE
-#> 3        Wola 118.9151  3.390002 401 112.2507  125.5795      TRUE
-#> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168      TRUE
+#> 1     Mokotow 130.9226  3.510785 401 124.0208  137.8245      TRUE
+#> 2 Srodmiescie 138.2201  8.320773 401 121.8623  154.5779      TRUE
+#> 3        Wola 118.9152  3.390028 401 112.2507  125.5796      TRUE
+#> 4    Zoliborz 131.6012  5.959486 401 119.8854  143.3169      TRUE
 # }
 ```

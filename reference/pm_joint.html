@@ -94,9 +94,8 @@ compared within each level of the <code>by</code> factor(s): the test of <code>n
 
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>A fitted model, as for <code><a href="predictmeans.html">predictmeans</a></code>; not a <code><a href="semireg.html">semireg</a></code> fit (use
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of the fit). Or a <code><a href="predictmeans.html">predictmeans()</a></code> result: tested without the model, with the result's
-settings and the same numbers (as for <code><a href="contrastmeans.html">contrastmeans</a></code>).</p></dd>
+<dd><p>A fitted model, as for <code><a href="predictmeans.html">predictmeans</a></code>. Or a <code><a href="predictmeans.html">predictmeans()</a></code> result: tested without the
+model, with the result's settings and the same numbers (as for <code><a href="contrastmeans.html">contrastmeans</a></code>).</p></dd>
 
 
 <dt id="arg-modelterm">modelterm<a class="anchor" aria-label="anchor" href="#arg-modelterm"></a></dt>
@@ -180,6 +179,16 @@ by <code>contrastmeans(joint = TRUE)</code>, whose own advice covers the fit).</
 <dt><code>glm</code> with a known dispersion</dt>
 <dd><p>(Poisson, binomial, negative binomial) the Wald chi-square / df
   (denominator df <code>Inf</code>); <code>df_method = "residual"</code>: the residual df, as predictmeans 1.x.</p></dd>
+
+<dt><code><a href="semireg.html">semireg</a></code> fits</dt>
+<dd><p>the means include the smooths, at the covariates' means (at other values: pass the
+  <code><a href="predictmeans.html">predictmeans()</a></code> result). Kenward-Roger when the smooths cancel in every difference (a smooth common to the
+  levels), else the Wald F with Satterthwaite's joint df (gaussian fits) or the inner-outer df (generalized fits).
+  <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of the fit tests the terms of the model and each smooth instead.</p></dd>
+
+<dt><code>gam</code>, <code>bam</code>, <code>scam</code> with random effects as smooths</dt>
+<dd><p>the Wald F with Satterthwaite's joint df
+  (lmerTest's rule); <code>df_method = "residual"</code>: the residual df.</p></dd>
 
 <dt>other models</dt>
 <dd><p>the Wald F with the residual df (normal-based when there is none).</p></dd>

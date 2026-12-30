@@ -186,7 +186,11 @@ for
     <code><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula()</a></code> gives the formula as written.</p></li>
 </ul><p>Its elements:</p>
 <dl><dt>semer</dt>
-<dd><p>The fitted <code>lmer</code> or <code>glmer</code> model (class <code>semerMod</code> for gaussian fits).</p></dd>
+<dd><p>The fitted <code>lmer</code> or <code>glmer</code> model (class <code>semerMod</code> for gaussian fits). Its smooths are
+  random effects, so <code><a href="predictmeans.html">predictmeans()</a></code>, <code><a href="contrastmeans.html">contrastmeans()</a></code> and other functions called on <code>fit$semer</code>
+  hold them at 0 (advice <code>smooths_left_out</code> says so): call them on the <code>semireg()</code> fit itself. So also
+  <code><a href="permmodels.html">permmodels()</a></code>, <code><a href="bootmodels.html">bootmodels()</a></code>, <code><a href="CookD.html">CookD()</a></code> and
+  <code><a href="simulate.semireg.html">simulate()</a></code>, which refit the model or draw from it.</p></dd>
 
 <dt>call</dt>
 <dd><p>The call of <code>semireg()</code>.</p></dd>
@@ -296,8 +300,9 @@ penalised space in the unpenalised one), so its fixed part is exactly those term
 that
 basis and its penalties, and <code>gam()</code>'s own <code>t2()</code> when there are no other random effects. <code>te()</code> is
 fitted
-as <code>t2()</code> (with a message): its overlapping penalties cannot be written as random effects; <code>ti()</code> is not
-available.</p>
+as <code>t2()</code> (with a message): its overlapping penalties cannot be written as random effects; <code>ti()</code>,
+<code>bs = "ad"</code> and <code>bs = "sz"</code> are not available (for the same reason; <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code> fits them, and
+<code><a href="predictmeans.html">predictmeans()</a></code> takes that fit).</p>
     </div>
     <div class="section level2">
     <h2 id="a-basis-of-your-own">A basis of your own<a class="anchor" aria-label="anchor" href="#a-basis-of-your-own"></a></h2>
@@ -450,15 +455,15 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span>     <span class="co"># variance components, the smooths' among them</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                vcov      SE  2.5 %   97.5 %</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Subject.(Intercept)           5.516  2.7179  2.540  19.7478</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.pressure.(Intercept) -1.480  1.3641 -2.845   0.6615</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.pressure              2.414  1.0703  1.184   7.3436</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_pressure_QB200.(Intercept) 28.917 21.3143 10.057 273.5148</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_pressure_QB300.(Intercept) 24.528 18.6632  8.323 259.3692</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.pressure.(Intercept) -1.480  1.3640 -2.845   0.6616</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Subject.pressure              2.414  1.0702  1.184   7.3433</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_pressure_QB200.(Intercept) 28.919 21.3165 10.057 273.5704</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_pressure_QB300.(Intercept) 24.529 18.6645  8.323 259.4037</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> residual                      4.828  0.7119  3.688   6.5945</span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pressure <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    QB estimate std.error       df conf.low conf.high estimable</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 200 36.30263 0.9244762 36.54780 34.42868  38.17658      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 300 38.81293 0.9262633 36.79719 36.93579  40.69006      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 200 36.30263 0.9244745 36.54796 34.42868  38.17657      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 300 38.81293 0.9262615 36.79733 36.93579  40.69006      TRUE</span>
 <span class="r-in"><span><span class="fu"><a href="semipred.html">semipred</a></span><span class="op">(</span><span class="va">fm</span>, <span class="st">"QB"</span>, <span class="st">"pressure"</span><span class="op">)</span><span class="op">$</span><span class="va">plt</span></span></span>
 <span class="r-plt img"><img src="semireg-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
@@ -481,7 +486,7 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  a1 - a3     a1     a3  0.1291968 0.1602868 25.01663 -0.20090884 0.45930242</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3  a2 - a3     a2     a3  0.3741527 0.1615742 25.78521  0.04189739 0.70640793</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    statistic    p.value      p.adj       lsd p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.5204680 0.14069551 0.14069551 0.3314711        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.5204680 0.14069552 0.14069552 0.3314711        t</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.8060353 0.42781848 0.42781848 0.3301056        t</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3  2.3156705 0.02879782 0.02879782 0.3322553        t</span>
 <span class="r-in"><span></span></span>
@@ -580,9 +585,9 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span><span class="va">fr</span> <span class="op">&lt;-</span> <span class="fu">semireg</span><span class="op">(</span><span class="va">Reaction</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">Days</span>, bs <span class="op">=</span> <span class="st">"os"</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fu">s</span><span class="op">(</span><span class="va">Days</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">|</span> <span class="va">Subject</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              data <span class="op">=</span> <span class="fu">lme4</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lme4/man/sleepstudy.html" class="external-link">sleepstudy</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">fr</span><span class="op">)</span><span class="op">$</span><span class="va">smooth</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             term     variance    logLik logLik.without      LRT      p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1         s_Days 6.949753e-07 -862.9684      -862.9684  0.00000 1.000000e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 s_Days_Subject 2.251321e+02 -862.9684      -871.7951 17.65343 1.325185e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             term variance    logLik logLik.without      LRT      p.value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         s_Days   0.0000 -862.9684      -862.9684  0.00000 1.000000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 s_Days_Subject 225.1464 -862.9684      -871.7951 17.65343 1.325185e-05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                        test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.5 chi2(0) + 0.5 chi2(1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.5 chi2(0) + 0.5 chi2(1)</span>
@@ -597,10 +602,10 @@ mixed models. <em>Statistics and Computing</em>, <b>23</b>, 341-360.</p>
 <span class="r-in"><span>  <span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fw</span>, <span class="st">"district"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>construction.date <span class="op">=</span> <span class="fl">1980</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      district estimate std.error  df conf.low conf.high estimable</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9225  3.510808 401 124.0206  137.8244      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2206  8.320824 401 121.8628  154.5785      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9151  3.390002 401 112.2507  125.5795      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6011  5.959450 401 119.8854  143.3168      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     Mokotow 130.9226  3.510785 401 124.0208  137.8245      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Srodmiescie 138.2201  8.320773 401 121.8623  154.5779      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        Wola 118.9152  3.390028 401 112.2507  125.5796      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    Zoliborz 131.6012  5.959486 401 119.8854  143.3169      TRUE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

@@ -425,7 +425,7 @@ round(rbind(blocks = score(lm(ysim ~ rep + variety, data = d)), `AR1 x AR1 + nug
     ##                       error mean_SED coverage      df
     ## blocks                0.364    0.453    0.987 120.000
     ## AR1 x AR1 + nugget    0.188    0.157    0.907  86.801
-    ## pspline2d trend       0.182    0.169    0.930  88.561
+    ## pspline2d trend       0.182    0.169    0.930  88.570
     ## pspline2d + AR1 x AR1 0.185    0.156    0.897  92.569
 
 In this trial every spatial model halves the error of the block analysis

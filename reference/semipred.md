@@ -2,8 +2,8 @@
 
 Predicted curves (or surfaces) of a semiparametric model along a
 covariate, with pointwise or simultaneous bands; their slopes (`deriv`),
-or the difference between two curves (`contr`). The result holds the
-tables in the layout of
+or the difference between two or more curves (`contr`). The result holds
+the tables in the layout of
 [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
 (see
 [`tidy.pm_curves`](https://dongwenluo.github.io/predictmeans/reference/tidy.pm_curves.md))
@@ -68,19 +68,24 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
 
 - contr:
 
-  Two levels of `modelterm` (numbers or names, e.g. `c(4, 1)` or
-  `c("d", "a")`): the difference of their curves (level 4 minus level
-  1), with limits, along `covariate`. With several factors
-  (`modelterm = "A:B"`) the two are cells of the table of curves, as
-  positions in it (the first factor varies slowest:
-  `a:u, a:v, b:u, b:v`) or as labels such as `"Lamb:Resistant"`; any two
-  cells can be compared, also ones that differ in both factors. The stop
-  for a wrong value lists the cells with their positions. Compare cells
-  of the model fitted: a factor of the cells (`interaction(A, B)`) in
-  `s(x, C)` is a different model from `s(x, A*B)` (one variance for all
-  cell deviations instead of one per term), whose curves and, above all,
-  SEs can differ
+  The difference of two curves: two levels of `modelterm` (numbers or
+  names, e.g. `c(4, 1)` or `c("d", "a")`), the first minus the second.
+  Or several contrasts of the curves at once: `"pairwise"` (all pairs)
+  or another family of
+  [`contrast_family`](https://dongwenluo.github.io/predictmeans/reference/contrast_family.md)
+  (`"trt.vs.ctrl"`, `"consec"`, `"poly"`, ...), or weights that sum to 0
+  (a named vector, a named list, or a matrix with a row per contrast and
+  a column per curve, as `ctrmatrix` of
+  [`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)),
+  e.g. `list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1))`. For a term of
+  several factors (`"A:B"`) the curves are its cells, in the order of
+  the table of curves (the first factor slowest: `a:u, a:v, b:u, b:v`)
+  or by name (`"Lamb:Resistant"`); any two can be compared, and the stop
+  for a wrong value lists them. A factor of the cells
+  (`interaction(A, B)`) in `s(x, C)` is a different model from
+  `s(x, A*B)`, whose curves and, above all, SEs can differ
   ([`vignette("smooth")`](https://dongwenluo.github.io/predictmeans/articles/smooth.md)).
+  See ‘Comparing two curves’ and ‘Several contrasts of curves’.
 
 - at:
 
@@ -196,10 +201,10 @@ semipred(model, modelterm=NULL, covariate, sm_term=NULL, contr=NULL, at=NULL,
   the estimates' distribution (Ruppert, Wand and Carroll, 2003); for
   gaussian fits a multivariate t with the df of each point. The band is
   simultaneous over the predicted points (the grid or `at`, jointly over
-  all curves; with `contr` over the points of the difference), not over
-  the continuum between them: a finer grid gives a slightly wider band.
-  `settings$band_points` holds the number of points. The same argument
-  as in
+  all curves; with `contr` over the points of the difference, or of all
+  the contrasts), not over the continuum between them: a finer grid
+  gives a slightly wider band. `settings$band_points` holds the number
+  of points. The same argument as in
   [`covariatemeans`](https://dongwenluo.github.io/predictmeans/reference/covariatemeans.md),
   where lines of a parametric model use Scheffe's critical value instead
   (over the whole line); for smooths that would be far too wide.
@@ -277,10 +282,11 @@ notes in `attr(, "advice")`
 
 - pairs:
 
-  With `contr`: the difference of the two curves, as
-  `covariatemeans()$pairs`; with a simultaneous band `p.adj` is the
-  share of the simulated maxima at least as large (below 0.05 exactly
-  where the band leaves out zero; the smallest value is 1/10000).
+  With `contr`: the difference of the two curves (or every contrast, one
+  below the other), as `covariatemeans()$pairs`; with a simultaneous
+  band `p.adj` is the share of the simulated maxima at least as large
+  (below 0.05 exactly where the band leaves out zero; the smallest value
+  is 1/10000).
 
 - settings:
 
@@ -293,12 +299,15 @@ notes in `attr(, "advice")`
   out zero somewhere). A Wald F test of the smooth coefficients is not
   used: they are shrunken, and the statistic would not have an F
   distribution. In a simulation of equal curves (200 data sets) it
-  rejected 3.0% at the 5% level.
+  rejected 3.0% at the 5% level. Several contrasts: a data frame with a
+  row for each, also with `p.adj` (see ‘Several contrasts of curves’),
+  and their weights in `contr_weights`.
 
 - significant:
 
   With `contr` or `deriv`: the ranges of the covariate where the band
-  asked for leaves out zero.
+  asked for leaves out zero (with a column `contrast` for several
+  contrasts).
 
 - plt:
 
@@ -313,7 +322,8 @@ notes in `attr(, "advice")`
   fits the means and limits are on the response scale (limits
   `h(eta -+ crit SE)`), `SE` on the link scale and `SE_mu` on the
   response scale (delta method), `df` when the limits are t; with
-  `contr` the columns described in ‘Comparing two curves’.
+  `contr` the columns described in ‘Comparing two curves’ (several
+  contrasts: the table `pairs`).
 
 ## Slopes and curvature
 
@@ -420,6 +430,33 @@ standard error of the link-scale difference multiplied by a weight
 evaluated at the difference of the means, which is not a standard error
 of any difference.
 
+## Several contrasts of curves
+
+`contr = "pairwise"`, another family or a set of weights gives one table
+`pairs` with the rows of every contrast (column `contrast`), each with
+the numbers of its own two-curve call. What is joint is the
+multiplicity: with `band = "simultaneous"` the band (`adj.conf.*`) and
+`p.adj` hold over all points of all contrasts at once. `settings$test`
+has a row per contrast: the largest \\\|t\|\\ along the covariate;
+`p.value`, the test of this contrast alone (is it 0 along the whole
+curve?); and `p.adj`, adjusted for the number of contrasts by the same
+simulation (below `1 - conf_level` exactly when the simultaneous band
+leaves out 0 somewhere along that contrast). With `"pairwise"` the
+smallest `p.adj` tests that all the curves are equal. In simulated split
+plots with four equal curves that test at 5% was wrong in 4.6% (4
+blocks) and 4.0% (8 blocks) of gaussian data sets and in 1.4% of Poisson
+ones, against 17, 16 and 7% without the adjustment for pairs ([the
+script](https://github.com/dongwenluo/predictmeans/tree/main/dev/sim-semipred-contrasts)).
+The pointwise limits and their ranges are not adjusted.
+
+Contrasts of three or more curves on the response scale are those of the
+back-transformed curves, with the profile limits of
+[`contrastmeans`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md).
+With empty cells each contrast is taken on the cells its curves all
+have; a pair without a common cell is left out with a message. Pairs of
+one factor's curves within the levels of another:
+`contr = contrast_family(predictmeans(model, "A:B"), "pairwise", by = "B")`.
+
 ## Zero inflation
 
 For a `glmmTMB` fit with zero inflation (`ziformula`) the means are by
@@ -500,8 +537,8 @@ out
 #>  200    0.245    3.340    1.0080 36.95   1.2971     5.382
 #>  200    0.250    3.650    0.9950 35.47   1.6306     5.669
 #>  200    0.255    3.960    0.9833 34.17   1.9617     5.957
-#>  200    0.260    4.270    0.9727 33.02   2.2907     6.248
-#>  200    0.280    5.508    0.9396 29.68   3.5887     7.428
+#>  200    0.260    4.270    0.9727 33.02   2.2906     6.248
+#>  200    0.280    5.508    0.9396 29.68   3.5886     7.428
 #>  200    0.285    5.818    0.9332 29.08   3.9093     7.726
 #>  200    0.290    6.127    0.9274 28.55   4.2287     8.025
 #>  200    0.292    6.253    0.9252 28.35   4.3587     8.147
@@ -537,19 +574,19 @@ dif$significant
 #> 1 1.204694 3.03         >
 head(as.data.frame(dif))
 #>    contrast level1 level2 pressure   estimate std.error       df  conf.low
-#> 1 300 - 200    300    200    0.235 -1.0449975  1.527441 45.91625 -4.119727
-#> 2 300 - 200    300    200    0.240 -1.0299244  1.501737 43.65998 -4.057143
-#> 3 300 - 200    300    200    0.245 -1.0147977  1.478052 41.61922 -3.998435
-#> 4 300 - 200    300    200    0.250 -0.9996155  1.456236 39.77708 -3.943291
-#> 5 300 - 200    300    200    0.255 -0.9843763  1.436148 38.11648 -3.891414
-#> 6 300 - 200    300    200    0.260 -0.9690784  1.417652 36.62072 -3.842519
-#>   conf.high adj.conf.low adj.conf.high  statistic   p.value  p.adj
-#> 1  2.029732    -5.277583      3.187588 -0.6841494 0.4973194 0.9817
-#> 2  1.997294    -5.201065      3.141216 -0.6858219 0.4964513 0.9815
-#> 3  1.968840    -5.129795      3.100199 -0.6865780 0.4961564 0.9815
-#> 4  1.944060    -5.063331      3.064100 -0.6864380 0.4964192 0.9815
-#> 5  1.922661    -5.001253      3.032500 -0.6854283 0.4972214 0.9816
-#> 6  1.904362    -4.943162      3.005005 -0.6835798 0.4985432 0.9820
+#> 1 300 - 200    300    200    0.235 -1.0449973  1.527443 45.91655 -4.119731
+#> 2 300 - 200    300    200    0.240 -1.0299242  1.501740 43.66024 -4.057147
+#> 3 300 - 200    300    200    0.245 -1.0147976  1.478053 41.61944 -3.998438
+#> 4 300 - 200    300    200    0.250 -0.9996155  1.456237 39.77727 -3.943294
+#> 5 300 - 200    300    200    0.255 -0.9843764  1.436149 38.11665 -3.891416
+#> 6 300 - 200    300    200    0.260 -0.9690786  1.417654 36.62088 -3.842522
+#>   conf.high adj.conf.low adj.conf.high  statistic   p.value     p.adj
+#> 1  2.029737    -5.277573      3.187578 -0.6841481 0.4973202 0.9817089
+#> 2  1.997298    -5.201054      3.141205 -0.6858208 0.4964519 0.9815429
+#> 3  1.968843    -5.129783      3.100188 -0.6865771 0.4961570 0.9815201
+#> 4  1.944063    -5.063319      3.064088 -0.6864373 0.4964196 0.9815404
+#> 5  1.922663    -5.001241      3.032488 -0.6854277 0.4972218 0.9816986
+#> 6  1.904364    -4.943150      3.004992 -0.6835793 0.4985435 0.9820854
 
 # slopes of the curves, and where they differ from zero over the whole range
 slp <- semipred(fm, "QB", "pressure", deriv = 1, band = "simultaneous")
@@ -577,33 +614,85 @@ autoplot(semipred(fbin, "g", "x"))
 
 head(as.data.frame(semipred(fbin, "g", "x", contr = c("b", "a"))))
 #>   contrast level1 level2          x    estimate std.error  df   conf.low
-#> 1    b - a      b      a 0.00000000 -0.45522395 0.6497923 585 -1.7314339
-#> 2    b - a      b      a 0.02040816 -0.33493389 0.5511473 585 -1.4174023
-#> 3    b - a      b      a 0.04081633 -0.22141002 0.4721965 585 -1.1488169
-#> 4    b - a      b      a 0.04166667 -0.21684715 0.4693436 585 -1.1386509
-#> 5    b - a      b      a 0.06122449 -0.11603708 0.4138060 585 -0.9287634
-#> 6    b - a      b      a 0.08163265 -0.02019981 0.3767867 585 -0.7602191
+#> 1    b - a      b      a 0.00000000 -0.45522370 0.6497924 585 -1.7314338
+#> 2    b - a      b      a 0.02040816 -0.33493361 0.5511473 585 -1.4174021
+#> 3    b - a      b      a 0.04081633 -0.22140971 0.4721966 585 -1.1488167
+#> 4    b - a      b      a 0.04166667 -0.21684683 0.4693437 585 -1.1386507
+#> 5    b - a      b      a 0.06122449 -0.11603674 0.4138060 585 -0.9287631
+#> 6    b - a      b      a 0.08163265 -0.02019946 0.3767867 585 -0.7602188
 #>   conf.high   statistic   p.value     response response.std.error
-#> 1 0.8209860 -0.70056839 0.4838509 -0.085618684         0.11998816
-#> 2 0.7475345 -0.60770306 0.5436203 -0.068759159         0.11204131
-#> 3 0.7059969 -0.46889379 0.6393202 -0.048832433         0.10372462
-#> 4 0.7049566 -0.46202213 0.6442372 -0.047952016         0.10338741
-#> 5 0.6966893 -0.28041420 0.7792589 -0.027041761         0.09632574
-#> 6 0.7198195 -0.05361074 0.9572636 -0.004892238         0.09124611
+#> 1 0.8209864 -0.70056789 0.4838513 -0.085618624         0.11998816
+#> 2 0.7475349 -0.60770248 0.5436206 -0.068759092         0.11204131
+#> 3 0.7059973 -0.46889309 0.6393207 -0.048832360         0.10372462
+#> 4 0.7049570 -0.46202143 0.6442377 -0.047951943         0.10338741
+#> 5 0.6966896 -0.28041338 0.7792595 -0.027041681         0.09632574
+#> 6 0.7198199 -0.05360981 0.9572643 -0.004892153         0.09124611
 #>   response.conf.low response.conf.high odds.ratio odds.ratio.std.error
-#> 1        -0.3209744          0.1676739  0.6343059            0.4121671
-#> 2        -0.2865163          0.1603782  0.7153854            0.3942827
-#> 3        -0.2500146          0.1586233  0.8013880            0.3784126
-#> 4        -0.2484801          0.1586772  0.8050530            0.3778465
-#> 5        -0.2140016          0.1629417  0.8904422            0.3684703
-#> 6        -0.1821914          0.1735933  0.9800028            0.3692520
+#> 1        -0.3209743          0.1676740  0.6343061            0.4121673
+#> 2        -0.2865162          0.1603783  0.7153856            0.3942829
+#> 3        -0.2500145          0.1586233  0.8013883            0.3784128
+#> 4        -0.2484800          0.1586773  0.8050533            0.3778467
+#> 5        -0.2140015          0.1629417  0.8904425            0.3684705
+#> 6        -0.1821914          0.1735933  0.9800032            0.3692521
 #>   odds.ratio.conf.low odds.ratio.conf.high
-#> 1           0.1770304             2.272740
-#> 2           0.2423427             2.111787
-#> 3           0.3170116             2.025865
-#> 4           0.3202508             2.023759
-#> 5           0.3950419             2.007097
-#> 6           0.4675640             2.054062
+#> 1           0.1770304             2.272741
+#> 2           0.2423428             2.111788
+#> 3           0.3170117             2.025866
+#> 4           0.3202509             2.023760
+#> 5           0.3950420             2.007097
+#> 6           0.4675641             2.054063
+
+# several curves: all pairs in one band and one table of tests, or your own contrasts
+set.seed(4)
+d3 <- expand.grid(x = 0:10, g = factor(c("a", "b", "c")), block = factor(1:4))
+d3$y <- sin(d3$x/2)*(1 + (d3$g == "c")) + rnorm(4, 0, 0.4)[d3$block] + rnorm(nrow(d3), 0, 0.4)
+f3 <- semireg(y ~ s(x, by = g, bs = "os", k = 6) + (1 | block), data = d3)
+p3 <- semipred(f3, "g", "x", contr = "pairwise", band = "simultaneous")
+p3
+#> 3 contrast(s) of the curves of 'g' along x
+#> 95% limits; adj.conf.*: 95% simultaneous band; Satterthwaite (fixed + smooth coefficients) df
+#> Curves equal along x? max |t| over the points of each contrast (simulated); p.adj: over all the contrasts; ranges: simultaneous band
+#>  contrast max |t| p.value p.adj  x where not 0                              
+#>  a - b    2.495   0.1528  0.3521 -                                          
+#>  a - c    5.664   0.0001  0.0001 1.000 to 5.102 (< 0); 7.551 to 10.000 (> 0)
+#>  b - c    7.472   0.0001  0.0001 1.000 to 5.102 (< 0); 6.939 to 10.000 (> 0)
+#> 
+#>  contrast      x estimate std.error  df conf.low conf.high adj.conf.low
+#>     a - b 0.0000   0.1709    0.2371 123  -0.2983    0.6401      -0.6168
+#>     a - b 0.2041   0.1328    0.2064 123  -0.2758    0.5414      -0.5531
+#>     a - b 0.4082   0.0920    0.1881 123  -0.2803    0.4643      -0.5329
+#>  adj.conf.high statistic p.value p.adj
+#>         0.9586    0.7209  0.4723     1
+#>         0.8187    0.6433  0.5212     1
+#>         0.7169    0.4892  0.6256     1
+#> ... 174 more rows: as.data.frame(x) gives the table.
+#> autoplot(x) draws the plot (layouts: ?autoplot.pm_curves).
+#> 
+#> Advice:
+#> i Few levels for block (4): its variance is poorly estimated (often as
+#>   zero); consider it as a fixed effect if its levels are of interest.
+autoplot(p3)
+
+semipred(f3, "g", "x", contr = list("c vs a, b" = c(a = -0.5, b = -0.5, c = 1)))
+#> 1 contrast(s) of the curves of 'g' along x
+#> 95% limits; Satterthwaite (fixed + smooth coefficients) df
+#> Curves equal along x? max |t| over the points of each contrast (simulated); p.adj: over all the contrasts; ranges: pointwise limits
+#>  contrast  max |t| p.value p.adj x where not 0                                
+#>  c vs a, b 6.953   1e-04   1e-04 0.4082 to 5.714 (> 0); 6.7347 to 10.000 (< 0)
+#> 
+#>   contrast      x estimate std.error  df conf.low conf.high statistic p.value
+#>  c vs a, b 0.0000   0.1706    0.2109 123 -0.24684    0.5881     0.809 0.42006
+#>  c vs a, b 0.2041   0.2652    0.1828 123 -0.09661    0.6269     1.451 0.14937
+#>  c vs a, b 0.4082   0.3672    0.1690 123  0.03262    0.7019     2.172 0.03174
+#> ... 56 more rows: as.data.frame(x) gives the table.
+#> autoplot(x) draws the plot (layouts: ?autoplot.pm_curves).
+#> 
+#> Advice:
+#> i Few levels for block (4): its variance is poorly estimated (often as
+#>   zero); consider it as a fixed effect if its levels are of interest.
+#> i The regions where the curves differ come from pointwise limits: over a
+#>   whole set of contrasts some will be by chance. band = "simultaneous"
+#>   controls the error over the set of contrasts.
 
 # curves by two factors with an empty cell (no data for a:v): its curve is NA, the curves
 # of A average the cells each level has, and contr compares A on the cells both have

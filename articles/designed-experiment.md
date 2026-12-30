@@ -70,7 +70,7 @@ pm_check(fm)
     ## Variance
     ##   OK Equal variances: recipe                     SD ratio 1.09 (A / C) 0.659182
     ##   !  Equal variances: temperature                SD ratio 1.86 (225... 0.004869
-    ##   OK Spread vs fitted values                     Spearman rho 0.19     0.001648
+    ##   OK Spread vs fitted values                     Spearman rho 0.19     0.001650
     ## 
     ## Design
     ##   OK Balance of cells                            balanced (15 per c...         

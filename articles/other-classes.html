@@ -546,8 +546,10 @@ route: the basis is scam’s own <code>predict(type = "lpmatrix")</code>,
 the coefficients its constrained ones (<code>coefficients.t</code>) and
 the covariance <code>vcov(fit)</code>, so every mean, curve and contrast
 equals <code>predict(fit, se.fit = TRUE)</code>; the df are the residual
-df, as for <code>gam</code>. The SEs are conditional on the smoothing
-parameters (scam has no correction for them).</p>
+df, or Satterthwaite df with random effects as
+<code>s(g, bs = "re")</code>, as for <code>gam</code>. The SEs are
+conditional on the smoothing parameters (scam has no correction for
+them).</p>
 <p><code>sommer</code> fits (<code>mmes()</code>, and the deprecated
 <code>mmer()</code>), single-trait and gaussian: the fixed effects of
 the fit and their covariance from sommer’s own <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>,
@@ -921,7 +923,7 @@ smooths with mgcv takes them in <code><a href="https://rdrr.io/pkg/mgcv/man/s.ht
 <code><a href="../reference/semireg.html">semireg()</a></code> they carry mgcv’s constraint, so the fit is
 <code><a href="../reference/semireg.html">semireg()</a></code>’s model: <code>gam(method = "REML")</code> and
 <code>gamm4()</code> give <code><a href="../reference/semireg.html">semireg()</a></code>’s REML fit (to 1e-6),
-and brms or <code>stan_gamm4()</code> the same model with priors.
+and brms or <code><a href="https://mc-stan.org/rstanarm/reference/stan_gamm4.html" class="external-link">stan_gamm4()</a></code> the same model with priors.
 <code><a href="https://rdrr.io/pkg/mgcv/man/gamm.html" class="external-link">gamm()</a></code> and <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">bam()</a></code> fit them too, but with
 several variances (2-D <code>lvis</code>, <code>pspline2d</code>) they
 can stop well below the REML optimum: use <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> or

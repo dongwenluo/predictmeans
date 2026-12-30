@@ -183,7 +183,11 @@ when the fit estimates correlations.
   The residual structures of `lme` and `gls` are written from the fit:
   variance functions (`varIdent`, `varPower`, `varExp`, `varFixed`) in
   the error variance, correlations (`corAR1`, `corCAR1`, `corCompSymm`,
-  `corSymm`) in the notes.
+  `corSymm`) in the notes. Random terms over the levels of a factor,
+  `(0 + time | id)` and the
+  [`diag()`](https://rdrr.io/r/base/diag.html), `cs()` and `ar1()` terms
+  of lme4 2.0, are written as a direct product: independent between the
+  levels of `id`, with one covariance matrix over those of `time`.
 
 - `dwreml`:
 
@@ -206,9 +210,10 @@ when the fit estimates correlations.
 - `glmmTMB`:
 
   Families gaussian, poisson, binomial, Gamma, nbinom1, nbinom2, beta
-  and tweedie; covariance structures us, diag, homdiag, cs and homcs.
-  The zero-inflation model (logit of the probability of a structural
-  zero) and the dispersion model (log of the dispersion parameter as
+  and tweedie; covariance structures us, diag, homdiag, cs, homcs, and
+  for the levels of a factor also ar1, hetar1, toep and homtoep. The
+  zero-inflation model (logit of the probability of a structural zero)
+  and the dispersion model (log of the dispersion parameter as
   [`sigma()`](https://rdrr.io/r/stats/sigma.html) of the fit gives it:
   theta for nbinom2) are linear predictors with coefficients
   \\\beta^{zi}\\, \\\beta^{disp}\\.

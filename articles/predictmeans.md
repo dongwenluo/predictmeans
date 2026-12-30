@@ -454,6 +454,7 @@ lists what each class writes.
 | `glmer`, `glmmTMB` | `"inner-outer"`: the df of the grouping level at which each effect varies | `"containment"`, `"between-within"` (`glmer`), `"residual"` |
 | `glm`, `gam`: Poisson, binomial, negative binomial | none: z tests (`"asymptotic (z)"`), as emmeans and SAS GLIMMIX | `"residual"` (t tests, as 1.x) |
 | `lm`; `glm`, `gam` with an estimated dispersion (Gaussian, Gamma, quasi-) | residual df |  |
+| `gam`, `bam`, `scam` with random effects, `s(g, bs = "re")` | Satterthwaite | `"residual"` |
 | `aov` with `Error()` | by strata, Satterthwaite’s df across strata |  |
 
 `settings$df_method` of the result says which was used. For the split

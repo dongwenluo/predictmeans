@@ -291,7 +291,8 @@ give the curves, means and their standard errors of `predict.gam()`. The
 variables are used as they are (not centred or scaled). Tensor products:
 `t2(x1, x2)`, as in
 [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-(`te()` is fitted as `t2()`; `ti()` is not available).
+(`te()` is fitted as `t2()`; `ti()`, `bs = "ad"` and `bs = "sz"` are not
+available).
 
 ## Zero inflation
 
@@ -364,7 +365,7 @@ attr(rr$pred_df, "significant")
 #>        from to direction
 #> 1 0.7241379  3         >
 predictmeans(fc, "trt", covariate = c(x = 1.5))$means
-#> The model has zero inflation (ziformula ~1): the means are those of the conditional (count) part, mu, as emmeans and predict(type = "conditional") give; the overall mean is (1 - pi) mu, with pi the probability of an extra zero. Ratios are of these means (the same for overall means only when pi is the same).
+#> The model has zero inflation (ziformula ~1): the means are those of the conditional (count) part, mu, as emmeans and predict(type = "conditional") give; the overall mean is (1 - pi) mu, with pi the probability of an extra zero. Ratios are of these means (the same for overall means only when pi is the same). mean_type = "overall" gives the overall means.
 #>   trt estimate std.error  df conf.low conf.high  response response.std.error
 #> 1 ctl 1.842115 0.1565336 469 1.534521  2.149709  6.309871           0.987707
 #> 2 trt 2.852923 0.1517429 469 2.554743  3.151103 17.338385           2.630977
@@ -384,22 +385,22 @@ fa <- semireg_tmb(y ~ s(t, by = A, bs = "os", k = 4) + (1 | id) + ar1(tf + 0 | i
                   dispformula = ~0, data = d)
 predictmeans(fa, "A", covariate = c(t = 4), adj = "none")$pairs
 #>   contrast level1 level2   estimate std.error       df   conf.low conf.high
-#> 1  a1 - a2     a1     a2  0.2777639 0.4349906 13.61670 -0.6576679 1.2131958
-#> 2  a1 - a3     a1     a3 -0.1610702 0.4431463 14.33461 -1.1094474 0.7873070
-#> 3  a2 - a3     a2     a3 -0.4388341 0.4381514 14.14065 -1.3776992 0.5000309
+#> 1  a1 - a2     a1     a2  0.2777639 0.4349905 13.93704 -0.6555935 1.2111214
+#> 2  a1 - a3     a1     a3 -0.1610702 0.4431463 14.66148 -1.1075172 0.7853768
+#> 3  a2 - a3     a2     a3 -0.4388341 0.4381514 14.16053 -1.3775769 0.4999086
 #>    statistic   p.value     p.adj       lsd p.method
-#> 1  0.6385516 0.5337082 0.5337082 0.9354319        t
-#> 2 -0.3634695 0.7215586 0.7215586 0.9483772        t
-#> 3 -1.0015583 0.3333886 0.3333886 0.9388651        t
+#> 1  0.6385517 0.5334680 0.5334680 0.9333575        t
+#> 2 -0.3634696 0.7214416 0.7214416 0.9464470        t
+#> 3 -1.0015583 0.3333654 0.3333654 0.9387427        t
 varcomp(fa)
-#>                         vcov     SE    2.5 %    97.5 %
-#> id.(Intercept)       0.07375 0.2157 0.007938 7.077e+11
-#> id.1.var              0.3662 0.2435   0.1376     2.521
-#> cor.id.1              0.7865 0.1441   0.3112     0.947
-#> s_t_Aa1.(Intercept)  0.02437 0.0257  0.00631     1.373
-#> s_t_Aa2.(Intercept)  0.01156 0.0160 0.002351     8.645
-#> s_t_Aa3.(Intercept)  0.04245 0.0452   0.0109     2.558
-#> residual            1.49e-08 0.0000 1.49e-08  1.49e-08
+#>                       vcov     SE    2.5 %    97.5 %
+#> id.(Intercept)      0.0737 0.2157 0.007938 7.084e+11
+#> id.1.var            0.3662 0.2436   0.1376 2.521e+00
+#> cor.id.1            0.7865 0.1441   0.3112 9.470e-01
+#> s_t_Aa1.(Intercept) 0.0244 0.0257  0.00631 1.373e+00
+#> s_t_Aa2.(Intercept) 0.0116 0.0160 0.002351 8.645e+00
+#> s_t_Aa3.(Intercept) 0.0425 0.0452   0.0109 2.558e+00
+#> residual            0.0000     NA        0        NA
 
 ## Binary responses with a random intercept per child (HRW::indonRespir)
 if (requireNamespace("HRW", quietly = TRUE)) {

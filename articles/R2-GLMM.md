@@ -309,7 +309,7 @@ summary(mod_color, corr = FALSE)
     ## 
     ## Fixed effects:
     ##               Estimate Std. Error z value Pr(>|z|)    
-    ## (Intercept)     0.4369     0.3551   1.230  0.21862    
+    ## (Intercept)     0.4369     0.3551   1.230  0.21863    
     ## TreatmentCont  -1.0120     0.2156  -4.694 2.68e-06 ***
     ## HabitatA       -0.6762     0.2125  -3.181  0.00147 ** 
     ## ---

@@ -201,13 +201,13 @@ Dongwen Luo, Siva Ganesh, John Koolaard and James Curran
 #>      27.92       -46.23         34.73   -0.3429  0.7331 0.9373
 #>      17.17       -56.98         23.98   -0.9839  0.3298 0.5903
   as.data.frame(sl, what = "pairs")
-#>                   contrast      level1     level2 estimate std.error       df
-#> 1 Golden Rain - Marvellous Golden Rain Marvellous    10.75  16.77051 50.99999
-#> 2    Golden Rain - Victory Golden Rain    Victory    -5.75  16.77051 50.99999
-#> 3     Marvellous - Victory  Marvellous    Victory   -16.50  16.77051 50.99999
+#>                   contrast      level1     level2 estimate std.error df
+#> 1 Golden Rain - Marvellous Golden Rain Marvellous    10.75  16.77051 51
+#> 2    Golden Rain - Victory Golden Rain    Victory    -5.75  16.77051 51
+#> 3     Marvellous - Victory  Marvellous    Victory   -16.50  16.77051 51
 #>   conf.low conf.high adj.conf.low adj.conf.high  statistic   p.value     p.adj
-#> 1 -22.9182   44.4182    -29.73367      51.23367  0.6410061 0.5243889 0.7982489
-#> 2 -39.4182   27.9182    -46.23367      34.73367 -0.3428637 0.7331102 0.9373365
+#> 1 -22.9182   44.4182    -29.73367      51.23367  0.6410062 0.5243888 0.7982489
+#> 2 -39.4182   27.9182    -46.23367      34.73367 -0.3428638 0.7331102 0.9373365
 #> 3 -50.1682   17.1682    -56.98367      23.98367 -0.9838699 0.3298242 0.5903123
   pm_slopes(fm, "nitro")            # the slope averaged over the varieties
 #> Slope of ‘nitro’ at 0.3 (95% limits; Kenward-Roger df) 

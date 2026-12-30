@@ -50,6 +50,8 @@ compared to 1e-6 or tighter.
 | Other classes | emmeans’ basis, marginaleffects | 1e-8 | `test-foreign.R`, `test-model-classes.R` |
 | Smooth curves of [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) | SAS PROC MIXED and GLIMMIX refitted from the design columns | 1e-4 | `test-semipred-sas.R` |
 | [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) fits | the maintainer’s `lme` scripts (golden examples); mgcv `gam(method = "REML")` | 1e-6 | `test-semireg-golden.R` |
+| Several contrasts of curves (`semipred(contr = )`) | the two-curve calls, [`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md); response limits by brute force | 1e-10, 1e-6; 1e-4 | `test-semipred-contrasts.R` |
+| Contrasts and joint tests of [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md) means | `lmer` with Kenward-Roger where the smooths cancel; mgcv [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) estimate and SE | 1e-6; 1e-3 | `test-semireg-contrasts.R` |
 | R-squared of mixed models | Piepho (2023); Nakagawa’s published sleepstudy values | 1e-3 | `test-r2-model.R` |
 | Letters | multcompView `multcompLetters()`; the definition (two means share a letter exactly when they do not differ) | exact | `test-letters.R` |
 | predictmeans 1.x numbers | predictmeans 1.1.1 | exact | `test-reference-v1.R` |
@@ -71,6 +73,7 @@ next to each). With 1000 data sets a true 5% rejection rate lies between
 | Which df methods hold 5% in split plots and repeated measures? | Kenward-Roger holds 5% in the designs of the study when the variance components are not near 0 (see the split-plot table below for one at 0); the residual df of `gls` and normal (z) tests are liberal (F tests up to 26%) | `dev/sim-df.R` |
 | Expected or observed information for Kenward-Roger with missing values? | Observed (SAS): 6% where the expected information gave 8.5% | `dev/sim-df-kr.R` |
 | df of GLMMs | inner-outer df (the default) are the closest to 5%; with 4 clusters per treatment every df is liberal for a treatment applied to whole clusters (inner-outer 7.7%, z 13.7%), 6.4% with 8 clusters: check such tests with [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md) or [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md) | `dev/sim-df-glmm.R` |
+| [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) with random effects as `s(., bs = "re")` | Satterthwaite df (the default) reject 4-6% of true nulls for treatments on whole plots with 4 blocks (means at a time, joint tests, curves, slopes, counts and proportions), the residual df 6-9%; with 6 blocks 3-6% against 4-9% | `dev/sim-gam-random-df/` |
 | Means over empty cells | Comparing on the cells both means have holds 5%; the 1.x default (the cells present) rejected up to 78% of true nulls | `dev/sim-empty-cells.R` |
 | Limits of differences of back-transformed means | Profile limits miss 2 to 3% on each side in nearly all cases (at most 4%); estimate ± t SE up to 8% on one side | `dev/sim-response-limits/` |
 | Kenward-Roger for spatial and multi-site models (`dwreml`) | first-order Kenward-Roger covers 94.3-95.0% in AR1 x AR1 trials and 95.2-96.0% in trials of 4 sites; residual df with unadjusted SEs 91.7-94.2% in the latter | `dev/dwreml-probe/sim-ar1.R`, `sim-multisite.R` |
@@ -112,6 +115,7 @@ say when a variance is estimated at 0.
 
 The methods predictmeans alone provides are checked by simulation only:
 the max-\|t\| test of `semipred(contr = )`
-(`dev/sim-curve-difference.R`), the df of smooth curves
+(`dev/sim-curve-difference.R`; several contrasts at once:
+`dev/sim-semipred-contrasts/`), the df of smooth curves
 (`dev/sim-semipred-df.R`, `dev/sim-semireg-df.R`) and the advice on fit
 health (`dev/sim-advice-health.R`).

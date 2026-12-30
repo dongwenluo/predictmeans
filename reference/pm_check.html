@@ -135,8 +135,8 @@ and miss large ones in small data sets; the plots say how large a departure is.<
 <dd><p>singular fits (a variance component estimated as zero) and convergence warnings.</p></dd>
 
 <dt>Optimum</dt>
-<dd><p>(<code>lmer</code>; only when it happened) the fit stopped short of its REML or ML optimum: the
-  log-likelihoods, and the <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> call that reaches the higher one.</p></dd>
+<dd><p>(only when it happened) the fit stopped short of its REML or ML optimum: by how much, and what to
+  do (for <code>lmer</code> the <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> call that reaches the higher one).</p></dd>
 
 <dt>Outliers</dt>
 <dd><p>residuals beyond 3 (of the residuals <code><a href="residplot.html">residplot</a></code> uses: standardized, normalized or

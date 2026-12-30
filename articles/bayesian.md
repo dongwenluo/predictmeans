@@ -376,7 +376,9 @@ sizes and divergent transitions;
 [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
 draws the trace and the density of each coefficient by chain. Checks of
 the model itself (does it reproduce the data?) are posterior predictive
-checks, `pp_check()` of brms and rstanarm.
+checks,
+[`pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html) of
+brms and rstanarm.
 
 ``` r
 
@@ -414,9 +416,10 @@ of the limits (fewer than 1,000).
 
 ## Survival models (brms)
 
-brms survival families (`weibull()`, `lognormal()`, `exponential()` with
-`cens()`, and `cox()`) give means on the log-time scale, time ratios
-and, for Weibull and exponential models, hazard ratios exp(-k d)
+brms survival families (`weibull()`, `lognormal()`,
+[`exponential()`](https://mc-stan.org/rstanarm/reference/priors.html)
+with `cens()`, and `cox()`) give means on the log-time scale, time
+ratios and, for Weibull and exponential models, hazard ratios exp(-k d)
 computed per draw with that draw’s shape k.
 [`survmeans()`](https://dongwenluo.github.io/predictmeans/reference/survmeans.md)
 gives survival curves of a typical cluster or, with `marginal = TRUE`,
@@ -449,10 +452,16 @@ lists what is and is not available for Bayesian fits. In short:
   `mean_type = "overall"`, also when zi or hu has predictors),
   `categorical()` (class probabilities) and `mixture()` (the overall
   mean); no multivariate or non-linear formulas, no smooths or special
-  terms. rstanarm: `stan_glm()`, `stan_glmer()`, `stan_lmer()`,
-  `stan_lm()`, the `.nb` versions and `stan_aov()`. MCMCglmm: gaussian,
-  poisson, binary and ordinal models with random intercepts, `us()` and
-  `idh()` structures, one response (give the data: `fit$data <- d`).
+  terms. rstanarm:
+  [`stan_glm()`](https://mc-stan.org/rstanarm/reference/stan_glm.html),
+  [`stan_glmer()`](https://mc-stan.org/rstanarm/reference/stan_glmer.html),
+  [`stan_lmer()`](https://mc-stan.org/rstanarm/reference/stan_glmer.html),
+  [`stan_lm()`](https://mc-stan.org/rstanarm/reference/stan_lm.html),
+  the `.nb` versions and
+  [`stan_aov()`](https://mc-stan.org/rstanarm/reference/stan_lm.html).
+  MCMCglmm: gaussian, poisson, binary and ordinal models with random
+  intercepts, `us()` and `idh()` structures, one response (give the
+  data: `fit$data <- d`).
 - The summaries are exact for the draws, with the Monte Carlo error of
   the draws; the advice says when there are too few or they have not
   converged. The brms survival quantities agree with SAS’s own Bayesian
@@ -473,8 +482,9 @@ marginal survival curves equal
 that the variance components equal brms’
 [`VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html); that the
 overall means of zero-inflated and hurdle models and the class
-probabilities of cumulative ones equal brms’ `posterior_epred()`; that
-each draw’s R² equals
+probabilities of cumulative ones equal brms’
+[`posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html);
+that each draw’s R² equals
 [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
 of a glmmTMB fit held at that draw’s parameters; and that flat-prior
 fits agree with [`lm()`](https://rdrr.io/r/stats/lm.html),

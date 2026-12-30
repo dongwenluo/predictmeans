@@ -201,13 +201,24 @@ refits)</td>
 responses</td>
 </tr>
 <tr class="odd">
+<td>
+<code>semireg</code>, <code>semireg_tmb</code>
+</td>
+<td>
+<code><a href="../reference/permmodels.html">permmodels()</a></code>, <code><a href="../reference/bootmodels.html">bootmodels()</a></code> for the fixed
+effects (the smooths refitted each time)</td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code>varcomp(test = TRUE)</code> for the
+smooths</td>
+</tr>
+<tr class="even">
 <td>designed experiments</td>
 <td>
 <code>permmodels(perms = permindex(...))</code> for a randomisation
 test</td>
 <td></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>gam</code>, <code>bam</code>
 </td>
@@ -217,7 +228,7 @@ smooths as random effects)</td>
 <td>
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> for the smooths</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>lm</code>, <code>glm</code> with unequal variances</td>
 <td>
@@ -225,7 +236,7 @@ smooths as random effects)</td>
 flips)</td>
 <td></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>several responses, same units</td>
 <td>
 <code><a href="../reference/permcombine.html">permcombine()</a></code> of <code><a href="../reference/permmodels.html">permmodels()</a></code> results with

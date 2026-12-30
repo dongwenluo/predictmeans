@@ -36,7 +36,13 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
   (`contrastmeans(result, contrasts)`), and `permlist`, `df_method`,
   `weights`, `vcov`, `vcov_adjust` and `mean_type` can't be given (they
   are the result's). Results with means over empty cells, permutation
-  and Bayesian results stop: pass the model.
+  and Bayesian results stop: pass the model. A
+  [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fit: the contrasts of its means, smooths included, with the rules of
+  its pairs
+  ([`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md));
+  for means at other covariate values pass the result, e.g.
+  `predictmeans(fit, "A", covariate = c(x = 5))`.
 
 - modelterm:
 
@@ -127,15 +133,16 @@ contrastmeans(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none", permlist,
 
   Denominator df, by method or as one number (a fixed df, `Df` before
   2.0): `"auto"` (Kenward-Roger for REML fits of `lmer`, `lme` and
-  `gls`, Satterthwaite for ML fits), `"Kenward-Roger"`,
-  `"Satterthwaite"` or `"containment"` (SAS `DDFM=CONTAIN`), and for
-  `lmer`, `lme` and `gls` models `"between-within"` (SAS
-  `DDFM=BETWITHIN`), and `"KR-expected"` (Kenward-Roger with the
-  expected information, as pbkrtest; `"Kenward-Roger"` uses the observed
-  information, as SAS `DDFM=KR`), `"KR-average"` (the average
-  information, as Genstat); for `lme` and `gls` also `"Satterthwaite"`,
-  `"Kenward-Roger"`, `"KR-expected"`, `"KR-average"` and `"containment"`
-  (nlme's or the residual df, as predictmeans 1.x); see
+  `gls`, Satterthwaite for ML fits and for `gam` fits with random
+  effects), `"Kenward-Roger"`, `"Satterthwaite"` or `"containment"` (SAS
+  `DDFM=CONTAIN`), and for `lmer`, `lme` and `gls` models
+  `"between-within"` (SAS `DDFM=BETWITHIN`), and `"KR-expected"`
+  (Kenward-Roger with the expected information, as pbkrtest;
+  `"Kenward-Roger"` uses the observed information, as SAS `DDFM=KR`),
+  `"KR-average"` (the average information, as Genstat); for `lme` and
+  `gls` also `"Satterthwaite"`, `"Kenward-Roger"`, `"KR-expected"`,
+  `"KR-average"` and `"containment"` (nlme's or the residual df, as
+  predictmeans 1.x); see
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
 
 - joint:
@@ -371,11 +378,11 @@ pm <- predictmeans(gm, "period")
 contrastmeans(pm, "trt.vs.ctrl", adj="holm")$contrasts[c("contrast", "odds.ratio", "response",
   "response.conf.low", "response.conf.high", "p.adj")]
 #>   contrast odds.ratio   response response.conf.low response.conf.high
-#> 1    2 - 1  0.3707172 -0.1141759        -0.1899800        -0.04744302
-#> 2    3 - 1  0.3234651 -0.1240757        -0.2006578        -0.05724563
-#> 3    4 - 1  0.2059101 -0.1496585        -0.2291049        -0.08037521
+#> 1    2 - 1  0.3707172 -0.1141759        -0.1899800        -0.04744307
+#> 2    3 - 1  0.3234651 -0.1240757        -0.2006577        -0.05724567
+#> 3    4 - 1  0.2059101 -0.1496585        -0.2291048        -0.08037529
 #>          p.adj
-#> 1 0.0012602186
-#> 2 0.0011551175
-#> 3 0.0006973081
+#> 1 0.0012602090
+#> 2 0.0011551099
+#> 3 0.0006972966
 ```

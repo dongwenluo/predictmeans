@@ -486,7 +486,8 @@ random effects and the comparison with SAS.
 scam’s own `predict(type = "lpmatrix")`, the coefficients its
 constrained ones (`coefficients.t`) and the covariance `vcov(fit)`, so
 every mean, curve and contrast equals `predict(fit, se.fit = TRUE)`; the
-df are the residual df, as for `gam`. The SEs are conditional on the
+df are the residual df, or Satterthwaite df with random effects as
+`s(g, bs = "re")`, as for `gam`. The SEs are conditional on the
 smoothing parameters (scam has no correction for them).
 
 `sommer` fits (`mmes()`, and the deprecated `mmer()`), single-trait and
@@ -831,8 +832,10 @@ they carry mgcv’s constraint, so the fit is
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)’s
 model: `gam(method = "REML")` and `gamm4()` give
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)’s
-REML fit (to 1e-6), and brms or `stan_gamm4()` the same model with
-priors. [`gamm()`](https://rdrr.io/pkg/mgcv/man/gamm.html) and
+REML fit (to 1e-6), and brms or
+[`stan_gamm4()`](https://mc-stan.org/rstanarm/reference/stan_gamm4.html)
+the same model with priors.
+[`gamm()`](https://rdrr.io/pkg/mgcv/man/gamm.html) and
 [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) fit them too, but with
 several variances (2-D `lvis`, `pspline2d`) they can stop well below the
 REML optimum: use [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) or

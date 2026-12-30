@@ -284,7 +284,8 @@ added automatically (terms already written are not doubled), so a smooth by a fa
 slopes:</p><table class="table table"><tr><td><strong>Written</strong></td><td><strong>Meaning</strong></td><td><strong>Fixed terms added</strong></td></tr><tr><td><code>s(x)</code>, <code>s(x, bs = "cr", k = 12)</code></td><td>one curve</td><td><code>x</code></td></tr><tr><td><code>s(x, by = f)</code></td><td>a curve per level of <code>f</code>, a variance each (<code>id = 1</code>: one shared)</td><td><code>f + f:x</code></td></tr><tr><td><code>s(x, by = z)</code>, <code>z</code> numeric</td><td>varying coefficient \(f(x) z\)</td><td><code>z + z:x</code></td></tr><tr><td><code>s(x, f, bs = "fs")</code></td><td>random curves per level, one variance</td><td>none</td></tr><tr><td><code>s(x1, x2)</code></td><td>isotropic surface (thin plate)</td><td><code>x1 + x2</code></td></tr><tr><td><code>s(x, bs = "os", k = 10)</code></td><td>O'Sullivan spline with <code>k</code> interior knots (1.x <code>smZ(x, k = 10)</code>)</td><td><code>x</code></td></tr><tr><td><code>s(x1, x2, bs = "ztps", k = 6)</code></td><td>low-rank thin plate with <code>k</code> knots (1.x <code>smZ(cbind(x1, x2), type = "Ztps", k = 6)</code>)</td><td><code>x1 + x2</code></td></tr><tr><td><code>s(x, bs = "user", xt = list(basis = f))</code></td><td>a basis of your own (see <code><a href="semireg.html">semireg</a></code>)</td><td><code>x</code></td></tr><tr><td><code>t2(x1, x2)</code></td><td>tensor-product surface, a variance per penalty</td><td><code>x1 + x2 + x1:x2</code></td></tr><tr><td><code>s(x, bs = "cs")</code>, <code>"ts"</code></td><td>shrinkage smooths (no unpenalised part)</td><td>none</td></tr><tr><td><code>s(x, f)</code></td><td>common curve + a deviation curve per level of <code>f</code>, one variance for the deviations</td><td><code>x + f + f:x</code></td></tr><tr><td><code>s(x, f1:f2)</code></td><td>the same with the cells of <code>f1:f2</code></td><td><code>x + f1:f2 + f1:f2:x</code></td></tr><tr><td><code>s(x, f1*f2)</code></td><td>common curve + deviation curves for <code>f1</code>, <code>f2</code> and <code>f1:f2</code>, a variance each</td><td><code>x + f1*f2 + f1:x + f2:x + f1:f2:x</code></td></tr><tr><td><code>s(x1, x2, f)</code></td><td>common surface + a deviation surface per level</td><td><code>x1 + x2 + f + f:x1 + f:x2</code></td></tr></table><p>The fits equal <code>gam(..., method = "REML")</code> for gaussian models (with <code>s(g, bs = "re")</code> for a random
 intercept), and <code><a href="semipred.html">semipred()</a></code> and <code><a href="predictmeans.html">predictmeans()</a></code> give the curves, means and their standard errors of
 <code>predict.gam()</code>. The variables are used as they are (not centred or scaled). Tensor products: <code>t2(x1, x2)</code>,
-as in <code><a href="semireg.html">semireg</a></code> (<code>te()</code> is fitted as <code>t2()</code>; <code>ti()</code> is not available).</p>
+as in <code><a href="semireg.html">semireg</a></code> (<code>te()</code> is fitted as <code>t2()</code>; <code>ti()</code>, <code>bs = "ad"</code> and
+<code>bs = "sz"</code> are not available).</p>
     </div>
     <div class="section level2">
     <h2 id="zero-inflation">Zero inflation<a class="anchor" aria-label="anchor" href="#zero-inflation"></a></h2>
@@ -346,7 +347,7 @@ and New Zealand Journal of Statistics.</em> <b>50</b>, 179-198.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        from to direction</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.7241379  3         &gt;</span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fc</span>, <span class="st">"trt"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">means</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> The model has zero inflation (ziformula ~1): the means are those of the conditional (count) part, mu, as emmeans and predict(type = "conditional") give; the overall mean is (1 - pi) mu, with pi the probability of an extra zero. Ratios are of these means (the same for overall means only when pi is the same).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The model has zero inflation (ziformula ~1): the means are those of the conditional (count) part, mu, as emmeans and predict(type = "conditional") give; the overall mean is (1 - pi) mu, with pi the probability of an extra zero. Ratios are of these means (the same for overall means only when pi is the same). mean_type = "overall" gives the overall means.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   trt estimate std.error  df conf.low conf.high  response response.std.error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 ctl 1.842115 0.1565336 469 1.534521  2.149709  6.309871           0.987707</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 trt 2.852923 0.1517429 469 2.554743  3.151103 17.338385           2.630977</span>
@@ -366,22 +367,22 @@ and New Zealand Journal of Statistics.</em> <b>50</b>, 179-198.</p>
 <span class="r-in"><span>                  dispformula <span class="op">=</span> <span class="op">~</span><span class="fl">0</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="predictmeans.html">predictmeans</a></span><span class="op">(</span><span class="va">fa</span>, <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>t <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, adj <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span><span class="op">$</span><span class="va">pairs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast level1 level2   estimate std.error       df   conf.low conf.high</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  a1 - a2     a1     a2  0.2777639 0.4349906 13.61670 -0.6576679 1.2131958</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  a1 - a3     a1     a3 -0.1610702 0.4431463 14.33461 -1.1094474 0.7873070</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  a2 - a3     a2     a3 -0.4388341 0.4381514 14.14065 -1.3776992 0.5000309</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  a1 - a2     a1     a2  0.2777639 0.4349905 13.93704 -0.6555935 1.2111214</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  a1 - a3     a1     a3 -0.1610702 0.4431463 14.66148 -1.1075172 0.7853768</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  a2 - a3     a2     a3 -0.4388341 0.4381514 14.16053 -1.3775769 0.4999086</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    statistic   p.value     p.adj       lsd p.method</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.6385516 0.5337082 0.5337082 0.9354319        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.3634695 0.7215586 0.7215586 0.9483772        t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.0015583 0.3333886 0.3333886 0.9388651        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.6385517 0.5334680 0.5334680 0.9333575        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -0.3634696 0.7214416 0.7214416 0.9464470        t</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -1.0015583 0.3333654 0.3333654 0.9387427        t</span>
 <span class="r-in"><span><span class="fu"><a href="varcomp.html">varcomp</a></span><span class="op">(</span><span class="va">fa</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                         vcov     SE    2.5 %    97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> id.(Intercept)       0.07375 0.2157 0.007938 7.077e+11</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> id.1.var              0.3662 0.2435   0.1376     2.521</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cor.id.1              0.7865 0.1441   0.3112     0.947</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_t_Aa1.(Intercept)  0.02437 0.0257  0.00631     1.373</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_t_Aa2.(Intercept)  0.01156 0.0160 0.002351     8.645</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> s_t_Aa3.(Intercept)  0.04245 0.0452   0.0109     2.558</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> residual            1.49e-08 0.0000 1.49e-08  1.49e-08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       vcov     SE    2.5 %    97.5 %</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> id.(Intercept)      0.0737 0.2157 0.007938 7.084e+11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> id.1.var            0.3662 0.2436   0.1376 2.521e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> cor.id.1            0.7865 0.1441   0.3112 9.470e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_t_Aa1.(Intercept) 0.0244 0.0257  0.00631 1.373e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_t_Aa2.(Intercept) 0.0116 0.0160 0.002351 8.645e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> s_t_Aa3.(Intercept) 0.0425 0.0452   0.0109 2.558e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> residual            0.0000     NA        0        NA</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Binary responses with a random intercept per child (HRW::indonRespir)</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"HRW"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>

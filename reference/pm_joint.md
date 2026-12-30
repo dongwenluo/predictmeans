@@ -22,10 +22,7 @@ pm_joint(model, modelterm, by = NULL, ctrmatrix = NULL,
 - model:
 
   A fitted model, as for
-  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md);
-  not a
-  [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
-  fit (use [`anova()`](https://rdrr.io/r/stats/anova.html) of the fit).
+  [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md).
   Or a
   [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   result: tested without the model, with the result's settings and the
@@ -143,6 +140,23 @@ The F statistic and its denominator degrees of freedom follow the model:
   (Poisson, binomial, negative binomial) the Wald chi-square / df
   (denominator df `Inf`); `df_method = "residual"`: the residual df, as
   predictmeans 1.x.
+
+- [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
+  fits:
+
+  the means include the smooths, at the covariates' means (at other
+  values: pass the
+  [`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+  result). Kenward-Roger when the smooths cancel in every difference (a
+  smooth common to the levels), else the Wald F with Satterthwaite's
+  joint df (gaussian fits) or the inner-outer df (generalized fits).
+  [`anova()`](https://rdrr.io/r/stats/anova.html) of the fit tests the
+  terms of the model and each smooth instead.
+
+- `gam`, `bam`, `scam` with random effects as smooths:
+
+  the Wald F with Satterthwaite's joint df (lmerTest's rule);
+  `df_method = "residual"`: the residual df.
 
 - other models:
 

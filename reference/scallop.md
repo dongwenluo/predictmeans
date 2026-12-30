@@ -56,7 +56,7 @@ fit <- semireg(asinh(tot.catch) ~ s(longitude, latitude, bs = "ztps",
                data = scallop)
 anova(fit)$smooth
 #>                   term variance    logLik logLik.without      LRT   p.value
-#> 1 s_longitude_latitude 69.32842 -308.0205      -334.2778 52.51473 9.999e-05
+#> 1 s_longitude_latitude 69.32758 -308.0205      -334.2778 52.51473 9.999e-05
 #>                                       test
 #> 1 exact restricted LRT (10000 simulations)
 # the surface inside the survey area, on the scale of the catch

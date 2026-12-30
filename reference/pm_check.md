@@ -70,10 +70,10 @@ the plots say how large a departure is.
 
 - Optimum:
 
-  (`lmer`; only when it happened) the fit stopped short of its REML or
-  ML optimum: the log-likelihoods, and the
+  (only when it happened) the fit stopped short of its REML or ML
+  optimum: by how much, and what to do (for `lmer` the
   [`update()`](https://rdrr.io/r/stats/update.html) call that reaches
-  the higher one.
+  the higher one).
 
 - Outliers:
 
