@@ -6738,3 +6738,6 @@ branch.
   A and GLOBAL do not move): said in `pm_check()`. Box-Cox line with equal weights, ties by rounding in the spread
   test, `.pm_offset` in `pm_equation()`: corrected. polr fits with `model = FALSE` work again (block 2 had broken
   them). Snapshot of the reference calls against `4d53696d`: identical (tolerance 0). The 109 related test files pass.
+- 2026-12-30: a failed weekly R CMD check opens a GitHub issue "Weekly R CMD check failed" with the failed jobs, assigned
+  to the repository's owner, or adds a comment while that issue is open (job `report-weekly-failure`). The script was run
+  with a stand-in for `gh`; its first real run is the first failing Monday after the merge.

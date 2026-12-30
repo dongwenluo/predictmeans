@@ -386,8 +386,9 @@ effective**. Check every change against all four before it is done:
 - Guards against faults that come back (maintainer, 2026-12-30: "Build the guards"): `test-code-rules.R` reads the code
   (a new "only through ..." rule gets an entry in `code_rules`); `test-same-model-*.R` fits one model in two ways, in
   other units and with raw years (a new main function goes in `pm_same_functions`, a new way to write a model in
-  `pm_same_pairs`, `helper-same-model.R`; a new class in `helper-messy.R`); R CMD check runs on `main` every Monday. A
-  fix is finished when its cause is known, every place with the same cause is checked and a test fails on the old code.
+  `pm_same_pairs`, `helper-same-model.R`; a new class in `helper-messy.R`); R CMD check runs on `main` every Monday (a
+  failure opens a GitHub issue). A fix is finished when its cause is known, every place with the same cause is checked
+  and a test fails on the old code.
 - Small change blocks are committed one by one (related tests only); the Rule 1 review waits until several
   blocks have accumulated (maintainer, 2026-12-04). Before the pull request to `main`, and always before a release,
   run the `rule1-reviewer` agent (`.claude/agents/rule1-reviewer.md`, read-only) on `git diff <last reviewed
