@@ -14,7 +14,7 @@ followed by hand (see "How a block is finished").
 
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
-**State.** 2.0.2 is on CRAN; `main` is at PR #99 (`baafbc0`, merged 2026-12-29, all 9 checks green on `4295314`);
+**State.** 2.0.2 is on CRAN; `main` is at PR #100 (`a080f28`, merged 2026-12-30, all 9 checks green on `247a82d`);
 `local-dev` is there too; the cloud branch `claude/wizardly-gauss-gpqwr4` is active. In PR #98 (`7f8a163`, 2026-12-25): results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
 `se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
