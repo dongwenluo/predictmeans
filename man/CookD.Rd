@@ -40,7 +40,7 @@ and \code{aov} models and single observations this is
 the exact closed form of \code{stats::cooks.distance()}. Other models are refitted for each deletion: exact also
 for \code{glm} (\code{stats::cooks.distance()} for a \code{glm} is a one-step approximation), and for
 mixed models and \code{gls} fitted by maximum likelihood (the REML criterion changes with the fixed effects).
-For GEE fits (\code{geepack::geeglm}, \code{gee::gee}) \eqn{V} is the model-based covariance (Preisser
+For GEE fits (\code{geepack::geeglm}) \eqn{V} is the model-based covariance (Preisser
 and Qaqish 1996): the robust one is singular, or nearly, with few clusters.
 A deletion that leaves a coefficient without data gives \code{NA}. Refitting a generalized linear mixed model
 for every observation takes time; \code{group} deletes whole clusters, usually the more useful check for

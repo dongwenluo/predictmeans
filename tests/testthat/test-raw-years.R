@@ -163,3 +163,110 @@ test_that("CookD() of geeglm fits uses the model-based covariance: 8 clusters, 7
                tolerance = 1e-6)
   expect_equal(CookD(fit(transform(d, x = x + 2000)), plot = FALSE), a, tolerance = 1e-4)
 })
+
+## The Rule 1 review of 2026-12-30 (its findings 1 to 5, 7 and 10)
+
+test_that("polr with raw years: a dropped column, and a fit without its model frame", {
+  skip_on_cran()
+  skip_if_not_installed("MASS")
+  set.seed(5)
+  d <- expand.grid(A = factor(1:3), g = factor(1:12), yr = 1:8)
+  u <- rnorm(12, 0, 0.5)[d$g]
+  d$x <- d$yr - 4.5
+  d$cls <- cut(0.4 * (d$A == 2) + 0.3 * d$x + u + rlogis(nrow(d)), c(-Inf, -1, 1, Inf), ordered_result = TRUE)
+  d$w <- d$x + 2020
+  d$B <- factor(ifelse(d$A == "3", "b2", "b1"))
+  se <- function(m, x) quiet(pm_slopes(m, x, "A"))$slopes$std.error
+  right <- se(quiet(MASS::polr(cls ~ A * x, d, Hess = TRUE)), "x")
+  # (polr() stops short with raw years: 5%)
+  expect_equal(se(quiet(MASS::polr(cls ~ A * w + B, d, Hess = TRUE)), "w"), right, tolerance = 0.05)
+  m <- quiet(MASS::polr(cls ~ A * w, d, Hess = TRUE, model = FALSE))
+  expect_equal(se(m, "w"), right, tolerance = 0.05)
+  expect_true("optimum_not_reached" %in% advice(quiet(predictmeans(m, "A", data = d, adj = "none")))$id)
+  # its data gone too: nothing to check them with
+  old <- d
+  rm(d)
+  expect_error(pm_ord_vcov(m), "keeps no data")
+  d <- transform(old, w = x)
+  m <- quiet(MASS::polr(cls ~ A * w, d, Hess = TRUE, model = FALSE))
+  rm(d)
+  expect_equal(pm_ord_vcov(m), vcov(m))
+})
+
+test_that("multinom: the whole covariance, also where nnet's g-inverse drops a part, in every function", {
+  skip_on_cran()
+  skip_if_not_installed("nnet")
+  set.seed(4)
+  n <- 600
+  temp <- rnorm(n, 45, 6)
+  moist <- rnorm(n, 0.13, 0.012)
+  A <- gl(3, 1, n)
+  P <- cbind(1, exp(0.5 * (A == 2) + 0.1 * (temp - 45) - 3), exp(20 * (moist - 0.13) - 4.3))
+  y <- factor(apply(P, 1, function(p) sample(3, 1, prob = p)))
+  d <- data.frame(y, A, temp, moist, t0 = (temp - 45)/6, m0 = (moist - 0.13)/0.012, w = temp + 2000)
+  fit <- function(f) nnet::multinom(f, d, trace = FALSE, Hess = TRUE, maxit = 1000, reltol = 1e-14)
+  m <- fit(y ~ A + temp + moist)
+  s <- fit(y ~ A + t0 + m0)
+  nm <- rownames(vcov(m))
+  j <- grepl("temp|moist", nm)
+  size <- rep(c(6, 0.012), 2)
+  right <- sqrt(diag(vcov(s)))[j]
+  expect_gt(max(abs(sqrt(diag(vcov(m)))[j] * size / right - 1)), 0.4)                   # nnet's own
+  expect_equal(unname(sqrt(diag(pm_multinom_V(m)))[j] * size), unname(right), tolerance = 1e-3)
+  e <- quiet(pm_equation(m, type = "fitted"))$coefficients
+  expect_equal(e$std.error[j] * size, unname(right), tolerance = 1e-3)
+  # ordinary fits: nnet's numbers
+  expect_equal(unname(pm_multinom_V(s)), unname(vcov(s)), tolerance = 1e-7)
+  # raw years in pm_equation()
+  a <- quiet(pm_equation(fit(y ~ temp), type = "fitted"))$coefficients
+  b <- quiet(pm_equation(fit(y ~ w), type = "fitted"))$coefficients
+  expect_equal(b$std.error[c(2, 4)], a$std.error[c(2, 4)], tolerance = 0.02)
+})
+
+test_that("bootmodels() of glmer fits: the coefficients have the SEs of the other functions", {
+  skip_on_cran()
+  set.seed(1)
+  d <- expand.grid(A = factor(1:3), g = factor(1:10), k = 1:8)
+  d$x <- d$k - 4.5
+  d$w <- d$x + 300
+  d$y <- rpois(nrow(d), exp(1 + 0.3 * (d$A == 2) + 0.05 * d$k + rnorm(10, 0, 0.5)[d$g]))
+  a <- pm_coef_table(quiet(lme4::glmer(y ~ A * x + (1 | g), d, family = poisson)))
+  m <- quiet(lme4::glmer(y ~ A * w + (1 | g), d, family = poisson))
+  expect_equal(pm_coef_table(m)["w", 2:4], a["x", 2:4], tolerance = 0.01)
+  expect_gt(abs(coef(summary(m))["w", 2] / a["x", 2] - 1), 0.2)                          # lme4's own
+})
+
+test_that("ordinary covariates of size 50 to 100 change nothing: no warning, no stop, the engine's covariance", {
+  skip_on_cran()
+  set.seed(9)
+  d <- data.frame(g = gl(15, 20), trt = gl(2, 1, 300), age = rnorm(300, 55, 12))
+  d$y <- rpois(300, exp(0.5 + 0.3 * (d$trt == 2) + 0.02 * (d$age - 55) + rnorm(15, 0, 0.5)[d$g]))
+  m <- quiet(lme4::glmer(y ~ trt + age + (1 | g), d, family = poisson))
+  expect_no_warning(suppressMessages(CookD(m, "g", plot = FALSE)))
+  if (requireNamespace("glmmTMB", quietly = TRUE)) {
+    b <- quiet(glmmTMB::glmmTMB(y ~ trt * age + (1 | g), d, family = poisson))
+    expect_identical(pm_tmb_rescale(b), b)
+  }
+  skip_if_not_installed("ordinal")
+  d$cls <- cut(0.04 * (d$age - 55) + rnorm(15, 0, 0.7)[d$g] + rlogis(300), c(-Inf, -1, 1, Inf), ordered_result = TRUE)
+  m <- quiet(ordinal::clmm(cls ~ trt * age + (1 | g), data = d))
+  expect_no_error(quiet(predictmeans(m, "trt", adj = "none")))
+  # a size where clmm()'s derivatives can fail
+  d$age <- 4 * d$age
+  m <- quiet(ordinal::clmm(cls ~ trt * age + (1 | g), data = d))
+  expect_error(quiet(predictmeans(m, "trt", adj = "none")), "can be wrong")
+})
+
+test_that("a covariance that can't be computed again: the fit's own, and a word", {
+  skip_on_cran()
+  skip_if_not_installed("MASS")
+  set.seed(2)
+  d <- data.frame(A = gl(3, 1, 200), yr = 2015 + rnorm(200))
+  d$cls <- cut(0.5 * (d$yr - 2015) + rlogis(200), c(-Inf, -1, 1, Inf), ordered_result = TRUE)
+  m <- quiet(MASS::polr(cls ~ A + yr, d, Hess = TRUE))
+  bad <- m
+  bad$fitted.values <- m$fitted.values[, c(2, 1, 3)]                    # (not what its formula and data give)
+  expect_message(V <- pm_ord_vcov(bad), "may be wrong: a covariate is far from 0")
+  expect_equal(V, vcov(m))
+  expect_no_message(pm_ord_vcov(m))
+})

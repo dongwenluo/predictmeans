@@ -6745,3 +6745,21 @@ branch.
   task". It was the only workflow without `RENV_CONFIG_AUTOLOADER_ENABLED: false`, so renv replaced the package server
   by cloud.r-project.org: 244 packages compiled from source in 25 minutes, and 40 downloads failed there in both runs.
   Added; the next pull request shows it (expected: ready-made packages, a much shorter job).
+- 2026-12-30: Rule 1 review of `09fd1705..28756e5d`: 12 findings, all fixed. (1, 2) `polr` with raw years and a
+  dropped column, or `model = FALSE`: the design was not found or not of full rank, so polr's own SEs (800 times too
+  small) were used: `pm_polr_frame()`, `pm_polr_X()` (only the columns kept); without data and with a nearly singular
+  Hessian a stop. (3) `multinom` with ordinary covariates: nnet's `vcov()` is a g-inverse with a relative cut-off, SEs
+  half or 1/60 of the right ones (temperature 45 +- 6, moisture 0.13 +- 0.012, a rare class; also in 2.0.2):
+  `pm_multinom_V()` inverts the same Hessian in scaled units, (4) also for `pm_equation()` and the fit-health advice.
+  (5) `bootmodels()` coefficients of `glmer` fits: `pm_coef_table.glmerMod()`. (6) the same-model guard forgave
+  everything once a fit said `optimum_not_reached`, and glmer does not fit at x + 2000: new change `far` (x + 300),
+  the SEs of such a fit must be within 25%, the resampling tables' coefficients are compared; checked by planting six
+  old faults, all seen. (7, 9, 10, 11) one limit for every engine was wrong: `pm_x_hard()` now has limits per engine,
+  measured (`dev/sim-raw-years/thresholds.R`), with a third quantity, the part of a column the others leave; `CookD()`
+  no longer warns for ages, `glmmTMB` fits with ordinary covariates keep their own covariance and the last one
+  computed is kept (9.3 s to 3.1 s for the first call, n = 20,000), `clmm` stops only where an error over 1% was seen.
+  (8) `CookD()` does not take `gee::gee()`: removed from the help and NEWS. (12) NEWS on ties. Also: when a covariance
+  cannot be computed again, a message says so. New rule in `test-code-rules.R`: `stats::vcov()` only in listed
+  functions. Snapshot of the 52 reference calls: identical (tolerance 0).
+- 2026-12-30: R CMD check `--as-cran` warned that `test-equation-dwreml.R` names dwreml in `data(package = )`; the name
+  is now in a variable (dwreml is not on CRAN, so it cannot be in Suggests).

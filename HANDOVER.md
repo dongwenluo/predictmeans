@@ -26,8 +26,13 @@ tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the 
 **On the cloud branch, not in `main` (2026-12-30).** Three guards against faults that come back (the maintainer: "Build
 the guards"; CLAUDE.md, "Checks"): `test-code-rules.R`, `test-same-model-*.R`, a weekly R CMD check. What they found is
 fixed: wrong SEs with a covariate far from 0 (raw years) or in odd units in `glmer`, `glmmTMB`, `polr`, `multinom` and
-`aov(Error())` fits (`R/glmm-vcov.R`; also in 2.0.2), `clmm` stops, and smaller ones (dev log, 2026-12-30). Related
-tests pass, snapshot unchanged; not done yet: Rule 1 review, R CMD check, then the PR when the maintainer asks.
+`aov(Error())` fits (`R/glmm-vcov.R`; also in 2.0.2), `clmm` stops, and smaller ones (dev log, 2026-12-30). Rule 1
+review of `09fd1705..28756e5d` done (2026-12-30): 12 findings, all fixed with tests (five were wrong SEs given without a
+word: `polr` with a dropped term or `model = FALSE`, `multinom` with ordinary covariates, `multinom` in `pm_equation()`,
+the coefficients of `bootmodels()`; the guard itself passed with old faults planted, now it sees them). All 206
+test files (13,925 tests) pass, snapshot unchanged, `check_pkgdown()` clean, R CMD check `--as-cran` (without tests and
+PDF manual): 0 errors, 1 warning (one line of `test-equation-dwreml.R` from PR #98, corrected after it), 1 note (clock).
+Next: the PR, when the maintainer asks.
 
 **In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
@@ -78,9 +83,9 @@ checks before the PR (the same model written in several ways; calls must not cha
    (`vignettes/articles/variance-structures.Rmd.orig`; needs dwreml and agridat to rebuild).
 2. Rule 1 review of `ae1b8f5..bca57f8`: done, 7 findings, all fixed with tests (dev log, 2026-12-25). PR #98
    merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
-   2026-12-29, 8 findings, all fixed with tests. For the next review, in any case before a CRAN release:
-   `09fd1705..HEAD` (those fixes and the CI fixes of PR #99, which change numbers: `pm_perm_snap()`, `pm_sim_padj()`,
-   `pm_own_X()`; then the guards and what they found). This review is the next step.
+   2026-12-29, 8 findings, all fixed with tests. Rule 1 review of `09fd1705..28756e5d` (the CI fixes of PR #99, the
+   guards and what they found): done 2026-12-30, 12 findings, all fixed with tests. For the next review, in any case
+   before a CRAN release: `28756e5d..HEAD` (the fixes of those findings).
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
    and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
@@ -628,7 +633,10 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `bca57f8` (2026-12-25, cloud: review of `ae1b8f5..bca57f8`, the default of
+**Last reviewed commit (Rule no. 1):** `28756e5d` (2026-12-30, cloud: review of `09fd1705..28756e5d`, the CI fixes of
+PR #99, the guards and what they found; 12 findings, all fixed in the commit after it, which the review of the next
+block covers); before it `09fd1705` (2026-12-29, cloud: review of `bca57f8..09fd1705`; 8 findings, all fixed); before it
+`bca57f8` (2026-12-25, cloud: review of `ae1b8f5..bca57f8`, the default of
 `se_ranef()` and sparse Kenward-Roger; 7 findings, all fixed in the second commit after it, which the review of the next
 block covers); before it `ae1b8f5` (2026-12-25, cloud: review of `9e94946..ae1b8f5`, dwreml second part and
 several responses; 10 findings, all fixed in the commit after `a51882f`, which the review of the next block covers); before

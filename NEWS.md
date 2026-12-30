@@ -34,15 +34,22 @@
       large.
     - `glmmTMB()`: its covariance is wrong with a covariate in hundreds or thousands (SEs of slopes half or double the
       right ones); recomputed from its exact gradients.
-    - `polr()`: SEs then come from the exact information (its own were wrong by any factor).
+    - `polr()`: SEs then come from the exact information (its own were wrong by any factor), also with `model = FALSE`
+      and with a term that `polr()` drops. Without the data (removed since) predictmeans stops.
     - `polr()`, `multinom()` and `glmmTMB()` can also stop short of the maximum there: the advice `optimum_not_reached`
       now says so, by how much, and to centre the covariate.
     - `clmm()`: its standard errors cannot be repaired; predictmeans stops and says to centre the covariate.
+    - `bootmodels()` of `glmer()` fits: the SEs and z values of the coefficients were lme4's.
     - `se_ranef()` of `glmmTMB()` fits: SEs were a few percent off.
     - `CookD()` of `glmer()` and `glmmTMB()` fits warns there (its refits can stop short and give distances that are too
       large), and `pm_check()` of a `coxph()` fit says that the test of a term such as `A:year` depends on the origin.
 
-* `CookD()` of GEE fits (`geeglm()`, `gee()`) uses the model-based covariance of the coefficients (Preisser and Qaqish
+* **`multinom()` fits with several covariates of different size could have standard errors far too small** (also in
+  2.0.2), with ordinary covariates too: nnet's covariance leaves out directions of small information. In an example with
+  a temperature, a moisture between 0.1 and 0.16 and a rare class, SEs were half or a sixtieth of the right ones.
+  predictmeans now inverts the whole information, in every function. Other fits are unchanged.
+
+* `CookD()` of GEE fits (`geeglm()`) uses the model-based covariance of the coefficients (Preisser and Qaqish
   1996). The robust one is singular, or nearly, with few clusters: distances of 12,000, or negative ones.
 
 * Small corrections: `pm_check()` gives the Box-Cox line also for `lm()` fits whose weights are all equal, and its
@@ -61,7 +68,7 @@
 * Permutation tests of mixed models refitted to each permuted data set (`permmodels()`, and `predictmeans()` and
   `contrastmeans()` with its `permlist`): a statistic equal to the observed one could count as smaller, because the
   optimiser stops at slightly different points. Statistics within 0.1% of the observed one now count as equal. This
-  matters with few distinct permutations; otherwise p-values change by at most about 1/(nperm + 1).
+  matters with few distinct permutations; otherwise p-values change by less than 0.001.
 * `semireg()` fits (gaussian): SEs of curves with `unconditional = TRUE`, and Satterthwaite df and variance component
   SEs of fits with random slopes, could now and then be wrong by any amount without a word (seen: SEs of 5.9 instead
   of 0.85; also in 2.0.2). lme4's stored deviance function read memory that R (seen in 4.4) had given to another

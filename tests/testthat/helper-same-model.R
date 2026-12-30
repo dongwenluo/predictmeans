@@ -44,6 +44,13 @@ pm_unit_functions <- local({
   near0 <- function(t) t + 5 * sign(t)                    # (a t of 0.148 or 0.153 is the same: 0.05 SE)
   # (sums of squares have the units of y; p-values of few draws move with one refit that fails or ties)
   tests <- function(z) z[grep("^(F|Chi|t|z|LR|Pr)", names(z))]
+  # (the slopes' rows of the coefficients: the others are values at x = 0)
+  resampled <- function(r) {
+    b <- r$COEFFICENTS
+    if (!is.null(b)) b <- tests(as.data.frame(b)[grepl("x", rownames(b)), , drop = FALSE])
+    if (length(b)) b[[1]] <- near0(b[[1]])
+    list(tests(r$ANOVA), b)
+  }
   f <- pm_same_functions
   list(
     pairs = function(m, term) free(predictmeans(m, term, adj = "tukey")$pairs),
@@ -61,8 +68,8 @@ pm_unit_functions <- local({
     pm_check = function(m, term) free(pm_check(m)),
     CookD = f$CookD,
     type3 = function(m, term) free(f$type3(m, term)),
-    permmodels = function(m, term) tests(permmodels(m, nperm = 9, seed = 1)$ANOVA),
-    bootmodels = function(m, term) tests(bootmodels(m, nsim = 5, seed = 1)$ANOVA))
+    permmodels = function(m, term) resampled(permmodels(m, nperm = 9, seed = 1)),
+    bootmodels = function(m, term) resampled(bootmodels(m, nsim = 5, seed = 1)))
 })
 
 ## Two ways to write one model: name -> list(pkg, a, b, tol, not = functions left out, with the reason beside them).
@@ -157,43 +164,67 @@ pm_same_run <- function(name) {
   pm_same_compare(a, b, name, pm_same_functions[setdiff(names(pm_same_functions), p$not)], p$tol)
 }
 
-## A class of the messy-data test fitted twice: x in other units ("x"), x with another origin, as raw years ("origin"),
-## y in other units ("y", gaussian fits): the same answers, or a word. A fitting function that cannot fit such data
-## stops itself (glmer), or stops short, and then predictmeans says so (the advice optimum_not_reached, a stop of clmm
-## fits, the warning of CookD(), the message of resampling whose refits all fail). Not the classes whose call uses the
-## values of x itself (subset = x < 1.8).
+## A class of the messy-data test fitted twice: x in other units ("x"), x as raw years ("origin") or
+## 300 ("far"), y in other units ("y", gaussian fits): the same answers, or a word. A fitting function that cannot fit
+## such data stops itself (glmer with raw years: hence "far"), or stops short, and then predictmeans says so (the advice
+## optimum_not_reached, a stop of clmm fits, the warning of CookD(), the message of resampling whose refits all fail).
+## A fit that stopped short has other estimates, but its SEs must still be near the right ones. Not the classes whose
+## call uses the values of x itself (subset = x < 1.8).
 pm_unit_not <- "_subset$|_outside$|^tmb_zi$|^stanreg$|^MCMCglmm$"
 pm_unit_but <- c("coxph, origin, pm_check" = "cox.zph() of A:x alone, without A, depends on the origin by definition",
+                 "coxph, far, pm_check" = "the same",
                  "tmb_nb, origin, CookD" = "warns: the refits stop short")
-pm_unit_said <- function(m) {
-  p <- pm_same_quiet(predictmeans(m, "A", adj = "none"))
-  if (inherits(p, "error")) grepl("Centre or rescale", conditionMessage(p)) else
-    "optimum_not_reached" %in% advice(p)$id
+pm_unit_change <- function(d, change) {
+  switch(change, x = transform(d, x = 1000 * x), origin = transform(d, x = 2000 + x), far = transform(d, x = 300 + x),
+         y = transform(d, y = 1000 * y))
 }
+
+## The SEs of the pairs and slopes of a fit, in the units of the first one
+pm_unit_se <- function(m, change) {
+  p <- as.data.frame(predictmeans(m, "A", adj = "none")$pairs)$std.error
+  s <- if (!inherits(m, "multinom")) as.data.frame(pm_slopes(m, "x", "A")$slopes)$std.error        # (it has none)
+  c(p, s * if (change == "x") 1000 else 1) / if (change == "y") 1000 else 1
+}
+
+## Of the differences 'bad' of a fit b, those that no word excuses
+pm_unit_excuse <- function(bad, a, b, cls, change) {
+  bad <- bad[!sub(": .*", "", bad) %in% names(pm_unit_but) & !grepl("entre or rescale it", bad)]
+  if (!length(bad)) return(bad)
+  p <- pm_same_quiet(predictmeans(b, "A", adj = "none"))
+  if (inherits(p, "error")) return(if (grepl("entre or rescale it", conditionMessage(p))) character(0) else bad)
+  if (!"optimum_not_reached" %in% advice(p)$id) return(bad)
+  if (cls == "coxph_frailty") return(character(0))                    # (the search failed: no estimates to compare)
+  r <- pm_same_quiet(pm_unit_se(b, change) / pm_unit_se(a, change))
+  if (!inherits(r, "error") && all(is.finite(r)) && all(abs(r - 1) < 0.25)) return(character(0))
+  c(bad, paste0(cls, ", ", change, ": SEs over the right ones ", if (inherits(r, "error")) conditionMessage(r) else
+    toString(signif(r, 3))))
+}
+
 pm_unit_classes <- function(change, part = 1, parts = 1) {
   cl <- pm_messy_installed()
   cl <- cl[!grepl(pm_unit_not, cl)]
   if (change == "y") {
     cl <- cl[vapply(cl, function(n) any(grepl("\\by ~", deparse(pm_messy_call(n, "na")))), NA)]
   }
+  if (change == "far") cl <- cl[grepl("^(glmer|tmb|polr|multinom|clmm|coxph|aov)", cl)]
   cl[seq_along(cl) %% parts == part %% parts]
 }
-pm_unit_run <- function(cls, change = c("x", "origin", "y")) {
+
+pm_unit_run <- function(cls, change = c("x", "origin", "far", "y")) {
   change <- match.arg(change)
   cl <- pm_messy_call(cls, "na")
   fit <- function(d) {
     utils::capture.output(m <- pm_same_quiet(eval(cl)))
     m
   }
-  d <- pm_conf_data()
-  a <- fit(d)
-  d <- switch(change, x = transform(d, x = 1000 * x), origin = transform(d, x = 2000 + x),
-              y = transform(d, y = 1000 * y))
-  b <- fit(d)
-  if (inherits(b, "error")) return(character(0))                          # (the fitting function says so itself)
+  a <- fit(pm_conf_data())
+  b <- fit(pm_unit_change(pm_conf_data(), change))
+  if (inherits(b, "error")) {                                             # (the fitting function says so itself)
+    ok <- change %in% c("origin", "far") && grepl("^glmer", cls) || cls == "polr"
+    return(if (ok) character(0) else paste0(cls, ", ", change, ": no fit: ", conditionMessage(b)))
+  }
   bad <- pm_same_compare(a, b, paste0(cls, ", ", change), pm_unit_functions, 1e-2)
-  bad <- bad[!sub(": .*", "", bad) %in% names(pm_unit_but) & !grepl("entre or rescale it", bad)]
-  if (length(bad) && pm_unit_said(b)) character(0) else bad
+  pm_unit_excuse(bad, a, b, cls, change)
 }
 
 ## The names of pm_same_pairs whose packages are installed, in parts

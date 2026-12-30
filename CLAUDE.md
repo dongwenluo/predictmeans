@@ -188,8 +188,10 @@ effective**. Check every change against all four before it is done:
   `lmer`/`semireg` fits (maintainer, 2026-12-24): a variance up to 1e-3 of the residual one is also zero when the
   criterion with it at 0 is at least as good; asked only through `pm_re_zero()` / `pm_theta_zero()` (`R/re-terms.R`).
 - Covariates far from 0 (raw years) or in odd units (2026-12-30): covariances of `glmer`, `glmmTMB`, `polr`, `multinom`
-  and `clmm` fits are corrected (or stopped) only in `R/glmm-vcov.R`, when `pm_x_hard()` says so; ordinary fits keep the
-  engine's own numbers. TMB's report only through `pm_tmb_joint()`; a fit short of its maximum: `pm_ml_short()`.
+  and `clmm` fits are corrected (or stopped) only in `R/glmm-vcov.R`, when `pm_x_hard()` says so (limits per engine,
+  measured: `dev/sim-raw-years/thresholds.R`); ordinary fits keep the engine's own numbers. `multinom`: always
+  `pm_multinom_V()` (`R/categorical.R`), never nnet's `vcov()`, a g-inverse that can lose most of the variance.
+  TMB's report only through `pm_tmb_joint()`; a fit short of its maximum: `pm_ml_short()`.
 - Structured terms of lme4 >= 2.0 (`diag()`, `cs()`, `ar1()`; 2026-12-24): the structure and lme4's parameters (not its
   theta) are read only by `pm_mer_cov()` / `pm_mer_par()` (`R/mer-cov.R`), VarCorr() through `pm_mer_varcorr()`.
   Kenward-Roger is first-order with the observed information, as for `gls`; a correlation at its bound is known, also

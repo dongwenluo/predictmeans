@@ -8,8 +8,11 @@
 ## taken along orthonormal columns, each with a step of its own size. Ordinary fits keep lme4's numbers.
 
 ## The orthonormal columns of X, as Rinv (b = Rinv g, X b = Q g), when a numerical Hessian in the coefficients of X with
-## one step for all is not accurate (error above about 1e-3); else NULL.
-pm_x_hard <- function(X, pivot = 0.05, size = c(0.1, 50)) {
+## one step for all is not accurate; else NULL. Three things count: 'pivot', the part of a column that the ones before
+## it leave, relative to the column; 'size', that of the column itself; 'spread', the size of the part left (for second
+## differences of a likelihood). The defaults are those of glmer (SEs of ordinary fits right to about 0.5%); each
+## other engine has its own, measured (dev/sim-raw-years/thresholds.R).
+pm_x_hard <- function(X, pivot = 0.05, size = c(0.1, 50), spread = 0.02) {
   if (is.null(X)) return(NULL)                                # (a fit without its data: the engine's own numbers)
   rms <- sqrt(colMeans(X^2))
   if (any(!is.finite(rms) | rms == 0)) return(NULL)
@@ -18,7 +21,9 @@ pm_x_hard <- function(X, pivot = 0.05, size = c(0.1, 50)) {
   if (q$rank < ncol(X)) return(NULL)
   # (the size of a column where it is not 0: a rare level of a factor is not a small unit)
   s <- rms / sqrt(colMeans(X != 0))
-  if (min(r) > pivot * max(r) && min(s) > size[1] && max(s) < size[2]) return(NULL)
+  if (min(r) > pivot * max(r) && min(s) > size[1] && max(s) < size[2] && min(s[q$pivot] * r / max(r)) > spread) {
+    return(NULL)
+  }
   backsolve(qr.R(q), diag(ncol(X)))[order(q$pivot), , drop = FALSE] / rms
 }
 
@@ -49,6 +54,7 @@ pm_glmer_info <- function(model) {
     Vb <- pm_sym(Rinv %*% tcrossprod(V[j, j, drop = FALSE], Rinv))
     list(vcov = structure(Vb, dimnames = list(names(b), names(b))), theta = V[seq_len(k), seq_len(k), drop = FALSE])
   }
+  if (is.null(out)) pm_hard_message("glmer")
   pm_glmer_cache$key <- key
   pm_glmer_cache$value <- out
   out
@@ -72,12 +78,14 @@ pm_tmb_rescale <- function(model) {
     j <- which(names(par) == part[1])
     X <- if (length(j)) tryCatch(as.matrix(glmmTMB::getME(model, part[2])), error = function(e) NULL)
     if (is.null(X) || ncol(X) != length(j)) next              # (coefficients mapped together: as they are)
-    Rinv <- pm_x_hard(X)
+    Rinv <- pm_x_hard(X, pivot = 0.01, size = c(0.01, 150), spread = 0)       # (its gradient is exact)
     if (is.null(Rinv)) next
     Tm[j, j] <- Rinv * sqrt(nrow(X))
     hard <- TRUE
   }
   if (!hard) return(model)
+  key <- list(par, sdr$cov.fixed, sdr$gradient.fixed)
+  if (identical(pm_tmb_cache$key, key)) return(pm_tmb_with(model, pm_tmb_cache$V, pm_tmb_cache$H))
   H <- NULL
   V <- tryCatch({
     env <- model$obj$env
@@ -92,12 +100,35 @@ pm_tmb_rescale <- function(model) {
     V[ok, ok] <- pm_sym(Tm[ok, ok] %*% tcrossprod(chol2inv(chol(pm_sym(H[ok, ok]))), Tm[ok, ok]))
     V
   }, error = function(e) NULL)
-  if (is.null(V)) return(model)                               # (not positive definite: glmmTMB's own, with its advice)
+  if (is.null(V)) {                                           # (not positive definite: glmmTMB's own, with its advice)
+    pm_hard_message("glmmTMB")
+    H <- NULL
+  } else {
+    Ti <- solve(Tm)
+    H <- pm_sym(crossprod(Ti, pm_sym(H) %*% Ti))
+  }
+  pm_tmb_cache$key <- key
+  pm_tmb_cache$V <- V
+  pm_tmb_cache$H <- H
+  pm_tmb_with(model, V, H)
+}
+
+pm_tmb_with <- function(model, V, H) {
+  if (is.null(V)) return(model)
   model$sdr$cov.fixed[] <- V
   model$sdr$pm_rescaled <- TRUE
-  Ti <- solve(Tm)
-  model$sdr$pm_hessian <- pm_sym(crossprod(Ti, pm_sym(H) %*% Ti))
+  model$sdr$pm_hessian <- H
   model
+}
+
+## (every front end asks: the last fit is kept)
+pm_tmb_cache <- new.env(parent = emptyenv())
+
+## Where the covariance of a fit with such a covariate can't be computed again, the fit's own is used, with a word.
+pm_hard_message <- function(fun) {
+  message("The standard errors of this ", fun, " fit may be wrong: a covariate is far from 0 (such as a year) or in ",
+          "very large or small units, and they could not be computed again. Centre or rescale it, e.g. ",
+          "I(year - 2000), and refit: the model is the same.")
 }
 
 ## TMB's report of a glmmTMB fit with the joint precision of (fixed, random) parameters: sdreport() differences the
@@ -114,9 +145,9 @@ pm_tmb_joint <- function(model) {
 ## of the fit are not found.
 pm_polr_info <- function(model) {
   tryCatch({
-    mf <- stats::model.frame(model)
+    mf <- pm_polr_frame(model)
     b <- model$coefficients
-    X <- stats::model.matrix(model)[, names(b), drop = FALSE]
+    X <- pm_polr_X(model)[, names(b), drop = FALSE]
     zeta <- model$zeta
     y <- as.integer(factor(stats::model.response(mf), levels = model$lev))
     w <- stats::model.weights(mf)
@@ -140,8 +171,40 @@ pm_polr_info <- function(model) {
   }, error = function(e) NULL)
 }
 
-## The design of a polr() fit; NULL when it cannot be made (model = FALSE without the data).
-pm_polr_X <- function(model) tryCatch(suppressWarnings(stats::model.matrix(model)), error = function(e) NULL)
+## The model frame of a polr() fit. With model = FALSE from its call (MASS's own way back passes model = FALSE on and
+## fails); pm_polr_info() checks that it gives the fitted values.
+pm_polr_frame <- function(model) {
+  if (is.data.frame(model$model)) return(model$model)
+  cl <- model$call
+  cl <- cl[c(1L, match(c("formula", "data", "subset", "weights", "na.action"), names(cl), 0L))]
+  cl[[1L]] <- quote(stats::model.frame)
+  cl$formula <- model$terms
+  cl$drop.unused.levels <- TRUE
+  eval(cl, environment(model$terms))
+}
+
+## The design of a polr() fit with the columns it kept (polr() drops aliased ones, its model.matrix() does not); NULL
+## when the data are gone.
+pm_polr_X <- function(model) {
+  tryCatch({
+    X <- stats::model.matrix(stats::delete.response(model$terms), pm_polr_frame(model), contrasts.arg = model$contrasts)
+    X[, colnames(X) %in% c("(Intercept)", names(model$coefficients)), drop = FALSE]
+  }, error = function(e) NULL)
+}
+
+## A polr() fit without its data whose own Hessian says that a covariate is far from 0: nothing can be checked. (Scaled
+## to 1 on its diagonal, the Hessian has pivots near 0 when a covariate and the thresholds are nearly collinear.)
+pm_polr_blind_stop <- function(model) {
+  H <- model$Hessian
+  if (is.null(H)) return(invisible())
+  s <- sqrt(abs(diag(H)))
+  R <- tryCatch(chol(H / outer(s, s)), error = function(e) NULL)
+  if (is.null(R) || min(diag(R)) < 0.05) {
+    pm_adapter_stop("This polr fit keeps no data (model = FALSE) and its data are not found, and its standard errors ",
+                    "may be wrong: a covariate seems to be far from 0 (such as a year). Refit with model = TRUE, or ",
+                    "centre the covariate.")
+  }
+}
 
 ## The derivative of the density of a cumulative link (pm_ord_link_fd()).
 pm_ord_link_d2 <- function(link) {
@@ -162,17 +225,18 @@ pm_info_inv <- function(info) {
   V
 }
 
-## clmm() differences its likelihood with one step for all, as glmer(), and keeps nothing to do it again: with columns
-## where that is off by 1% or more, a stop that says what to do.
+## clmm() differences its likelihood with one step for all, as glmer(), and keeps nothing to do it again: where that can
+## be off by more than 1%, a stop that says what to do. Measured: 2% at a pivot of 0.015, 2.5% at a spread of 0.004,
+## and in some fits 30 to 70% at a size of 200.
 pm_clmm_hard_stop <- function(model) {
   X <- tryCatch(stats::model.matrix(stats::delete.response(model$terms), model$model, contrasts.arg = model$contrasts),
                 error = function(e) NULL)
   if (is.null(X)) return(invisible())
   X <- X[, colnames(X) %in% c("(Intercept)", names(model$beta)), drop = FALSE]
-  if (!is.null(pm_x_hard(X, pivot = 0.02, size = c(0.01, 500)))) {
-    pm_adapter_stop("The standard errors of this clmm fit are not reliable: a covariate is far from 0 (such as a ",
-                    "year) or in very large or small units, where clmm()'s numerical derivatives fail. Centre or ",
-                    "rescale it, e.g. I(year - 2000), and refit: the model is the same.")
+  if (!is.null(pm_x_hard(X, pivot = 0.017, size = c(0.01, 150), spread = 0.006))) {
+    pm_adapter_stop("The standard errors of this clmm fit can be wrong: a covariate is far from 0 (such as a year) or ",
+                    "in large or very small units, where clmm()'s numerical derivatives can fail. Centre or rescale ",
+                    "it, e.g. I(year - 2000), and refit: the model is the same.")
   }
 }
 
@@ -184,11 +248,11 @@ pm_ml_short <- function(model) {
   got <- tryCatch({
     if (inherits(model, "polr")) {
       s <- pm_polr_info(model)
-      list(fun = "polr", g = s$score, V = if (!is.null(s)) pm_info_inv(s$info), X = stats::model.matrix(model))
+      list(fun = "polr", g = s$score, V = if (!is.null(s)) pm_info_inv(s$info), X = pm_polr_X(model))
     } else if (inherits(model, "multinom") && !isTRUE(model$decay > 0) && !isTRUE(model$censored)) {
       X <- stats::model.matrix(stats::terms(model), stats::model.frame(model), contrasts.arg = model$contrasts)
       list(fun = "multinom", g = as.vector(crossprod(X, as.vector(model$weights) * pm_multinom_resid(model))),
-           V = pm_multinom_vcov(model, X, NULL), X = X)
+           V = pm_multinom_V(model, X), X = X)
     } else if (inherits(model, "glmmTMB") && !is.null(model$sdr$gradient.fixed)) {
       list(fun = "glmmTMB", g = as.vector(model$sdr$gradient.fixed), V = model$sdr$cov.fixed,
            X = as.matrix(glmmTMB::getME(model, "X")))

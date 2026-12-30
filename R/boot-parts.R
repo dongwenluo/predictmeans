@@ -198,6 +198,16 @@ pm_coef_table.default <- function(model) stats::coef(summary(model))
 #' @exportS3Method NULL
 pm_coef_table.glmmTMB <- function(model) summary(model)$coefficients$cond
 #' @exportS3Method NULL
+pm_coef_table.glmerMod <- function(model) {       # (with the SEs of every other function: pm_glmer_info())
+  out <- stats::coef(summary(model))
+  own <- pm_glmer_info(model)
+  if (is.null(own)) return(out)
+  out[, 2] <- sqrt(diag(own$vcov))[rownames(out)]
+  out[, 3] <- out[, 1] / out[, 2]
+  if (ncol(out) > 3) out[, 4] <- 2 * stats::pnorm(-abs(out[, 3]))
+  out
+}
+#' @exportS3Method NULL
 pm_coef_table.clmm <- function(model) {          # the latent coefficients (pm_model_parm(), R/ordinal.R)
   mp <- pm_model_parm(model, df = 0)
   se <- sqrt(diag(mp$vcov))

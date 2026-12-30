@@ -68,10 +68,15 @@ pm_ord_parts <- function(model) {
 ## of their block, the SD treated as known (as ordinal does on its other
 ## route, where SDs at 0 are left out); attribute "sd_fixed".
 pm_ord_vcov <- function(model) {
-  if (inherits(model, "polr") && !is.null(pm_x_hard(pm_polr_X(model)))) {
-    info <- pm_polr_info(model)                               # (exact: R/glmm-vcov.R)
-    V <- if (!is.null(info)) pm_info_inv(info$info)
-    if (!is.null(V)) return(V)
+  if (inherits(model, "polr")) {                              # (R/glmm-vcov.R)
+    X <- pm_polr_X(model)
+    if (is.null(X)) pm_polr_blind_stop(model)
+    if (!is.null(pm_x_hard(X))) {
+      info <- pm_polr_info(model)                             # (exact)
+      V <- if (!is.null(info)) pm_info_inv(info$info)
+      if (!is.null(V)) return(V)
+      pm_hard_message("polr")
+    }
   }
   if (inherits(model, "clmm")) pm_clmm_hard_stop(model)
   V <- tryCatch(stats::vcov(model), error = function(e) e)

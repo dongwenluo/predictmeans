@@ -14,7 +14,7 @@
 #' the exact closed form of \code{stats::cooks.distance()}. Other models are refitted for each deletion: exact also
 #' for \code{glm} (\code{stats::cooks.distance()} for a \code{glm} is a one-step approximation), and for
 #' mixed models and \code{gls} fitted by maximum likelihood (the REML criterion changes with the fixed effects).
-#' For GEE fits (\code{geepack::geeglm}, \code{gee::gee}) \eqn{V} is the model-based covariance (Preisser
+#' For GEE fits (\code{geepack::geeglm}) \eqn{V} is the model-based covariance (Preisser
 #' and Qaqish 1996): the robust one is singular, or nearly, with few clusters.
 #' A deletion that leaves a coefficient without data gives \code{NA}. Refitting a generalized linear mixed model
 #' for every observation takes time; \code{group} deletes whole clusters, usually the more useful check for
@@ -64,11 +64,13 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   beta0  <- mp$coef
   names(beta0) <- pm_refit_names(names(beta0), mdf)
   # (GEE: the model-based covariance, as Preisser and Qaqish 1996; the robust one is singular with few clusters)
-  naive <- if (inherits(model, "geeglm")) model$geese$vbeta.naiv else if (inherits(model, "gee")) model$naive.variance
+  naive <- if (inherits(model, "geeglm")) model$geese$vbeta.naiv
   vcovb <- if (is.null(naive)) mp$vcov else structure(as.matrix(naive), dimnames = dimnames(mp$vcov))
-  if (inherits(model, c("glmerMod", "glmmTMB")) && !is.null(pm_x_hard(as.matrix(lme4::getME(model, "X"))))) {
+  # (measured: distances right to 1% at a pivot of 0.005, with raw years up to 8 times too large in small trials)
+  if (inherits(model, c("glmerMod", "glmmTMB")) &&
+      !is.null(pm_x_hard(as.matrix(lme4::getME(model, "X")), pivot = 0.002, size = c(0.002, 500), spread = 0))) {
     warning("CookD(): a covariate is far from 0 (such as a year) or in very large or small units; the refits can then ",
-            "stop short, which makes distances too large. Centre or rescale it, e.g. I(year - 2000): the model is ",
+            "stop short, which can make distances too large. Centre or rescale it, e.g. I(year - 2000): the model is ",
             "the same.", call. = FALSE)
   }
   vb.inv <- pm_cookd_inverse(as.matrix(vcovb), model)

@@ -48,8 +48,9 @@ pm_health_blocks <- function(model) {
     # (one block per category against the reference: logit scale)
     cf <- stats::coef(model)
     cf <- if (is.matrix(cf)) cf else matrix(cf, 1, dimnames = list(model$lev[2], names(cf)))
-    Vall <- tryCatch(as.matrix(stats::vcov(model)), error = function(e) NULL)
     X <- pm_health_X(model)
+    Vall <- tryCatch(pm_multinom_V(model, labels = as.vector(t(outer(rownames(cf), colnames(cf), paste, sep = ":")))),
+                     error = function(e) NULL)
     return(lapply(rownames(cf), function(k) {
       nm <- paste0(k, ":", colnames(cf))
       V <- if (!is.null(Vall) && all(nm %in% rownames(Vall))) Vall[nm, nm, drop = FALSE]
