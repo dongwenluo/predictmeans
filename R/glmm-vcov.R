@@ -27,9 +27,14 @@ pm_x_hard <- function(X, pivot = 0.05, size = c(0.1, 50), spread = 0.02) {
   backsolve(qr.R(q), diag(ncol(X)))[order(q$pivot), , drop = FALSE] / rms
 }
 
-## list(vcov (of the fixed effects), theta (of the variance parameters)) from the Hessian of the deviance in (theta, beta),
-## or NULL when lme4's own is good enough or not used by vcov().
+## list(vcov (of the fixed effects), theta (of the variance parameters)) from the Hessian of the deviance in
+## (theta, beta), or NULL when lme4's own is good enough or not used by vcov(), or this one failed (pm_hard_failed()).
 pm_glmer_info <- function(model) {
+  out <- pm_glmer_hessian(model)
+  if (!isTRUE(out$failed)) out
+}
+
+pm_glmer_hessian <- function(model) {
   H <- model@optinfo$derivs$Hessian
   b <- lme4::fixef(model)
   if (!inherits(model, "glmerMod") || is.null(H)) return(NULL)
@@ -54,7 +59,10 @@ pm_glmer_info <- function(model) {
     Vb <- pm_sym(Rinv %*% tcrossprod(V[j, j, drop = FALSE], Rinv))
     list(vcov = structure(Vb, dimnames = list(names(b), names(b))), theta = V[seq_len(k), seq_len(k), drop = FALSE])
   }
-  if (is.null(out)) pm_hard_message("glmer")
+  if (is.null(out)) {
+    pm_hard_message("glmer")
+    out <- list(failed = TRUE)
+  }
   pm_glmer_cache$key <- key
   pm_glmer_cache$value <- out
   out
@@ -69,8 +77,8 @@ pm_glmer_cache <- new.env(parent = emptyenv())
 ## function of glmmTMB then reads it (sdr$cov.fixed). For pm_unpad(), the entry of every front end; the fit itself when
 ## its columns are ordinary, or for REML, whose fixed effects have an exact precision.
 ## A dispersion far beyond its limit (log size 30: no overdispersion) has a flat likelihood whose derivatives are
-## rounding error, of any size and sign, and the error reaches the others: beyond 20 the Hessian is taken with the
-## dispersion at 15, where the likelihood is the same to 1e-6 and smooth, and it is held known (as pm_tmb_vcov_full()).
+## rounding error, of any size and sign, and the error reaches the others: the Hessian is then taken with the dispersion
+## at pm_tmb_disp_at(), where the likelihood is smooth, and it is held known (as pm_tmb_vcov_full()).
 pm_tmb_rescale <- function(model) {
   sdr <- model$sdr
   if (is.null(sdr$cov.fixed) || isTRUE(sdr$pm_rescaled) || isTRUE(model$modelInfo$REML)) return(model)
@@ -87,11 +95,12 @@ pm_tmb_rescale <- function(model) {
     hard <- TRUE
   }
   lim <- pm_tmb_disp_limit(model)
-  flat <- if (isTRUE(lim$reached) && abs(lim$est) > 15) which(names(par) == "betadisp")
-  if (!hard && !(length(flat) && abs(lim$est) > 20)) return(model)
-  par0 <- replace(par, flat, 15 * sign(par[flat]))
+  to <- if (isTRUE(lim$reached)) pm_tmb_disp_at(model, lim$family)
+  if (!hard && (is.null(to) || abs(lim$est) <= abs(to) + 5)) return(model)
+  flat <- if (!is.null(to)) which(names(par) == "betadisp")
+  par0 <- if (!is.null(to) && abs(lim$est) > abs(to)) replace(par, flat, to) else par
   key <- list(par, sdr$cov.fixed, sdr$gradient.fixed)
-  if (identical(pm_tmb_cache$key, key)) return(pm_tmb_with(model, pm_tmb_cache$V, pm_tmb_cache$H))
+  if (identical(pm_tmb_cache$key, key)) return(pm_tmb_with(model, pm_tmb_cache$V, pm_tmb_cache$H, hard))
   H <- NULL
   V <- tryCatch({
     env <- model$obj$env
@@ -119,25 +128,49 @@ pm_tmb_rescale <- function(model) {
   pm_tmb_cache$key <- key
   pm_tmb_cache$V <- V
   pm_tmb_cache$H <- H
-  pm_tmb_with(model, V, H)
+  pm_tmb_with(model, V, H, hard)
 }
 
-pm_tmb_with <- function(model, V, H) {
-  if (is.null(V)) return(model)
+pm_tmb_with <- function(model, V, H, hard) {
+  if (is.null(V)) {
+    model$sdr$pm_failed <- hard                               # (pm_hard_failed())
+    return(model)
+  }
   model$sdr$cov.fixed[] <- V
   model$sdr$pm_rescaled <- TRUE
   model$sdr$pm_hessian <- H
   model
 }
 
+## The log dispersion at which a fit without overdispersion is evaluated: the SEs are those of the poisson or binomial
+## fit to about 1e-6. The variance is mu (1 + mu/size) (nbinom2), with trials for mu (beta-binomial): the limit moves
+## with the largest count or number of trials (at log size 15 the SEs were 15% too large with a mean of 1e6). mu (1 +
+## phi) of nbinom1 has one limit for all means; closer to 0 its likelihood is rounding error with large counts.
+pm_tmb_disp_at <- function(model, family) {
+  if (grepl("nbinom1", family, fixed = TRUE)) return(-12)
+  dat <- model$obj$env$data
+  15 + log(max(1, if (family == "betabinomial") dat$size else dat$yobs, na.rm = TRUE))
+}
+
 ## (every front end asks: the last fit is kept)
 pm_tmb_cache <- new.env(parent = emptyenv())
 
 ## Where the covariance of a fit with such a covariate can't be computed again, the fit's own is used, with a word.
-pm_hard_message <- function(fun) {
-  message("The standard errors of this ", fun, " fit may be wrong: a covariate is far from 0 (such as a year) or in ",
-          "very large or small units, and they could not be computed again. Centre or rescale it, e.g. ",
-          "I(year - 2000), and refit: the model is the same.")
+## The message comes once per fit; the results carry it as advice each time (vcov_far_covariate, R/advice.R).
+pm_hard_message <- function(fun) message(pm_hard_text(fun))
+pm_hard_text <- function(fun) {
+  paste0("The standard errors of this ", fun, " fit may be wrong: a covariate is far from 0 (such as a year) or in ",
+         "very large or small units, and they could not be computed again. Centre or rescale it, e.g. ",
+         "I(year - 2000), and refit: the model is the same.")
+}
+
+## "glmer" or "glmmTMB" when that is so for this fit, else NULL.
+pm_hard_failed <- function(model) {
+  if (inherits(model, "glmerMod")) {
+    if (isTRUE(pm_quiet(pm_glmer_hessian(model))$failed)) "glmer"
+  } else if (inherits(model, "glmmTMB")) {
+    if (isTRUE(model$sdr$pm_failed)) "glmmTMB"
+  }
 }
 
 ## TMB's report of a glmmTMB fit with the joint precision of (fixed, random) parameters: sdreport() differences the

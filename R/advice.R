@@ -18,6 +18,7 @@ pm_advice <- function(id, text, level = c("note", "caution")) {
 ## are ignored). Rows with an id already present replace the old one.
 ## (the ids of pm_health_advice(), in its order)
 pm_health_ids <- c("param_at_boundary", "component_at_boundary", "loglik_na", "vcov_not_usable", "vcov_engine_nan",
+                   "vcov_far_covariate",
                    "few_re_levels", "aliased_fixed", "collinear_covariate",
                    "gam_reml_aliased", "optimum_not_reached")
 
@@ -138,6 +139,7 @@ pm_advice_get <- function(x) {
 #'   \code{gam_residual_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a \code{gam()} (\code{bam}, \code{scam}) fit with random effects as \code{s(g, bs = "re")} and \code{df_method = "residual"}: these comparisons rest on few levels of the random effects, so on the residual df they reject too often (a note when only the limits of single means do); the default has the right df \cr
 #'   \code{reml_restart} \tab semireg \tab lme4's search first stopped short of the REML (or ML) optimum (some variances at 0, a correlation at +-1, a random slope in very large or small units); searching on reached a higher one, and that fit is used \cr
 #'   \code{optimum_not_reached} \tab every front end of an \code{lmer()} fit, varcomp, se_ranef, R2_model, heritability, permmodels, bootmodels, permlmer (and a row of pm_check) \tab \code{lmer()} stopped short of its REML (or ML) optimum, which can happen at a correlation of +-1 or with a random slope in very large or small units or far from 0 (years, dates): both log-likelihoods, and the \code{update()} call that reaches the higher one. Also \code{polr()}, \code{multinom()} and \code{glmmTMB()} fits 0.005 or more below their maximum log-likelihood, mostly with raw years: centre the covariate \cr
+#'   \code{vcov_far_covariate} \tab every front end of a \code{glmer()} or \code{glmmTMB()} fit, varcomp, se_ranef \tab a covariate far from 0 (raw years) or in very large or small units makes the engine's SEs unreliable, and they could not be computed again: centre or rescale it and refit \cr
 #'   \code{joint_mixture} \tab anova.semireg \tab a joint test of smooth blocks by the binomial mixture with p between 0.05 and its simulated 5\% point (0.2 gaussian, 0.6 otherwise): the mixture is conservative \cr
 #'   \code{bias_ratio} \tab predictmeans, covariatemeans, semipred \tab bias_adjust with an SD that differs between means (random slopes): the pairs' ratio is a typical cluster's, not that of the adjusted means \cr
 #'   \code{not_converged} \tab semireg and dwreml fits (and predictmeans, semipred of them) \tab the variance parameters of a dwreml fit had not converged (the step left is over 2\% of a standard error); or the semireg fit failed lme4's convergence check, or glmmTMB's Hessian is not positive definite and neither a variance at zero (with a finite covariance) nor a coefficient at the boundary explains it; the remedy fits the engine \cr
@@ -613,6 +615,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
       "zero variance as known); it is finite", if (NROW(cond)) ", and reliable only for coefficients not named above",
       "."), "note")
   }
+  rows$hard <- pm_hard_advice(h$hard)
   if (length(h$few_levels)) rows$few <- pm_advice("few_re_levels", pm_few_levels_text(h$few_levels), "note")
   a <- h$aliased
   # (a dropped interaction column is an empty cell or a nested factor: empty_cells / anova_empty_cells say so; this
@@ -645,6 +648,9 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
 }
 
 ## ---- One wording per fact: the text builders shared by the rules of several front ends ----
+
+## vcov_far_covariate: 'fun' of pm_hard_failed() (R/glmm-vcov.R), or NULL (no row)
+pm_hard_advice <- function(fun) if (!is.null(fun)) pm_advice("vcov_far_covariate", pm_hard_text(fun), "caution")
 
 ## optimum_not_reached: 'short' of pm_lmm_short() (R/re-terms.R), or NULL (no row). 'fit': what the user calls the fit;
 ## 'args': other arguments of its update() (permlmer() compares ML fits).
@@ -1491,6 +1497,7 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
       "reference, not the naive chi-square, which is conservative."), "note")
   }
   rows$short <- pm_short_advice(pm_lmm_short(model))
+  rows$hard <- pm_hard_advice(pm_hard_failed(model))
   rows <- c(rows, pm_advice_dwreml(model, NULL))
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))

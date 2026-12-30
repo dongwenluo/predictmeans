@@ -81,18 +81,35 @@ pm_var_zero <- function(share, ref = NULL) {
 }
 
 ## Which variances 'v' of the components 'nm' ("group.component") of a fit are zero, for functions that show random
-## effects: pm_var_zero(), for lmer fits also pm_re_zero(). Generalised fits have no residual variance: a variance on a
-## log or logit scale is measured against 1, on a scale with units against the mean square of the linear predictor.
+## effects: pm_var_zero(), for lmer fits also pm_re_zero(). The residual variance of a generalised fit is that of its
+## working response, on the link scale (R/working.R), at most 1 on a log or logit scale: with counts of millions or a
+## Gamma mean of 3000 +- 1 it is small, and so are real random effects. Families without one: beside the largest.
 ## 'ms': pm_re_ms() of the fit, or its equivalent for other classes.
 pm_ranef_zero <- function(model, nm, v, ms = pm_re_ms(model)) {
   ref <- attr(ms, "ref")
-  if (is.null(ref) && inherits(model, c("merMod", "glmmTMB"))) {
-    ref <- if (pm_health_scale_free(pm_health_link(model))) 1 else
-      tryCatch(mean(stats::family(model)$linkfun(stats::fitted(model))^2), error = function(e) NULL)
+  if (is.null(ref) && inherits(model, c("glmerMod", "glmmTMB"))) {
+    ref <- tryCatch(1 / mean(1 / pm_working(model)$resvar), error = function(e) NULL)
+    if (!is.null(ref) && pm_health_scale_free(pm_health_link(model))) ref <- min(ref, 1)
   }
   zero <- pm_var_zero(v * pm_re_ms_of(ms, nm), ref)
   if (methods::is(model, "lmerMod")) zero <- zero | nm %in% names(which(pm_re_zero(model)))
   zero
+}
+
+## The components ("group.component") of an lme4, glmmTMB or lme fit whose variance is zero by that rule
+pm_ranef_zero_names <- function(model) {
+  v <- if (inherits(model, "lme")) {
+    rs <- model$modelStruct$reStruct
+    unlist(lapply(names(rs), function(g) {
+      d <- diag(as.matrix(nlme::pdMatrix(rs[[g]]))) * model$sigma^2
+      stats::setNames(d, paste(g, nlme::Names(rs[[g]]), sep = "."))
+    }))
+  } else if (inherits(model, c("merMod", "glmmTMB"))) {
+    unlist(lapply(pm_re_terms(model), function(tm) {
+      stats::setNames(diag(tm$vcov), paste(tm$group, tm$comps, sep = "."))
+    }))
+  }
+  if (length(v)) names(v)[pm_ranef_zero(model, names(v), v)]
 }
 
 ## Per parameter of an lme4 fit (pm_mer_par(): its theta, unless a term is cs() or ar1()): the SDs relative to the

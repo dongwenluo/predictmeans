@@ -172,7 +172,9 @@ pm_same_run <- function(name) {
 ## call uses the values of x itself (subset = x < 1.8).
 pm_unit_not <- "_subset$|_outside$|^tmb_zi$|^stanreg$|^MCMCglmm$"
 pm_unit_but <- c("coxph, origin, pm_check" = "cox.zph() of A:x alone, without A, depends on the origin by definition",
-                 "coxph, far, pm_check" = "the same")
+                 "coxph, far, pm_check" = "the same",
+                 "tmb_nb, origin, CookD" = "warns: refits without overdispersion stop short by amounts that differ by machine",
+                 "tmb_nb, far, CookD" = "the same")
 pm_unit_change <- function(d, change) {
   switch(change, x = transform(d, x = 1000 * x), origin = transform(d, x = 2000 + x), far = transform(d, x = 300 + x),
          y = transform(d, y = 1000 * y))
@@ -185,23 +187,33 @@ pm_unit_se <- function(m, change = "") {
   c(p, s * if (change == "x") 1000 else 1) / if (change == "y") 1000 else 1
 }
 
+pm_cook_near <- function(right, d) {
+  is.numeric(right) && is.numeric(d) && length(right) == length(d) &&
+    all(is.na(d) | (d > 0.98 * right & d < 10 * right), na.rm = TRUE) && !all(is.na(d))
+}
+
 ## Of the differences 'bad' of a fit b, those that no word excuses
 pm_unit_excuse <- function(bad, a, b, cls, change) {
-  if (any(grepl(", CookD: ", bad))) {                                  # (its warning: refits that fail or stop short)
+  bad <- bad[!sub(": .*", "", bad) %in% names(pm_unit_but)]
+  far <- character(0)                                                  # (distances that no word excuses)
+  if (any(cook <- grepl(", CookD: ", bad))) {
+    # its warning excuses what it describes: refits that fail (NA) or stop short (distances up to 10 times too large)
     word <- FALSE
-    pm_same_quiet(withCallingHandlers(pm_same_functions$CookD(b, "A"), warning = function(w) {
+    db <- pm_same_quiet(withCallingHandlers(pm_same_functions$CookD(b, "A"), warning = function(w) {
       if (grepl("^CookD.*entre or rescale it", conditionMessage(w))) word <<- TRUE
     }))
-    if (word) bad <- bad[!grepl(", CookD: ", bad)]
+    near <- pm_cook_near(pm_same_quiet(pm_same_functions$CookD(a, "A")), db)
+    if (is.numeric(db) && !near) far <- bad[cook]
+    if (word && near) bad <- bad[!cook]
   }
-  bad <- bad[!sub(": .*", "", bad) %in% names(pm_unit_but) & !grepl("entre or rescale it", bad)]
+  bad <- bad[!grepl("entre or rescale it", bad)]
   if (!length(bad)) return(bad)
   p <- pm_same_quiet(predictmeans(b, "A", adj = "none"))
   if (inherits(p, "error")) return(if (grepl("entre or rescale it", conditionMessage(p))) character(0) else bad)
   if (!"optimum_not_reached" %in% advice(p)$id) return(bad)
   if (cls == "coxph_frailty") return(character(0))                    # (the search failed: no estimates to compare)
   r <- pm_same_quiet(pm_unit_se(b, change) / pm_unit_se(a))
-  if (!inherits(r, "error") && all(is.finite(r)) && all(abs(r - 1) < 0.25)) return(character(0))
+  if (!inherits(r, "error") && all(is.finite(r)) && all(abs(r - 1) < 0.25)) return(far)
   c(bad, paste0(cls, ", ", change, ": SEs over the right ones ", if (inherits(r, "error")) conditionMessage(r) else
     toString(signif(r, 3))))
 }

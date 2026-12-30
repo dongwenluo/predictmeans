@@ -6774,3 +6774,19 @@ branch.
   Reproduced here by multiplying x by 1 + 1e-7 k: six such runs of the guards over the classes are clean. The website
   job now installs its packages in 3 minutes; it stopped later because the ready-made igraph needs `libglpk40`,
   installed now.
+- 2026-12-30: Rule 1 review of 28756e5d..f018e86d: 8 findings, 7 fixed, 1 answered. (1) `pm_ranef_zero()` measured a
+  variance of a generalised fit against 1 or the square of the linear predictor and set real effects to 0 (Gamma with
+  identity link, mean 3000, block SD 1.5, likelihood ratio 164): now the residual variance of the working response
+  (`pm_working()`), at most 1 on log and logit scales. (2) a dispersion held at log size 15 made SEs 15% too large
+  with a mean of 1e6: the point moves with the largest count or number of trials (`pm_tmb_disp_at()`), checked against
+  poisson and binomial fits for means of 5 to 1e7 and 20 to 100,000 trials (ratios within 0.001 where the fit reached
+  its optimum). (3) `nbinom1`: evaluated at -12, smooth with large counts; the SE of 0.18 for 0.06 in one such fit is
+  that of a fit that stopped short (block SD 0.42 for 0.18), which its advice says. (4) SEs that could not be computed
+  again were named in the first call only: advice `vcov_far_covariate`. (5) the guard excused any fault of `CookD()`
+  beside its warning: now NA and distances up to 10 times too large only (a planted factor of 100 is caught). (6)
+  `pm_check()` takes the variance component, not the mean square of the shrunken effects. (7) answered: a failed
+  recomputation without such a covariate already has its advice (`vcov_not_usable`, `optimum_not_reached`). (8) notes
+  corrected. CI of f018e86d: one new test took glmmTMB's own SEs as its reference, 5% off on Ubuntu release by the
+  same rounding error; now the poisson fit. `CookD()` of nbinom fits without overdispersion with raw years: distances
+  0.5 to 12 times the right ones, by machine; its warning says wrong, not only too large. The entry above says 15 and
+  -15 for (2) and (3), and its "now right" held for small counts only.

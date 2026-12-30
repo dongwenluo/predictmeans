@@ -66,12 +66,13 @@ CookD <- function (model, group=NULL, plot=TRUE, id=3, ...) {
   # (GEE: the model-based covariance, as Preisser and Qaqish 1996; the robust one is singular with few clusters)
   naive <- if (inherits(model, "geeglm")) model$geese$vbeta.naiv
   vcovb <- if (is.null(naive)) mp$vcov else structure(as.matrix(naive), dimnames = dimnames(mp$vcov))
-  # (measured: distances right to 1% at a pivot of 0.005, with raw years up to 8 times too large in small trials)
+  # (measured: distances right to 1% at a pivot of 0.005, with raw years up to 8 times too large in small trials;
+  # nbinom2 without overdispersion 0.5 to 12 times the right ones)
   if (inherits(model, c("glmerMod", "glmmTMB")) &&
       !is.null(pm_x_hard(as.matrix(lme4::getME(model, "X")), pivot = 0.002, size = c(0.002, 500), spread = 0))) {
     warning("CookD(): a covariate is far from 0 (such as a year) or in very large or small units; the refits can then ",
-            "stop short, which can make distances too large. Centre or rescale it, e.g. I(year - 2000): the model is ",
-            "the same.", call. = FALSE)
+            "stop short, which makes distances wrong, mostly too large. Centre or rescale it, e.g. I(year - 2000): ",
+            "the model is the same.", call. = FALSE)
   }
   vb.inv <- pm_cookd_inverse(as.matrix(vcovb), model)
 

@@ -62,15 +62,15 @@ test_that("glmmTMB(): SEs with raw years and large units are those of the centre
   m0 <- fit(I(count > 3) ~ A * x + (1 | g), binomial)
   ry_same(fit(I(count > 3) ~ A * year + (1 | g), binomial), m0, "year", tolerance = 0.01)   # (the search stops 0.01 SE off)
   ry_same(fit(I(count > 3) ~ A * big + (1 | g), binomial), m0, "big", 1000)          # (vcov(): 25% off)
+  expect_identical(pm_tmb_rescale(m0), m0)                                   # (an ordinary fit is used as it is)
   # no overdispersion: the dispersion at its limit, where the likelihood is flat
   m0 <- fit(count ~ A * x + (1 | g), glmmTMB::nbinom2)
   m <- fit(count ~ A * big + (1 | g), glmmTMB::nbinom2)
   ry_same(m, m0, "big", 1000)
-  # the fit is not changed, an ordinary one is used as it is
+  # the fit is not changed
   par <- m$obj$env$last.par.best
   invisible(pm_tmb_rescale(m))
   expect_identical(m$obj$env$last.par.best, par)
-  expect_identical(pm_tmb_rescale(m0), m0)
 })
 
 test_that("polr(): the exact covariance, equal to that of clm(), and a word when polr() stopped short", {
@@ -290,11 +290,13 @@ test_that("glmmTMB: a dispersion far beyond its limit is rounding error, and doe
   # with an ordinary covariate too
   m <- fit(pm_conf_data())
   m$fit$par[["betadisp"]] <- 30
-  local_mocked_bindings(pm_tmb_disp_limit = function(model) list(est = 30, reached = TRUE))
+  local_mocked_bindings(pm_tmb_disp_limit = function(model) list(est = 30, reached = TRUE, family = "nbinom2"))
   r <- pm_tmb_rescale(m)
   expect_true(r$sdr$pm_rescaled)
   j <- names(m$fit$par) == "beta"
-  expect_equal(sqrt(diag(r$sdr$cov.fixed))[j], sqrt(diag(m$sdr$cov.fixed))[j], tolerance = 1e-3)
+  # (beside the poisson fit: glmmTMB's own SEs were 5% off here on one machine)
+  p <- quiet(glmmTMB::glmmTMB(cnt ~ A * x + B + (1 | Blk), pm_conf_data(), family = poisson))
+  expect_equal(unname(sqrt(diag(r$sdr$cov.fixed))[j] / sqrt(diag(vcov(p)$cond))), rep(1, sum(j)), tolerance = 1e-3)
 })
 
 test_that("glmer: a variance of 1e-15 is zero in se_ranef(), its advice and pm_check(), as one of exactly 0", {
@@ -330,4 +332,100 @@ test_that("CookD() says how many refits failed", {
   })
   expect_warning(r <- CookD(fm, "Block", plot = FALSE), "1 of 6 refits failed \\(no convergence\\)")
   expect_identical(sum(is.na(r)), 1L)
+})
+
+## Rule 1 review of 28756e5d..f018e86d (2026-12-30): small real variances, large counts, words that came once
+
+test_that("small but real random effects of a generalised fit are not taken for zero", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(g = gl(12, 10), A = gl(2, 1, 120))
+  u <- rnorm(12, 0, 1.5)[d$g]
+  d$y <- 3000 + 2 * (d$A == 2) + u + rnorm(120, 0, 0.6)           # (likelihood ratio of the variance: 164)
+  m <- quiet(lme4::glmer(y ~ A + (1 | g), d, family = Gamma("identity")))
+  r <- quiet(se_ranef(m))
+  right <- quiet(se_ranef(lme4::lmer(y ~ A + (1 | g), d), vcov_adjust = FALSE))
+  expect_equal(r$estimate, right$estimate, tolerance = 0.01)
+  expect_equal(r$std.error, right$std.error, tolerance = 0.06)
+  expect_false("variance_at_zero" %in% advice(r)$id)
+  expect_true(any(grepl("random effects", quiet(pm_check(m))$check)))
+  # counts of millions: the residual SD on the log scale is 0.0004, that of the groups 0.0008
+  set.seed(1)
+  d$n <- rpois(120, 5e6 * exp(rnorm(12, 0, 8e-4)[d$g]))
+  m <- quiet(lme4::glmer(n ~ A + (1 | g), d, family = poisson))
+  r <- quiet(se_ranef(m))
+  expect_true(all(r$std.error > 0))
+  expect_equal(r$estimate, lme4::ranef(m)$g[[1]])
+})
+
+test_that("pm_check() decides by the variance, not by its shrunken effects", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(g = gl(40, 3), A = gl(2, 1, 120))
+  d$y <- rbinom(120, 1, 0.5)
+  gf <- lme4::glFormula(y ~ A + (1 | g), d, family = binomial)
+  f <- lme4::updateGlmerDevfun(do.call(lme4::mkGlmerDevfun, gf), gf$reTrms)
+  par <- c(0.01, 0, 0)
+  m <- lme4::mkMerMod(environment(f), list(par = par, fval = f(par), feval = 1, conv = 0, message = ""), gf$reTrms,
+                      fr = gf$fr, mc = quote(lme4::glmer(y ~ A + (1 | g), d, family = binomial)))
+  expect_lt(mean(lme4::ranef(m)$g[[1]]^2), 1e-6)
+  expect_true(any(quiet(se_ranef(m))$std.error > 0))
+  expect_true(any(grepl("random effects", quiet(pm_check(m))$check)))
+})
+
+test_that("glmmTMB without overdispersion: the SEs of the simpler fit at any mean", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(2)
+  d <- data.frame(g = gl(10, 12), A = gl(2, 1, 120), z = rnorm(120))
+  e <- exp(log(1e6) + 0.1 * (d$A == 2) + rnorm(10, 0, 0.2)[d$g])
+  d$y <- round(e + rnorm(120, 0, 0.9 * sqrt(e)))
+  se <- function(m) quiet(predictmeans(m, "A", adj = "none"))$pairs$std.error
+  right <- se(quiet(glmmTMB::glmmTMB(y ~ A + z + (1 | g), d, family = poisson)))
+  for (far in c(0, 300)) {
+    d$x <- d$z + far
+    for (fam in list(glmmTMB::nbinom1, glmmTMB::nbinom2)) {
+      m <- quiet(glmmTMB::glmmTMB(y ~ A + x + (1 | g), d, family = fam,
+                                  start = list(betadisp = if (fam()$family == "nbinom1") -22 else 24)))
+      expect_true(pm_tmb_disp_limit(m)$reached)
+      expect_equal(se(m) / right, 1, tolerance = 1e-3)          # (a ratio: SEs of 0.0002)
+    }
+  }
+  # beta-binomial: 100,000 trials for the mean
+  p <- plogis(-0.5 + 0.2 * (d$A == 2) + rnorm(10, 0, 0.3)[d$g])
+  d$y <- round(1e5 * p + rnorm(120, 0, 0.6 * sqrt(1e5 * p * (1 - p))))
+  d$n <- 1e5 - d$y
+  right <- se(quiet(glmmTMB::glmmTMB(cbind(y, n) ~ A + z + (1 | g), d, family = binomial)))
+  for (far in c(0, 300)) {
+    d$x <- d$z + far
+    m <- quiet(glmmTMB::glmmTMB(cbind(y, n) ~ A + x + (1 | g), d, family = glmmTMB::betabinomial,
+                                start = list(betadisp = 24)))
+    expect_true(pm_tmb_disp_limit(m)$reached)
+    expect_equal(se(m) / right, 1, tolerance = 1e-3)
+  }
+})
+
+test_that("SEs that could not be computed again are named in every result, not in the first one only", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(g = gl(10, 12), A = gl(2, 1, 120), x = rnorm(120) + 300)
+  d$y <- rpois(120, exp(1.5 + rnorm(10, 0, 0.3)[d$g]))
+  m <- quiet(lme4::glmer(y ~ A * x + (1 | g), d, family = poisson))
+  local_mocked_bindings(pm_varpar_vcov = function(...) stop("no"))
+  assign("key", NULL, envir = pm_glmer_cache)
+  on.exit(assign("key", NULL, envir = pm_glmer_cache), add = TRUE)
+  expect_message(vcov1 <- pm_vcov(m), "may be wrong")
+  for (r in list(quiet(pm_slopes(m, "x", "A")), quiet(predictmeans(m, "A", adj = "none")), quiet(se_ranef(m)),
+                 quiet(varcomp(m)))) {
+    expect_match(advice(r)$text[advice(r)$id == "vcov_far_covariate"], "Centre or rescale")
+  }
+})
+
+test_that("the guards excuse only what the warning of CookD() describes", {
+  right <- c(0.05, 0.2, 0.4)
+  expect_true(pm_cook_near(right, c(0.05, NA, 3)))
+  expect_false(pm_cook_near(right, 100 * right))
+  expect_false(pm_cook_near(right, right / 2))
+  expect_false(pm_cook_near(right, c(NA, NA, NA)))
+  expect_false(pm_cook_near(right, simpleError("stops")))
 })

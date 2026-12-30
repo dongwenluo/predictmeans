@@ -41,8 +41,8 @@
     - `clmm()`: its standard errors cannot be repaired; predictmeans stops and says to centre the covariate.
     - `bootmodels()` of `glmer()` fits: the SEs and z values of the coefficients were lme4's.
     - `se_ranef()` of `glmmTMB()` fits: SEs were a few percent off.
-    - `CookD()` of `glmer()` and `glmmTMB()` fits warns there (its refits can stop short and give distances that are too
-      large), and `pm_check()` of a `coxph()` fit says that the test of a term such as `A:year` depends on the origin.
+    - `CookD()` of `glmer()` and `glmmTMB()` fits warns there (its refits can stop short and give wrong distances,
+      mostly too large), and `pm_check()` of a `coxph()` fit says that the test of a term such as `A:year` depends on the origin.
 
 * **`multinom()` fits with several covariates of different size could have standard errors far too small** (also in
   2.0.2), with ordinary covariates too: nnet's covariance leaves out directions of small information. In an example with
@@ -54,8 +54,10 @@
 
 * `CookD()` warns when some of its refits fail and says why; until now their distances were NA without a word.
   `glmmTMB()` fits whose dispersion runs far beyond its limit (no overdispersion) could have standard errors a few
-  percent off, from rounding error in glmmTMB's covariance. A `glmer()` variance that the search leaves at 1e-15 instead
-  of 0 counts as zero in `se_ranef()`, its advice and `pm_check()`.
+  percent off, from rounding error in glmmTMB's covariance. A variance of a `glmer()` or `glmmTMB()` fit that the search leaves
+  at 1e-15 instead of 0 counts as zero in `se_ranef()`, its advice and `pm_check()` (below a millionth of the residual
+  variance on the link scale). Standard errors that may be wrong because of a covariate far from 0 are named in the
+  advice of every result (`vcov_far_covariate`), not only in a message the first time.
 
 * Small corrections: `pm_check()` gives the Box-Cox line also for `lm()` fits whose weights are all equal, and its
   spread test no longer ranks the rounding errors of residuals that are 0 (`quantreg::rq()`); `pm_equation()` shows the

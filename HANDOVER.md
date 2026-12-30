@@ -29,11 +29,13 @@ fixed: wrong SEs with a covariate far from 0 (raw years) or in odd units in `glm
 `aov(Error())` fits (`R/glmm-vcov.R`; also in 2.0.2), `clmm` stops, and smaller ones (dev log, 2026-12-30). Rule 1
 review of `09fd1705..28756e5d` done (2026-12-30): 12 findings, all fixed with tests (five were wrong SEs given without a
 word: `polr` with a dropped term or `model = FALSE`, `multinom` with ordinary covariates, `multinom` in `pm_equation()`,
-the coefficients of `bootmodels()`; the guard itself passed with old faults planted, now it sees them). All 206
-test files (13,925 tests) pass, snapshot unchanged, `check_pkgdown()` clean, R CMD check `--as-cran` (without tests and
-PDF manual): 0 errors, 1 warning (one line of `test-equation-dwreml.R` from PR #98, corrected after it), 1 note (clock).
+the coefficients of `bootmodels()`; the guard itself passed with old faults planted, now it sees them). R CMD check
+`--as-cran` of `dbee3e29` (without tests and PDF manual): 0 errors, 1 warning (one line of `test-equation-dwreml.R` from PR #98, corrected after it), 1 note (clock).
 PR #100 opened 2026-12-30. Its first CI run found results that depend on rounding (dev log, last entry: `glmmTMB`
-dispersion at its limit, `glmer` variances of 1e-15, failed refits in `CookD()`), fixed with tests; watched until green.
+dispersion at its limit, `glmer` variances of 1e-15, failed refits in `CookD()`), fixed in `f018e86d`. Rule 1 review of
+`28756e5d..f018e86d`: 8 findings, 7 fixed with tests, 1 answered (two were wrong answers of `f018e86d` itself: small real
+random effects set to 0, SEs too large with counts of 100,000 and more). All 206 test files pass (the full run, then
+the 21 files related to its one failure, a guard). Merge when CI is green and the maintainer says.
 
 **In PR #99 (merged 2026-12-29).** Contrasts and joint tests of `semireg()` / `semireg_tmb()` fits and
 their results (`R/semireg-basis.R`, `test-semireg-contrasts.R`), semireg pairs over empty cells on common cells, and
@@ -86,7 +88,7 @@ checks before the PR (the same model written in several ways; calls must not cha
    merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
    2026-12-29, 8 findings, all fixed with tests. Rule 1 review of `09fd1705..28756e5d` (the CI fixes of PR #99, the
    guards and what they found): done 2026-12-30, 12 findings, all fixed with tests. For the next review, in any case
-   before a CRAN release: `28756e5d..HEAD` (the fixes of those findings).
+   before a CRAN release: `f018e86d..HEAD` (`28756e5d..f018e86d` done 2026-12-30: 8 findings; the fixes come after it).
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
    and joint tests of `semireg()` fits: done. (2) `semipred(contr = )` for all pairs or a contrast of three or more
@@ -634,8 +636,9 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `28756e5d` (2026-12-30, cloud: review of `09fd1705..28756e5d`, the CI fixes of
-PR #99, the guards and what they found; 12 findings, all fixed in the commit after it, which the review of the next
+**Last reviewed commit (Rule no. 1):** `f018e86d` (2026-12-30, cloud: review of `28756e5d..f018e86d`, the fixes of the
+review before and of the CI of PR #100; 8 findings, 7 fixed in the commit after it, 1 answered); before it `28756e5d`
+(2026-12-30, cloud: review of `09fd1705..28756e5d`, the CI fixes of PR #99, the guards and what they found; 12 findings, all fixed in the commit after it, which the review of the next
 block covers); before it `09fd1705` (2026-12-29, cloud: review of `bca57f8..09fd1705`; 8 findings, all fixed); before it
 `bca57f8` (2026-12-25, cloud: review of `ae1b8f5..bca57f8`, the default of
 `se_ranef()` and sparse Kenward-Roger; 7 findings, all fixed in the second commit after it, which the review of the next
