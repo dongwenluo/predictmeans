@@ -6800,3 +6800,14 @@ branch.
   parameters have a precision of 1e8 in TMB's joint precision. Test files are now also run as on "another machine"
   (every rnorm() draw times 1 + 1e-9 j): `test-raw-years.R` 8 times, `test-glmmtmb.R` 3 times, the guards once, all
   clean.
+- 2026-12-30: short Rule 1 review of f018e86d..f9bca508: no wrong SE of a mean; 6 findings, all fixed. (1)
+  `pm_ranef_zero()` compared a glmmTMB variance with itself where `pm_working()` stops (zero inflation, dispersion
+  model, truncated, beta-binomial, tweedie), so none was zero: the variances of the working response now come from
+  `pm_tmb_moments()` (`R/working.R`), for these fits too. (2) The effects of an `lme()` fit with one grouping factor
+  had no name in `pm_ranef_list()`, so `pm_check()` tested the rounding noise of a zero variance. (3) `se_ranef()`,
+  `varcomp()`, `R2_model()`, `heritability()`, `permmodels()` and `pm_check()` asked only whether an lmer fit had
+  stopped short: one helper for all, `pm_fit_short()`. (4) Zero-inflation random effects at 0 with raw years:
+  `thetazi` and `thetadisp` are variance parameters too (11 of 29 fits had failed, 0 now). (5) A zero-inflation part
+  that has run to 0: its flat curvature is replaced by its own information (`pm_tmb_flat_zi()`; 3 of 46 failed, 0
+  now). (6) `pm_vc_delta()`: a parameter without a variance leaves only its own components without an SE. Found on the
+  way: `varcomp()` did not name a glmmTMB variance at 0.

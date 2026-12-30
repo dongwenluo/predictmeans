@@ -80,7 +80,8 @@ pm_glmer_cache <- new.env(parent = emptyenv())
 ## rounding error, of any size and sign, and the error reaches the others: the Hessian is then taken with the dispersion
 ## at pm_tmb_disp_at(), where the likelihood is smooth, and it is held known (as pm_tmb_vcov_full()).
 ## A search that stopped far from the maximum can leave a Hessian that is not positive definite in the variance
-## parameters: the covariance of the coefficients is then the one given them (as lme4's), and pm_ml_short() says so.
+## parameters or in a zero-inflation part that has run to 0: the covariance of the coefficients is then the one given
+## the variance parameters (as lme4's), and pm_ml_short() says so.
 pm_tmb_rescale <- function(model) {
   sdr <- model$sdr
   if (is.null(sdr$cov.fixed) || isTRUE(sdr$pm_rescaled) || isTRUE(model$modelInfo$REML)) return(model)
@@ -111,16 +112,33 @@ pm_tmb_rescale <- function(model) {
     stats::optimHess(numeric(length(par)), function(z) as.numeric(model$obj$fn(at(z))),
                      function(z) as.vector(model$obj$gr(at(z)) %*% Tm))
   }, error = function(e) NULL)
-  vp <- which(names(par) %in% c("betadisp", "theta", "psi"))
+  vp <- which(names(par) %in% c("betadisp", "theta", "psi", "thetazi", "thetadisp"))
   got <- if (!is.null(H)) pm_tmb_inverse(H, Tm, vp, flat)
   short <- is.null(got) && !is.null(H)
-  if (short) got <- pm_tmb_inverse(H, Tm, vp, vp)
+  if (short) got <- pm_tmb_inverse(pm_tmb_flat_zi(model, H, Tm), Tm, vp, vp)
   if (is.null(got) && hard) pm_hard_message("glmmTMB")        # (glmmTMB's own, with its advice)
   pm_tmb_cache$key <- key
   pm_tmb_cache$V <- got$V
   pm_tmb_cache$H <- got$H
   pm_tmb_cache$short <- short
   pm_tmb_with(model, pm_tmb_cache, hard)
+}
+
+## The Hessian H with the zero-inflation coefficients whose likelihood is flat (a probability p of about 0) given their
+## own information, p (1 - p) of a Bernoulli variable, instead of its rounding error: SEs of thousands, as glmmTMB's.
+pm_tmb_flat_zi <- function(model, H, Tm) {
+  par <- model$fit$par
+  zi <- which(names(par) == "betazi")
+  flat <- abs(diag(H)[zi]) < 1e-4
+  if (!any(flat)) return(H)
+  X <- as.matrix(glmmTMB::getME(model, "Xzi"))
+  if (ncol(X) != length(zi)) return(H)
+  p <- stats::plogis(as.vector(X %*% par[zi]))
+  info <- colSums(p * (1 - p) * (X %*% Tm[zi, zi])^2)[flat]
+  zi <- zi[flat]
+  H[zi, ] <- H[, zi] <- 0
+  H[cbind(zi, zi)] <- pmax(info, 1e-12)
+  H
 }
 
 ## list(V, H (in the fit's parameters)) from the Hessian H along the columns Tm, the parameters 'known' held at their
@@ -291,6 +309,12 @@ pm_clmm_hard_stop <- function(model) {
                     "in large or very small units, where clmm()'s numerical derivatives can fail. Centre or rescale ",
                     "it, e.g. I(year - 2000), and refit: the model is the same.")
   }
+}
+
+## Any fit that stopped short of its optimum, for pm_short_advice(); NULL when it did not.
+pm_fit_short <- function(model) {
+  s <- pm_lmm_short(model)
+  if (is.null(s)) pm_ml_short(model) else s
 }
 
 ## A fit by maximum likelihood that stopped short: list(fun, gain (in the log-likelihood, from one Newton step; NA: not

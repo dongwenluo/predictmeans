@@ -588,7 +588,7 @@ pm_permmodels_result <- function(out, coef_note, anova_note, coef_title = "Coeff
   class(out) <- c("pm_permmodels", "list")
   if (failures > 0) attr(out, "failures") <- failures
   if (isTRUE(exact)) attr(out, "exact") <- TRUE    # (the refits are the complete enumeration: pm_perm_family())
-  pm_add_advice(out, pm_perm_advice(out, nperm, exact, failures), pm_short_advice(pm_lmm_short(model)))
+  pm_add_advice(out, pm_perm_advice(out, nperm, exact, failures), pm_short_advice(pm_fit_short(model)))
 }
 
 ## The tables of permmodels() for printing: model p-values below 1e-4 (rounded

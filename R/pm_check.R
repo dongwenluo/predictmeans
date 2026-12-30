@@ -25,8 +25,8 @@
 #' and miss large ones in small data sets; the plots say how large a departure is.
 #' \describe{
 #' \item{Fit}{singular fits (a variance component estimated as zero) and convergence warnings.}
-#' \item{Optimum}{(\code{lmer}; only when it happened) the fit stopped short of its REML or ML optimum: the
-#'   log-likelihoods, and the \code{update()} call that reaches the higher one.}
+#' \item{Optimum}{(only when it happened) the fit stopped short of its REML or ML optimum: by how much, and what to
+#'   do (for \code{lmer} the \code{update()} call that reaches the higher one).}
 #' \item{Outliers}{residuals beyond 3 (of the residuals \code{\link{residplot}} uses: standardized, normalized or
 #'   randomized quantile), against the number expected for normal residuals; worth a look when that many, or one as
 #'   large as the largest (Bonferroni over the observations), has probability below 0.01.}
@@ -135,9 +135,10 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
                                                                   "known; consider simplifying the random effects."),
                              look = TRUE)
   else add("Fit", "Fit", "no warnings")
-  short <- pm_lmm_short(model)                             # (R/re-terms.R)
+  short <- pm_fit_short(model)                             # (R/glmm-vcov.R)
   if (!is.null(short)) {
-    add("Fit", "Optimum", "lmer() stopped short of it", note = pm_short_advice(short)$text, look = TRUE)
+    what <- if (is.null(short$fun)) "lmer() " else paste0(short$fun, "() ", if (is.na(short$gain)) "may have ")
+    add("Fit", "Optimum", paste0(what, "stopped short of it"), note = pm_short_advice(short)$text, look = TRUE)
   }
 
   ## outliers

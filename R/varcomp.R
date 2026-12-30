@@ -433,7 +433,13 @@ pm_vc_delta <- function(fun, x0, Vx, ci, level, lower = NULL, upper = NULL, size
                         known = FALSE) {
   val <- fun(x0)
   J <- pm_num_jacobian(function(x) as.numeric(fun(x)), x0, size)
-  V <- J %*% as.matrix(Vx) %*% t(J)
+  Vx <- as.matrix(Vx)
+  # (a parameter without a variance, such as one at its limit: no SE for the components that depend on it only)
+  no <- is.na(diag(Vx))
+  Vx[no, ] <- Vx[, no] <- 0
+  V <- J %*% Vx %*% t(J)
+  hit <- rowSums(J[, no, drop = FALSE] != 0) > 0
+  V[hit, ] <- V[, hit] <- NA
   dimnames(V) <- list(names(val), names(val))
   if (any(out)) {
     rest <- !out & seq_along(x0) < length(x0)

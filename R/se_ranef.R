@@ -279,7 +279,7 @@ pm_ranef_advice <- function(object, rc, out, type, not_adjusted = NULL, adjusted
       "its predicted effects are all 0 with SE 0, which does not show that the levels are equal"),
       test = !inherits(pm_fit(object), "dwreml")), "caution")
   }
-  rows$short <- pm_short_advice(pm_lmm_short(pm_fit(object)))
+  rows$short <- pm_short_advice(pm_fit_short(pm_fit(object)))
   rows$hard <- pm_hard_advice(pm_hard_failed(pm_fit(object)))
   dw <- pm_advice_dwreml(pm_fit(object), NULL)
   rows$conv <- dw$dwreml_conv

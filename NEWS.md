@@ -56,9 +56,11 @@
   `glmmTMB()` fits whose dispersion runs far beyond its limit (no overdispersion) could have standard errors a few
   percent off, from rounding error in glmmTMB's covariance; where its search stopped far from the maximum they are
   now those given the variance estimates, and the advice says so. A variance of a `glmer()` or `glmmTMB()` fit that
-  the search leaves at 1e-15 instead of 0 counts as zero in `se_ranef()`, its advice and `pm_check()` (below a
-  millionth of the residual variance on the link scale). Standard errors that may be wrong because of a covariate
-  far from 0 are named in the advice of every result (`vcov_far_covariate`), not only in a message the first time.
+  the search leaves at 1e-15 instead of 0 counts as zero in `se_ranef()`, `varcomp()`, their advice and `pm_check()`
+  (below a millionth of the residual variance on the link scale), in every family. A `glmmTMB()` fit that stopped
+  short of its maximum is named by every function that shows its variances, and `varcomp()` of a fit with raw years
+  keeps the SEs of the other variances when one is 0. Standard errors that may be wrong because of a covariate far
+  from 0 are named in the advice of every result (`vcov_far_covariate`), not only in a message the first time.
 
 * Small corrections: `pm_check()` gives the Box-Cox line also for `lm()` fits whose weights are all equal, and its
   spread test no longer ranks the rounding errors of residuals that are 0 (`quantreg::rq()`); `pm_equation()` shows the

@@ -98,6 +98,16 @@ pm_working_tmb <- function(model) {
     stop("Permutation tests on the working scale handle glmmTMB families ", paste(ok, collapse = ", "),
          "; not ", fname, ".", call. = FALSE)
   }
+  m <- pm_tmb_moments(model)
+  A <- if (ncol(m$Z)) m$Z %*% (pm_tmb_lambda(model) * m$s) else matrix(0, length(m$eta), 0)
+  pm_working_out(m$eta, m$mu, m$mu_eta, m$y, m$resvar, m$X, m$beta, A, m$size, fname, fam$link)
+}
+
+## The conditional means of a glmmTMB fit and the variances of its working response, for any zero inflation (left out)
+## and dispersion model: a truncated family as the one it is made from; NULL variances for a family not listed.
+pm_tmb_moments <- function(model) {
+  fam <- model$modelInfo$family
+  fname <- sub("^truncated_", "", fam$family)
   dat <- model$obj$env$data
   X <- as.matrix(lme4::getME(model, "X"))
   beta <- glmmTMB::fixef(model)$cond[colnames(X)]
@@ -110,16 +120,23 @@ pm_working_tmb <- function(model) {
   mu_eta <- fam$mu.eta(eta_full)
   n <- length(eta)
   w <- if (length(dat$weights)) as.vector(dat$weights) else rep(1, n)
-  size <- if (fname == "binomial" && length(dat$size)) as.vector(dat$size) else rep(1, n)
+  trials <- fname %in% c("binomial", "betabinomial")
+  size <- if (trials && length(dat$size)) as.vector(dat$size) else rep(1, n)
   y <- as.vector(dat$yobs)
-  if (fname == "binomial") y <- y / size
+  if (trials) y <- y / size
   s <- stats::sigma(model)
+  if (is.na(s)) {                                             # (a dispersion model: sigma() of each row)
+    s <- as.vector(as.matrix(glmmTMB::getME(model, "Xdisp")) %*% glmmTMB::fixef(model)$disp)
+    if (length(dat$dispoffset)) s <- s + as.vector(dat$dispoffset)
+    s <- exp(if (fname == "Gamma") -s / 2 else s)
+  }
   v <- switch(fname,
               poisson = mu, binomial = mu * (1 - mu), Gamma = mu^2 * s^2, gaussian = rep(s^2, n),
-              nbinom2 = mu * (1 + mu / s), nbinom1 = mu * (1 + s), beta = mu * (1 - mu) / (1 + s))
-  resvar <- v / (w * size * mu_eta^2)
-  A <- if (ncol(Z)) Z %*% (pm_tmb_lambda(model) * s) else matrix(0, n, 0)
-  pm_working_out(eta, mu, mu_eta, y, resvar, X, beta, A, size, fname, fam$link)
+              nbinom2 = mu * (1 + mu / s), nbinom1 = mu * (1 + s), beta = mu * (1 - mu) / (1 + s),
+              betabinomial = mu * (1 - mu) * (1 + (size - 1) / (1 + s)),
+              tweedie = s * mu^glmmTMB::family_params(model)[[1]])
+  list(eta = eta, mu = mu, mu_eta = mu_eta, y = y, X = X, beta = beta, Z = Z, s = s, size = size,
+       resvar = if (!is.null(v)) v / (w * size * mu_eta^2))
 }
 
 ## A model's formula for the working linear mixed model: the response

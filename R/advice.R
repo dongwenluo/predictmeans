@@ -652,7 +652,7 @@ pm_health_advice <- function(model, h = pm_fit_health(model)) {
 ## vcov_far_covariate: 'fun' of pm_hard_failed() (R/glmm-vcov.R), or NULL (no row)
 pm_hard_advice <- function(fun) if (!is.null(fun)) pm_advice("vcov_far_covariate", pm_hard_text(fun), "caution")
 
-## optimum_not_reached: 'short' of pm_lmm_short() (R/re-terms.R), or NULL (no row). 'fit': what the user calls the fit;
+## optimum_not_reached: 'short' of pm_fit_short() (R/glmm-vcov.R), or NULL (no row). 'fit': what the user calls the fit;
 ## 'args': other arguments of its update() (permlmer() compares ML fits).
 pm_short_advice <- function(short, fit = "fit", args = "") {
   if (is.null(short)) return(NULL)
@@ -1455,7 +1455,7 @@ pm_r2_advice <- function(model, method, notes = NULL) {
     rows$sing <- pm_advice("singular_fit", pm_singular_text(
       "that random effect gets no share, so the random part of R2 may be understated"), "caution")
   }
-  rows$short <- pm_short_advice(pm_lmm_short(model))
+  rows$short <- pm_short_advice(pm_fit_short(model))
   rows$conv <- pm_advice_dwreml(model, NULL)$dwreml_conv
   if (length(notes$error)) {
     rows$units <- pm_advice("r2_plot_error", paste0(
@@ -1476,7 +1476,8 @@ pm_r2_advice <- function(model, method, notes = NULL) {
 pm_varcomp_advice <- function(model, tab, test = FALSE) {
   model <- pm_fit(model)
   rows <- list()
-  zero <- isTRUE(pm_singular(model))
+  zero <- isTRUE(pm_singular(model)) || inherits(model, "glmmTMB") &&
+    length(tryCatch(pm_ranef_zero_names(model), error = function(e) NULL)) > 0
   if (!zero && is.data.frame(tab) && "vcov" %in% names(tab)) {
     re <- !grepl("^residual|^cor|^var\\.|Residual", rownames(tab))
     zero <- any(tab$vcov[re] == 0, na.rm = TRUE)            # (at its bound: pm_vc_table() sets it to 0)
@@ -1496,7 +1497,7 @@ pm_varcomp_advice <- function(model, tab, test = FALSE) {
       "To test a variance against zero use varcomp(test = TRUE): it uses the boundary (mixture or bootstrap)",
       "reference, not the naive chi-square, which is conservative."), "note")
   }
-  rows$short <- pm_short_advice(pm_lmm_short(model))
+  rows$short <- pm_short_advice(pm_fit_short(model))
   rows$hard <- pm_hard_advice(pm_hard_failed(model))
   rows <- c(rows, pm_advice_dwreml(model, NULL))
   if (!length(rows)) return(NULL)
@@ -1885,7 +1886,7 @@ pm_slopes_advice <- function(x, model, health = TRUE, svy = NULL) {
 ## heritability(): the standard form on unbalanced data, forms that disagree,
 ## a family heritability above 1, mixed-model forms without SEs.
 pm_heritability_advice <- function(x, comp, nboot, model) {
-  rows <- c(list(short = pm_short_advice(pm_lmm_short(model))), pm_advice_dwreml(model, NULL))
+  rows <- c(list(short = pm_short_advice(pm_fit_short(model))), pm_advice_dwreml(model, NULL))
   m <- x$method
   if (comp$s2g <= 0) {
     rows$zero <- pm_advice("h2_genotype_zero", paste(

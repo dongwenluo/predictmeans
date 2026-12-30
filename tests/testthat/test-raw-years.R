@@ -430,6 +430,126 @@ test_that("glmmTMB stopped far from its maximum: the SEs given the variance esti
   expect_true(all(is.na(V[3, ])))
 })
 
+test_that("a fit that stopped short is named by every function that shows its variances", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  d <- data.frame(g = gl(10, 8), A = gl(2, 1, 80))
+  d$y <- rpois(80, exp(1 + rnorm(10, 0, 0.5)[d$g]))
+  m <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), d, family = poisson))
+  expect_false("optimum_not_reached" %in% advice(quiet(se_ranef(m)))$id)
+  m$sdr$gradient.fixed[] <- 5                              # (a gradient of 5 where the maximum has 0)
+  for (r in list(quiet(se_ranef(m)), quiet(varcomp(m)), quiet(predictmeans(m, "A", adj = "none")))) {
+    expect_true("optimum_not_reached" %in% advice(r)$id)
+  }
+  pc <- as.data.frame(quiet(pm_check(m)))
+  expect_match(pc$result[pc$check == "Optimum"], "glmmTMB() stopped short of it", fixed = TRUE)
+})
+
+test_that("raw years with a zero-inflation part at 0: the SEs of the centred fit", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  # its curvature is rounding error there: some fits had SEs NaN (which ones depends on the machine)
+  sim <- function(seed, zero) {
+    set.seed(seed)
+    d <- data.frame(g = gl(10, 12), A = gl(3, 1, 120), z = round(runif(120, 0, 20)))
+    d$y <- rpois(120, exp(1.3 + rnorm(10, 0, 0.5)[d$g])) * rbinom(120, 1, 1 - zero)
+    transform(d, x = z - 10, year = z + 2000)
+  }
+  se <- function(m, ...) quiet(predictmeans(m, "A", adj = "none", ...))$pairs$std.error
+  for (seed in c(1, 3, 6, 8, 9, 10)) {                      # (a random effect in the zero inflation, its variance 0)
+    d <- sim(seed, 0.3)
+    m <- lapply(list(y ~ A + x + (1 | g), y ~ A + year + (1 | g)), function(f) {
+      quiet(glmmTMB::glmmTMB(f, d, family = poisson, ziformula = ~ 1 + (1 | g)))
+    })
+    expect_equal(se(m[[2]]) / se(m[[1]]), rep(1, 3), tolerance = 0.01)
+  }
+  for (seed in c(1, 2, 16, 17, 32)) {                       # (no zero inflation: the poisson fit without it)
+    d <- sim(seed, 0)
+    m <- quiet(glmmTMB::glmmTMB(y ~ A + year + (1 | g), d, family = poisson, ziformula = ~ 1))
+    if (glmmTMB::fixef(m)$zi > -12) next
+    right <- se(quiet(glmmTMB::glmmTMB(y ~ A + x + (1 | g), d, family = poisson)))
+    expect_equal(se(m) / right, rep(1, 3), tolerance = 0.01)
+    expect_equal(se(m, mean_type = "overall") / right, rep(1, 3), tolerance = 0.01)
+  }
+  # the information of a zero-inflation part at 0 replaces the rounding error of its curvature
+  k <- which(names(m$fit$par) == "betazi")
+  H <- diag(length(m$fit$par))
+  H[k, k] <- -1e-6
+  p <- stats::plogis(m$fit$par[[k]])
+  expect_equal(pm_tmb_flat_zi(m, H, diag(nrow(H)))[k, k] / (120 * p * (1 - p)), 1)
+})
+
+test_that("a glmmTMB variance of zero is zero in every family", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  d <- data.frame(g = gl(12, 10), A = gl(2, 1, 120), n = 20)
+  zero_fit <- function(gen, ...) {                          # (the first data set whose group variance is 0)
+    for (seed in 1:15) {
+      set.seed(seed)
+      d$y <- gen()
+      m <- quiet(glmmTMB::glmmTMB(..., data = d))
+      if (glmmTMB::VarCorr(m)$cond$g[1] < 1e-7) return(m)
+    }
+  }
+  fits <- list(
+    zi = zero_fit(function() rpois(120, 4) * rbinom(120, 1, 0.7), y ~ A + (1 | g), family = poisson,
+                  ziformula = ~ 1),
+    disp = zero_fit(function() rnbinom(120, mu = 4, size = 2), y ~ A + (1 | g), family = glmmTMB::nbinom2,
+                    dispformula = ~ A),
+    truncated = zero_fit(function() 1 + rpois(120, 2), y ~ A + (1 | g), family = glmmTMB::truncated_poisson),
+    betabinomial = zero_fit(function() rbinom(120, 20, rbeta(120, 2, 3)), cbind(y, n - y) ~ A + (1 | g),
+                            family = glmmTMB::betabinomial),
+    tweedie = zero_fit(function() rpois(120, 2) * rgamma(120, 2), y ~ A + (1 | g), family = glmmTMB::tweedie))
+  for (nm in names(fits)) {
+    r <- quiet(se_ranef(fits[[nm]]))
+    expect_true(all(r$std.error == 0), info = nm)
+    expect_true("variance_at_zero" %in% advice(r)$id, info = nm)
+    expect_true("variance_at_zero" %in% advice(quiet(varcomp(fits[[nm]])))$id, info = nm)
+    expect_false(any(grepl("random effects", as.data.frame(quiet(pm_check(fits[[nm]])))$check)), info = nm)
+  }
+  # the variances of the working response with a dispersion model: those of the same fit without one
+  set.seed(3)
+  d$y <- rgamma(120, 3, 1)
+  m1 <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), d, family = Gamma("log")))
+  expect_equal(pm_tmb_moments(m1)$resvar, rep(stats::sigma(m1)^2, 120), tolerance = 1e-10)
+  m3 <- quiet(glmmTMB::glmmTMB(y ~ A + (1 | g), d, family = Gamma("log"), dispformula = ~ A))
+  phi <- tapply(pm_tmb_moments(m3)$resvar, d$A, unique)
+  expect_equal(as.vector(phi), unname(exp(-cumsum(glmmTMB::fixef(m3)$disp))), tolerance = 1e-10)
+})
+
+test_that("an lme variance of zero with one grouping factor: no normality test of its rounding noise", {
+  skip_on_cran()
+  n <- 0
+  for (seed in 1:8) {
+    set.seed(seed)
+    d <- data.frame(g = gl(12, 10), A = gl(2, 1, 120), y = rnorm(120))
+    m <- quiet(nlme::lme(y ~ A, d, random = ~ 1 | g))
+    zero <- all(quiet(se_ranef(m))$std.error == 0)
+    pc <- as.data.frame(quiet(pm_check(m)))$check
+    expect_identical("Normality of random effects: g" %in% pc, !zero)
+    n <- n + zero
+  }
+  expect_gt(n, 0)
+})
+
+test_that("varcomp() with one glmmTMB variance at 0 and raw years keeps the SE of the other", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  d <- data.frame(g = gl(12, 10), h = gl(5, 2, 120), A = gl(2, 1, 120), z = runif(120, -5, 5))
+  d$y <- rpois(120, exp(1.2 + 0.2 * (d$A == 2) + rnorm(12, 0, 0.5)[d$g] + 0.02 * d$z))
+  d$x <- d$z + 2000
+  v <- lapply(list(y ~ A * z + (1 | g) + (1 | h), y ~ A * x + (1 | g) + (1 | h)), function(f) {
+    as.data.frame(quiet(varcomp(glmmTMB::glmmTMB(f, d, family = poisson))))
+  })
+  expect_equal(v[[2]]$SE[1] / v[[1]]$SE[1], 1, tolerance = 0.01)
+  # a component of a parameter without a variance has none, the others keep theirs
+  est <- function(x) structure(c(a = x[1]^2, b = x[2]^2), type = c("var", "var"), pair = list(NULL, NULL))
+  one <- as.data.frame(pm_vc_delta(est, c(2, 3), rbind(c(0.1, NA), c(NA, NA)), "Satterthwaite", 0.95))
+  expect_equal(one$SE, c(sqrt(0.1) * 4, NA), tolerance = 1e-6)
+})
+
 test_that("SEs that could not be computed again are named in every result, not in the first one only", {
   skip_on_cran()
   set.seed(1)

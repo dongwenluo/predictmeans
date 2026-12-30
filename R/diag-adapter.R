@@ -77,7 +77,7 @@ pm_ranef_list.default <- function(model) NULL
 #' @exportS3Method NULL
 pm_ranef_list.lme <- function(model) {
   r <- nlme::ranef(model)
-  if (is.data.frame(r)) list(r) else r
+  if (is.data.frame(r)) stats::setNames(list(r), names(model$modelStruct$reStruct)) else r
 }
 #' @exportS3Method NULL
 pm_ranef_list.merMod <- function(model) lme4::ranef(model)

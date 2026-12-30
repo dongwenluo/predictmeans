@@ -83,13 +83,16 @@ pm_var_zero <- function(share, ref = NULL) {
 ## Which variances 'v' of the components 'nm' ("group.component") of a fit are zero, for functions that show random
 ## effects: pm_var_zero(), for lmer fits also pm_re_zero(). The residual variance of a generalised fit is that of its
 ## working response, on the link scale (R/working.R), at most 1 on a log or logit scale: with counts of millions or a
-## Gamma mean of 3000 +- 1 it is small, and so are real random effects. Families without one: beside the largest.
+## Gamma mean of 3000 +- 1 it is small, and so are real random effects. Families without one: 1 on such a scale, else
+## beside the largest.
 ## 'ms': pm_re_ms() of the fit, or its equivalent for other classes.
 pm_ranef_zero <- function(model, nm, v, ms = pm_re_ms(model)) {
   ref <- attr(ms, "ref")
   if (is.null(ref) && inherits(model, c("glmerMod", "glmmTMB"))) {
-    ref <- tryCatch(1 / mean(1 / pm_working(model)$resvar), error = function(e) NULL)
-    if (!is.null(ref) && pm_health_scale_free(pm_health_link(model))) ref <- min(ref, 1)
+    rv <- tryCatch(if (inherits(model, "glmmTMB")) pm_tmb_moments(model)$resvar else pm_working(model)$resvar,
+                   error = function(e) NULL)
+    if (!is.null(rv)) ref <- 1 / mean(1 / rv)
+    if (pm_health_scale_free(pm_health_link(model))) ref <- min(ref, 1)
   }
   zero <- pm_var_zero(v * pm_re_ms_of(ms, nm), ref)
   if (methods::is(model, "lmerMod")) zero <- zero | nm %in% names(which(pm_re_zero(model)))
