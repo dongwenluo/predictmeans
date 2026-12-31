@@ -35,10 +35,19 @@ Notes.
 `dev/sim-mmrm/resampling-level.R`, test of arm x visit (3 df), 4 visits, a strong visit effect; percent of true nulls
 rejected (SE 1.1 with 400 data sets):
 
-<!-- level table -->
+| test | 14 subjects, `us`, 15% missing | 24, `us`, 30% missing | 10, `ar1`, 15% missing |
+|---|---|---|---|
+| Wald chi-square | 21.4 | 16.0 | 7.8 |
+| F, Satterthwaite (mmrm's default) | 14.8 | 12.0 | 3.5 |
+| F, Kenward-Roger-Linear | 6.5 | 4.8 | 3.5 |
+| `bootmodels()` | 6.5 | 4.8 | 4.0 |
+| bootstrap, covariance of the full fit | 5.8 | 5.5 | 4.0 |
+| `permmodels()` (Freedman-Lane, refits) | 5.0 | 4.2 | 5.0 |
+| `permmodels(refit = FALSE)` | 19.3 | 14.0 | 5.5 |
+| `permmodels(method = "raw")` | 6.0 | 5.2 | 3.5 |
 
-- The Wald chi-square test and the covariance held fixed (`refit = FALSE`) reject far too often; both take the
-  covariance as known.
+- With `us`, the Wald chi-square test and the covariance held fixed (`refit = FALSE`) reject far too often; both take
+  the covariance as known. With `ar1` (few parameters) `refit = FALSE` holds the level: no advice there.
 - mmrm's default, Satterthwaite: too often with an unstructured covariance, because the F statistic is Hotelling's T^2
   divided by its df and is judged by F(q, nu) instead of F(q, nu - q + 1) with its factor.
 - Kenward-Roger-Linear, the bootstrap and Freedman-Lane with refits hold the level.

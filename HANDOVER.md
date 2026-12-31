@@ -10,7 +10,7 @@ The next sessions may be run by an AI other than Claude. Everything needed is in
 Claude-only tools except the review agent, whose checklist is in `.claude/agents/rule1-reviewer.md` and can be
 followed by hand (see "How a block is finished").
 
-## Status and next steps (2026-12-30): start here
+## Status and next steps (2026-12-31): start here
 
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
@@ -103,7 +103,9 @@ checks before the PR (the same model written in several ways; calls must not cha
    blocks: the pairs hold 5% also with 3 or 4 blocks, no change needed (`dev/sim-semireg-few-blocks/`). (7)
    `bootmodels()`, `permmodels()`, `CookD()`, `simulate()` for semireg fits (`R/semireg-resample.R`) and `ar1()` and
    other structures in `pm_equation()`: done.
-4. `mmrm` beyond the means (2026-12-31, `dev/review-mmrm.md`): done on the cloud branch. Waiting: the maintainer runs
+4. `mmrm` beyond the means (2026-12-31, `dev/review-mmrm.md`): done on the cloud branch, not in
+   `main`. Full test run: 207 files, 4 failures of one cause (`CookD(group = )` with a variable outside the model),
+   fixed, those files pass; the snapshot of 52 other results is unchanged at tolerance 0. No R CMD check yet. Waiting: the maintainer runs
    `dev/sas/mmrm-varcomp.sas` in SAS OnDemand and uploads the Results window; then compare with
    `dev/sas/mmrm-varcomp-predictmeans.csv`, add the reference test and update `dev/sas/README.md`. Its Rule 1 review:
    `401c833d..HEAD`, before the pull request.

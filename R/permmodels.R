@@ -72,6 +72,8 @@
 #'   6.4\%); at the 1\% level \code{refit = FALSE} rejected up to 2.8\%. So \code{refit = FALSE} suits a quick look,
 #'   or a final test when the error df of the tested terms exceed about 100; otherwise keep the refits (for 199
 #'   permutations of the split plot's three terms on one core: 8 s with 6 blocks, 25 s with 48).
+#'   For \code{mmrm} fits with an unstructured covariance (interaction of treatment and 4 visits, some visits missing)
+#'   \code{refit = FALSE} rejected 19\% and 14\% with 14 and 24 subjects, refits 5.0\% and 4.2\%.
 #' @param robust For \code{lm}, \code{aov} and \code{glm} models with \code{method = "freedman-lane"}: tests for
 #'   error variances that are unequal while the model assumes them equal. The statistics are
 #'   heteroscedasticity-robust (HC3 sandwich) t and Wald F statistics (DiCiccio and Romano, 2017), and the signs of

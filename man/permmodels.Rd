@@ -82,7 +82,9 @@ true null, 5\% level) \code{refit = FALSE} rejected 8.6\%, 7.2\%, 6.0\% and 5.6\
 (whole-plot error df 15, 33, 69 and 141), and refits 5.0\%, 6.2\%, 5.4\% and 4.6\% (Kenward-Roger 4.6\% to
 6.4\%); at the 1\% level \code{refit = FALSE} rejected up to 2.8\%. So \code{refit = FALSE} suits a quick look,
 or a final test when the error df of the tested terms exceed about 100; otherwise keep the refits (for 199
-permutations of the split plot's three terms on one core: 8 s with 6 blocks, 25 s with 48).}
+permutations of the split plot's three terms on one core: 8 s with 6 blocks, 25 s with 48).
+For \code{mmrm} fits with an unstructured covariance (interaction of treatment and 4 visits, some visits missing)
+\code{refit = FALSE} rejected 19\% and 14\% with 14 and 24 subjects, refits 5.0\% and 4.2\%.}
 
 \item{robust}{For \code{lm}, \code{aov} and \code{glm} models with \code{method = "freedman-lane"}: tests for
 error variances that are unequal while the model assumes them equal. The statistics are
