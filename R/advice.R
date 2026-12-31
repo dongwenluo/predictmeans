@@ -82,6 +82,7 @@ pm_advice_get <- function(x) {
 #'   \code{correlation_at_bound} \tab every means function, varcomp and heritability, for dwreml fits; se_ranef \tab a correlation stopped at its bound (dwreml: 0.998; lmer: +-1): it counts as known, so tests between the units it links have far too many df, and SEs of random effects do not allow for it \cr
 #'   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
 #'   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+#'   \code{mmrm_few_subjects} \tab pm_joint, contrastmeans (\code{joint = TRUE}), permmodels (\code{refit = FALSE}) \tab a joint test of an \code{mmrm} fit with Satterthwaite df (or the covariance held fixed), an unstructured covariance and few subjects for it: true nulls are rejected too often (simulation: 13-15\% and 19\% at 5\% with 14 subjects and 4 visits); also \code{toep}, \code{toeph}, \code{ad}, \code{adh} with fewer than 20 subjects \cr
 #'   \code{scam_constraint} \tab pm_slopes \tab a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74\% for 95\% there in a simulation \cr
 #'   \code{sommer_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) \cr
 #'   \code{dwreml_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a dwreml fit tested with residual df or z and unadjusted SEs (asked for, or no Kenward-Roger df could be computed) \cr
@@ -220,7 +221,7 @@ pm_advice_limits <- list(se_ratio = 3, min_df = 5, many_tests = 6, overlap = 0.2
                          min_re_levels = 5, overdisp_note = 0.2, overdisp_caution = 0.05, min_perm = 999, failed_resamples = 0.05,
                          joint_mix_hi = c(gaussian = 0.2, other = 0.6), h2_forms_diff = 0.1, variogram_missing = 0.1,
                          ordinal_sd = 0.1, class_prob_bound = 0.05, bayes_rhat = 1.01, bayes_ess = 400,
-                         bayes_draws = 1000, bayes_prob_sum = 0.001, gee_clusters = 40)
+                         bayes_draws = 1000, bayes_prob_sum = 0.001, gee_clusters = 40, mmrm_level = 0.06, mmrm_subjects = 20)
 
 ## ---- Covariate ranges by factor level (curves, contrasts, confounding) ----
 ## The region of the data of each cell: one covariate, its range; two
@@ -898,6 +899,41 @@ pm_advice_mmrm_kr <- function(model, user_vcov = FALSE) {
   pm_advice("mmrm_kr_parametrisation", paste(
     "The SEs use mmrm's default Kenward-Roger covariance, which differs from SAS DDFM=KR; refit with",
     "vcov = \"Kenward-Roger-Linear\" for the standard adjustment."), "note")
+}
+
+## Joint tests of mmrm fits with few subjects. The Satterthwaite F test of a contrast matrix of rank q takes only its
+## df from the uncertainty of the covariance; with an unstructured one the Wald statistic is Hotelling's T^2, q nu/(nu - q
+## + 1) F(q, nu - q + 1), so its level is that of a wrong reference: 9% for q = 3 and 12 df, complete data. More df than
+## visits (several arms) inflate it no further: q is at most the number of visits (dev/sim-mmrm/joint-df.R). Simulated
+## with 15% missing: 13% (dev/sim-mmrm/, which also has Kenward-Roger-Linear, 4-7%). The other structures with several
+## correlations: 8-11% with 10-14 subjects; cs, csh and ar1 5-7%, no advice. 'fixed': the covariance held at the fit
+## (permmodels(refit = FALSE)), chi-square instead of F(q, nu).
+pm_advice_mmrm_joint <- function(model, q, fixed = FALSE) {
+  q <- suppressWarnings(max(q, na.rm = TRUE))
+  if (!inherits(model, "mmrm") || !is.finite(q) || q < 2 || (!fixed && pm_mmrm_method(model) == "Kenward-Roger")) {
+    return(NULL)
+  }
+  td <- model$tmb_data
+  type <- model$formula_parts$cov_type
+  N <- td$n_subjects
+  if (type == "us") {
+    nu <- N - ceiling(length(model$beta_est)/td$n_visits)
+    k <- min(q, td$n_visits)
+    crit <- stats::qf(0.95, k, if (fixed) Inf else max(nu, 1))
+    level <- if (nu <= k) 1 else stats::pf(crit * (nu - k + 1)/nu, k, nu - k + 1, lower.tail = FALSE)
+    if (level < pm_advice_limits$mmrm_level) return(NULL)
+    how <- if (level > 0.5) "far more than 5%" else paste0("about ", round(100 * level), "%, more with missing visits,")
+  } else {
+    if (!type %in% c("toep", "toeph", "ad", "adh") || N >= pm_advice_limits$mmrm_subjects) return(NULL)
+    how <- "8 to 11% (simulation with 10 to 14 subjects)"
+  }
+  pm_advice("mmrm_few_subjects", paste0(
+    if (fixed) "Permutation tests with the covariance held fixed (refit = FALSE)" else
+      paste0("Joint tests with ", pm_mmrm_method(model), " df"), ", ", N, " subjects and this covariance structure (",
+    type, ") reject ", how, " of true null hypotheses at the 5% level (terms with ", q, " df). Use ",
+    if (fixed) "refit = TRUE (the default)." else paste0(
+      "mmrm(method = \"Kenward-Roger\", vcov = \"Kenward-Roger-Linear\"), or bootmodels() or permmodels()."),
+    " t tests of single differences are little affected."), "caution")
 }
 
 ## Random terms whose covariate is a numeric matrix of several columns in a group of one level: a spline or spatial

@@ -283,7 +283,7 @@ pm_joint_advice <- function(model, out, bayes) {
   rows <- list()
   if (!is.null(out$over) && any(!is.na(out$over))) rows$over <- pm_common_cells_advice()
   rows <- c(rows, if (bayes) pm_bayes_advice(model, nrow(pm_draws(model))) else
-    pm_advice_common(model, out$df2, 0, "none", "tests"))
+    c(pm_advice_common(model, out$df2, 0, "none", "tests"), list(pm_advice_mmrm_joint(model, out$df1))))
   rows <- Filter(Negate(is.null), rows)
   if (length(rows)) do.call(rbind, unname(rows))
 }

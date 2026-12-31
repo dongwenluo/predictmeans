@@ -290,10 +290,12 @@ pm_perm_fl <- function(model, nperm, type, exact, seed, perms = NULL, refit = FA
   Tm[cf, ] <- sqrt(pmax(Tm[cf, ], 0))
   perm$stats <- pm_perm_statset(model, obs, Tm, pval, vapply(tests, `[[`, numeric(1), "df"),
                                 ifelse(cf, "t", "F"), Ls, df_res, n)
-  pm_permmodels_result(list(permlist = NULL, COEFFICENTS = COEF, ANOVA = ANOVA, perm = perm),
-                       paste("Note: Perm_p_value of t test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
-                       paste("Note: Perm_p_value of F test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
-                       nperm = nperm, exact = exact, model = model)
+  out <- pm_permmodels_result(
+    list(permlist = NULL, COEFFICENTS = COEF, ANOVA = ANOVA, perm = perm),
+    paste("Note: Perm_p_value of t test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
+    paste("Note: Perm_p_value of F test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
+    nperm = nperm, exact = exact, model = model)
+  pm_add_advice(out, pm_advice_mmrm_joint(model, vapply(tests[!cf], `[[`, 0, "df"), fixed = TRUE))    # (R/advice.R)
 }
 
 ## Columns of a (whitened) design: a set of them, or their combinations X N (the design of a hypothesis).

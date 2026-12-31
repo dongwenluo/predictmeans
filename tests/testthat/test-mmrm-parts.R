@@ -169,3 +169,31 @@ test_that("df_term() of mmrm fits: the df of the fit; an intercept-only model ha
   expect_error(bootmodels(m1, nsim = 9), "only an intercept")
   expect_error(permmodels(lm(FEV1 ~ 1, d), nperm = 9), "only an intercept")
 })
+
+test_that("advice on joint tests of mmrm fits with few subjects", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  d <- mm_data()
+  # (the 20 subjects with most visits: an unstructured covariance needs them)
+  few <- droplevels(d[d$USUBJID %in% names(sort(-table(d$USUBJID)))[1:20], ])
+  fit <- function(d, cv = "us", ...) {
+    quiet(mmrm::mmrm(as.formula(paste0("FEV1 ~ ARMCD * AVISIT + ", cv, "(AVISIT | USUBJID)")), data = d, ...))
+  }
+  has <- function(x) "mmrm_few_subjects" %in% advice(x)$id
+  m <- fit(few)
+  j <- quiet(pm_joint(m, "ARMCD:AVISIT"))
+  expect_true(has(j))
+  expect_match(advice(j)$text[advice(j)$id == "mmrm_few_subjects"], "20 subjects .*Kenward-Roger-Linear")
+  L <- cbind(diag(3), 0, 0, 0, 0, 0)
+  L[, 7] <- -1
+  expect_true(has(quiet(contrastmeans(m, "ARMCD:AVISIT", ctrmatrix = L, joint = TRUE))))
+  expect_true(has(quiet(permmodels(m, nperm = 9, refit = FALSE, seed = 1))))
+  # not: one difference, Kenward-Roger, enough subjects, one correlation, single tests
+  expect_false(has(quiet(pm_joint(m, "ARMCD"))))
+  expect_false(has(quiet(contrastmeans(m, "ARMCD:AVISIT", ctrmatrix = L))))
+  expect_false(has(quiet(pm_joint(fit(few, method = "Kenward-Roger", vcov = "Kenward-Roger-Linear"), "ARMCD:AVISIT"))))
+  expect_false(has(quiet(pm_joint(fit(d), "AVISIT"))))
+  expect_false(has(quiet(pm_joint(fit(few, "ar1"), "ARMCD:AVISIT"))))
+  expect_true(has(quiet(pm_joint(fit(few[few$USUBJID != few$USUBJID[1], ], "toep"),
+                                       "ARMCD:AVISIT"))))
+})
