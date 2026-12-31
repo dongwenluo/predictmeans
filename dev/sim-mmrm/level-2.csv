@@ -1,0 +1,2 @@
+"scenario","n_subjects","cov","missing","fits","wald","satt","kr","boot","boot_v","fl","fl_fix","raw"
+2,24,"us",0.3,400,16,12,4.8,4.8,5.5,4.2,14,5.2
