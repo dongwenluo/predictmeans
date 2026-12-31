@@ -518,7 +518,8 @@
   the visits with standard errors and intervals, for every covariance structure of mmrm and a covariance per group;
   `R2_model()` its explained variance; `CookD(group = "subject")` the influence of whole subjects; `bootmodels()` and
   `permmodels()` resampling tests, also for pairs and contrasts (`permlist`), some 20 refits a second; `df_term()` the
-  df. `residplot()` and `pm_check()` now use mmrm's normalized residuals (the correlation within a subject removed,
+  df. New advice, `mmrm_few_subjects`: with an unstructured covariance and few subjects, joint tests with mmrm's default
+  Satterthwaite df reject too often (13-15% at 5% with 14 subjects and 4 visits). `residplot()` and `pm_check()` now use mmrm's normalized residuals (the correlation within a subject removed,
   each visit by its own variance), not residuals divided by one standard deviation.
 
 * **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose

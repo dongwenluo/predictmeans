@@ -103,9 +103,13 @@ checks before the PR (the same model written in several ways; calls must not cha
    blocks: the pairs hold 5% also with 3 or 4 blocks, no change needed (`dev/sim-semireg-few-blocks/`). (7)
    `bootmodels()`, `permmodels()`, `CookD()`, `simulate()` for semireg fits (`R/semireg-resample.R`) and `ar1()` and
    other structures in `pm_equation()`: done.
-4. CRAN release (suggested as 2.1.0, late January 2027: CRAN asks for 1-2 months between releases, and `main` corrects
+4. `mmrm` beyond the means (2026-12-31, `dev/review-mmrm.md`): done on the cloud branch. Waiting: the maintainer runs
+   `dev/sas/mmrm-varcomp.sas` in SAS OnDemand and uploads the Results window; then compare with
+   `dev/sas/mmrm-varcomp-predictmeans.csv`, add the reference test and update `dev/sas/README.md`. Its Rule 1 review:
+   `401c833d..HEAD`, before the pull request.
+5. CRAN release (suggested as 2.1.0, late January 2027: CRAN asks for 1-2 months between releases, and `main` corrects
    wrong results of 2.0.2): only when the maintainer asks. Before it: the reverse dependency `eda4treeR` against `main`.
-5. The paper outline and the Piepho note: with the maintainer.
+6. The paper outline and the Piepho note: with the maintainer.
 
 **Reviews (the maintainer, 2026-12-25: keep the necessary ones):** one Rule 1 review per finished block, before its PR.
 Its findings get the smallest fix and a test; the fixes are covered by the next block's review, not by a review of

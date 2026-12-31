@@ -6820,3 +6820,10 @@ branch.
   `pm_working_ref()`, and none with `dispformula = ~0`, whose residual variance is a random term. (3) `varcomp()` of a
   fit with only `equalto()` and `se_ranef()` of a fit without random effects in the conditional model stop with a
   clear message.
+- 2026-12-31: `mmrm` fits beyond the means (`R/mmrm-parts.R`, `dev/review-mmrm.md`; the maintainer: "why not apply to
+  mmrm?", then "go through all four"). `varcomp()`, `R2_model()`, `CookD()`, `bootmodels()`, `permmodels()` and
+  `df_term()` for every covariance structure, groups and weights; `residplot()` and `pm_check()` with normalized
+  residuals. Everything from the parts the fit holds; refits through `mmrm::fit_single_optimizer()` on them. New
+  advice `mmrm_few_subjects`. `permmodels()` and `bootmodels()` of an intercept-only model stop with a clear message
+  (every class; they failed with one about matrices). Conformance, same-model, unit and code-rule tests include mmrm.
+  SAS program `dev/sas/mmrm-varcomp.sas`, waiting for the maintainer's run.

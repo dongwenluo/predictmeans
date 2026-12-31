@@ -43,6 +43,7 @@ another R package are compared to 1e-6 or tighter.
 | Several responses, `lm(cbind())`, `vglm` and stacked `dwreml` | each response's own fit; `lm(y1 - y2)`; `manova()` (Hotelling); emmeans; `glm`, `glm.nb`, `betareg`; `dwreml` against `lm(cbind())` | 1e-8; `vglm`, `dwreml` 1e-5, `glm.nb` SEs 1e-3 | `test-multi-response.R` |
 | Survival models | SAS PROC PHREG / LIFEREG, survival | 1e-8 | `test-survival.R` |
 | mmrm and betareg | SAS `DDFM=KR`, emmeans | 1e-6 | `test-mmrm-betareg.R` |
+| mmrm: covariance parameters, R2, Cook's distance | nlme `gls()`, refits by `mmrm()` | 0.5% | `test-mmrm-parts.R` |
 | `dwreml` | SAS `DDFM=KR(FIRSTORDER)` and `SATTERTHWAITE` for an AR(1) model with missing values; `lmer`, `gls` and `lme` for the models they can fit; several sites by hand | SAS as printed; 1e-4, df 1e-3 | `test-dwreml.R` |
 | `anova()` and residuals of `dwreml` fits | `lmer` (types I, II, III), `gls` and `lme` with AR(1); dwreml's Wald statistics; AR1 x AR1 with a nugget by hand | 1e-4; 1e-6; 1e-7 | `test-dwreml-anova.R`, `test-dwreml-diag.R` |
 | `pm_fa()`: loadings, OP, RMSD, effects by site and their SEs | dense matrices by hand (1 and 2 factors, missing plots, related genotypes); `se_ranef()` for 1 to 3 factors | 1e-6; 1e-14 | `test-dwreml-fa.R` |
