@@ -171,7 +171,8 @@ pm_mm_subset <- function(td, rows, visit_var) {
 ## visits (ad), at distance 1 (spatial).
 pm_mm_components <- function(V, type, grp) {
   if (startsWith(type, "sp_")) {
-    return(structure(stats::setNames(V, paste0(c("", "cor."), grp, c(".var", ""))), type = c("var", "cor"), pair = list(),
+    return(structure(stats::setNames(V, paste0(c("", "cor."), grp, c(".var", ""))),
+                     type = c("var", "cor"), pair = list(),
                      label = stats::setNames(paste0(grp, c(": variance", ": correlation at distance 1")),
                                              paste0(c("", "cor."), grp, c(".var", "")))))
   }
@@ -212,7 +213,12 @@ pm_r2_parts.mmrm <- function(model) {
 ## By maximum likelihood, as for gls (the REML criterion changes with the rows).
 #' @exportS3Method NULL
 pm_cookd_setup.mmrm <- function(model, quiet) {
-  list(model = quiet(pm_mm_refit(model, reml = FALSE)), mdf = model$tmb_data$full_frame,
+  # the rows of the fit, with the other variables of the data (which mmrm keeps) for 'group'
+  td <- model$tmb_data
+  mdf <- td$full_frame
+  k <- match(rownames(mdf), rownames(td$data))
+  if (!anyNA(k)) for (v in setdiff(names(td$data), names(mdf))) mdf[[v]] <- td$data[[v]][k]
+  list(model = quiet(pm_mm_refit(model, reml = FALSE)), mdf = mdf,
        refit = function(keep) quiet(pm_mm_refit(model, rows = keep, reml = FALSE)))
 }
 
@@ -251,7 +257,8 @@ pm_mm_anova_seq <- function(model) {
   labs <- attr(stats::terms(model), "term.labels")
   k <- sort(unique(asg[asg > 0]))
   df <- vapply(k, function(j) sum(asg == j), 0)
-  data.frame(Df = df, "F value" = vapply(k, function(j) sum(u[asg == j]), 0)/df, row.names = labs[k], check.names = FALSE)
+  data.frame(Df = df, "F value" = vapply(k, function(j) sum(u[asg == j]), 0)/df, row.names = labs[k],
+             check.names = FALSE)
 }
 
 ## ---- permmodels() ----

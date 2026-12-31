@@ -74,6 +74,11 @@ test_that("CookD() of mmrm fits: gls times n / (n - p), and a fit without the su
   m <- mmrm::mmrm(FEV1 ~ RACE + ARMCD * AVISIT + ar1(AVISIT | USUBJID), data = d)
   cd <- quiet(CookD(m, group = "USUBJID", plot = FALSE))
   expect_length(cd, nlevels(d$USUBJID))
+  # a variable of the data that is not in the model
+  d$site <- factor(as.integer(d$USUBJID) %% 7)
+  m7 <- mmrm::mmrm(FEV1 ~ RACE + ARMCD * AVISIT + ar1(AVISIT | USUBJID), data = d[sample(nrow(d)), ])
+  s7 <- quiet(CookD(m7, group = "site", plot = FALSE))
+  expect_setequal(names(s7), levels(d$site))
   # by hand: maximum likelihood fits from the formula, with and without one subject
   a <- mmrm::mmrm(FEV1 ~ RACE + ARMCD * AVISIT + ar1(AVISIT | USUBJID), data = d, reml = FALSE)
   for (s in names(sort(cd, decreasing = TRUE))[c(1, 10)]) {
@@ -83,6 +88,10 @@ test_that("CookD() of mmrm fits: gls times n / (n - p), and a fit without the su
     V <- mmrm::component(a, "beta_vcov")
     expect_equal(unname(cd[s]), sum(e * solve(V, e))/length(e), tolerance = 1e-4)
   }
+  b <- mmrm::mmrm(FEV1 ~ RACE + ARMCD * AVISIT + ar1(AVISIT | USUBJID), data = droplevels(d[d$site != "3", ]),
+                  reml = FALSE)
+  e <- mmrm::component(b, "beta_est") - mmrm::component(a, "beta_est")
+  expect_equal(unname(s7["3"]), sum(e * solve(mmrm::component(a, "beta_vcov"), e))/length(e), tolerance = 1e-4)
 })
 
 test_that("bootmodels() and permmodels() of mmrm fits", {
@@ -137,7 +146,8 @@ test_that("refits of mmrm fits: fewer rows, a lost visit, a stored fit", {
   # (rows of the fit are sorted by subject and visit)
   keep <- m$tmb_data$full_frame$AVISIT != "VIS4"
   a <- quiet(pm_mm_refit(m, rows = which(keep)))
-  b <- quiet(mmrm::mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = droplevels(d[d$AVISIT != "VIS4", ])))
+  b <- quiet(mmrm::mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID),
+                        data = droplevels(d[d$AVISIT != "VIS4", ])))
   expect_equal(as.numeric(logLik(a)), as.numeric(logLik(b)), tolerance = 1e-6)
   expect_equal(a$beta_est, b$beta_est, tolerance = 1e-3)
   f <- tempfile(fileext = ".rds")
@@ -145,7 +155,8 @@ test_that("refits of mmrm fits: fewer rows, a lost visit, a stored fit", {
   saveRDS(m, f)
   m1 <- readRDS(f)
   expect_equal(varcomp(m1), varcomp(m))
-  expect_equal(quiet(CookD(m1, group = "USUBJID", plot = FALSE))[1:3], quiet(CookD(m, group = "USUBJID", plot = FALSE))[1:3])
+  cook3 <- function(m) quiet(CookD(m, group = "USUBJID", plot = FALSE))[1:3]
+  expect_equal(cook3(m1), cook3(m))
 })
 
 test_that("residuals of plots of mmrm fits are decorrelated", {
