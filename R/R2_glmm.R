@@ -162,9 +162,10 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' @details
 #' Piepho's R-squared is one definition for every class: the variance of the fixed part of the model (less the bias from
 #' estimating the coefficients) and of the random effects, as shares of the average variance of the data. For models
-#' without random effects (\code{lm}, \code{aov}, \code{glm}, \code{gls}) \code{Total} equals \code{Fixed} and
+#' without random effects (\code{lm}, \code{aov}, \code{glm}, \code{gls}, \code{mmrm}) \code{Total} equals \code{Fixed} and
 #' \code{Random} is 0; for \code{lm} and \code{aov} it is the usual adjusted R-squared. \code{glm} models are
-#' measured on the link scale (working variances; the latent distribution for a binary response); \code{gls} and
+#' measured on the link scale (working variances; the latent distribution for a binary response); \code{gls},
+#' \code{mmrm} and
 #' \code{lme} models with any correlation and variance structure; \code{aov} models with \code{Error()} from the
 #' stratum variance components of \code{\link{varcomp}}. In \code{gam} models the smooths are part of the fixed share,
 #' except random-effect smooths (\code{bs = "re"}).
@@ -192,7 +193,7 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
 #' @param model A model of any class \code{\link{predictmeans}} handles: \code{lm}, \code{aov} (also with
 #' \code{Error()}), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam},
-#' \code{\link{semireg}} or \code{dwreml} fit.
+#' \code{mmrm}, \code{\link{semireg}} or \code{dwreml} fit.
 #' @param method \code{"piepho"} (every class) or \code{"nakagawa"} (\code{lmer}, \code{glmer}, \code{glmmTMB},
 #'   \code{lme} and \code{dwreml}; with a variance or correlation structure in \code{lme} and \code{dwreml} the
 #'   observation-level variance is the mean residual variance).

@@ -3,14 +3,14 @@
 #' @description
 #' Permutation t tests of the coefficients of the fixed effects and permutation F (or chi-square) tests of the
 #' terms of a model fitted by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
-#' \code{glmmTMB}, \code{gam} or \code{\link{semireg}}. p-values are (b + 1)/(B + 1): b of the B permuted statistics
+#' \code{glmmTMB}, \code{mmrm}, \code{gam} or \code{\link{semireg}}. p-values are (b + 1)/(B + 1): b of the B permuted statistics
 #' at least as large as the observed one. Results are the same for any \code{ncore}.
 #' @usage
 #' permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3), 
 #'   test_statistic=c("Chisq", "F", "LR", "Wald"), exact=FALSE, data=NULL, ncore=1, seed,
 #'   method=c("auto", "raw", "freedman-lane"), perms=NULL, refit=TRUE, robust=FALSE, ...)
 #' @param model Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
-#'   \code{glmer}, \code{glmmTMB}, \code{gam}, \code{bam}, \code{\link{semireg}}, \code{\link{semireg_tmb}} or
+#'   \code{glmer}, \code{glmmTMB}, \code{mmrm::mmrm}, \code{gam}, \code{bam}, \code{\link{semireg}}, \code{\link{semireg_tmb}} or
 #'   \code{ordinal::clmm}. For a \code{clmm}, each main-effect
 #'   term of a variable applied to whole clusters (constant within the clusters of a random effect) is tested by
 #'   re-randomising it: its values are relabelled among the clusters within strata (the other cluster-level
@@ -34,7 +34,7 @@
 #'   \code{car::Anova()} gives them only for models fitted with such contrasts (with R's default treatment contrasts
 #'   it tests each main effect at the first level of the other factors).
 #' @param test_statistic The statistic of Type II and III tests with \code{method = "raw"}: F for \code{lm};
-#'   chi-square for \code{lme} and \code{gls}; \code{"Chisq"} or \code{"F"} for \code{lmer}; \code{"LR"},
+#'   chi-square for \code{lme}, \code{gls} and \code{mmrm}; \code{"Chisq"} or \code{"F"} for \code{lmer}; \code{"LR"},
 #'   \code{"Wald"} or \code{"F"} for \code{glm}. Type I tests use F. A statistic the model does not have is
 #'   replaced by the one it has, with a message; with \code{method = "freedman-lane"} the F (or t) statistics are
 #'   permuted and a different \code{test_statistic} is ignored with a message.
@@ -62,7 +62,7 @@
 #'   model and one column per permutation (e.g. from \code{\link{permindex}}, for permutations within blocks or of
 #'   whole plots); \code{nperm} is then its number of columns. Use \code{exact = TRUE} when its columns are all the
 #'   permutations the design allows.
-#' @param refit For \code{method = "freedman-lane"} with mixed models (\code{lmer}, \code{lme}, \code{gls}, and
+#' @param refit For \code{method = "freedman-lane"} with mixed models (\code{lmer}, \code{lme}, \code{gls}, \code{mmrm}, and
 #'   \code{glmer}, \code{glmmTMB} through their working linear mixed model): refit the model to each permuted data set
 #'   (the default), so the variance parameters are estimated again each time.
 #'   \code{FALSE} holds the covariance of the data at the fit (no refits, much faster), which rejects too often
@@ -113,7 +113,7 @@
 #' @section What is permuted:
 #' \describe{
 #'   \item{\code{method = "raw"}}{The response for \code{lm}, \code{aov} and \code{glm} models; for \code{gls},
-#'     \code{lme} and \code{lmer} models the fitted values and the decorrelated residuals of the model together. Each
+#'     \code{mmrm}, \code{lme} and \code{lmer} models the fitted values and the decorrelated residuals of the model together. Each
 #'     permutation refits the model, and the refits are kept in \code{permlist}. The residuals are decorrelated with the
 #'     symmetric square root of their covariance, so the results do not depend on the order of the data (predictmeans
 #'     1.x
@@ -123,7 +123,7 @@
 #'     that contain it; for a t test, without that coefficient) are permuted and added back to that model's fitted
 #'     values, and the statistic is computed again. The statistics come from QR projections, so no model is refitted and
 #'     it is fast; weights and offsets are allowed.}
-#'   \item{\code{method = "freedman-lane"}, \code{lmer}, \code{lme} and \code{gls}}{With \code{refit = TRUE} (the
+#'   \item{\code{method = "freedman-lane"}, \code{lmer}, \code{lme}, \code{gls} and \code{mmrm}}{With \code{refit = TRUE} (the
 #'     default) the model without the tested term is fitted, its residuals are decorrelated with the symmetric square
 #'     root of its covariance, permuted, correlated again and added to its fitted values, and the model is refitted to
 #'     each permuted data set; the statistics are the model's Wald t and F statistics (unadjusted covariance). One set
@@ -250,6 +250,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   if (pm_formula_is_object(model)) ncore <- 1
   
   if (is.null(perms)) pm_check_count(nperm, "nperm")   # (R/checks.R)
+  pm_check_terms(model, "permmodels()")
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
   type <- pm_anova_type(type[1])
@@ -317,7 +318,7 @@ permmodels <- function(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
   if (nperm==0) stop("permutation can't produce useful data!")
   failnote <- pm_perm_failnote(failures)
   exact <- pm_perm_complete(exact, failures)   # (R/perm-engine.R)
-  mixed <- inherits(model, c("merMod", "lme", "gls", "glmmTMB"))         # (iterative refits: pm_perm_snap())
+  mixed <- inherits(model, c("merMod", "lme", "gls", "mmrm", "glmmTMB"))         # (iterative refits: pm_perm_snap())
 
   # lmer: the tables with Satterthwaite df and p-values (as lmerTest's), however
   # the model was fitted (R/anova.R)
@@ -388,7 +389,7 @@ pm_perm_raw <- function(model, data, seed, perms, nperm, type, test_statistic) U
 
 #' @exportS3Method NULL
 pm_perm_raw.default <- function(model, data, seed, perms, nperm, type, test_statistic) {
-  stop("permmodels() handles lm, aov, glm, gls, lme and lmer models with method = \"raw\"; use method = ",
+  stop("permmodels() handles lm, aov, glm, gls, lme, mmrm and lmer models with method = \"raw\"; use method = ",
        "\"freedman-lane\" for glmer and glmmTMB.", call. = FALSE)
 }
 

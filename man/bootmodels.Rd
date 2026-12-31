@@ -10,10 +10,11 @@ bootmodels(model, nsim = 999, type = c("I", "II", "III", "1", "2", "3"), seed = 
 \arguments{
 \item{model}{A model fitted by \code{lm}, \code{aov} (without \code{Error()}), \code{glm} (a family with a
 distribution: gaussian, binomial, Poisson, Gamma; also \code{MASS::glm.nb}), \code{gls}, \code{lme},
-\code{lmer}, \code{glmer}, \code{glmmTMB} or \code{ordinal::clmm} (random intercepts, one row per
+\code{mmrm::mmrm}, \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{ordinal::clmm} (random intercepts, one row per
 observation; Type II Wald chi-square; its \code{permlist} gives bootstrap p-values of the latent pairs in
-\code{predictmeans()}). Responses of \code{lme} and \code{gls} models are simulated from
-the null model's covariance of the data (random effects, correlation and variance structures).
+\code{predictmeans()}). Responses of \code{lme}, \code{gls} and \code{mmrm} models are simulated from
+the null model's covariance of the data (random effects, correlation and variance structures); the tests of an
+\code{mmrm} fit use its model-based covariance, also for a Kenward-Roger or empirical one.
 \code{\link{semireg}} and \code{\link{semireg_tmb}} fits: the null model keeps the smooths, whose random
 coefficients are drawn anew.}
 

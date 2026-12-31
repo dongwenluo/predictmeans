@@ -24,7 +24,7 @@ pm_fl_design <- function(model) UseMethod("pm_fl_design")
 
 #' @exportS3Method NULL
 pm_fl_design.default <- function(model) {
-  stop("method = \"freedman-lane\" is available for lm, aov, glm, lme, gls, lmer, glmer and glmmTMB models.",
+  stop("method = \"freedman-lane\" is available for lm, aov, glm, lme, gls, mmrm, lmer, glmer and glmmTMB models.",
        call. = FALSE)
 }
 
@@ -191,7 +191,7 @@ pm_fl_design.lme <- function(model) {
 pm_fl_design.gls <- pm_fl_design.lme
 
 pm_perm_fl <- function(model, nperm, type, exact, seed, perms = NULL, refit = FALSE, ncore = 1) {
-  if (refit && inherits(model, c("lmerMod", "lme", "gls", "glmerMod", "glmmTMB"))) {
+  if (refit && inherits(model, c("lmerMod", "lme", "gls", "mmrm", "glmerMod", "glmmTMB"))) {
     return(pm_perm_fl_refit(model, nperm, type, exact, seed, perms, ncore))
   }
   des <- pm_fl_design(model)

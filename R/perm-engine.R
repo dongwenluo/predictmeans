@@ -372,7 +372,7 @@ pm_perm_auto_method <- function(model) {
   fl <- vapply(if (isS4(model)) methods::is(model) else class(model), has, NA)
   # (aov with Error() and semireg fits have their own messages and routes)
   if (!any(fl) && !inherits(model, c("semireg", "aovlist"))) {
-    stop("permmodels() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and clmm models, not ",
+    stop("permmodels() handles lm, aov, glm, gls, lme, mmrm, lmer, glmer, glmmTMB, gam, semireg and clmm models, not ",
          class(model)[1], " models.", call. = FALSE)
   }
   "freedman-lane"
@@ -439,6 +439,7 @@ pm_perm_maxT <- function(obs, T, stepdown = FALSE, digits = 6, p_raw = NULL, exa
 ## TRUE)); the Freedman-Lane schemes give it at no extra cost.
 pm_perm_family <- function(permlist, L, model, obs, ncore = 1, joint = FALSE, wald = FALSE) {
   perm <- permlist[["perm"]]
+  model <- pm_mm_unadjusted(model)                 # (mmrm: the covariance of the refits)
   if (is.null(perm)) {
     refits <- permlist[[1]]
     Tm <- pm_perm_tstats(refits, L)

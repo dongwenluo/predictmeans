@@ -23,10 +23,11 @@
 #'            ncore = 1, ...)
 #' @param model A model fitted by \code{lm}, \code{aov} (without \code{Error()}), \code{glm} (a family with a
 #'   distribution: gaussian, binomial, Poisson, Gamma; also \code{MASS::glm.nb}), \code{gls}, \code{lme},
-#'   \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{ordinal::clmm} (random intercepts, one row per
+#'   \code{mmrm::mmrm}, \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{ordinal::clmm} (random intercepts, one row per
 #'   observation; Type II Wald chi-square; its \code{permlist} gives bootstrap p-values of the latent pairs in
-#'   \code{predictmeans()}). Responses of \code{lme} and \code{gls} models are simulated from
-#'   the null model's covariance of the data (random effects, correlation and variance structures).
+#'   \code{predictmeans()}). Responses of \code{lme}, \code{gls} and \code{mmrm} models are simulated from
+#'   the null model's covariance of the data (random effects, correlation and variance structures); the tests of an
+#'   \code{mmrm} fit use its model-based covariance, also for a Kenward-Roger or empirical one.
 #'   \code{\link{semireg}} and \code{\link{semireg_tmb}} fits: the null model keeps the smooths, whose random
 #'   coefficients are drawn anew.
 #' @param nsim Number of simulated data sets, the default is 999.
@@ -65,6 +66,7 @@ bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "
   pm_bayes_refuse(model, "bootmodels()")                  # (Bayesian fits: R/bayes-core.R)
   pm_defunct("bootmodels", match.call(), strict = TRUE, formals_of = formals(sys.function()))
   pm_check_count(nsim, "nsim")                             # (R/checks.R)
+  pm_check_terms(model, "bootmodels()")
   type <- pm_anova_type(type[1])
   if (inherits(model, "aovlist")) {
     stop("bootmodels() does not handle aov models with Error(): fit the error strata as random effects (lmer or ",
@@ -74,13 +76,13 @@ bootmodels <- function(model, nsim = 999, type = c("I", "II", "III", "1", "2", "
     stop("bootmodels() does not handle gam models (a null model for the smooths is not defined); use permmodels().",
          call. = FALSE)
   }
-  if (!inherits(model, c("lm", "lme", "gls", "lmerMod", "glmerMod", "glmmTMB", "clmm"))) {
-    stop("bootmodels() handles lm, aov, glm, gls, lme, lmer, glmer, glmmTMB, clmm and semireg models.", call. = FALSE)
+  if (!inherits(model, c("lm", "lme", "gls", "mmrm", "lmerMod", "glmerMod", "glmmTMB", "clmm"))) {
+    stop("bootmodels() handles lm, aov, glm, gls, lme, mmrm, lmer, glmer, glmmTMB, clmm and semireg models.", call. = FALSE)
   }
   op <- options(scipen = 6)
   on.exit(options(op), add = TRUE)
   plain <- function(m) if (inherits(m, "lmerModLmerTest")) methods::as(m, "lmerMod") else m
-  model <- plain(model)
+  model <- pm_mm_unadjusted(plain(model))                  # (mmrm: the covariance the refits use)
   if (inherits(model, c("glmmTMB", "clmm")) && type %in% c("I", "1")) {
     message(class(model)[1], " models have no sequential (Type I) tests; Type II Wald tests are used.")
     type <- "II"

@@ -40,7 +40,7 @@ pm_boot_fit <- function(model, null_f, new_lhs, quiet) UseMethod("pm_boot_fit")
 
 #' @exportS3Method NULL
 pm_boot_fit.default <- function(model, null_f, new_lhs, quiet) {
-  stop("simulation from the model handles lm, aov, glm, gls, lme, lmer, glmer and glmmTMB fits.", call. = FALSE)
+  stop("simulation from the model handles lm, aov, glm, gls, lme, mmrm, lmer, glmer and glmmTMB fits.", call. = FALSE)
 }
 
 #' @exportS3Method NULL

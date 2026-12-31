@@ -10,7 +10,7 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 }
 \arguments{
 \item{model}{Model object returned by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer},
-\code{glmer}, \code{glmmTMB}, \code{gam}, \code{bam}, \code{\link{semireg}}, \code{\link{semireg_tmb}} or
+\code{glmer}, \code{glmmTMB}, \code{mmrm::mmrm}, \code{gam}, \code{bam}, \code{\link{semireg}}, \code{\link{semireg_tmb}} or
 \code{ordinal::clmm}. For a \code{clmm}, each main-effect
 term of a variable applied to whole clusters (constant within the clusters of a random effect) is tested by
 re-randomising it: its values are relabelled among the clusters within strata (the other cluster-level
@@ -37,7 +37,7 @@ Type III tests are those of sum-to-zero contrasts whatever contrasts the model w
 it tests each main effect at the first level of the other factors).}
 
 \item{test_statistic}{The statistic of Type II and III tests with \code{method = "raw"}: F for \code{lm};
-chi-square for \code{lme} and \code{gls}; \code{"Chisq"} or \code{"F"} for \code{lmer}; \code{"LR"},
+chi-square for \code{lme}, \code{gls} and \code{mmrm}; \code{"Chisq"} or \code{"F"} for \code{lmer}; \code{"LR"},
 \code{"Wald"} or \code{"F"} for \code{glm}. Type I tests use F. A statistic the model does not have is
 replaced by the one it has, with a message; with \code{method = "freedman-lane"} the F (or t) statistics are
 permuted and a different \code{test_statistic} is ignored with a message.
@@ -73,7 +73,7 @@ model and one column per permutation (e.g. from \code{\link{permindex}}, for per
 whole plots); \code{nperm} is then its number of columns. Use \code{exact = TRUE} when its columns are all the
 permutations the design allows.}
 
-\item{refit}{For \code{method = "freedman-lane"} with mixed models (\code{lmer}, \code{lme}, \code{gls}, and
+\item{refit}{For \code{method = "freedman-lane"} with mixed models (\code{lmer}, \code{lme}, \code{gls}, \code{mmrm}, and
 \code{glmer}, \code{glmmTMB} through their working linear mixed model): refit the model to each permuted data set
 (the default), so the variance parameters are estimated again each time.
 \code{FALSE} holds the covariance of the data at the fit (no refits, much faster), which rejects too often
@@ -115,7 +115,7 @@ fails (never p = 1 from failures alone).
 \description{
 Permutation t tests of the coefficients of the fixed effects and permutation F (or chi-square) tests of the
 terms of a model fitted by \code{aov}, \code{lm}, \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer},
-\code{glmmTMB}, \code{gam} or \code{\link{semireg}}. p-values are (b + 1)/(B + 1): b of the B permuted statistics
+\code{glmmTMB}, \code{mmrm}, \code{gam} or \code{\link{semireg}}. p-values are (b + 1)/(B + 1): b of the B permuted statistics
 at least as large as the observed one. Results are the same for any \code{ncore}.
 }
 \section{Which method}{
@@ -137,7 +137,7 @@ models with such a covariate the \code{"raw"} scheme was slightly liberal (6.3\%
 
 \describe{
   \item{\code{method = "raw"}}{The response for \code{lm}, \code{aov} and \code{glm} models; for \code{gls},
-    \code{lme} and \code{lmer} models the fitted values and the decorrelated residuals of the model together. Each
+    \code{mmrm}, \code{lme} and \code{lmer} models the fitted values and the decorrelated residuals of the model together. Each
     permutation refits the model, and the refits are kept in \code{permlist}. The residuals are decorrelated with the
     symmetric square root of their covariance, so the results do not depend on the order of the data (predictmeans
     1.x
@@ -147,7 +147,7 @@ models with such a covariate the \code{"raw"} scheme was slightly liberal (6.3\%
     that contain it; for a t test, without that coefficient) are permuted and added back to that model's fitted
     values, and the statistic is computed again. The statistics come from QR projections, so no model is refitted and
     it is fast; weights and offsets are allowed.}
-  \item{\code{method = "freedman-lane"}, \code{lmer}, \code{lme} and \code{gls}}{With \code{refit = TRUE} (the
+  \item{\code{method = "freedman-lane"}, \code{lmer}, \code{lme}, \code{gls} and \code{mmrm}}{With \code{refit = TRUE} (the
     default) the model without the tested term is fitted, its residuals are decorrelated with the symmetric square
     root of its covariance, permuted, correlated again and added to its fitted values, and the model is refitted to
     each permuted data set; the statistics are the model's Wald t and F statistics (unadjusted covariance). One set

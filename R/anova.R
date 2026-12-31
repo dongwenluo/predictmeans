@@ -1012,5 +1012,6 @@ print.pm_anova <- function(x, digits = getOption("predictmeans.digits", 4), ...)
 ## compare these F values. Other models: stats::anova().
 pm_anova_seq <- function(model, ...) {
   if (inherits(model, "merMod")) return(utils::getS3method("anova", "merMod", envir = asNamespace("lme4"))(model, ...))
+  if (inherits(model, "mmrm")) return(pm_mm_anova_seq(model))                                      # (R/mmrm-parts.R)
   stats::anova(model, ...)
 }
