@@ -1,9 +1,10 @@
 # Every class against every function, third pass (2027-01-01)
 
 Question of the maintainer: which functions do not work for a class predictmeans handles, why, and what to do.
-Method: real fits of 75 kinds (the conformance classes and less common ones) against 32 functions, then 35 more fits of
+Method: real fits of 73 kinds (the conformance classes and less common ones) against 32 functions, then 37 more fits of
 glmmTMB and mgcv families and covariance structures. Each cell: works, stops with a message, or fails with an R error;
 means, SEs and df next to emmeans where it takes the class. Not run: `dwreml` (not installed), `brms` (stored fits only),
+`sommer` beyond the means (the rest stops by its own rule, `pm_means_only`),
 the glmmTMB family `bell` (needs gsl). Nothing is fixed yet.
 
 Means, pairs and SEs of the main classes agree with emmeans; differences are decisions already made (KR, inner-outer df,
