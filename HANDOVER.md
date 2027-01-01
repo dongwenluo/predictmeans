@@ -117,6 +117,8 @@ Its findings get the smallest fix and a test; the fixes are covered by the next 
 their own, unless the maintainer asks. A problem found on the way that is not part of the block goes in the list below.
 
 **Known problems, not fixed:**
+- Every class against every function (2027-01-01, `dev/review-classes-3.md`): 11 faults in less common fits (`glmmPQL`,
+  `rlm`, glmmTMB `ordinal`, `betabinomial`, `ordbeta`, ...), to be fixed when the maintainer says; then the list of things to build.
 - Fitting functions that stop short or fail with raw years or odd units (`polr()`, `multinom()`, `glmmTMB()`, `glmer()`,
   `coxph()` with `frailty()`): predictmeans says so (advice `optimum_not_reached`, warnings) but does not refit; the
   exceptions of the same-model test are listed in `helper-same-model.R`.
