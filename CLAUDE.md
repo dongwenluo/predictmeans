@@ -262,8 +262,11 @@ effective**. Check every change against all four before it is done:
   `pm_pql_working()` (`R/adapter-pql.R`), with inner-outer df and the SEs of `summary(fit)`; glmmTMB `ordinal()` fits
   only through `pm_tmb_ord_parts()`; the link of a `clmm()` fit is the one that gives its fitted values,
   `pm_clmm_link()` (both `R/ordinal-engines.R`; ordinal swaps cloglog and loglog with one random term). The variance
-  of a glmmTMB family is written only in `pm_tmb_moments()` (`R/working.R`), by row, never `sigma(fit)^2`. An
-  interaction is tested by its contrasts (`pm_check_interaction()`): `pm_joint(fit, "A:B")` tests equal cell means.
+  of a glmmTMB family is written only in `pm_tmb_moments()` (`R/working.R`), by row, its dispersion from
+  `pm_tmb_disp()`, never `sigma(fit)^2`. The random effects of lme4 fits are `pm_mer_scale()` x Lambda
+  (`R/mer-cov.R`), never sigma x Lambda (Gamma `glmer`), and their residual variance comes from the family, not from
+  `sqrtWrkWt()`. Interactions in `pm_check()`: the Type III hypotheses of `pm_anova_hyps()` / `pm_type3_map()` in
+  every class; `pm_joint(fit, "A:B")` tests equal cell means.
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.

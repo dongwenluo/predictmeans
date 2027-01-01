@@ -20,18 +20,26 @@
   such fits used the link named in the call and were wrong. They now use the link that was fitted, and the advice
   `clmm_link_swapped` says so.
 
-* **`R2_model()` of `glmmTMB` fits** was about 0 for `betabinomial`, `ordbeta` and zero-inflated `nbinom2` fits, NA with
-  a dispersion model, and failed for eight other families. It now uses the variance of each family, and stops for
-  those without one on the link scale.
+* **`R2_model()` of `glmmTMB` fits** was about 0 for `betabinomial`, `ordbeta` and zero-inflated `nbinom2` fits, wrong
+  or NA with a dispersion model, and failed for eight other families. It now uses the variance of each family, row by
+  row, and stops for those without one on the link scale. A gaussian fit with a log link now has its residual variance
+  on that scale (0.27 where it gave 0.14 in an example).
+
+* **`R2_model()` of `glmer()` fits with a dispersion** (`Gamma`, gaussian with a log link) counted the dispersion
+  twice: a total of 70% where `glmmTMB()` and now predictmeans give 57 to 59%, with one random term larger than all
+  random terms together. Variances of `cs()` and `ar1()` terms of such fits were too small by the dispersion. Poisson,
+  binomial and negative binomial fits were right.
 
 * **`glmmTMB` fits with the `ordinal()` family**: every standard error was NA. They now give what `ordinal::clmm()`
   gives: latent means, comparisons and class probabilities (`mean_type = "prob"`).
 
 * **`residplot()` and `pm_check()`**: the quantile residuals of zero-inflated `glmmTMB` fits left out the extra zeros,
   and those of `nbinom2` fits with a dispersion model were missing; both are right now, and `nbinom1`, `nbinom12` and
-  `gam(family = nb())` fits have quantile residuals too. `pm_check()` no longer tests residuals of counts for
-  normality when they are not normal by design (quasi, GEE, hurdle fits), and tests interactions in `gam()`, `bam()`,
-  `rq()` and other classes, where it said that there was "no estimable effect".
+  `gam()` negative binomial fits have quantile residuals too. `pm_check()` no longer tests residuals of counts for
+  normality when they are not normal by design (quasi, GEE, hurdle fits), and flags their outliers by the skewed tail
+  of a count (false alarms in 0 to 4% of simulated data sets; the limit of 3 gave up to 76%). It tests interactions in
+  `gam()`, `bam()`, `rq()` and other classes by the Type III hypothesis, where it said that there was "no estimable
+  effect".
 
 * `MASS::rlm()` fits: `permmodels()` printed the p-values of least squares beside the robust t values, and
   `R2_model()` an R2 without a robust definition; these functions now stop and say so, as for the `$gam` part of

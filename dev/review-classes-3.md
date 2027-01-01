@@ -18,7 +18,7 @@ smoothing-parameter correction).
 | # | fit | what happens | why | fix |
 |---|---|---|---|---|
 | A1 | glmmTMB `betabinomial`, `ordbeta` | `R2_model()` about 0 (0.003 where the binomial fit gives 0.18), no word | `pm_working_tmb()` does not know the family; the fallback uses `sigma()^2` as the residual variance | working variance of each family; stop for a family without one |
-| A2 | `MASS::glmmPQL` | df 3123 (the same working model as `lme`: 88); SEs 4% below glmmPQL's own; SE of the residual variance 0.023, not 0.140; `CookD()`, `permmodels()`, `bootmodels()` fail | taken as `lme`, but its `fitted()` and `residuals()` are on the response scale | use the working `lme` fit for df and `varcomp()`; clear stop for the refitting functions |
+| A2 | `MASS::glmmPQL` | df 3123 (the same working model as `lme`: 88); SEs 4% below glmmPQL's own; SE of the residual variance 0.023, not 0.140; `CookD()`, `permmodels()`, `bootmodels()` fail | taken as an `lme` fit of the counts, which its call names; it is one of a working response on the link scale | use the working `lme` fit for df and `varcomp()`; clear stop for the refitting functions |
 | A3 | `MASS::rlm` | `permmodels()` prints the p-values of least squares beside the robust t values; `R2_model()` has no robust definition; `CookD()`, `bootmodels()`, `varcomp()`, `pm_check()` fail | inherits `lm` | stop, as for other robust fits; `pm_check()` to work |
 | A4 | glmmTMB `ordinal()` | every SE is NA and the advice blames the Hessian; emmeans and `clmm` give 0.51 | the intercept is fixed at 0, so its row of `vcov()` is NA | a fixed coefficient has variance 0; class probabilities as for `clmm` |
 | A5 | `gamm()$gam`, `gamm4()$gam` | `varcomp()` lists the smooth only, without the blocks and the residual; `R2_model()`, `pm_equation()`, `permmodels()` fail | the `gam` part does not hold the random effects | stop and name `$lme` / `$mer`, or `semireg()` |
@@ -41,6 +41,28 @@ What was done, where it differs from the plan above:
 - A6: not `pm_joint(fit, "A:B")`, which tests that all cell means are equal, but the interaction contrasts
   (`pm_check_interaction()`); equal to the Type III test of the same `lm()` to 1e-8 for a `gam` without smooths.
 - A7: no test of normality; quantile residuals for glmmTMB `nbinom1`, `nbinom12`, zero inflation and dispersion models.
+
+- After the Rule 1 review (15 findings, next section) A6 is the Type III hypothesis itself (`pm_check_interaction()`).
+
+## Review (2027-01-01, `c87192a2..e7439f5`): 15 findings, all fixed
+
+Numbers refer to the order of the reviewer. Wrong numbers without a word:
+
+1. `clmm()` with `offset()` or `model = FALSE` kept the link named: the offset is in the model frame only. Found now,
+   from the data of the call with `model = FALSE`; when it cannot be checked the advice says so. `bootmodels()` now
+   stops for every clmm fit with an offset (it looked in the wrong place).
+2. `glmer()` with a dispersion (older, also in 2.0.2): lme4's working weights hold 1/sigma^2 and its random effects
+   are not scaled by sigma, so `R2_model()` counted sigma^2 twice; `cs()`/`ar1()` variances likewise (found on the
+   way).
+3. glmmTMB `dispformula` with random effects, an offset or one covariate without intercept: one variance for all rows.
+4. `residplot()` of glmmPQL fits: counts against log-scale means in one panel.
+6, 7. Interactions with covariates in `pm_check()`: depended on the reference level, or tested another hypothesis than
+   lm.
+
+Less: 5 extreme counts no longer flagged (`pm_resid_tail()`, `dev/sim-classes-3/outlier-flag.R`); 8, 14 "no test" with a
+false reason; 9, 10 `log(x)`, `cbind()` and offsets in glmmPQL fits; 11 `df_method = "residual"` of glmmPQL; 12 gam
+`negbin()`, `ocat`, `twlss`, `quasi()`, and rows counted twice for gam fits of several linear predictors; 13 rows of
+`gee::gee()` fits with missing values; 15 an empty Cook's distance panel for rlm.
 
 ## B. Stops with a clear message; worth building, in this order
 
