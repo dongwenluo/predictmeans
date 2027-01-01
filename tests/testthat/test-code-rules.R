@@ -134,6 +134,14 @@ test_that("every method of an exported generic is registered", {
   expect_identical(as.character(missed), character(0))
 })
 
+test_that("no covariance is inverted only to be factored: pm_inv_chol()", {
+  ns <- asNamespace("predictmeans")
+  funs <- Filter(function(f) is.function(ns[[f]]), ls(ns, all.names = TRUE))
+  code <- function(f) gsub("[[:space:]]", "", paste(deparse(body(ns[[f]])), collapse = ""))
+  bad <- Filter(function(f) grepl("chol\\((base::)?solve\\(", code(f)), funs)
+  expect_identical(bad, character(0))
+})
+
 test_that("the check of the rules sees a call that goes around one", {
   planted <- list(
     a = function(x) lapply(x, function(z) lme4::refit(z, 1)),

@@ -6874,3 +6874,7 @@ branch.
 - 2027-01-01: CI of PR #101 (`--as-cran`): `pm_vcov.pm_pql()` was not registered as a method of the exported generic
   `pm_vcov()` (a NOTE; results were right). Registered; `test-code-rules.R` now checks every method of an exported
   generic, since a local `R CMD check` without `--as-cran` does not report it.
+- 2027-01-01: CI of PR #101: with raw years as covariate `bootmodels()` of an mmrm fit gave a sequential F 1.2% off
+  (0.7% here; an error with values near 20000). Cause: `chol(solve(V))`, the covariance of the coefficients inverted
+  once more. New `pm_inv_chol()` (`R/anova.R`) factors V itself (error 3e-9 at 2000, 4e-7 at 20000); also used by the
+  Type I tests with `type1_basis = "fitted"` (lmer, dwreml), which had the same fault (0.1% at 2000, a stop at 20000).

@@ -423,6 +423,18 @@ pm_lmer_type1 <- function(model, ddf = "Kenward-Roger", basis = "design", parts 
   aT
 }
 
+## The upper triangular R with R'R = V^-1. V is not inverted: V = U U' with U upper triangular (Cholesky from the last
+## coefficient to the first), R = U^-1. With raw years as covariate chol(solve(V)) had sequential F values wrong by 0.7%
+## (1.2% on another machine), and with values near 20000 it stopped; this way the error is below 1e-4 there.
+pm_inv_chol <- function(V) {
+  V <- as.matrix(V)
+  r <- rev(seq_len(nrow(V)))
+  U <- t(chol(V[r, r, drop = FALSE]))[r, r, drop = FALSE]
+  R <- backsolve(U, diag(nrow(V)))
+  dimnames(R) <- dimnames(V)
+  R
+}
+
 ## Type I hypotheses from the GLS fit: with R the upper Cholesky factor of
 ## vcov^-1 (= X'V^-1X / sigma^2), (R b)[term k] are the sequential parts, so
 ## the rows of R for term k are its hypothesis. 'assign': term of each
@@ -430,7 +442,7 @@ pm_lmer_type1 <- function(model, ddf = "Kenward-Roger", basis = "design", parts 
 pm_type1_L_fitted <- function(V, assign, labs) {
   # (rows with a unit diagonal, as pm_type1_L(): with R V R' = I the eigen-directions, and so the Satterthwaite df,
   # were those of the rounding error)
-  R <- chol(solve(V))
+  R <- pm_inv_chol(V)
   R <- R/diag(R)
   dimnames(R) <- list(colnames(V), colnames(V))
   k <- sort(unique(assign[assign > 0]))

@@ -232,3 +232,26 @@ test_that("checks of the data and the design work in small units", {
   }, numeric(1))
   expect_equal(io[2], io[1])
 })
+
+test_that("sequential tests from the fitted covariance do not lose digits with a covariate far from 0", {
+  skip_on_cran()
+  # chol(solve(V)) was 0.1 to 1.2% off with raw years, and stopped with values near 20000
+  d <- pm_conf_data()
+  far <- function(o) transform(d, x = o + x)
+  f <- function(o) {
+    m <- quiet(lme4::lmer(y ~ A * x + B + (1 | Blk), far(o)))
+    quiet(anova(m, type = "I", type1_basis = "fitted", ddf = "Satterthwaite"))[["F value"]]
+  }
+  f0 <- f(0)
+  expect_equal(f(2000), f0, tolerance = 1e-4)
+  expect_equal(f(20000), f0, tolerance = 1e-3)
+  skip_if_not_installed("mmrm")
+  g <- function(o) {
+    m <- quiet(mmrm::mmrm(y ~ A * x + B + ar1(visit | subj), data = far(o)))
+    D <- pm_fl_design.mmrm(m)                                         # (the reference: a QR of the whitened design)
+    u <- qr.qty(qr(D$X, tol = 1e-12), D$z)[seq_len(ncol(D$X))]^2
+    k <- D$asgn > 0
+    expect_equal(pm_mm_anova_seq(m)[["F value"]], as.vector(tapply(u[k], D$asgn[k], mean)), tolerance = 1e-5)
+  }
+  for (o in c(0, 2000, 20000)) g(o)
+})

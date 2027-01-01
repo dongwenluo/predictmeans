@@ -41,6 +41,9 @@
   `gam()`, `bam()`, `rq()` and other classes by the Type III hypothesis, where it said that there was "no estimable
   effect".
 
+* `anova(type = "I", type1_basis = "fitted")` lost digits with a covariate far from 0 (F values 0.1% off with raw
+  years) and stopped with an error for values near 20000. Both are corrected.
+
 * `MASS::rlm()` fits: `permmodels()` printed the p-values of least squares beside the robust t values, and
   `R2_model()` an R2 without a robust definition; these functions now stop and say so, as for the `$gam` part of
   `gamm()` and `gamm4()` fits (use `$lme` or `$mer`). `permmodels()` names a `glmmTMB` covariance structure that

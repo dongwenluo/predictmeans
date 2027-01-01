@@ -323,7 +323,7 @@ pm_coef_table.mmrm <- function(model) {
 
 ## Sequential (Type I) Wald F tests, as anova() of a gls fit: with R'R = X'V^-1 X, the squares of R b by term.
 pm_mm_anova_seq <- function(model) {
-  u <- drop(chol(solve(model$beta_vcov)) %*% model$beta_est)^2
+  u <- drop(pm_inv_chol(model$beta_vcov) %*% model$beta_est)^2
   asg <- attr(model$tmb_data$x_matrix, "assign")
   labs <- attr(stats::terms(model), "term.labels")
   k <- sort(unique(asg[asg > 0]))
