@@ -40,7 +40,7 @@ pm_boot_fit <- function(model, null_f, new_lhs, quiet) UseMethod("pm_boot_fit")
 
 #' @exportS3Method NULL
 pm_boot_fit.default <- function(model, null_f, new_lhs, quiet) {
-  stop("simulation from the model handles lm, aov, glm, gls, lme, lmer, glmer and glmmTMB fits.", call. = FALSE)
+  stop("simulation from the model handles lm, aov, glm, gls, lme, mmrm, lmer, glmer and glmmTMB fits.", call. = FALSE)
 }
 
 #' @exportS3Method NULL
@@ -139,13 +139,13 @@ pm_boot_fit.clmm <- function(model, null_f, new_lhs, quiet) {
   if (!is.null(w) && any(w != 1)) {
     stop("bootmodels() needs a clmm fit with one row per observation (no case weights).", call. = FALSE)
   }
-  if (!is.null(model$offset) && any(model$offset != 0)) stop("bootmodels() does not handle offsets in clmm fits.",
+  if (!is.null(attr(model$terms, "offset"))) stop("bootmodels() does not handle offsets in clmm fits.",
                                                              call. = FALSE)
   d <- pm_clmm_rows(model)
   null_fit <- if (is.null(null_f)) model else quiet(pm_refit(model, formula = null_f, data = d))
   gf <- lapply(null_fit$gfList, factor)
   sd <- vapply(null_fit$ST, function(m) as.matrix(m)[1, 1], numeric(1))
-  Fd <- pm_ord_link_fd(null_fit$link)
+  Fd <- pm_ord_link_fd(pm_clmm_link(null_fit)$link)                 # (the link it fitted: R/ordinal-engines.R)
   th <- as.vector(null_fit$Theta)
   lev <- null_fit$y.levels
   n <- length(gf[[1]])

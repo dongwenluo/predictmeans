@@ -28,7 +28,7 @@ pm_ranef_known <- function(object, type) {
   if (type != "prediction") return("the prediction-error SEs (type = \"prediction\")")
   fit <- pm_fit(object)
   if (inherits(fit, "dwreml")) return(NULL)
-  if (!inherits(fit, c("lmerMod", "lme"))) {
+  if (!inherits(fit, c("lmerMod", "lme")) || inherits(fit, "pm_pql")) {
     normal <- inherits(fit, "glmmTMB") && identical(stats::family(fit)$family, "gaussian")
     return(structure("a fit by lmer, lme, dwreml or a gaussian semireg() (lme4)",
                      advice = if (normal) "a glmmTMB fit: lmer() or semireg() by REML allows for it"))

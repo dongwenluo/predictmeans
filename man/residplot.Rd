@@ -73,8 +73,9 @@ The plots:
   0/1 response (also a two-level factor), the observed proportion against the mean fitted probability in tenths of
   the fitted values (calibration).
 }
-Residuals: standardized for \code{lm} (\code{rstandard()}), normalized for \code{gls}, \code{lme} and
-\code{dwreml} (the correlation structure removed, in the order of the data), scaled by the residual standard
+Residuals: standardized for \code{lm} (\code{rstandard()}), normalized for \code{gls}, \code{lme},
+\code{dwreml} and \code{mmrm} (the correlation structure removed, in the order of the data; \code{mmrm}: of the
+visits), scaled by the residual standard
 deviation for \code{lmer}. For Poisson, binomial and negative binomial models (\code{glm}, \code{glmer},
 \code{glmmTMB}, \code{gam}) randomized quantile residuals (Dunn and Smyth, 1996): exactly normal when the model is
 right, so plots 1 and 2 are read as for a normal model

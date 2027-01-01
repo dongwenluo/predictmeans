@@ -44,8 +44,8 @@ pm_r2_parts.mlm <- function(model) stop("R2_model() does not handle models with 
 pm_r2_parts.gls <- function(model) pm_r2_parts.lme(model)
 #' @exportS3Method NULL
 pm_r2_parts.default <- function(model) {
-  stop("R2_model() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and dwreml ",
-       "models.", call. = FALSE)
+  stop("R2_model() handles lm, aov (also with Error()), glm, gls, lme, mmrm, lmer, glmer, glmmTMB, gam, semireg and ",
+       "dwreml models.", call. = FALSE)
 }
 
 #' @exportS3Method NULL

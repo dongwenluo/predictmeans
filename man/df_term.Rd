@@ -2,14 +2,14 @@
 % Please edit documentation in R/df-term.R
 \name{df_term}
 \alias{df_term}
-\title{Denominator Degrees of Freedom of the Means or Contrasts of an lmer or dwreml Model}
+\title{Denominator Degrees of Freedom of the Means or Contrasts of an lmer, dwreml or mmrm Model}
 \usage{
 df_term(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL,
         df_method=c("Kenward-Roger", "Satterthwaite", "containment",
           "between-within", "KR-expected", "KR-average"), ...)
 }
 \arguments{
-\item{model}{Model object returned by \code{lmer} or \code{dwreml}.}
+\item{model}{Model object returned by \code{lmer}, \code{dwreml} or \code{mmrm::mmrm}.}
 
 \item{modelterm}{Name (in "quotes") of the model term whose means get df, as written in the model formula,
 e.g. "A" or "A:B".}
@@ -17,7 +17,7 @@ e.g. "A" or "A:B".}
 \item{covariate}{Name (in "quotes") of a covariate in the \code{model}, passed to \code{\link{Kmatrix}}.}
 
 \item{ctrmatrix}{A contrast matrix on the fixed-effect coefficients (one column per coefficient of
-\code{fixef(model)}; \code{dwreml}: per estimable coefficient of \code{pm_coef(model)}). When given,
+\code{fixef(model)}; \code{dwreml}, \code{mmrm}: per estimable coefficient of \code{pm_coef(model)}). When given,
 \code{modelterm} is ignored (except for "containment" and "between-within", which need it).}
 
 \item{ctrnames}{Names of the rows of \code{ctrmatrix}, e.g. c("A vs D", "C vs B").}
@@ -38,7 +38,8 @@ A numeric vector of df, one per mean of \code{modelterm} (rows of \code{Kmatrix(
 }
 \description{
 The denominator df of each mean of a model term, or of each row of a contrast matrix, for an \code{lmer} or
-  \code{dwreml} fit: Kenward-Roger (default), Satterthwaite, containment or between-within (the last two only for
+  \code{dwreml} fit (\code{mmrm}: by the method the model was fitted with): Kenward-Roger
+  (default), Satterthwaite, containment or between-within (the last two only for
   \code{lmer}).
 }
 \details{

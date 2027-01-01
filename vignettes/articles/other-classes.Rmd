@@ -15,7 +15,7 @@ library(ggplot2)
 
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
 `glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg`, the survival
-models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits, single-trait gaussian `sommer` fits
+models `coxph`, `coxme` and `survreg`, `MASS::glmmPQL` and `MASS::rlm`, shape-constrained `scam` fits, single-trait gaussian `sommer` fits
 (`mmes()`, `mmer()`) and `dwreml` fits, several responses in one fit (`lm(cbind(y1, y2) ~ ...)`, `VGAM::vglm`), and
 Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,
@@ -83,6 +83,43 @@ pm_kr$settings$df_method
 fit_kr_default <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + us(AVISIT | USUBJID), data = fev_data, method = "Kenward-Roger")
 advice(predictmeans(fit_kr_default, "ARMCD"))$text
 ```
+
+**The covariance of the visits.** `varcomp()` gives the variances and covariances (other structures: variances and
+correlations) with standard errors and intervals, which `mmrm::VarCorr()` does not have; `R2_model()` the share of the
+variance that the fixed effects explain.
+
+```{r}
+varcomp(fit_mmrm)
+fit_ar1h <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + ar1h(AVISIT | ARMCD / USUBJID), data = fev_data)
+varcomp(fit_ar1h)                      # a covariance for each arm
+R2_model(fit_mmrm)
+```
+
+**Checks.** `residplot()` and `pm_check()` use the normalized residuals (`residuals(fit, type = "normalized")`: the
+correlation within a patient removed). `CookD()` with `group` deletes whole patients, the usual question for repeated
+measures:
+
+```{r}
+residplot(fit_mmrm)
+cd <- CookD(fit_mmrm, group = "USUBJID", plot = FALSE)
+head(sort(cd, decreasing = TRUE), 3)
+```
+
+**Resampling tests.** `bootmodels()` (new responses from the null model) and `permmodels()` (Freedman-Lane) refit the
+model with mmrm's own optimiser, about 20 refits a second for these data. Their results go to `predictmeans()` and
+`contrastmeans()` as `permlist`. Use `nsim = 999` or more for a report.
+
+```{r}
+bt <- bootmodels(fit_mmrm, nsim = 99, type = "III", seed = 1)
+bt$ANOVA
+predictmeans(fit_mmrm, "ARMCD:AVISIT", atvar = "AVISIT", permlist = bt)$pairs[1:4, c("by", "contrast", "p.value")]
+```
+
+**Few patients.** With an unstructured covariance the *joint* F tests with mmrm's default Satterthwaite df reject too
+often. In a simulation without any effect (14 patients, 4 visits, some visits missing; test of the interaction at 5%)
+they rejected 15%, Kenward-Roger-Linear 6.5%, `bootmodels()` 6.5%, `permmodels()` 5%. `pm_joint()` and
+`contrastmeans(joint = TRUE)` say so when it matters (advice `mmrm_few_subjects`). Tests of single differences are little
+affected.
 
 ## Proportions: betareg
 
@@ -410,7 +447,7 @@ average). `permmodels()` of a `clmm` needs a treatment applied to whole clusters
 | clmm | yes | yes | yes | yes | yes | - | - | - | - | - | yes |
 | multinom | yes | - | - | - | - | - | - | - | - | - | - |
 | vglm | yes | yes | yes | yes | yes | - | - | - | - | - | - |
-| mmrm | yes | yes | yes | yes | yes | - | - | yes | - | - | - |
+| mmrm | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | betareg | yes | yes | yes | yes | yes | - | - | yes | - | - | - |
 | coxph | yes | yes | yes | yes | yes | - | - | yes | - | - | - |
 | coxph_frailty | yes | yes | yes | yes | yes | - | - | yes | - | - | - |

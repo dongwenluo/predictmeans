@@ -231,3 +231,15 @@ pm_check_count <- function(x, name, zero = FALSE) {
                 paste(format(x), collapse = ", "), ".", call. = FALSE)
   invisible(x)
 }
+
+## A model of an intercept only has no term for permmodels() or bootmodels() to test (they failed later, with a message
+## about matrices). semireg() fits: their smooths are not tested there, and their own message says so.
+pm_check_terms <- function(model, fun) {
+  tt <- if (!inherits(model, "semerMod")) tryCatch(pm_fixed_terms(model), error = function(e) NULL)
+  if (inherits(model, "gam") && inherits(model$pterms, "terms")) tt <- model$pterms       # (without the smooths)
+  if (!is.null(tt) && !length(attr(tt, "term.labels"))) {
+    stop(fun, " tests the ", if (inherits(model, "gam")) "parametric ", "terms of the fixed part of a model; this one ",
+         "has only an intercept.", call. = FALSE)
+  }
+  invisible(model)
+}

@@ -99,7 +99,7 @@ pm_conf_functions <- local({
 
 ## The refusals: function -> the classes it refuses, and the message (a regular expression) that says so
 pm_conf_refused <- local({
-  lik <- c("polr", "clm", "multinom", "vglm", "mmrm", "betareg", "coxph", "coxph_frailty", "coxme", "survreg", "rq")
+  lik <- c("polr", "clm", "multinom", "vglm", "betareg", "coxph", "coxph_frailty", "coxme", "survreg", "rq")
   cls <- c("polr", "clm", "clmm", "multinom", "vglm")
   list(
     covariatemeans = list("multinom", "vector of me"),

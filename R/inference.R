@@ -53,6 +53,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
   ## Bayesian fits: the posterior draws, no df (R/bayes-core.R)
   draws <- pm_draws(model)
   if (!is.null(draws)) return(pm_inference_posterior(model, draws, df_method, vcov, permlist))
+  if (pm_perm_given(permlist)) model <- pm_mm_unadjusted(model)      # (mmrm: the covariance of the refits)
   ## covariance: which one
   if (df_method %in% c("containment", "between-within") && vcov_adjust_default) vcov_adjust <- FALSE
   vcov_adjust <- pm_perm_vcov_adjust(model, permlist, vcov_adjust, vcov_adjust_default)
@@ -107,7 +108,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     pm_containment_df(model)
   } else if (identical(df_type, "between-within")) {
     pm_betwithin_df(model)
-  } else if (is.null(df_type) && inherits(model, "lme")) {
+  } else if (is.null(df_type) && inherits(model, "lme") && !inherits(model, "pm_pql")) {
     stats::terms(model$fixDF)                          # nlme's df of each term
   }
   io <- dfm$io                                         # inner-outer df of each coefficient
@@ -200,7 +201,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     df_method                                       # Kenward-Roger with the expected or average information
   } else if (!is.null(df_type)) {
     df_type
-  } else if (inherits(model, "lme")) {
+  } else if (inherits(model, "lme") && !inherits(model, "pm_pql")) {
     "containment (nlme)"
   } else if (custom) {
     if (is.null(attr(df0, "label"))) "model (pm_df)" else attr(df0, "label")     # (e.g. "emmeans", R/foreign.R)
@@ -224,7 +225,9 @@ pm_df_method <- function(model, df_method) {
   kr_info <- switch(df_method, "KR-expected" = "expected", "KR-average" = "average", "observed")
   # class means of multinomial and non-parallel fits (R/categorical.R): z, whatever df_method
   if (inherits(model, "pm_catfit")) return(pm_df_rule(model, df_method, kr_info))
-  glmm <- inherits(model, c("glmerMod", "glmmTMB", "clmm"))
+  # (an ordinal() fit of glmmTMB without random effects: z, as clm)
+  glmm <- inherits(model, c("glmerMod", "glmmTMB", "clmm", "pm_pql")) &&
+    !(inherits(model, "pm_tmb_ord") && !length(model$modelInfo$reTrms$cond$flist))
   if (identical(df_method, "inner-outer") || (glmm && df_method %in% c("auto", "Kenward-Roger", "KR-expected",
                                                                          "KR-average", "Satterthwaite"))) {
     # df by grouping level (R/df-innerouter.R): the default for GLMMs, which have
@@ -254,7 +257,7 @@ pm_df_method <- function(model, df_method) {
   if (identical(df_method, "residual")) {
     # (mmrm: the fit's own df, no df.residual(); dwreml: the residual df on request, with advice)
     if (inherits(model, c("mmrm", "dwreml"))) return(pm_df_rule(model, df_method, kr_info))
-    if (inherits(model, c("lmerMod", "lme"))) {
+    if (inherits(model, c("lmerMod", "lme")) && !glmm) {
       warning("'df_method = \"residual\"' is for models without random effects and GLMMs; use \"containment\". ",
               "Ignored.", call. = FALSE)
       df_method <- "auto"
@@ -303,6 +306,7 @@ pm_df_rule.glmerMod <- function(model, df_method, kr_info) {
 
 #' @exportS3Method NULL
 pm_df_rule.glmmTMB <- function(model, df_method, kr_info) {
+  if (inherits(model, "pm_tmb_ord")) return(pm_df_rule.polr(model, df_method, kr_info))
   if (df_method %in% c("containment", "between-within")) {
     warning("'df_method = \"", df_method, "\"' is not available for glmmTMB; using the residual df.", call. = FALSE)
     return(list(df_type = NULL, vcov_adj = NULL))

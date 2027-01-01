@@ -22,25 +22,19 @@ pm_r2_binary_weight <- function(family_n, link_n, yobs, other) {
 }
 #' @exportS3Method NULL
 pm_r2_mixed_parts.merMod <- function(model) {
-  weights <- model@resp$weights
-  family_n <- if (inherits(model, "lmerMod")) "gaussian" else model@resp$family$family
-  prior_weight <- if (family_n == "gaussian") weights else
-    pm_r2_binary_weight(family_n, model@resp$family$link, unique(model@resp$y), function() model@resp$sqrtWrkWt()^2)
+  gaussian <- inherits(model, "lmerMod")
+  prior_weight <- if (gaussian) model@resp$weights
+  # (glmer: the working variance, or that of the latent distribution for 0/1 data)
+  resid_var <- if (!gaussian) {
+    fam <- model@resp$family
+    1 / pm_r2_binary_weight(fam$family, fam$link, unique(model@resp$y), function() 1 / pm_working_glmer(model)$resvar)
+  }
   list(X = as.matrix(getME(model, "X")), beta = getME(model, "beta"), covB = pm_vcov(model), Z = getME(model, "Z"),
-       re = pm_re_terms(model), Lambda = getME(model, "Lambda"), prior_weight = prior_weight, resid_var = NULL)
+       re = pm_re_terms(model), Lambda = getME(model, "Lambda"), s = pm_mer_scale(model), prior_weight = prior_weight,
+       resid_var = resid_var)
 }
 #' @exportS3Method NULL
 pm_r2_mixed_parts.glmmTMB <- function(model) {
-  # Rebuild the model structure (without fitting) where the model was fitted,
-  # so the data are found even when they are not in the global environment.
-  fit_env <- environment(formula(model))
-  tmb_call <- pm_tmb_call(model$call)        # (glmmTMB need not be attached: in Suggests)
-  tmb_call$doFit <- FALSE
-  tmbf <- try(eval(tmb_call, model$frame, fit_env), TRUE)
-  if (inherits(tmbf, "try-error")) {
-    tmb_call$data <- base::merge(eval(tmb_call$data, fit_env), model$frame, sort=FALSE)
-    tmbf <- eval(tmb_call, fit_env)
-  }
   X <- as.matrix(getME(model, "X"))
   # conditional-model fixed effects (getME(, "beta") also holds the dispersion
   # and zero-inflation parameters); columns glmmTMB dropped as aliased are not in X
@@ -48,29 +42,22 @@ pm_r2_mixed_parts.glmmTMB <- function(model) {
   covB <- pm_vcov(model)[colnames(X), colnames(X), drop = FALSE]
   family_n <- model$modelInfo$family$family
   link_n <- model$modelInfo$family$link
-  yobs <- if (family_n == "binomial") unique(tmbf$data.tmb$yobs)
+  dat <- model$obj$env$data
   Z <- getME(model, "Z")
   re <- pm_re_terms(model)
   # (0/1 data with a link that has a fixed latent variance; any other link: the working variance)
-  binary <- family_n == "binomial" && all(yobs %in% c(0, 1)) && !is.null(pm_r2_latent_var(link_n))
-  prior_weight <- if (family_n == "gaussian") tmbf$data.tmb$weights else
-    pm_r2_binary_weight(family_n, link_n, yobs, function() {
-      family_fun <- model$modelInfo$family
-      # getME(, "b") also holds the zero-inflation random effects (after those of the conditional model)
-      y_hat <- as.vector(cbind(X, Z) %*% c(beta, getME(model, "b")[seq_len(ncol(Z))]))
-      pw <- as.vector(family_fun$mu.eta(y_hat)^2/family_fun$variance(family_fun$linkinv(y_hat))) * tmbf$data.tmb$weights
-      if (length(tmbf$data.tmb$size) > 0) pw <- pw * tmbf$data.tmb$size
-      pw
-    })
-  # the working variance of pm_working() (checked against simulate()): s^2/w is
-  # wrong for nbinom1, nbinom2 and beta (sigma() is not a variance scale there)
-  # and ignored offsets
-  resid_var <- if (family_n != "gaussian" && !binary) {
-    wk <- tryCatch(pm_working_tmb(model), error = function(e) NULL)
-    if (!is.null(wk)) wk$resvar
+  binary <- family_n == "binomial" && all(dat$yobs %in% c(0, 1)) && all(dat$size == 1)
+  lv <- if (binary) pm_r2_latent_var(link_n)
+  # other families: the variance of the working response (pm_tmb_moments(), each checked against simulate(); any zero
+  # inflation left out), never sigma()^2, which is no variance for most families
+  resid_var <- if (!is.null(lv)) lv else pm_tmb_moments(model)$resvar
+  if (is.null(resid_var) && family_n == "gaussian") resid_var <- stats::sigma(model)^2       # (dispformula = ~0)
+  if (is.null(resid_var) || !all(is.finite(resid_var))) {
+    stop("R2_model() does not handle the glmmTMB family '", family_n, "' of this fit: it has no residual variance on ",
+         "the scale of the linear predictor.", call. = FALSE)
   }
-  list(X = X, beta = beta, covB = covB, Z = Z, re = re, Lambda = pm_tmb_lambda(model, re),
-       prior_weight = prior_weight, resid_var = resid_var)
+  list(X = X, beta = beta, covB = covB, Z = Z, re = re, Lambda = pm_tmb_lambda(model, re, s = 1), s = 1,
+       prior_weight = NULL, resid_var = resid_var)
 }
 
 ## Piepho's R2 in percent: Total, Fixed, Random and each random component.
@@ -84,7 +71,7 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
   Lambda <- pp$Lambda
   prior_weight <- pp$prior_weight
   n <- nrow(X)
-  s <- sigma(model)
+  s <- if (is.null(pp$s)) sigma(model) else pp$s
 
   # The variance of the data is V = Z G Z' + diag(s^2/w), with G = s^2 Lambda Lambda',
   # and P = I - J/n centres it. Every quantity below is a trace of the form
@@ -162,12 +149,15 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' @details
 #' Piepho's R-squared is one definition for every class: the variance of the fixed part of the model (less the bias from
 #' estimating the coefficients) and of the random effects, as shares of the average variance of the data. For models
-#' without random effects (\code{lm}, \code{aov}, \code{glm}, \code{gls}) \code{Total} equals \code{Fixed} and
+#' without random effects (\code{lm}, \code{aov}, \code{glm}, \code{gls}, \code{mmrm}) \code{Total} equals \code{Fixed} and
 #' \code{Random} is 0; for \code{lm} and \code{aov} it is the usual adjusted R-squared. \code{glm} models are
-#' measured on the link scale (working variances; the latent distribution for a binary response); \code{gls} and
+#' measured on the link scale (working variances; the latent distribution for a binary response); \code{gls},
+#' \code{mmrm} and
 #' \code{lme} models with any correlation and variance structure; \code{aov} models with \code{Error()} from the
 #' stratum variance components of \code{\link{varcomp}}. In \code{gam} models the smooths are part of the fixed share,
 #' except random-effect smooths (\code{bs = "re"}).
+#' \code{glmmTMB} fits: of the conditional model (zero inflation is left out, and a truncated count family is taken as
+#' the count it truncates); the residual variance is that of the family on the scale of the linear predictor.
 #'
 #' \code{dwreml} models (ASReml-R syntax): any random and residual structure, by both methods. The components are the
 #' random terms as written (\code{rr(Site, 1):Geno} and \code{diag(Site):Geno} apart), with the intercept and slopes of
@@ -192,7 +182,7 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
 #' @param model A model of any class \code{\link{predictmeans}} handles: \code{lm}, \code{aov} (also with
 #' \code{Error()}), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam},
-#' \code{\link{semireg}} or \code{dwreml} fit.
+#' \code{mmrm}, \code{\link{semireg}} or \code{dwreml} fit.
 #' @param method \code{"piepho"} (every class) or \code{"nakagawa"} (\code{lmer}, \code{glmer}, \code{glmmTMB},
 #'   \code{lme} and \code{dwreml}; with a variance or correlation structure in \code{lme} and \code{dwreml} the
 #'   observation-level variance is the mean residual variance).

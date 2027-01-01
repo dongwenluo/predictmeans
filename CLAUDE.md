@@ -208,9 +208,18 @@ effective**. Check every change against all four before it is done:
 - `semireg()` lme4 GLMM fits: `CovMat` is relative to sigma^2 (`semipred()`
   multiplies by it); lme4's working weights already hold 1/sigma^2, so
   `pm_sr_info(s2 = sigma^2)` divides it back (Gamma, inverse.gaussian).
-- mmrm fits (2026-11-30): predictmeans uses the fit's own df (`df_1d()`, `df_md()`) and covariance, never refits.
-  mmrm's `vcov = "Kenward-Roger-Linear"` equals SAS DDFM=KR / KR(FIRSTORDER) and predictmeans' own KR; its default
-  `"Kenward-Roger"` does not (parametrisation): advice `mmrm_kr_parametrisation` (`R/adapter-mmrm-betareg.R`).
+- mmrm fits (2026-11-30): predictmeans uses the fit's own df (`df_1d()`, `df_md()`) and covariance, never refits for a
+  mean or a test (the resampling tests and `CookD()` do). mmrm's `vcov = "Kenward-Roger-Linear"` equals SAS DDFM=KR /
+  KR(FIRSTORDER) and predictmeans' own KR; its default `"Kenward-Roger"` does not (parametrisation): advice
+  `mmrm_kr_parametrisation` (`R/adapter-mmrm-betareg.R`).
+- mmrm beyond the means (2026-12-31, `R/mmrm-parts.R`, `dev/review-mmrm.md`): `varcomp()`, `R2_model()`, `CookD()`,
+  `bootmodels()`, `permmodels()`, `df_term()`, normalized residuals. The covariance only from `pm_mm_cov()`, refits only
+  through `pm_mm_refit()` (the fit's rows; the fit's optimiser for resampling, which stops when it does not reproduce
+  the fit (`pm_mm_same_refit()`); `exact = TRUE`, nlminb first, for `CookD()`); never `tmb_object$fn()`/`$gr()`, which
+  change the fit. Resampling uses the model-based covariance on both sides (`pm_mm_unadjusted()`). Satterthwaite joint
+  tests with an unstructured covariance and few subjects reject too often: advice `mmrm_few_subjects`
+  (`pm_advice_mmrm_joint()`), the level it quotes from Hotelling's T^2 (`dev/sim-mmrm/`); mmrm's df are not changed.
+  mmrm sorts its rows: data next to residuals only through `pm_fit_rows()`. Offsets stop at the entry (`pm_mm_check()`).
 - scam and sommer adapters (2026-12-22, `R/adapter-scam.R`, `R/adapter-sommer.R`): means, contrasts, curves, slopes
   and joint tests only (`pm_means_only`, `R/foreign.R`; other functions stop). scam: `coefficients.t`, `vcov()` and its
   lpmatrix (= `predict(se.fit = TRUE)`), mgcv's route. sommer (single-trait gaussian `mmes`/`mmer`): fixed effects,
@@ -249,6 +258,15 @@ effective**. Check every change against all four before it is done:
   `pm_mv_ftest()` (exact t, Hotelling, else Satterthwaite or a stop). The predictor of a vglm mean is found from the fit
   (`pm_mv_match()`), not from a list of families. Never `model$var` without `inherits(model, "pm_mvfit")` (partial
   matching: `gls$varBeta`).
+- Less common fits (2027-01-01, `dev/review-classes-3.md`): glmmPQL fits are read only as their working `lme` fit,
+  `pm_pql_working()` (`R/adapter-pql.R`), with inner-outer df and the SEs of `summary(fit)`; glmmTMB `ordinal()` fits
+  only through `pm_tmb_ord_parts()`; the link of a `clmm()` fit is the one that gives its fitted values,
+  `pm_clmm_link()` (both `R/ordinal-engines.R`; ordinal swaps cloglog and loglog with one random term). The variance
+  of a glmmTMB family is written only in `pm_tmb_moments()` (`R/working.R`), by row, its dispersion from
+  `pm_tmb_disp()`, never `sigma(fit)^2`. The random effects of lme4 fits are `pm_mer_scale()` x Lambda
+  (`R/mer-cov.R`), never sigma x Lambda (Gamma `glmer`), and their residual variance comes from the family, not from
+  `sqrtWrkWt()`. Interactions in `pm_check()`: the Type III hypotheses of `pm_anova_hyps()` / `pm_type3_map()` in
+  every class; `pm_joint(fit, "A:B")` tests equal cell means.
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.

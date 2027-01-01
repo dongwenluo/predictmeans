@@ -10,6 +10,45 @@
   sum-to-zero contrasts, Type I and II tests, interactions of the highest order and pairs of means were right.
   Rerun such analyses.
 
+* **`MASS::glmmPQL()` fits**: comparisons had thousands of residual df (3123 in an example with 96 plots); now
+  inner-outer df as for `glmer()` (82, as `summary(fit)`), the standard errors of `summary(fit)` (until now 4%
+  smaller) and means back-transformed to the scale of the response. `varcomp()` gives the right SE of the dispersion.
+  Functions that refit the model stop with a message: PQL has no likelihood.
+
+* **`ordinal::clmm(link = "cloglog")` with one random term fits the `"loglog"` model**, and the other way round (a
+  fault of ordinal 2026.7.26; `clm()` and fits with two random terms are right). Class probabilities and equations of
+  such fits used the link named in the call and were wrong. They now use the link that was fitted, and the advice
+  `clmm_link_swapped` says so.
+
+* **`R2_model()` of `glmmTMB` fits** was about 0 for `betabinomial`, `ordbeta` and zero-inflated `nbinom2` fits, wrong
+  or NA with a dispersion model, and failed for eight other families. It now uses the variance of each family, row by
+  row, and stops for those without one on the link scale. A gaussian fit with a log link now has its residual variance
+  on that scale (0.27 where it gave 0.14 in an example).
+
+* **`R2_model()` of `glmer()` fits with a dispersion** (`Gamma`, gaussian with a log link) counted the dispersion
+  twice: a total of 70% where `glmmTMB()` and now predictmeans give 57 to 59%, with one random term larger than all
+  random terms together. Variances of `cs()` and `ar1()` terms of such fits were too small by the dispersion. Poisson,
+  binomial and negative binomial fits were right.
+
+* **`glmmTMB` fits with the `ordinal()` family**: every standard error was NA. They now give what `ordinal::clmm()`
+  gives: latent means, comparisons and class probabilities (`mean_type = "prob"`).
+
+* **`residplot()` and `pm_check()`**: the quantile residuals of zero-inflated `glmmTMB` fits left out the extra zeros,
+  and those of `nbinom2` fits with a dispersion model were missing; both are right now, and `nbinom1`, `nbinom12` and
+  `gam()` negative binomial fits have quantile residuals too. `pm_check()` no longer tests residuals of counts for
+  normality when they are not normal by design (quasi, GEE, hurdle fits), and flags their outliers by the skewed tail
+  of a count (false alarms in 0 to 4% of simulated data sets; the limit of 3 gave up to 76%). It tests interactions in
+  `gam()`, `bam()`, `rq()` and other classes by the Type III hypothesis, where it said that there was "no estimable
+  effect".
+
+* `anova(type = "I", type1_basis = "fitted")` lost digits with a covariate far from 0 (F values 0.1% off with raw
+  years) and stopped with an error for values near 20000. Both are corrected.
+
+* `MASS::rlm()` fits: `permmodels()` printed the p-values of least squares beside the robust t values, and
+  `R2_model()` an R2 without a robust definition; these functions now stop and say so, as for the `$gam` part of
+  `gamm()` and `gamm4()` fits (use `$lme` or `$mer`). `permmodels()` names a `glmmTMB` covariance structure that
+  `lmer()` does not have, and `pm_slopes()` and `pm_data()` work on `gee::gee()` fits.
+
 * **`se_ranef()`: the SEs and limits of random effects (BLUPs) and of their predicted values now allow for the
   estimated variance parameters** in REML fits of `lmer`, `lme`, gaussian `semireg()` and `dwreml`: the first-order
   Kenward-Roger rule of the means, with t limits (new columns `df`, `prediction.df`). The effects do not change. Until
@@ -513,6 +552,18 @@
   response scale; `autoplot()` draws a panel for each. `covariatemeans(contr = )` still compares two lines.
 
 * Simultaneous bands of curves are up to 2.5 times faster when the points have different df (the same numbers).
+
+* **`mmrm::mmrm()` fits: everything beyond the means.** `varcomp()` gives the variances, covariances or correlations
+  of the visits with standard errors and intervals, for every covariance structure of mmrm and a covariance per group;
+  `R2_model()` its explained variance; `CookD(group = "subject")` the influence of whole subjects; `bootmodels()` and
+  `permmodels()` resampling tests, also for pairs and contrasts (`permlist`), some 20 refits a second; `df_term()` the
+  df. New advice, `mmrm_few_subjects`: with an unstructured covariance and few subjects, joint tests with mmrm's
+  default Satterthwaite df reject too often (13-15% at 5% with 14 subjects and 4 visits). `residplot()` and
+  `pm_check()` now use mmrm's normalized residuals (the correlation within a subject removed, each visit by its own
+  variance), not residuals divided by one standard deviation. Checked against SAS PROC MIXED: ten covariance
+  structures, R2, residuals and Cook's distances. Corrected: with data not sorted by subject, `residplot()` and
+  `pm_check()` named the wrong rows and plotted the wrong observed values (also in 2.0.2). A fit with `offset()`
+  stops: mmrm ignores it.
 
 * **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose
   means have a linear predictor (`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`, `betaff`,

@@ -50,7 +50,8 @@ and miss large ones in small data sets; the plots say how large a departure is.
 \item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). \code{dwreml}
   fits: tests among effects that are independent with one variance, e.g. the genotypes at each site for
   \code{us(Site):Geno} (the smallest p-value, Holm-adjusted); none for effects the model correlates
-  (\code{vm(Geno, K)}, AR(1)): see their Q-Q plot.}
+  (\code{vm(Geno, K)}, AR(1)): see their Q-Q plot. Not for the Pearson or deviance residuals of counts and
+  proportions (quasi, GEE and \code{glmmPQL} fits), which are not normal under the right model.}
 \item{Transformation of the response}{(\code{lm} and \code{aov} with a positive response that is not
   transformed in the formula) the Box-Cox power the residuals favour: the profile likelihood estimate of
   \eqn{\lambda} and its 95\% interval (Box and Cox, 1964; as \code{MASS::boxcox()}). Worth a look when the
@@ -75,7 +76,10 @@ and miss large ones in small data sets; the plots say how large a departure is.
 \item{Collinearity}{(models of main effects only) the generalized variance inflation factor of each term,
   \eqn{GVIF^{1/(2 df)}} (Fox and Monette, 1992); above \eqn{\sqrt{10}} is worth a look.}
 \item{Random-effect levels}{a grouping factor with fewer than 5 levels: its variance is poorly estimated.}
-\item{Interaction}{the Type III test of each interaction term (as \code{permmodels(type = "III")}).}
+\item{Interaction}{the Type III test of each interaction term (as \code{permmodels(type = "III")}); for classes
+  without such a table (\code{gam}, \code{rq}, \code{MASS::rlm}, ...) a Wald test of the same hypothesis. With
+  a covariate in a higher interaction (\code{A*B*x}) the test of \code{A:B} is at 0 of the covariate, as in every
+  Type III table: centre the covariate for a test at its mean.}
 \item{Straight line}{for a factor with numeric levels and at least three of them: the joint test of the
   polynomial contrasts above the linear one (with the actual spacing of the levels), from \code{\link{pm_joint}}.}
 }

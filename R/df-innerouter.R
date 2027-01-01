@@ -38,7 +38,9 @@ pm_io_parts <- function(model, drop = character(0)) {
   if (inherits(model, "glmmTMB")) {
     X <- as.matrix(glmmTMB::getME(model, "X"))
     fl <- as.list(model$modelInfo$reTrms$cond$flist)
-    return(list(X = X, flist = fl[!names(fl) %in% drop]))
+    # (ordinal(): the further cut points, as clmm below)
+    return(list(X = X, flist = fl[!names(fl) %in% drop],
+                extra = if (inherits(model, "pm_tmb_ord")) sum(names(model$fit$par) == "psi") - 1))
   }
   if (inherits(model, "clmm")) {                    # ordinal::clmm: the fixed design with its intercept (R/ordinal.R)
     tt <- stats::delete.response(stats::terms(pm_nobars(stats::formula(model))))

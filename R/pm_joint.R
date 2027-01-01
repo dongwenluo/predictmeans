@@ -200,6 +200,9 @@ pm_joint <- function(model, modelterm, by = NULL, ctrmatrix = NULL,
   if (any(!is.na(over))) out$over <- over          # tested on the cells common to the means (empty cells)
   if (!is.null(by_tab)) out <- cbind(by_tab, out)
   attr(out, "modelterm") <- modelterm                # (what was tested: for pm_publish())
+  if (inherits(model, "mmrm") && is.null(vcov) && is.null(dfa$Df)) {
+    attr(out, "mmrm_k") <- vapply(sets, function(L) pm_mm_k_contrasts(model, L, km$fctnames), 0)    # (for the advice)
+  }
   attr(out, "hypothesis") <- if (is.null(ctrmatrix)) "equal means" else "contrasts"
   attr(out, "df_method") <- if (!is.null(dfa$Df)) "user" else inf$label
   if (bayes) attr(out, "method") <- paste0("posterior region through 0 (", nrow(pm_draws(model)), " draws): ",
@@ -283,7 +286,7 @@ pm_joint_advice <- function(model, out, bayes) {
   rows <- list()
   if (!is.null(out$over) && any(!is.na(out$over))) rows$over <- pm_common_cells_advice()
   rows <- c(rows, if (bayes) pm_bayes_advice(model, nrow(pm_draws(model))) else
-    pm_advice_common(model, out$df2, 0, "none", "tests"))
+    c(pm_advice_common(model, out$df2, 0, "none", "tests"), list(pm_advice_mmrm_joint(model, out$df1, attr(out, "mmrm_k"), out$df2))))
   rows <- Filter(Negate(is.null), rows)
   if (length(rows)) do.call(rbind, unname(rows))
 }

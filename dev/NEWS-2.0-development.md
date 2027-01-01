@@ -6820,3 +6820,61 @@ branch.
   `pm_working_ref()`, and none with `dispformula = ~0`, whose residual variance is a random term. (3) `varcomp()` of a
   fit with only `equalto()` and `se_ranef()` of a fit without random effects in the conditional model stop with a
   clear message.
+- 2026-12-31: `mmrm` fits beyond the means (`R/mmrm-parts.R`, `dev/review-mmrm.md`; the maintainer: "why not apply to
+  mmrm?", then "go through all four"). `varcomp()`, `R2_model()`, `CookD()`, `bootmodels()`, `permmodels()` and
+  `df_term()` for every covariance structure, groups and weights; `residplot()` and `pm_check()` with normalized
+  residuals. Everything from the parts the fit holds; refits through `mmrm::fit_single_optimizer()` on them. New
+  advice `mmrm_few_subjects`. `permmodels()` and `bootmodels()` of an intercept-only model stop with a clear message
+  (every class; they failed with one about matrices). Conformance, same-model, unit and code-rule tests include mmrm.
+  SAS program `dev/sas/mmrm-varcomp.sas`, waiting for the maintainer's run.
+- 2027-01-01: `mmrm` against SAS: the maintainer's PROC MIXED run agrees on all four parts (`test-sas-mmrm.R`). It
+  showed that mmrm's default optimiser stops a little short: `CookD()` of mmrm fits now refits with `nlminb` first
+  (from 2e-3 to 3e-4 of SAS). Resampling keeps mmrm's own order: with few subjects `nlminb` accepts data sets without
+  a maximum, on which the observed fit would have failed.
+- 2027-01-01: Rule 1 review of `401c833d..c87192a2` (mmrm beyond the means): 9 findings, all fixed with tests. (1)
+  `residplot()`, `pm_check()` of mmrm fits with data not sorted by subject named the wrong row and plotted the wrong
+  observed values (older, also in 2.0.2): `pm_fit_rows()` puts the data in the order of the fit. (2) `CookD()` by
+  visit: NA where the lags of `ar1h`, `toep`, `toeph`, `ad`, `adh` would change. (3, 4) advice `mmrm_few_subjects` by
+  the number of contrasts within subjects and the df method used (`dev/sim-mmrm/joint-methods.R`); none for arm
+  effects over the visits. (5) refits use the fit's optimiser, and stop when they do not reproduce the fit
+  (`pm_mm_same_refit()`). (6) `offset()` in an mmrm formula stops (`pm_mm_check()`). (7) the advice with `permlist =
+  NULL`. (8) df of the coefficient table for Residual, Between-Within and empirical fits; a note on the covariance
+  used. (9) clear stops for a gam with smooths only and for `y ~ 0 + A`. R CMD check of `c87192a2` (without tests, PDF
+  manual and the online CRAN checks): 0 errors, 0 warnings, 1 note (clock).
+- 2027-01-01: the faults of `dev/review-classes-3.md`, part A, fixed (the maintainer: "Fix all 11 faults"), and two
+  found on the way. (A1, A10, A13) `R2_model()` of glmmTMB fits: the variance of every family only in
+  `pm_tmb_moments()` (`R/working.R`; simulated against formula 0.997-1.004, `dev/sim-classes-3/tmb-variances.R`), row
+  by row, so zero-inflated nbinom2 fits (R2 0) and dispersion models (NA) are right too; a stop for ordbeta and other
+  families without one. (A2) glmmPQL: `pm_pql_working()` (`R/adapter-pql.R`) gives the working lme fit at the entry;
+  inner-outer df and the SEs of `summary(fit)`, back-transformed means, varcomp(), R2_model(), se_ranef(), pm_check();
+  functions that refit stop. (A3, A5) rlm and the $gam part of gamm()/gamm4(): in `pm_means_only`; pm_check() works,
+  rlm residuals over the robust scale. (A4) glmmTMB ordinal(): class `pm_tmb_ord`, one of `pm_ord_classes`, its parts
+  from `pm_tmb_ord_parts()` (`R/ordinal-engines.R`; thresholds by the delta method); equal to clmm and clm to 1e-3, df
+  as clmm. (A12, new) ordinal::clmm() (2026.7.26; clmm2() too) with one random term fits loglog when asked for cloglog
+  and the other way round: data simulated with one link have the higher likelihood under the other name, clm(),
+  polr(), glmmTMB and two random terms do not; class probabilities were off by up to 0.26. `pm_clmm_link()` takes the
+  link that gives the fitted values; advice `clmm_link_swapped`. (A6) pm_check(): interactions without a Type III
+  table by `pm_check_interaction()`, the joint test of the interaction contrasts (pm_joint(fit, "A:B") tests equal
+  cell means, not the interaction); equal to lm's Type III test to 1e-8. (A7) no test of normality for Pearson or
+  deviance residuals of counts and proportions (`pm_resid_discrete()`). (A8) gee::gee: model.frame() returns the fit,
+  `pm_fit_rows()` drops it. (A9) quantile residuals of gam nb(), nbinom1, nbinom12, dispersion models and with the
+  structural zeros (Kolmogorov-Smirnov p > 0.29 on simulated data). (A11) `pm_lmer_struct_stop()` names the structure.
+  Tests: `test-classes-3.R`.
+- 2027-01-01: Rule 1 review of `c87192a2..e7439f5` (the fixes of the mmrm review and of less common fits): 15
+  findings, all fixed with tests (`dev/review-classes-3.md`, section Review; `test-classes-3.R`). Wrong numbers: the
+  link of clmm fits with an offset or `model = FALSE`; `R2_model()` of glmer fits with a dispersion (70.0% for 57.3%;
+  glmmTMB 59.2%), and `pm_mer_varcorr()` for cs()/ar1() terms of such fits: new `pm_mer_scale()`, 1 for glmer fits
+  (VarCorr()'s useSc); glmmTMB dispersion models with random effects, an offset or one covariate: `pm_tmb_disp()`;
+  interactions of gam, rq, ... with covariates: now the Type III hypotheses of `pm_type3_map()` (equal to lm in 26
+  designs), not contrasts of means. Outliers of counts: `pm_resid_tail()`, gamma or beta tail with the fitted mean and
+  the variance without the observation (false alarms 0-4%, 5-11% when the variance function is wrong, 76% at worst by
+  the normal rule; `dev/sim-classes-3/outlier-flag.txt`). glmmPQL: log(x) and cbind(), pm_data() with an offset,
+  residual df as glmer, residplot() on one scale. R CMD check of `e7439f5` (without tests and PDF manual): 0 errors, 0
+  warnings, 0 notes.
+- 2027-01-01: CI of PR #101 (`--as-cran`): `pm_vcov.pm_pql()` was not registered as a method of the exported generic
+  `pm_vcov()` (a NOTE; results were right). Registered; `test-code-rules.R` now checks every method of an exported
+  generic, since a local `R CMD check` without `--as-cran` does not report it.
+- 2027-01-01: CI of PR #101: with raw years as covariate `bootmodels()` of an mmrm fit gave a sequential F 1.2% off
+  (0.7% here; an error with values near 20000). Cause: `chol(solve(V))`, the covariance of the coefficients inverted
+  once more. New `pm_inv_chol()` (`R/anova.R`) factors V itself (error 3e-9 at 2000, 4e-7 at 20000); also used by the
+  Type I tests with `type1_basis = "fitted"` (lmer, dwreml), which had the same fault (0.1% at 2000, a stop at 20000).

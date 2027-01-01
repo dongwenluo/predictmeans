@@ -18,6 +18,13 @@ pm_std_resid.gam <- function(model) stats::residuals(model, type = "deviance") /
 pm_std_resid.glm <- function(model) stats::rstandard(model, type = "deviance")
 #' @exportS3Method NULL
 pm_std_resid.lm <- function(model) stats::rstandard(model)
+## (MASS::rlm: over its robust scale; it has no residual df for rstandard())
+#' @exportS3Method NULL
+pm_std_resid.rlm <- function(model) stats::residuals(model) / model$s
+## (their variance differs by visit and they are correlated within subject: decorrelated by mmrm in the order of the
+## visits, as SAS's scaled residuals (VCIRY))
+#' @exportS3Method NULL
+pm_std_resid.mmrm <- function(model) stats::residuals(model, type = "normalized")
 #' @exportS3Method NULL
 pm_std_resid.lme <- function(model) {
   r <- if (!is.null(model$modelStruct$corStruct)) tryCatch(pm_nlme_normalized(model), error = function(e) NULL)

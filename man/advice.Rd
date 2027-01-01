@@ -48,6 +48,7 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{correlation_at_bound} \tab every means function, varcomp and heritability, for dwreml fits; se_ranef \tab a correlation stopped at its bound (dwreml: 0.998; lmer: +-1): it counts as known, so tests between the units it links have far too many df, and SEs of random effects do not allow for it \cr
   \code{singular_fit} \tab predictmeans, contrastmeans, R2_model, semireg \tab a variance at zero or a correlation at +-1 \cr
   \code{mmrm_kr_parametrisation} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes \tab the SEs use mmrm's default \code{vcov = "Kenward-Roger"}, which differs from SAS DDFM=KR; \code{"Kenward-Roger-Linear"} equals it \cr
+  \code{mmrm_few_subjects} \tab pm_joint, contrastmeans (\code{joint = TRUE}), permmodels (\code{refit = FALSE}) \tab a joint test of differences between visits, or of an interaction with the visits, of an \code{mmrm} fit without Kenward-Roger df (or with the covariance held fixed), an unstructured covariance and few subjects for it: true nulls are rejected too often (simulation: 13-15\% and 19\% at 5\% with 14 subjects and 4 visits); also \code{toep}, \code{toeph}, \code{ad}, \code{adh} with fewer than 20 subjects \cr
   \code{scam_constraint} \tab pm_slopes \tab a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74\% for 95\% there in a simulation \cr
   \code{sommer_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) \cr
   \code{dwreml_df} \tab predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes \tab a dwreml fit tested with residual df or z and unadjusted SEs (asked for, or no Kenward-Roger df could be computed) \cr
@@ -79,6 +80,7 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{ordinal_cell_average} \tab predictmeans \tab class probabilities averaged over the cells of other variables \cr
   \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
+  \code{clmm_link_swapped} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint \tab an \code{ordinal::clmm} fit with \code{cloglog} and \code{loglog} the wrong way round (one random term) \cr
   \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr
   \code{class_prob_average} \tab predictmeans \tab class probabilities averaged over other variables on the probability scale \cr
   \code{class_prob_near_bound} \tab predictmeans \tab differences of probabilities near 0 or 1 (\code{mean_type = "prob_diff"}) \cr

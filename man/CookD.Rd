@@ -8,7 +8,7 @@ CookD(model, group=NULL, plot=TRUE, id=3, ...)
 }
 \arguments{
 \item{model}{Model object returned by \code{aov} (without \code{Error()}), \code{lm}, \code{glm}, \code{gls},
-\code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam}, \code{\link{semireg}} or
+\code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{mmrm}, \code{gam}, \code{\link{semireg}} or
 \code{\link{semireg_tmb}} (the fixed effects, each refit with its own smoothing parameters).}
 
 \item{group}{Optional name (in "quotes") of a variable whose levels are deleted one at a time (e.g. the
@@ -27,8 +27,8 @@ Invisibly, the Cook's distances (named by observation or group).
 }
 \description{
 Cook's distances of the observations (or groups of observations) of a model fitted by \code{aov}, \code{lm},
-  \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{mgcv::gam} or
-  \code{\link{semireg}}, with a plot.
+  \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{mmrm::mmrm},
+  \code{mgcv::gam} or \code{\link{semireg}}, with a plot.
 }
 \details{
 Cook's distance of an observation (or of a group of observations, \code{group}) is
@@ -39,7 +39,10 @@ Cook's distance of an observation (or of a group of observations, \code{group}) 
 and \code{aov} models and single observations this is
 the exact closed form of \code{stats::cooks.distance()}. Other models are refitted for each deletion: exact also
 for \code{glm} (\code{stats::cooks.distance()} for a \code{glm} is a one-step approximation), and for
-mixed models and \code{gls} fitted by maximum likelihood (the REML criterion changes with the fixed effects).
+mixed models, \code{gls} and \code{mmrm} fitted by maximum likelihood (the REML criterion changes with the fixed
+effects). For repeated measures (\code{gls}, \code{mmrm}) delete whole subjects: \code{group = "subject"}.
+(By visit, \code{mmrm} fits with correlations by lag, such as \code{ar1h} or \code{toep}, have no distance for a visit
+in the middle: without it the lags would change.)
 For GEE fits (\code{geepack::geeglm}) \eqn{V} is the model-based covariance (Preisser
 and Qaqish 1996): the robust one is singular, or nearly, with few clusters.
 A deletion that leaves a coefficient without data gives \code{NA}. Refitting a generalized linear mixed model

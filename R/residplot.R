@@ -53,8 +53,9 @@
 #'   0/1 response (also a two-level factor), the observed proportion against the mean fitted probability in tenths of
 #'   the fitted values (calibration).
 #' }
-#' Residuals: standardized for \code{lm} (\code{rstandard()}), normalized for \code{gls}, \code{lme} and
-#' \code{dwreml} (the correlation structure removed, in the order of the data), scaled by the residual standard
+#' Residuals: standardized for \code{lm} (\code{rstandard()}), normalized for \code{gls}, \code{lme},
+#' \code{dwreml} and \code{mmrm} (the correlation structure removed, in the order of the data; \code{mmrm}: of the
+#' visits), scaled by the residual standard
 #' deviation for \code{lmer}. For Poisson, binomial and negative binomial models (\code{glm}, \code{glmer},
 #' \code{glmmTMB}, \code{gam}) randomized quantile residuals (Dunn and Smyth, 1996): exactly normal when the model is
 #' right, so plots 1 and 2 are read as for a normal model
@@ -193,7 +194,9 @@ pm_resid_data.aovlist <- function(model) {
 #' @exportS3Method NULL
 pm_resid_data.default <- function(model) {
   qfam <- pm_qresid_family(model)
-  fitted_r <- as.vector(stats::fitted(model))
+  # (a gam of several linear predictors, gaulss: the first column is the mean)
+  first <- function(v) as.vector(if (is.matrix(v) && ncol(v) > 1) v[, 1] else v)
+  fitted_r <- first(stats::fitted(model))
   if (!length(fitted_r) || is.null(tryCatch(stats::residuals(model), error = function(e) NULL))) {
     stop("residplot() and pm_check() need fitted() and residuals() for a ", class(model)[1], " model (methods of ",
          "those generics; see ?pm_coef).", call. = FALSE)
@@ -210,7 +213,7 @@ pm_resid_data.default <- function(model) {
   kind <- pm_resid_kind(model)
   glmlike <- kind$glmlike
   rlab <- kind$rlab
-  x <- if (glmlike) as.vector(pm_link_predict(model)) else fitted_r
+  x <- if (glmlike) first(pm_link_predict(model)) else fitted_r
   structure(data.frame(label = pm_resid_labels(r, attr(observed, "rows")), x = x, resid = as.vector(r), fitted = fitted_r,
                        observed = as.vector(observed)),
             xlab = if (glmlike) "Linear predictor" else "Fitted values", rlab = rlab, olab = attr(observed, "label"))
@@ -233,6 +236,8 @@ pm_resid_kind.glmmTMB <- function(model) {
 pm_resid_kind.lme <- function(model) list(glmlike = FALSE, rlab = "Normalized residuals")
 #' @exportS3Method NULL
 pm_resid_kind.gls <- pm_resid_kind.lme
+#' @exportS3Method NULL
+pm_resid_kind.mmrm <- pm_resid_kind.lme
 
 ## Point labels: the row names of the data the model was fitted to (pm_data(),
 ## rows with missing values dropped, so the labels are the original row
@@ -303,6 +308,11 @@ pm_link_predict <- function(model) {
   stats::predict(model)
 }
 
+## TRUE for fits whose Cook's distances stats::cooks.distance() gives in closed form
+pm_has_cook <- function(model) {
+  inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm", "rlm"))
+}
+
 ## The family for randomized quantile residuals, or NULL.
 pm_qresid_family <- function(model) {
   if (!inherits(model, c("glm", "glmerMod", "glmmTMB", "gam"))) return(NULL)
@@ -310,8 +320,68 @@ pm_qresid_family <- function(model) {
   # (GEE and survey fits estimate the dispersion of their counts: no Poisson distribution)
   if (fam == "poisson" && inherits(model, c("gee", "svyglm"))) return(NULL)
   if (fam %in% c("poisson", "binomial")) return(fam)
-  if (grepl("^Negative Binomial", fam) || identical(fam, "nbinom2")) return("negbin")
+  if (grepl("^Negative Binomial", fam) || fam %in% c("nbinom2", "nbinom1", "nbinom12")) return("negbin")
   NULL
+}
+
+## TRUE when the residuals 'd' (pm_resid_data()) are Pearson or deviance residuals of counts or proportions (or of a
+## family with a mass at 0 or 1): not normal under the right model, so no test of normality (pm_check()).
+pm_resid_discrete <- function(model, d) {
+  if (identical(attr(d, "rlab"), "Randomized quantile residuals")) return(FALSE)
+  if (inherits(model, c("hurdle", "zeroinfl"))) return(TRUE)
+  fam <- pm_health_family(model)
+  if (is.na(fam)) return(FALSE)
+  if (fam == "quasi") return(isTRUE(stats::family(model)$varfun %in% c("mu", "mu(1-mu)")))
+  grepl("pois|binom|negative|tweedie|ordbeta|^compois|^ziP|^bell$|^twlss|^ordered cat", fam, ignore.case = TRUE)
+}
+
+## The probability, under the fitted mean and variance, of a count or proportion as far from its mean as each one
+## observed: to flag an outlier where the normal limit of 3 does not hold (pm_check(); dev/sim-classes-3/outlier-flag.R:
+## flagged in 0-4% of data sets without one, up to 11% when the variance function of the fit is wrong too, the normal
+## rule in up to 76%). Above the mean the tail of a gamma distribution with that mean and variance (heavier than the
+## Poisson's and binomial's), or Markov's bound for the smallest counts; below it the normal tail (the lower tail of a
+## right-skewed distribution is lighter), for proportions the same by failures. The variance without the observation
+## itself: a wild value inflates the estimated dispersion and would hide itself. NULL when the response is no such
+## number.
+pm_resid_tail <- function(model, d) {
+  y <- d$observed
+  mu <- d$fitted
+  r <- if (inherits(model, c("glm", "gam")) && !inherits(model, "gee")) {
+    tryCatch(as.vector(stats::residuals(model, type = "pearson")), error = function(e) NULL)
+  } else d$resid
+  ok <- is.finite(y) & is.finite(mu) & y >= 0 & mu > 0
+  if (length(r) != length(y) || !all(ok[is.finite(d$resid)]) || grepl("^ordered cat", pm_health_family(model), TRUE)) {
+    return(NULL)
+  }
+  prop <- grepl("binomial", pm_health_family(model)) && all(y <= 1, na.rm = TRUE)
+  if (prop && all(y %in% c(0, 1, NA))) return(NULL)                     # (0/1 data have no outliers of this kind)
+  n <- sum(is.finite(r))
+  s2 <- sum(r^2, na.rm = TRUE) / n
+  z2 <- pmin(r^2 / s2, n * (1 - 1e-6))
+  v <- ((y - mu) / r)^2 * s2 * (n - z2) / (n - 1)
+  trials <- if (prop) tryCatch(as.vector(stats::weights(model)), error = function(e) NULL)
+  upper <- function(y, mu) {
+    x <- y * mu / v
+    p <- stats::pgamma(x, shape = mu^2 / v, lower.tail = FALSE)
+    if (length(trials) == length(y)) {                    # (proportions of known trials: the beta distribution instead)
+      s <- mu * (1 - mu) / v - 1
+      b <- is.finite(s) & s > 0
+      p[b] <- stats::pbeta(y - 1 / (2 * trials), mu * s, (1 - mu) * s, lower.tail = FALSE)[b]
+    }
+    ifelse(x < 2, pmin(1, mu / y), p)
+  }
+  p <- ifelse(y > mu, upper(y, mu), if (prop) upper(1 - y, 1 - mu) else stats::pnorm((y - mu) / sqrt(v)))
+  p[!is.finite(p)] <- 1                                                 # (y = mu)
+  p
+}
+
+## The size (theta) of a negative binomial fit of glm(), glm.nb(), glmer() or gam(), estimated or given
+pm_nb_theta <- function(model) {
+  if (inherits(model, "merMod")) return(lme4::getME(model, "glmer.nb.theta"))
+  get_theta <- model$family$getTheta
+  if (is.function(get_theta)) return(if (length(formals(get_theta))) get_theta(TRUE) else get_theta())     # (gam)
+  if (!is.null(model$theta)) return(model$theta)
+  environment(model$family$variance)$.Theta                             # (MASS::negative.binomial(theta))
 }
 
 ## Randomized quantile residuals (Dunn and Smyth 1996), with a fixed seed.
@@ -321,11 +391,17 @@ pm_qresid <- function(model, fam, mu) {
     on.exit(assign(".Random.seed", seed, envir = globalenv()))
   } else on.exit(rm(".Random.seed", envir = globalenv()))
   set.seed(20261114)
+  p0 <- 0                                                     # (structural zeros)
   if (inherits(model, "glmmTMB")) {
-    # (as fitted: successes and trials, also of a proportion with the trials as weights)
-    dat <- model$obj$env$data
-    y <- as.vector(dat$yobs)
-    n <- if (fam == "binomial" && length(dat$size)) as.vector(dat$size) else rep(1, length(y))
+    # (as fitted: successes and trials, also of a proportion with the trials as weights; the mean and dispersion of
+    # each row in the conditional model, without the structural zeros that are in fitted())
+    mo <- pm_tmb_moments(model)
+    y <- as.vector(model$obj$env$data$yobs)
+    n <- mo$size
+    mu <- mo$mu
+    if (!identical(deparse1(model$modelInfo$allForm$ziformula), "~0")) {
+      p0 <- as.vector(stats::predict(model, type = "zprob"))
+    }
   } else {
     y <- if (inherits(model, "merMod")) lme4::getME(model, "y") else model$y
     n <- stats::weights(model)
@@ -337,9 +413,13 @@ pm_qresid <- function(model, fam, mu) {
   } else if (fam == "binomial") {
     a <- stats::pbinom(y - 1, n, mu); b <- stats::pbinom(y, n, mu)
   } else {
-    theta <- if (inherits(model, "glmmTMB")) stats::sigma(model) else if (inherits(model, "merMod"))
-      lme4::getME(model, "glmer.nb.theta") else model$theta
+    # (size of the negative binomial: variance mu + mu^2 / size, whatever the parametrisation)
+    theta <- if (inherits(model, "glmmTMB")) mu^2 / (mo$resvar * n * mo$mu_eta^2 * mo$w - mu) else pm_nb_theta(model)
     a <- stats::pnbinom(y - 1, size = theta, mu = mu); b <- stats::pnbinom(y, size = theta, mu = mu)
+  }
+  if (any(p0 > 0)) {
+    a <- ifelse(y > 0, p0 + (1 - p0) * a, 0)
+    b <- p0 + (1 - p0) * b
   }
   u <- a + (b - a) * stats::runif(length(y))
   stats::qnorm(pmin(pmax(u, 1e-12), 1 - 1e-12))
@@ -497,7 +577,7 @@ pm_resid_plots <- function(model, d, re, nlab, tooltip = FALSE, dense = "auto") 
   }
 
   # 4. Cook's distances (lm, aov, glm) / calibration (0/1 response) / fitted vs observed
-  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm"))) {
+  if (pm_has_cook(model)) {
     cd <- data.frame(case = seq_len(nrow(d)), cook = as.vector(stats::cooks.distance(model)), label = d$label)
     p4 <- ggplot2::ggplot() +
       ggplot2::geom_segment(ggplot2::aes(x = .data$case, xend = .data$case, y = 0, yend = .data$cook), data = cd,

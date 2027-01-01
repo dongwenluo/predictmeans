@@ -24,7 +24,7 @@ pm_fl_design <- function(model) UseMethod("pm_fl_design")
 
 #' @exportS3Method NULL
 pm_fl_design.default <- function(model) {
-  stop("method = \"freedman-lane\" is available for lm, aov, glm, lme, gls, lmer, glmer and glmmTMB models.",
+  stop("method = \"freedman-lane\" is available for lm, aov, glm, lme, gls, mmrm, lmer, glmer and glmmTMB models.",
        call. = FALSE)
 }
 
@@ -191,7 +191,7 @@ pm_fl_design.lme <- function(model) {
 pm_fl_design.gls <- pm_fl_design.lme
 
 pm_perm_fl <- function(model, nperm, type, exact, seed, perms = NULL, refit = FALSE, ncore = 1) {
-  if (refit && inherits(model, c("lmerMod", "lme", "gls", "glmerMod", "glmmTMB"))) {
+  if (refit && inherits(model, c("lmerMod", "lme", "gls", "mmrm", "glmerMod", "glmmTMB"))) {
     return(pm_perm_fl_refit(model, nperm, type, exact, seed, perms, ncore))
   }
   des <- pm_fl_design(model)
@@ -290,10 +290,15 @@ pm_perm_fl <- function(model, nperm, type, exact, seed, perms = NULL, refit = FA
   Tm[cf, ] <- sqrt(pmax(Tm[cf, ], 0))
   perm$stats <- pm_perm_statset(model, obs, Tm, pval, vapply(tests, `[[`, numeric(1), "df"),
                                 ifelse(cf, "t", "F"), Ls, df_res, n)
-  pm_permmodels_result(list(permlist = NULL, COEFFICENTS = COEF, ANOVA = ANOVA, perm = perm),
-                       paste("Note: Perm_p_value of t test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
-                       paste("Note: Perm_p_value of F test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
-                       nperm = nperm, exact = exact, model = model)
+  out <- pm_permmodels_result(
+    list(permlist = NULL, COEFFICENTS = COEF, ANOVA = ANOVA, perm = perm),
+    paste("Note: Perm_p_value of t test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
+    paste("Note: Perm_p_value of F test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
+    nperm = nperm, exact = exact, model = model)
+  if (!inherits(model, "mmrm")) return(out)
+  q <- vapply(tests[!cf], `[[`, 0, "df")
+  k <- mapply(function(term, q) pm_mm_k_term(model, term, q), names(q), q)
+  pm_add_advice(out, pm_advice_mmrm_joint(model, q, k, fixed = TRUE))                                # (R/advice.R)
 }
 
 ## Columns of a (whitened) design: a set of them, or their combinations X N (the design of a hypothesis).

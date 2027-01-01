@@ -127,6 +127,8 @@ pm_same_pairs <- local({
       glmmTMB::glmmTMB(cnt ~ A * x + B + (1 | Blk), d, poisson), "glmmTMB")
   add("weights 1 semireg", semireg(y ~ A + s(x, k = 5) + (1 | Blk), d, weights = one),
       semireg(y ~ A + s(x, k = 5) + (1 | Blk), d))
+  add("weights 1 mmrm", mmrm::mmrm(y ~ A * x + B + ar1(visit | subj), data = d, weights = d$one),
+      mmrm::mmrm(y ~ A * x + B + ar1(visit | subj), data = d), "mmrm")
   add("weights 1 gam", mgcv::gam(y ~ A * x + B, data = d, weights = one), mgcv::gam(y ~ A * x + B, data = d))
   # weights and offset as columns, or as vectors outside the data (the equation shows their names)
   add("outside lmer", lme4::lmer(y ~ A + x + (1 | Blk), d, weights = w, offset = o),

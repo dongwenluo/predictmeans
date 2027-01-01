@@ -366,3 +366,20 @@ Run on 2026-12-01: results page `survival-bayes-results-2026-12-01.pdf`; its pos
 the brms fits (b): LIFEREG log time ratios within 0.005, PHREG hazard ratios within 1.1%, PROC MCMC time ratios,
 S(t) and medians within 4.5% (its intercept and age coefficient mixed poorly: ESS 14 and 15 of 4000). The CSV files
 of the draws were not uploaded, so the same-draws check (a) is still open.
+
+## mmrm-varcomp.sas (run 2027-01-01: agrees)
+
+PROC MIXED check of `varcomp()`, `R2_model()`, `CookD()` and the normalized residuals of `mmrm` fits
+(`R/mmrm-parts.R`), run by the maintainer in SAS OnDemand on 2027-01-01, every model converged. Results page as text:
+`sas-results-2027-01-01-mmrm.txt`; `parse-sas-mmrm.py` makes `tests/testthat/_data/sas/proc-mixed-mmrm.csv.gz` from it;
+test `test-sas-mmrm.R`. Agreement: parameters 4e-5, SEs 2e-5, R2 1e-8, residuals 2e-7 with `optimizer = "nlminb"`, Cook's
+distances 3e-4 (1e-6 absolute); with mmrm's default optimiser up to 2e-3 (`dev/review-mmrm.md`). Data: `mmrm::fev_data` (537 values of 197 patients at 4 visits, inline). Written by
+`mmrm-varcomp-export.R`, which also writes the values of predictmeans, `mmrm-varcomp-predictmeans.csv`. For SAS
+OnDemand: paste, run, save the Results window and upload it (nothing is written to the server).
+
+- Part 1: TYPE= UN, CSH, ARH(1), AR(1), TOEPH, ANTE(1), SP(POW), CS and TOEP, and ARH(1) with GROUP=arm: covariance
+  parameters with SEs (`COVTEST CL ASYCOV`). The limits of covariances and correlations differ by definition (SAS:
+  estimate +- z SE; `varcomp()`: Fisher z). CS and TOEP: SAS writes covariances and a residual variance.
+- Part 2: Cook's distance by patient, ML, the covariance estimated again (`INFLUENCE(EFFECT= ITER=)`).
+- Part 3: scaled residuals (`VCIRY`) against `residuals(fit, type = "normalized")`.
+- Part 4: Piepho's R2 from SAS's own estimates in PROC IML.

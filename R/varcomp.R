@@ -6,7 +6,8 @@
 #' of \code{lmer}, \code{lme} and \code{glmmTMB} models (also with correlation and variance structures, such as
 #' \code{ar1()} terms, and random slopes), those of \code{dwreml} models (ASReml-R syntax; see \sQuote{dwreml fits}),
 #' the random-effect (co)variances of \code{glmer} models, the
-#' correlation and variance-function parameters of \code{gls} and \code{lme} models, the stratum variance components of
+#' correlation and variance-function parameters of \code{gls} and \code{lme} models, the within-subject covariance of
+#' \code{mmrm} fits (see \sQuote{mmrm fits}), the stratum variance components of
 #' \code{aov} models with \code{Error()},
 #' the smoothing variance components of \code{mgcv::gam} models and \code{\link{semireg}} fits, and the error term
 #' of \code{lm}, \code{aov} and \code{glm} models (residual variance, dispersion, or the negative binomial
@@ -106,13 +107,27 @@
 #' known, a fixed one (also \code{dispersion =}) has SE 0, and parameters tied by \code{vcm} have no SE.
 #' For \code{chol()} the variances differ from the \code{component} column of dwreml's \code{summary()} (1.0.95),
 #' which holds elements of the Cholesky factor.
+#' @section mmrm fits:
+#' The covariance of the visits of one subject, in the terms of its structure:
+#' \itemize{
+#'   \item \code{us()}: every variance (\code{USUBJID.VIS1}) and covariance (\code{USUBJID.VIS2.VIS1}), as SAS
+#'     \code{TYPE=UN}.
+#'   \item \code{cs()}, \code{ar1()}, \code{toep()}, \code{ad()}: the variance (\code{USUBJID.var}) and the correlations:
+#'     one (\code{cor.USUBJID}), by lag (\code{cor.USUBJID.lag2}), or of adjacent visits
+#'     (\code{cor.USUBJID.VIS1.VIS2}). The heterogeneous forms (\code{csh()}, \code{ar1h()}, \code{toeph()},
+#'     \code{adh()}) have one variance per visit.
+#'   \item \code{sp_exp()}, \code{sp_gau()}: the variance and the correlation at distance 1.
+#'   \item A covariance per group (\code{us(visit | arm/id)}): the rows of each group (\code{TRT:USUBJID.VIS1}).
+#' }
+#' With weights these are the (co)variances at weight 1. A covariance or a correlation can be negative.
 #' @details
 #' Standard errors are from the observed information of the variance parameters (the inverse Hessian of the
 #' REML, or ML, deviance at the estimates, as SAS PROC MIXED and the Kenward-Roger df of predictmeans), carried to
 #' the variance components by the delta method: \code{lmer} from the deviance in (theta, sigma), \code{glmer} from
 #' the Hessian lme4 stores for (theta, beta) (\code{nAGQ = 0} fits: the deviance in theta), \code{lme} and
 #' \code{gls} from the REML (ML) log-likelihood in their unconstrained \code{modelStruct} parameters (any
-#' \code{pdMat}, \code{corStruct} and \code{varFunc}), \code{glmmTMB} from \code{vcov(full = TRUE)}.
+#' \code{pdMat}, \code{corStruct} and \code{varFunc}), \code{mmrm} from the fit's own covariance of its variance
+#' parameters, \code{glmmTMB} from \code{vcov(full = TRUE)}.
 #'
 #' GEE (\code{geepack::geeglm}, \code{gee::gee}) and survey (\code{survey::svyglm}) fits: the dispersion of the
 #' fit's own summary, with its robust or design-based SE.
@@ -261,8 +276,8 @@ pm_varcomp_fit <- function(model, ci, level, ci_method, information) {
 pm_vc_by_class <- function(model, ci, level, information) UseMethod("pm_vc_by_class")
 #' @exportS3Method NULL
 pm_vc_by_class.default <- function(model, ci, level, information) {
-  stop("varcomp() handles lm, aov (also with Error()), glm, gls, lme, lmer, glmer, glmmTMB, gam, semireg and dwreml ",
-       "models.", call. = FALSE)
+  stop("varcomp() handles lm, aov (also with Error()), glm, gls, lme, mmrm, lmer, glmer, glmmTMB, gam, semireg and ",
+       "dwreml models.", call. = FALSE)
 }
 #' @exportS3Method NULL
 pm_vc_by_class.mlm <- pm_vc_by_class.default

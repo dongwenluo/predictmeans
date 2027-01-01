@@ -618,6 +618,10 @@ pm_unpad <- function(model, unscale = TRUE) {
   } else if (!isS4(model) && is.list(model)) {
     model <- pm_tmb_name_smooths(model)                      # (glmmTMB's own s(): R/foreign.R)
     if (inherits(model, "glmmTMB")) model <- pm_tmb_rescale(model)         # (raw years, large units: R/glmm-vcov.R)
+    if (inherits(model, "clmm")) model <- pm_clmm_link(model)              # (the link it fitted: R/ordinal-engines.R)
+    if (pm_tmb_is_ordinal(model)) class(model) <- union(class(model), "pm_tmb_ord")
+    if (inherits(model, "glmmPQL")) model <- pm_pql_working(model)         # (the working lme fit: R/adapter-pql.R)
+    if (inherits(model, "mmrm")) pm_mm_check(model)                        # (offsets: R/mmrm-parts.R)
     if (inherits(model$na.action, "exclude")) class(model$na.action) <- "omit"
     for (nm in intersect(c("model", "frame"), names(model))) {
       if (inherits(attr(model[[nm]], "na.action"), "exclude")) model[[nm]] <- om(model[[nm]])
@@ -781,6 +785,7 @@ pm_fit_nrow <- function(model) {
 pm_attach_fit_rows <- function(model, data) {
   if (inherits(model, "MCMCglmm") && is.data.frame(data)) attr(model, "pm_data") <- data
   if (!inherits(model, c("lme", "gls"))) return(model)
+  if (inherits(model, "glmmPQL")) model <- pm_pql_working(model)
   d <- tryCatch(pm_get_data(model, data), error = function(e) if (inherits(e, "pm_data_mismatch")) stop(e) else NULL)
   if (is.data.frame(d)) {
     attr(model, "pm_data") <- structure(d, pm_rows = TRUE, pm_input = data)
@@ -810,7 +815,8 @@ pm_check_nlme_data <- function(d, model) {
       mf <- stats::model.frame(stats::delete.response(tt), d, na.action = stats::na.pass)
       stats::model.matrix(stats::delete.response(tt), mf, contrasts.arg = pm_contrasts_in(model$contrasts, mf))
     }, error = function(e) NULL)
-    y <- tryCatch(eval(attr(tt, "variables")[[attr(tt, "response") + 1]], d, env), error = function(e) NULL)
+    y <- if (inherits(model, "pm_pql")) d$zz else                        # (its working response: R/adapter-pql.R)
+      tryCatch(eval(attr(tt, "variables")[[attr(tt, "response") + 1]], d, env), error = function(e) NULL)
     tol <- 1e-8 * max(abs(f0), abs(f0 + r0), na.rm = TRUE)              # (of the response's size, whatever its units)
     if (!is.null(X)) {
       if (!all(names(b) %in% colnames(X))) {

@@ -35,7 +35,8 @@
 #' \item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). \code{dwreml}
 #'   fits: tests among effects that are independent with one variance, e.g. the genotypes at each site for
 #'   \code{us(Site):Geno} (the smallest p-value, Holm-adjusted); none for effects the model correlates
-#'   (\code{vm(Geno, K)}, AR(1)): see their Q-Q plot.}
+#'   (\code{vm(Geno, K)}, AR(1)): see their Q-Q plot. Not for the Pearson or deviance residuals of counts and
+#'   proportions (quasi, GEE and \code{glmmPQL} fits), which are not normal under the right model.}
 #' \item{Transformation of the response}{(\code{lm} and \code{aov} with a positive response that is not
 #'   transformed in the formula) the Box-Cox power the residuals favour: the profile likelihood estimate of
 #'   \eqn{\lambda} and its 95\% interval (Box and Cox, 1964; as \code{MASS::boxcox()}). Worth a look when the
@@ -60,7 +61,10 @@
 #' \item{Collinearity}{(models of main effects only) the generalized variance inflation factor of each term,
 #'   \eqn{GVIF^{1/(2 df)}} (Fox and Monette, 1992); above \eqn{\sqrt{10}} is worth a look.}
 #' \item{Random-effect levels}{a grouping factor with fewer than 5 levels: its variance is poorly estimated.}
-#' \item{Interaction}{the Type III test of each interaction term (as \code{permmodels(type = "III")}).}
+#' \item{Interaction}{the Type III test of each interaction term (as \code{permmodels(type = "III")}); for classes
+#'   without such a table (\code{gam}, \code{rq}, \code{MASS::rlm}, ...) a Wald test of the same hypothesis. With
+#'   a covariate in a higher interaction (\code{A*B*x}) the test of \code{A:B} is at 0 of the covariate, as in every
+#'   Type III table: centre the covariate for a test at its mean.}
 #' \item{Straight line}{for a factor with numeric levels and at least three of them: the joint test of the
 #'   polynomial contrasts above the linear one (with the actual spacing of the levels), from \code{\link{pm_joint}}.}
 #' }
@@ -150,8 +154,15 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   # for normal residuals (p < 0.01; the largest: Bonferroni over n)
   pmax_r <- if (n) 1 - (1 - 2 * stats::pnorm(-max(abs(r[ok]))))^n else 1
   p_count <- stats::ppois(length(big) - 1, expct, lower.tail = FALSE)
+  # (Pearson residuals of counts are not normal: by the skewed tail of each observation, R/residplot.R)
+  discrete <- pm_resid_discrete(model, d)
+  if (discrete) {
+    tail_p <- pm_resid_tail(model, d)
+    pmax_r <- if (is.null(tail_p)) 1 else 1 - (1 - min(tail_p[ok]))^n
+    p_count <- 1
+  }
   add("Residuals", "Outliers (|residual| > 3)",
-      paste0(length(big), " of ", n, " (expected ", format(round(expct, 1), nsmall = 1), ")",
+      paste0(length(big), " of ", n, if (!discrete) paste0(" (expected ", format(round(expct, 1), nsmall = 1), ")"),
              if (length(shown)) paste0(": ", paste0(d$label[shown], " (", round(r[shown], 1), ")", collapse = ", ")),
              if (length(ord) > 3) ", ..."),
       note = if (length(big)) "Check these observations (data entry, unusual units) before anything else." else "",
@@ -170,7 +181,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
 
   ## influence (models with closed-form Cook's distances)
-  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm"))) {
+  if (pm_has_cook(model)) {                                              # (R/residplot.R)
     cd <- quiet(stats::cooks.distance(model))
     i <- which.max(cd)
     add("Residuals", "Influence (Cook's distance)", paste0("largest ", round(cd[i], 3), " (", d$label[i], ")"),
@@ -179,7 +190,11 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
 
   ## normality of the residuals and of the random effects
-  if (n >= 3) {
+  if (discrete) {
+    add("Residuals", "Normality of residuals", "not tested", info = TRUE,
+        note = paste("These residuals of counts or proportions are not normal even when the model is right; judge the",
+                     "distribution by the dispersion and the zeros."))
+  } else if (n >= 3) {
     sw <- pm_check_shapiro(r[ok])
     add("Residuals", paste0("Normality of residuals", if (identical(attr(d, "rlab"), "Randomized quantile residuals"))
       " (quantile)" else ""), "Shapiro-Wilk", sw,
@@ -344,13 +359,18 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   if (length(inter)) {
     test <- if (inherits(model, c("lmerMod", "lm", "dwreml")) && !inherits(model, "glm")) "F" else
       if (inherits(model, "glm")) "LR" else "Chisq"
-    a <- tryCatch(say(pm_anova(model, "III", test)), error = function(e) NULL)
+    # (rlm: the F tests of its lm part are not robust)
+    a <- if (!inherits(model, "rlm")) tryCatch(say(pm_anova(model, "III", test)), error = function(e) NULL)
     pcol <- if (!is.null(a)) grep("^Pr", colnames(a), value = TRUE)[1]
     for (it in inter) {
       p <- if (!is.null(a) && it %in% rownames(a)) a[it, pcol] else NA_real_
-      add("Terms", paste0("Interaction: ", it), if (is.na(p)) "Type III test not available" else "Type III test", p,
-          info = is.na(p),
-          note = if (is.na(p)) "No test: the term has no estimable effect of its own, or the test failed." else
+      how <- "Type III test"
+      if (is.na(p)) {
+        p <- tryCatch(say(pm_check_interaction(model, it)), error = function(e) NA_real_)
+        how <- if (is.na(p)) "no test for this fit" else "Type III test, Wald"
+      }
+      add("Terms", paste0("Interaction: ", it), how, p, info = is.na(p),
+          note = if (is.na(p)) "No test: nothing of the term can be estimated, or the class gives no covariance." else
             if (p < 0.05) paste("The effect of one factor depends on the other: compare",
                                                           "the levels of one within each level of the other (atvar",
                                                           "or pm_joint(by = ...)).")
@@ -488,6 +508,23 @@ pm_check_numeric_factors <- function(model, tl, frame) {
     lev <- levels(factor(frame[[v]]))
     length(lev) >= 3 && !anyNA(suppressWarnings(as.numeric(lev)))
   }, logical(1))]
+}
+
+## The p-value of an interaction for classes without a table of pm_anova() (gam, rq, MixMod, rlm, ...): the Type III
+## hypothesis of pm_anova_hyps(), the same for every class, by a Wald test with the df of pm_inference(). NA without
+## one.
+pm_check_interaction <- function(model, term) {
+  model <- pm_means_model(model)
+  inf <- pm_inference(model)
+  b <- inf$mp$coef
+  # (a gam: its coefficients without those of the smooths, of the first linear predictor)
+  nm <- names(b)[seq_len(if (inherits(model, c("gam", "scam"))) model$nsdf[1] else length(b))]
+  tt <- stats::delete.response(pm_fixed_only_terms(model))
+  H <- pm_type3_hyp(pm_type3_map(model, nm), match(term, labels(tt)))
+  if (!NROW(H)) return(NA_real_)
+  L <- matrix(0, nrow(H), length(b), dimnames = list(NULL, names(b)))
+  L[, nm] <- H
+  unname(inf$ftest(L, term)[4])
 }
 
 ## The contrasts of the means at the numeric levels that are 0 for a straight line: the polynomial ones above the

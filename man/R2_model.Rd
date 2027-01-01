@@ -9,7 +9,7 @@ R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
 \arguments{
 \item{model}{A model of any class \code{\link{predictmeans}} handles: \code{lm}, \code{aov} (also with
 \code{Error()}), \code{glm}, \code{gls}, \code{lme}, \code{lmer}, \code{glmer}, \code{glmmTMB}, \code{gam},
-\code{\link{semireg}} or \code{dwreml} fit.}
+\code{mmrm}, \code{\link{semireg}} or \code{dwreml} fit.}
 
 \item{method}{\code{"piepho"} (every class) or \code{"nakagawa"} (\code{lmer}, \code{glmer}, \code{glmmTMB},
 \code{lme} and \code{dwreml}; with a variance or correlation structure in \code{lme} and \code{dwreml} the
@@ -39,12 +39,15 @@ mean of \eqn{z_i' \Sigma z_i} over the observations.
 \details{
 Piepho's R-squared is one definition for every class: the variance of the fixed part of the model (less the bias from
 estimating the coefficients) and of the random effects, as shares of the average variance of the data. For models
-without random effects (\code{lm}, \code{aov}, \code{glm}, \code{gls}) \code{Total} equals \code{Fixed} and
+without random effects (\code{lm}, \code{aov}, \code{glm}, \code{gls}, \code{mmrm}) \code{Total} equals \code{Fixed} and
 \code{Random} is 0; for \code{lm} and \code{aov} it is the usual adjusted R-squared. \code{glm} models are
-measured on the link scale (working variances; the latent distribution for a binary response); \code{gls} and
+measured on the link scale (working variances; the latent distribution for a binary response); \code{gls},
+\code{mmrm} and
 \code{lme} models with any correlation and variance structure; \code{aov} models with \code{Error()} from the
 stratum variance components of \code{\link{varcomp}}. In \code{gam} models the smooths are part of the fixed share,
 except random-effect smooths (\code{bs = "re"}).
+\code{glmmTMB} fits: of the conditional model (zero inflation is left out, and a truncated count family is taken as
+the count it truncates); the residual variance is that of the family on the scale of the linear predictor.
 
 \code{dwreml} models (ASReml-R syntax): any random and residual structure, by both methods. The components are the
 random terms as written (\code{rr(Site, 1):Geno} and \code{diag(Site):Geno} apart), with the intercept and slopes of

@@ -11,7 +11,10 @@
 #' @exportS3Method pm_coef mmrm
 pm_coef.mmrm <- function(model, ...) stats::coef(model, complete = TRUE)
 #' @exportS3Method pm_vcov mmrm
-pm_vcov.mmrm <- function(model, ...) as.matrix(stats::vcov(model))
+pm_vcov.mmrm <- function(model, ...) {
+  if (isTRUE(model$pm_unadjusted)) model$vcov <- "Asymptotic"      # (resampling: pm_mm_unadjusted(), R/mmrm-parts.R)
+  as.matrix(stats::vcov(model))
+}
 #' @exportS3Method pm_contrasts mmrm
 pm_contrasts.mmrm <- function(model, ...) {
   ctr <- attr(mmrm::component(model, "x_matrix"), "contrasts")

@@ -53,3 +53,8 @@ three variances with their SEs, the nine curve values of the observed cells at x
 a:u - b:u (the common cell B = u). Test: `test-semipred-sas.R` (variances 1e-3, estimates 1e-3, SEs 2e-3: GLIMMIX's
 SEs include the smoothing-parameter uncertainty, as semipred()'s default for a generalized fit; conditional SEs
 are 3-5% smaller). An earlier example with variances at the boundary was not comparable.
+
+`proc-mixed-mmrm.csv.gz`: PROC MIXED on `mmrm::fev_data` (`dev/sas/mmrm-varcomp.sas`), run by the maintainer in SAS
+OnDemand for Academics on 2027-01-01 (Results window saved as PDF, full precision): covariance parameters of ten
+structures with SEs, limits and their asymptotic covariance, Cook's distance of each patient (ML, iterative), scaled
+residuals, and Piepho's R2 computed in PROC IML. Test: `test-sas-mmrm.R`.

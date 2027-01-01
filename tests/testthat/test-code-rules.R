@@ -23,17 +23,19 @@ code_rules <- list(
                 "pm_lmer_type1", "pm_lmer_varpar_exact", "pm_lmm_parts.default", "pm_lmm_parts.lmerMod",
                 "pm_nlme_reml", "pm_r2_parts.glm", "pm_r2_parts.lm", "pm_r2_parts.lme", "pm_satt_parts", "pm_sr_kr",
                 "pm_surv_aft", "pm_svy_margins", "pm_vcov_gam_default", "pm_vcov_kr", "pm_vcov_kr_nlme",
-                "pm_vcov.betareg", "pm_vcov.coxme", "pm_vcov.mmrm", "pm_vcov.survreg",
+                "pm_vcov.betareg", "pm_vcov.pm_pql", "pm_vcov.coxme", "pm_vcov.mmrm", "pm_vcov.survreg",
                 # (a check of the engine's own report, of the default methods, and results of predictmeans)
                 "pm_fit_health_", "pm_fb_default_ok", "pm_contrastmeans_result", "pm_joint_result"),
        why = "the fit's own SEs of glmer, glmmTMB, polr, multinom and clmm can be wrong (R/glmm-vcov.R): pm_vcov()"),
+  list(calls = "glmmTMB::family_params", only = c("pm_tmb_moments", "pm_tmb_var_t", "pm_eq_parts.glmmTMB"),
+       why = "the variance of a glmmTMB family is written once: pm_tmb_moments()"),
   list(calls = "TMB::sdreport", only = "pm_tmb_joint",
        why = "its Hessian is wrong with a covariate far from 0: pm_tmb_joint(), pm_tmb_rescale()"),
   list(calls = c("lme4::isSingular", "isSingular"), only = character(0),
        why = "a variance is zero beside the residual one, in any units: pm_re_zero()"),
   list(calls = "lme4::VarCorr",
-       only = c("pm_mer_varcorr", "pm_h2_components", "pm_sr_block_vars", "pm_sr_smooth_tests", "pm_sr_other_vc",
-                "VarCorr.semireg"),
+       only = c("pm_mer_varcorr", "pm_mer_scale", "pm_h2_components", "pm_sr_block_vars", "pm_sr_smooth_tests",
+                "pm_sr_other_vc", "VarCorr.semireg"),
        why = "structured terms need pm_mer_varcorr(); the others read random intercepts and smooth variances only"),
   list(calls = c("stats::p.adjust", "stats::ptukey", "stats::qtukey", "p.adjust", "ptukey", "qtukey"),
        only = c("pm_adjust_p", "pm_adjust_crit", "pm_adjust_trials", "pm_check"),
@@ -47,6 +49,10 @@ code_rules <- list(
        why = "parallel work gives the same numbers for any 'ncore': pm_perm_map(), pm_perm_mapper()"),
   list(calls = c("$Cinv", "$CinvFull"), only = character(0),
        why = "dwreml's Cinv is a partial inverse and CinvFull crashes R: pm_dw_eval()"),
+  list(calls = c("mmrm::fit_single_optimizer", "mmrm::refit_multiple_optimizers"), only = "pm_mm_refit",
+       why = "refits of mmrm fits keep the rows, weights and covariance of the fit: pm_mm_refit() (R/mmrm-parts.R)"),
+  list(calls = "$tmb_object", only = c("pm_mm_cov", "pm_mm_theta_vcov"),
+       why = "tmb_object$fn() and $gr() change the fit (its normalized residuals): pm_mm_cov(), pm_mm_theta_vcov()"),
   list(calls = c("lme4::getReCovs", "$reCovs", "\"getReCovs\"", "\"reCovs\""), only = c("pm_mer_cov", "pm_mer_inside"),
        why = "the structure of lme4's terms is read by pm_mer_cov()"),
   list(calls = c("lmerTest::lmer", "pbkrtest::KRmodcomp", "pbkrtest::vcovAdj"), only = character(0),
@@ -114,6 +120,26 @@ test_that("no function goes around a rule that has one place in the code", {
   funs <- lapply(Filter(is.function, funs), calls_in)
   expect_gt(length(funs), 1000)
   expect_identical(paste(code_breaks(funs), collapse = "\n"), "")
+})
+
+test_that("every method of an exported generic is registered", {
+  # '@exportS3Method NULL' is for internal generics only: R CMD check --as-cran gives a NOTE for the others
+  ns <- asNamespace("predictmeans")
+  own <- Filter(function(f) is.function(ns[[f]]) && isTRUE(as.logical(utils::isS3stdGeneric(ns[[f]]))),
+                getNamespaceExports(ns))
+  funs <- Filter(function(f) is.function(ns[[f]]), ls(ns, all.names = TRUE))
+  known <- ls(ns[[".__S3MethodsTable__."]], all.names = TRUE)
+  expect_true("pm_vcov" %in% own)
+  missed <- unlist(lapply(own, function(g) setdiff(funs[startsWith(funs, paste0(g, "."))], known)))
+  expect_identical(as.character(missed), character(0))
+})
+
+test_that("no covariance is inverted only to be factored: pm_inv_chol()", {
+  ns <- asNamespace("predictmeans")
+  funs <- Filter(function(f) is.function(ns[[f]]), ls(ns, all.names = TRUE))
+  code <- function(f) gsub("[[:space:]]", "", paste(deparse(body(ns[[f]])), collapse = ""))
+  bad <- Filter(function(f) grepl("chol\\((base::)?solve\\(", code(f)), funs)
+  expect_identical(bad, character(0))
 })
 
 test_that("the check of the rules sees a call that goes around one", {

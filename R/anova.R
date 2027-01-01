@@ -423,6 +423,18 @@ pm_lmer_type1 <- function(model, ddf = "Kenward-Roger", basis = "design", parts 
   aT
 }
 
+## The upper triangular R with R'R = V^-1. V is not inverted: V = U U' with U upper triangular (Cholesky from the last
+## coefficient to the first), R = U^-1. With raw years as covariate chol(solve(V)) had sequential F values wrong by 0.7%
+## (1.2% on another machine), and with values near 20000 it stopped; this way the error is below 1e-4 there.
+pm_inv_chol <- function(V) {
+  V <- as.matrix(V)
+  r <- rev(seq_len(nrow(V)))
+  U <- t(chol(V[r, r, drop = FALSE]))[r, r, drop = FALSE]
+  R <- backsolve(U, diag(nrow(V)))
+  dimnames(R) <- dimnames(V)
+  R
+}
+
 ## Type I hypotheses from the GLS fit: with R the upper Cholesky factor of
 ## vcov^-1 (= X'V^-1X / sigma^2), (R b)[term k] are the sequential parts, so
 ## the rows of R for term k are its hypothesis. 'assign': term of each
@@ -430,7 +442,7 @@ pm_lmer_type1 <- function(model, ddf = "Kenward-Roger", basis = "design", parts 
 pm_type1_L_fitted <- function(V, assign, labs) {
   # (rows with a unit diagonal, as pm_type1_L(): with R V R' = I the eigen-directions, and so the Satterthwaite df,
   # were those of the rounding error)
-  R <- chol(solve(V))
+  R <- pm_inv_chol(V)
   R <- R/diag(R)
   dimnames(R) <- list(colnames(V), colnames(V))
   k <- sort(unique(assign[assign > 0]))
@@ -496,7 +508,8 @@ pm_type3_map <- function(model, coef_names, cells = FALSE) {
 ## The terms of the fixed effects: without the random terms (lmer) or the variables of the smooths (gam).
 pm_fixed_only_terms <- function(model) {
   if (inherits(model, "merMod")) return(stats::terms(model, fixed.only = TRUE))
-  if (inherits(model, "gam") && inherits(model$pterms, "terms")) return(model$pterms)
+  if (inherits(model, c("gam", "scam")) && inherits(model$pterms, "terms")) return(model$pterms)
+  if (inherits(model, "gam") && is.list(model$pterms)) return(model$pterms[[1]])       # (the first linear predictor)
   if (inherits(model, "dwreml")) return(pm_fixed_terms(model))
   stats::terms(model)
 }
@@ -506,7 +519,9 @@ pm_fixed_only_terms <- function(model) {
 pm_data_classes <- c("lme", "gls", "dwreml")
 pm_design_data <- function(model) {
   if (inherits(model, "dwreml")) return(pm_data(model))
-  if (inherits(model, pm_data_classes)) pm_get_data(model) else stats::model.frame(model)
+  if (inherits(model, pm_data_classes)) return(pm_get_data(model))
+  mf <- stats::model.frame(model)
+  if (is.data.frame(mf)) mf else pm_fit_rows(model)                  # (gee::gee())
 }
 pm_design_X <- function(model) {
   if (inherits(model, "dwreml")) return(pm_dw_base(model)$X)
@@ -1012,5 +1027,6 @@ print.pm_anova <- function(x, digits = getOption("predictmeans.digits", 4), ...)
 ## compare these F values. Other models: stats::anova().
 pm_anova_seq <- function(model, ...) {
   if (inherits(model, "merMod")) return(utils::getS3method("anova", "merMod", envir = asNamespace("lme4"))(model, ...))
+  if (inherits(model, "mmrm")) return(pm_mm_anova_seq(model))                                      # (R/mmrm-parts.R)
   stats::anova(model, ...)
 }
