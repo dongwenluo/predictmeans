@@ -5,35 +5,57 @@
 ## polr() and clmm() with more random terms are right: dev/review-classes-3.md, A12). The estimates and
 ## SEs are right for the link fitted, not for the one named.
 ## The link of such a fit is therefore the one that gives its fitted values; 'pm_link_asked' keeps the other for the
-## advice (clmm_link_swapped). The fit as it is when the named link gives them, or when they cannot be rebuilt.
+## advice (clmm_link_swapped), and 'pm_link_unknown' says that neither gives them or that they cannot be rebuilt (the
+## data of a fit with model = FALSE are gone or changed): then the class probabilities may be of the wrong link.
 pm_clmm_link <- function(model) {
   asked <- model$link
   other <- switch(asked, cloglog = "loglog", loglog = "cloglog", NULL)
-  if (is.null(other) || !is.null(model$pm_link_asked) || length(model$ST) != 1) return(model)
+  if (is.null(other) || !is.null(model$pm_link_asked) || isTRUE(model$pm_link_unknown) ||
+      length(model$ST) != 1 || length(model$ST[[1]]) != 1) {
+    return(model)
+  }
   off <- tryCatch({
-    X <- stats::model.matrix(stats::delete.response(model$terms), model$model, contrasts.arg = model$contrasts)
-    b <- model$beta[!is.na(model$beta)]
     bar <- pm_findbars(stats::formula(model))[[1]]
-    z <- stats::model.matrix(stats::as.formula(call("~", bar[[2]])), model$model)
+    dat <- mf <- model[["model"]]
+    if (is.null(mf)) {                                        # (model = FALSE: from the data of the call)
+      dat <- suppressWarnings(pm_fit_rows(model))
+      v <- intersect(all.vars(stats::formula(model)), names(dat))
+      dat <- dat[stats::complete.cases(dat[v]), , drop = FALSE]
+      mf <- stats::model.frame(model$terms, dat)
+    }
+    y <- as.integer(factor(stats::model.response(mf), levels = model$y.levels))
+    X <- stats::model.matrix(stats::delete.response(model$terms), mf, contrasts.arg = model$contrasts)
+    b <- model$beta[!is.na(model$beta)]
+    z <- stats::model.matrix(stats::as.formula(call("~", bar[[2]])), dat)
     u <- as.vector(model$ranef)[as.integer(factor(model$gfList[[1]]))]
     eta <- drop(X[, names(b), drop = FALSE] %*% b) + drop(z) * u
-    if (!is.null(model$offset)) eta <- eta + model$offset
+    o <- stats::model.offset(mf)
+    if (!is.null(o)) eta <- eta + o
     th <- c(-Inf, as.vector(model$tJac %*% model$alpha), Inf)
-    y <- as.integer(stats::model.response(model$model))
     vapply(c(asked, other), function(l) {
       F <- pm_ord_link_fd(l)[[1]]
       max(abs(F(th[y + 1L] - eta) - F(th[y] - eta) - model$fitted.values))
     }, numeric(1))
   }, error = function(e) NULL)
-  if (length(off) != 2 || anyNA(off) || off[[2]] > 1e-6 || off[[1]] <= 1e-6) return(model)
-  model$link <- other
-  model$pm_link_asked <- asked
+  if (length(off) != 2 || anyNA(off) || min(off) > 1e-6) {
+    model$pm_link_unknown <- TRUE
+  } else if (off[[1]] > 1e-6) {
+    model$link <- other
+    model$pm_link_asked <- asked
+  }
   model
 }
 
 ## Advice: such a fit
 pm_advice_clmm_link <- function(model) {
-  asked <- if (inherits(model, "clmm")) model$pm_link_asked
+  if (!inherits(model, "clmm")) return(NULL)
+  if (isTRUE(model$pm_link_unknown)) {
+    return(pm_advice("clmm_link_swapped", paste0(
+      "ordinal::clmm() with one random term can fit link = \"cloglog\" as \"loglog\" and the other way round, and ",
+      "this fit could not be checked (its data were not found or differ): class probabilities may be of the wrong ",
+      "link. Refit with model = TRUE."), "caution"))
+  }
+  asked <- model$pm_link_asked
   if (is.null(asked)) return(NULL)
   pm_advice("clmm_link_swapped", paste0(
     "This clmm was asked for link = \"", asked, "\" but its fitted values are those of \"", model$link,

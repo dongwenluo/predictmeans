@@ -208,3 +208,145 @@ test_that("gee::gee fits: slopes and data; permmodels() names a structure lmer d
   expect_equal(s$std.error, sqrt(m$robust.variance["x", "x"]), tolerance = 1e-6)
   expect_equal(nrow(quiet(pm_data(m))), nrow(o))
 })
+
+## ---- the Rule 1 review of 2027-01-01 (dev/review-classes-3.md, "Review") ----
+
+test_that("clmm: the link fitted is found with an offset and with model = FALSE; else the advice says so", {
+  skip_on_cran()
+  skip_if_not_installed("ordinal")
+  d <- cl3_data()
+  d$o <- d$x / 2
+  d$ord <- cut(as.numeric(d$x) + stats::qlogis((seq_len(nrow(d)) * 7 %% 97 + 1) %% 89 / 90 + 0.005),
+               c(-Inf, -1, 0.5, 2, Inf), labels = 1:4, ordered_result = TRUE)
+  a <- quiet(ordinal::clmm(ord ~ A + (1 | Blk), data = d, link = "cloglog"))
+  ref <- pm_clmm_link(a)$link                                       # (ordinal may correct the swap one day)
+  expect_null(pm_clmm_link(a)$pm_link_unknown)
+  for (m in list(quiet(ordinal::clmm(ord ~ A + offset(o) + (1 | Blk), data = d, link = "cloglog")),
+                 quiet(ordinal::clmm(ord ~ A + (1 | Blk), data = d, link = "cloglog", model = FALSE)))) {
+    expect_identical(pm_clmm_link(m)$link, ref)
+    expect_null(pm_clmm_link(m)$pm_link_unknown)
+  }
+  # the data changed since: it cannot be told
+  dd <- d
+  m <- quiet(ordinal::clmm(ord ~ A + (1 | Blk), data = dd, link = "cloglog", model = FALSE))
+  dd$ord <- rev(dd$ord)
+  expect_match(advice(quiet(predictmeans(m, "A")))$text, "could not be checked", all = FALSE)
+  # random slopes are fitted with the link named: left alone
+  m <- quiet(ordinal::clmm(ord ~ A + x + (1 + x | Blk), data = d, link = "loglog"))
+  expect_null(pm_clmm_link(m)$pm_link_unknown)
+  expect_identical(pm_clmm_link(m)$link, "loglog")
+  m <- quiet(ordinal::clmm(ord ~ A + offset(o) + (1 | Blk), data = d))
+  expect_error(quiet(bootmodels(m, nsim = 2)), "offsets")
+})
+
+test_that("R2_model() and variances of glmer fits with a dispersion = glmmTMB", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(1)
+  d <- data.frame(g = gl(40, 15))
+  d$x <- rnorm(600)
+  d$y <- rgamma(600, 4, 4 / exp(1 + 0.3 * d$x + rnorm(40, 0, 0.5)[d$g] + rnorm(40, 0, 0.2)[d$g] * d$x))
+  a <- quiet(lme4::glmer(y ~ x + (1 | g), d, family = Gamma("log")))
+  b <- quiet(glmmTMB::glmmTMB(y ~ x + (1 | g), d, family = Gamma("log")))
+  ra <- unlist(quiet(R2_model(a)))
+  expect_equal(ra, unlist(quiet(R2_model(b))), tolerance = 0.03)
+  expect_equal(ra[["Random"]], ra[["g"]], tolerance = 1e-8)
+  expect_equal(mean(pm_working(a)$resvar), sigma(a)^2, tolerance = 1e-8)
+  # a term with lme4's own structure: not multiplied by sigma^2
+  skip_if_not(utils::packageVersion("lme4") >= "2.0")
+  m <- quiet(lme4::glmer(y ~ x + cs(x | g), d, family = Gamma("log")))
+  v <- as.matrix(lme4::VarCorr(m)$g)
+  expect_equal(as.numeric(diag(as.matrix(pm_mer_varcorr(m)$g))), as.numeric(diag(v)), tolerance = 1e-6)
+})
+
+test_that("glmmTMB dispersion models: random effects, an offset, a covariate alone, by row", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(11)
+  n <- 480
+  d <- data.frame(g = gl(16, 30), h = gl(12, 1, n), x = rnorm(n), o = log(rep(c(0.3, 3), n / 2)))
+  d$y <- 1 + 0.5 * d$x + rnorm(16, 0, 0.5)[d$g] + rnorm(n) * exp(d$o)
+  d$z <- 1 + 0.5 * d$x + rnorm(16, 0, 0.5)[d$g] + rnorm(n) * exp(rnorm(12)[d$h])
+  for (m in list(quiet(glmmTMB::glmmTMB(z ~ x + (1 | g), d, dispformula = ~ 1 + (1 | h))),
+                 quiet(glmmTMB::glmmTMB(y ~ x + (1 | g), d, dispformula = ~ offset(o))),
+                 quiet(glmmTMB::glmmTMB(y ~ x + (1 | g), d, dispformula = ~ 0 + o)))) {
+    expect_equal(pm_tmb_moments(m)$resvar, as.vector(predict(m, type = "disp"))^2, tolerance = 1e-5)
+  }
+})
+
+test_that("glmmPQL: plots on one scale, log(x) and cbind(), pm_data() with an offset, residual df", {
+  skip_on_cran()
+  skip_if_not_installed("MASS")
+  d <- cl3_data()
+  d$off <- log(d$x - min(d$x) + 1)
+  m <- quiet(MASS::glmmPQL(cnt ~ A * B + log(x - min(x) + 1) + offset(off), ~ 1 | Blk, poisson, d, verbose = FALSE))
+  r <- pm_resid_data(m)
+  expect_equal(r$x, as.vector(fitted(m)), tolerance = 1e-8, ignore_attr = TRUE)
+  expect_equal(r$observed, d$cnt)
+  expect_equal(r$fitted, exp(r$x))
+  expect_true(all(is.finite(quiet(R2_model(m)))))
+  expect_false(anyNA(quiet(varcomp(m))$SE))
+  expect_equal(nrow(pm_data(m)), nrow(d))
+  expect_equal(nrow(pm_data(m, data = d)), nrow(d))
+  m <- quiet(MASS::glmmPQL(cnt ~ A * B + x, ~ 1 | Blk, poisson, d, verbose = FALSE))
+  g <- quiet(lme4::glmer(cnt ~ A * B + x + (1 | Blk), d, poisson))
+  expect_equal(quiet(predictmeans(m, "A", df_method = "residual"))$pairs$df,
+               quiet(predictmeans(g, "A", df_method = "residual"))$pairs$df)
+})
+
+test_that("pm_check(): a wild count is flagged, skewed counts are not", {
+  skip_on_cran()
+  skip_if_not_installed("geepack")
+  set.seed(3)
+  d <- data.frame(A = gl(3, 1, 180), k = gl(18, 10), x = rnorm(180))
+  d$y <- rpois(180, exp(0.2 + 0.3 * d$x + rnorm(18, 0, 0.5)[d$k]))
+  look <- function(m) {
+    r <- as.data.frame(quiet(pm_check(m)))
+    r$look[grepl("^Outliers", r$check)]
+  }
+  expect_false(look(glm(y ~ A + x, quasipoisson, d)))
+  expect_false(look(geepack::geeglm(y ~ A + x, family = poisson, id = k, data = d)))
+  d$y[20] <- 90
+  expect_true(look(glm(y ~ A + x, quasipoisson, d)))
+  expect_true(look(geepack::geeglm(y ~ A + x, family = poisson, id = k, data = d)))
+  d$s <- rbinom(180, 10, 0.1)
+  d$s[7] <- 10
+  expect_true(look(suppressWarnings(glm(cbind(s, 10 - s) ~ A + x, quasibinomial, d))))
+})
+
+test_that("pm_check(): interactions with covariates = the Type III test of lm(), whatever the coding", {
+  skip_on_cran()
+  skip_if_not_installed("mgcv")
+  d <- cl3_data()
+  d$z <- d$cnt - mean(d$cnt) + d$x^2
+  d$w <- d$x - min(d$x) + 1
+  d3 <- transform(d, A = relevel(A, nlevels(A)))
+  for (f in list(y ~ A * x * z, y ~ A * B * x, y ~ A + A:x, y ~ A * log(w), y ~ A * poly(x, 2))) {
+    b <- cl3_check(lm(f, d), "Interaction")$p.value
+    expect_false(anyNA(b))
+    expect_equal(cl3_check(mgcv::gam(f, data = d), "Interaction")$p.value, b, tolerance = 1e-8)
+    expect_equal(cl3_check(mgcv::gam(f, data = d3), "Interaction")$p.value, b, tolerance = 1e-8)
+  }
+  de <- droplevels(d[!(d$A == levels(d$A)[2] & d$B == levels(d$B)[2]), ])                # (an empty cell)
+  expect_equal(cl3_check(mgcv::gam(y ~ A * B + x, data = de), "Interaction")$p.value,
+               cl3_check(lm(y ~ A * B + x, de), "Interaction")$p.value, tolerance = 1e-6)
+})
+
+test_that("negative binomial with theta given, gaulss rows, rlm plots, gee rows", {
+  skip_on_cran()
+  skip_if_not_installed("mgcv")
+  skip_if_not_installed("MASS")
+  d <- cl3_data()
+  a <- pm_resid_data(quiet(mgcv::gam(cnt ~ A + x, data = d, family = mgcv::negbin(2))))
+  b <- pm_resid_data(quiet(glm(cnt ~ A + x, MASS::negative.binomial(2), d)))
+  expect_equal(a$resid, b$resid, tolerance = 1e-4)
+  g <- quiet(mgcv::gam(list(y ~ A + x, ~ 1), data = d, family = mgcv::gaulss()))
+  expect_equal(nrow(pm_resid_data(g)), nrow(d))
+  p <- quiet(residplot(quiet(MASS::rlm(y ~ A + x, d)), plot = FALSE))
+  expect_false(identical(p[[4]]$labels$title, "Cook's distance"))
+  skip_if_not_installed("gee")
+  dn <- d
+  dn$x[4] <- NA
+  utils::capture.output(m <- quiet(gee::gee(cnt ~ A + x, id = Blk, data = dn, family = poisson)))
+  expect_identical(rownames(pm_data(m)), rownames(dn)[-4])
+})

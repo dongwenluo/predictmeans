@@ -77,8 +77,9 @@ and miss large ones in small data sets; the plots say how large a departure is.
   \eqn{GVIF^{1/(2 df)}} (Fox and Monette, 1992); above \eqn{\sqrt{10}} is worth a look.}
 \item{Random-effect levels}{a grouping factor with fewer than 5 levels: its variance is poorly estimated.}
 \item{Interaction}{the Type III test of each interaction term (as \code{permmodels(type = "III")}); for classes
-  without such a table (\code{gam}, \code{rq}, \code{MASS::rlm}, ...) the joint test of its interaction
-  contrasts, the same hypothesis.}
+  without such a table (\code{gam}, \code{rq}, \code{MASS::rlm}, ...) a Wald test of the same hypothesis. With
+  a covariate in a higher interaction (\code{A*B*x}) the test of \code{A:B} is at 0 of the covariate, as in every
+  Type III table: centre the covariate for a test at its mean.}
 \item{Straight line}{for a factor with numeric levels and at least three of them: the joint test of the
   polynomial contrasts above the linear one (with the actual spacing of the levels), from \code{\link{pm_joint}}.}
 }

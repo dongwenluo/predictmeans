@@ -85,8 +85,14 @@ pm_mer_varcorr <- function(model, cov = pm_mer_cov(model)) {
   vc <- lme4::VarCorr(model)
   rho <- which(!vapply(cov, function(tm) is.null(tm$rho), NA))
   mats <- if (length(rho)) pm_mer_mats(pm_mer_par(model, cov), cov)
-  for (k in rho) vc[[k]] <- structure(mats[[k]] * attr(vc, "sc")^2, dimnames = dimnames(vc[[k]]))
+  for (k in rho) vc[[k]] <- structure(mats[[k]] * pm_mer_scale(model, vc)^2, dimnames = dimnames(vc[[k]]))
   vc
+}
+
+## What lme4 multiplies Lambda by for the random effects, Var(b) = s^2 Lambda Lambda': sigma for lmer fits; for glmer
+## fits 1, also with a dispersion (Gamma; since lme4 2.0 VarCorr() says so in "useSc", before it took sigma there).
+pm_mer_scale <- function(model, vc = lme4::VarCorr(model)) {
+  if (isTRUE(as.logical(attr(vc, "useSc")))) attr(vc, "sc") else 1
 }
 
 ## A function of 'par' that gives lme4's theta, for a deviance function that takes theta. (lme4's own gives NaN for cs()

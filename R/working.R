@@ -75,11 +75,11 @@ pm_working_glmer <- function(model) {
   eta_full <- resp$eta
   eta <- eta_full - resp$offset
   mu_eta <- fam$mu.eta(eta_full)
-  # lme4: sqrtWrkWt()^2 = a (dmu/deta)^2 / V(mu); sigma is 1 for families
-  # without a dispersion parameter, and G = sigma^2 Lambda Lambda'
-  s <- stats::sigma(model)
-  resvar <- s^2 / resp$sqrtWrkWt()^2
-  A <- s * (lme4::getME(model, "Z") %*% lme4::getME(model, "Lambda"))
+  # sigma^2 V(mu) / (a (dmu/deta)^2), sigma 1 for families without a dispersion. Not from lme4's working weights, which
+  # hold 1/sigma^2 in some versions and not in others.
+  a <- resp$weights
+  resvar <- stats::sigma(model)^2 * fam$variance(resp$mu) / (a * mu_eta^2)
+  A <- pm_mer_scale(model) * (lme4::getME(model, "Z") %*% lme4::getME(model, "Lambda"))
   size <- if (fam$family == "binomial") resp$weights else rep(1, length(eta))
   pm_working_out(eta, resp$mu, mu_eta, resp$y, resvar, as.matrix(lme4::getME(model, "X")), lme4::fixef(model),
                  A, size, fam$family, fam$link)
@@ -125,12 +125,7 @@ pm_tmb_moments <- function(model) {
   size <- if (trials && length(dat$size)) as.vector(dat$size) else rep(1, n)
   y <- as.vector(dat$yobs)
   if (trials) y <- y / size
-  s <- stats::sigma(model)
-  if (is.na(s)) {                                             # (a dispersion model: sigma() of each row)
-    s <- as.vector(as.matrix(glmmTMB::getME(model, "Xdisp")) %*% glmmTMB::fixef(model)$disp)
-    if (length(dat$dispoffset)) s <- s + as.vector(dat$dispoffset)
-    s <- exp(if (fname == "Gamma") -s / 2 else s)
-  }
+  s <- pm_tmb_disp(model, fname)
   v <- switch(fname,
               poisson = mu, binomial = mu * (1 - mu), Gamma = mu^2 * s^2, gaussian = if (!identical(deparse(model$modelInfo$allForm$dispformula), "~0")) rep_len(s^2, n),
               nbinom2 = mu * (1 + mu / s), nbinom1 = mu * (1 + s), beta = mu * (1 - mu) / (1 + s),
@@ -141,6 +136,21 @@ pm_tmb_moments <- function(model) {
               nbinom12 = mu * (1 + s + mu / exp(pm_tmb_psi(model))))
   list(eta = eta, mu = mu, mu_eta = mu_eta, y = y, X = X, beta = beta, Z = Z, s = s, size = size, w = w,
        resvar = if (!is.null(v)) v / (w * size * mu_eta^2))
+}
+
+## sigma() of each row of a glmmTMB fit. sigma() itself is one number for any dispersion model with one coefficient,
+## also with an offset, a covariate without intercept or random effects in it: only for dispformula = ~1 (and ~0).
+pm_tmb_disp <- function(model, fname) {
+  if (identical(deparse(model$modelInfo$allForm$dispformula), "~1") || !length(glmmTMB::fixef(model)$disp)) {
+    return(stats::sigma(model))
+  }
+  dat <- model$obj$env$data
+  s <- as.vector(as.matrix(glmmTMB::getME(model, "Xdisp")) %*% glmmTMB::fixef(model)$disp)
+  if (length(dat$dispoffset)) s <- s + as.vector(dat$dispoffset)
+  p <- model$obj$env$last.par.best
+  b <- p[names(p) == "bdisp"]
+  if (length(b)) s <- s + as.vector(dat$Zdisp %*% b)
+  exp(if (fname == "Gamma") -s / 2 else s)
 }
 
 ## Student t: scale^2 df/(df - 2), without a limit up to 2 df

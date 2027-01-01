@@ -496,7 +496,8 @@ pm_type3_map <- function(model, coef_names, cells = FALSE) {
 ## The terms of the fixed effects: without the random terms (lmer) or the variables of the smooths (gam).
 pm_fixed_only_terms <- function(model) {
   if (inherits(model, "merMod")) return(stats::terms(model, fixed.only = TRUE))
-  if (inherits(model, "gam") && inherits(model$pterms, "terms")) return(model$pterms)
+  if (inherits(model, c("gam", "scam")) && inherits(model$pterms, "terms")) return(model$pterms)
+  if (inherits(model, "gam") && is.list(model$pterms)) return(model$pterms[[1]])       # (the first linear predictor)
   if (inherits(model, "dwreml")) return(pm_fixed_terms(model))
   stats::terms(model)
 }
@@ -506,7 +507,9 @@ pm_fixed_only_terms <- function(model) {
 pm_data_classes <- c("lme", "gls", "dwreml")
 pm_design_data <- function(model) {
   if (inherits(model, "dwreml")) return(pm_data(model))
-  if (inherits(model, pm_data_classes)) pm_get_data(model) else stats::model.frame(model)
+  if (inherits(model, pm_data_classes)) return(pm_get_data(model))
+  mf <- stats::model.frame(model)
+  if (is.data.frame(mf)) mf else pm_fit_rows(model)                  # (gee::gee())
 }
 pm_design_X <- function(model) {
   if (inherits(model, "dwreml")) return(pm_dw_base(model)$X)

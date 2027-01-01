@@ -37,6 +37,7 @@ pm_data <- function(model, ...) UseMethod("pm_data")
 #' @rdname pm_data
 #' @exportS3Method pm_data default
 pm_data.default <- function(model, data = NULL, trans = NULL, ...) {
+  if (inherits(model, "glmmPQL")) model <- pm_pql_working(model)
   d <- pm_fit_rows(model, data)
   info <- pm_response_info(model, trans = trans)
   y <- pm_eval_response(model, d)
@@ -73,7 +74,8 @@ pm_fit_rows <- function(model, data = NULL) {
     }
   }
   fr <- tryCatch(stats::model.frame(base), error = function(e) NULL)
-  if (!is.data.frame(fr)) fr <- NULL                   # (gee: model.frame() gives the fit itself)
+  if (!is.data.frame(fr)) fr <- NULL
+  if (inherits(model, "gee")) fr <- pm_gee_frame(model, data)
   if (is.data.frame(fr) && !nrow(fr)) fr <- NULL       # (coxme: its random term evaluated as a variable, no rows left)
   if (!is.data.frame(data)) {
     if (is.null(fr)) stop("Can't find the data used to fit the model; please give them via 'data'.", call. = FALSE)
@@ -89,6 +91,22 @@ pm_fit_rows <- function(model, data = NULL) {
     data <- data[rownames(fr), , drop = FALSE]
   }
   data
+}
+
+## The model frame of a gee::gee() fit, which keeps none (model.frame() gives the fit itself): made from the data as
+## gee() does, with the clusters, so that a row with a missing value is left out. (geepack's fits keep theirs.)
+pm_gee_frame <- function(model, data) {
+  if (inherits(model, "geeglm")) return(stats::model.frame(model))
+  if (!is.data.frame(data)) return(NULL)
+  cl <- as.list(stats::getCall(model))[c("subset", "id")]
+  cl <- cl[!vapply(cl, is.null, NA)]
+  fr <- eval(as.call(c(list(quote(stats::model.frame), stats::formula(model), data = data), cl,
+                       list(na.action = quote(stats::na.omit)))), pm_fit_env(model))
+  if (nrow(fr) != length(stats::fitted(model))) {
+    stop("the data found for this gee() fit have ", nrow(fr), " complete rows, the fit ",
+         length(stats::fitted(model)), ": give the data it was fitted to via 'data'.", call. = FALSE)
+  }
+  fr
 }
 
 ## The response as modelled, evaluated in the rows 'd' (NULL if it cannot be).

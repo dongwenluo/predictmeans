@@ -139,7 +139,7 @@ pm_boot_fit.clmm <- function(model, null_f, new_lhs, quiet) {
   if (!is.null(w) && any(w != 1)) {
     stop("bootmodels() needs a clmm fit with one row per observation (no case weights).", call. = FALSE)
   }
-  if (!is.null(model$offset) && any(model$offset != 0)) stop("bootmodels() does not handle offsets in clmm fits.",
+  if (!is.null(attr(model$terms, "offset"))) stop("bootmodels() does not handle offsets in clmm fits.",
                                                              call. = FALSE)
   d <- pm_clmm_rows(model)
   null_fit <- if (is.null(null_f)) model else quiet(pm_refit(model, formula = null_f, data = d))

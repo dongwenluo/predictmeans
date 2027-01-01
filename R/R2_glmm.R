@@ -22,12 +22,16 @@ pm_r2_binary_weight <- function(family_n, link_n, yobs, other) {
 }
 #' @exportS3Method NULL
 pm_r2_mixed_parts.merMod <- function(model) {
-  weights <- model@resp$weights
-  family_n <- if (inherits(model, "lmerMod")) "gaussian" else model@resp$family$family
-  prior_weight <- if (family_n == "gaussian") weights else
-    pm_r2_binary_weight(family_n, model@resp$family$link, unique(model@resp$y), function() model@resp$sqrtWrkWt()^2)
+  gaussian <- inherits(model, "lmerMod")
+  prior_weight <- if (gaussian) model@resp$weights
+  # (glmer: the working variance, or that of the latent distribution for 0/1 data)
+  resid_var <- if (!gaussian) {
+    fam <- model@resp$family
+    1 / pm_r2_binary_weight(fam$family, fam$link, unique(model@resp$y), function() 1 / pm_working_glmer(model)$resvar)
+  }
   list(X = as.matrix(getME(model, "X")), beta = getME(model, "beta"), covB = pm_vcov(model), Z = getME(model, "Z"),
-       re = pm_re_terms(model), Lambda = getME(model, "Lambda"), prior_weight = prior_weight, resid_var = NULL)
+       re = pm_re_terms(model), Lambda = getME(model, "Lambda"), s = pm_mer_scale(model), prior_weight = prior_weight,
+       resid_var = resid_var)
 }
 #' @exportS3Method NULL
 pm_r2_mixed_parts.glmmTMB <- function(model) {

@@ -108,7 +108,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     pm_containment_df(model)
   } else if (identical(df_type, "between-within")) {
     pm_betwithin_df(model)
-  } else if (is.null(df_type) && inherits(model, "lme")) {
+  } else if (is.null(df_type) && inherits(model, "lme") && !inherits(model, "pm_pql")) {
     stats::terms(model$fixDF)                          # nlme's df of each term
   }
   io <- dfm$io                                         # inner-outer df of each coefficient
@@ -201,7 +201,7 @@ pm_inference <- function(model, df_method = "auto", vcov_adjust = TRUE, vcov_adj
     df_method                                       # Kenward-Roger with the expected or average information
   } else if (!is.null(df_type)) {
     df_type
-  } else if (inherits(model, "lme")) {
+  } else if (inherits(model, "lme") && !inherits(model, "pm_pql")) {
     "containment (nlme)"
   } else if (custom) {
     if (is.null(attr(df0, "label"))) "model (pm_df)" else attr(df0, "label")     # (e.g. "emmeans", R/foreign.R)
@@ -257,7 +257,7 @@ pm_df_method <- function(model, df_method) {
   if (identical(df_method, "residual")) {
     # (mmrm: the fit's own df, no df.residual(); dwreml: the residual df on request, with advice)
     if (inherits(model, c("mmrm", "dwreml"))) return(pm_df_rule(model, df_method, kr_info))
-    if (inherits(model, c("lmerMod", "lme"))) {
+    if (inherits(model, c("lmerMod", "lme")) && !glmm) {
       warning("'df_method = \"residual\"' is for models without random effects and GLMMs; use \"containment\". ",
               "Ignored.", call. = FALSE)
       df_method <- "auto"
