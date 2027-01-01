@@ -313,8 +313,17 @@ pm_qresid_family <- function(model) {
   # (GEE and survey fits estimate the dispersion of their counts: no Poisson distribution)
   if (fam == "poisson" && inherits(model, c("gee", "svyglm"))) return(NULL)
   if (fam %in% c("poisson", "binomial")) return(fam)
-  if (grepl("^Negative Binomial", fam) || identical(fam, "nbinom2")) return("negbin")
+  if (grepl("^Negative Binomial", fam) || fam %in% c("nbinom2", "nbinom1", "nbinom12")) return("negbin")
   NULL
+}
+
+## TRUE when the residuals 'd' (pm_resid_data()) are Pearson or deviance residuals of counts or proportions (or of a
+## family with a mass at 0 or 1): not normal under the right model, so no test of normality (pm_check()).
+pm_resid_discrete <- function(model, d) {
+  if (identical(attr(d, "rlab"), "Randomized quantile residuals")) return(FALSE)
+  if (inherits(model, c("hurdle", "zeroinfl"))) return(TRUE)
+  fam <- pm_health_family(model)
+  !is.na(fam) && grepl("pois|binom|negative|tweedie|ordbeta|^compois|^ziP|^bell$", fam, ignore.case = TRUE)
 }
 
 ## Randomized quantile residuals (Dunn and Smyth 1996), with a fixed seed.
@@ -324,11 +333,17 @@ pm_qresid <- function(model, fam, mu) {
     on.exit(assign(".Random.seed", seed, envir = globalenv()))
   } else on.exit(rm(".Random.seed", envir = globalenv()))
   set.seed(20261114)
+  p0 <- 0                                                     # (structural zeros)
   if (inherits(model, "glmmTMB")) {
-    # (as fitted: successes and trials, also of a proportion with the trials as weights)
-    dat <- model$obj$env$data
-    y <- as.vector(dat$yobs)
-    n <- if (fam == "binomial" && length(dat$size)) as.vector(dat$size) else rep(1, length(y))
+    # (as fitted: successes and trials, also of a proportion with the trials as weights; the mean and dispersion of
+    # each row in the conditional model, without the structural zeros that are in fitted())
+    mo <- pm_tmb_moments(model)
+    y <- as.vector(model$obj$env$data$yobs)
+    n <- mo$size
+    mu <- mo$mu
+    if (!identical(deparse1(model$modelInfo$allForm$ziformula), "~0")) {
+      p0 <- as.vector(stats::predict(model, type = "zprob"))
+    }
   } else {
     y <- if (inherits(model, "merMod")) lme4::getME(model, "y") else model$y
     n <- stats::weights(model)
@@ -340,9 +355,15 @@ pm_qresid <- function(model, fam, mu) {
   } else if (fam == "binomial") {
     a <- stats::pbinom(y - 1, n, mu); b <- stats::pbinom(y, n, mu)
   } else {
-    theta <- if (inherits(model, "glmmTMB")) stats::sigma(model) else if (inherits(model, "merMod"))
-      lme4::getME(model, "glmer.nb.theta") else model$theta
+    # (size of the negative binomial: variance mu + mu^2 / size, whatever the parametrisation)
+    theta <- if (inherits(model, "glmmTMB")) mu^2 / (mo$resvar * n * mo$mu_eta^2 * mo$w - mu) else
+      if (inherits(model, "merMod")) lme4::getME(model, "glmer.nb.theta") else
+        if (is.function(model$family$getTheta)) model$family$getTheta(TRUE) else model$theta
     a <- stats::pnbinom(y - 1, size = theta, mu = mu); b <- stats::pnbinom(y, size = theta, mu = mu)
+  }
+  if (any(p0 > 0)) {
+    a <- ifelse(y > 0, p0 + (1 - p0) * a, 0)
+    b <- p0 + (1 - p0) * b
   }
   u <- a + (b - a) * stats::runif(length(y))
   stats::qnorm(pmin(pmax(u, 1e-12), 1 - 1e-12))

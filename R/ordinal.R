@@ -5,7 +5,7 @@
 
 ## The classes of a class response (one list for every check in the package);
 ## multinom and the vglm fits of pm_cat_is() go to R/categorical.R.
-pm_ord_classes <- c("polr", "clm", "clmm", "vglm", "multinom")
+pm_ord_classes <- c("polr", "clm", "clmm", "vglm", "multinom", "pm_tmb_ord")     # (the last: R/ordinal-engines.R)
 ##
 ## Both fit P(Y <= j) = F(theta_j - eta), eta = x'b without an intercept, cut
 ## points theta = J alpha (J = I for polr and for clm's flexible thresholds;
@@ -33,6 +33,7 @@ pm_ord_classes <- c("polr", "clm", "clmm", "vglm", "multinom")
 pm_ord_parts <- function(model) {
   if (pm_cat_is(model)) pm_cat_stop(model)
   if (inherits(model, "vglm")) return(pm_ord_parts_vglm(model))
+  if (inherits(model, "pm_tmb_ord")) return(pm_tmb_ord_parts(model))
   if (inherits(model, "polr")) {
     if (is.null(model$Hessian)) {
       stop("The polr fit has no Hessian: refit with polr(..., Hess = TRUE).", call. = FALSE)

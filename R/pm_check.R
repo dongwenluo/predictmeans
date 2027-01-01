@@ -35,7 +35,8 @@
 #' \item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). \code{dwreml}
 #'   fits: tests among effects that are independent with one variance, e.g. the genotypes at each site for
 #'   \code{us(Site):Geno} (the smallest p-value, Holm-adjusted); none for effects the model correlates
-#'   (\code{vm(Geno, K)}, AR(1)): see their Q-Q plot.}
+#'   (\code{vm(Geno, K)}, AR(1)): see their Q-Q plot. Not for the Pearson or deviance residuals of counts and
+#'   proportions (quasi, GEE and \code{glmmPQL} fits), which are not normal under the right model.}
 #' \item{Transformation of the response}{(\code{lm} and \code{aov} with a positive response that is not
 #'   transformed in the formula) the Box-Cox power the residuals favour: the profile likelihood estimate of
 #'   \eqn{\lambda} and its 95\% interval (Box and Cox, 1964; as \code{MASS::boxcox()}). Worth a look when the
@@ -60,7 +61,9 @@
 #' \item{Collinearity}{(models of main effects only) the generalized variance inflation factor of each term,
 #'   \eqn{GVIF^{1/(2 df)}} (Fox and Monette, 1992); above \eqn{\sqrt{10}} is worth a look.}
 #' \item{Random-effect levels}{a grouping factor with fewer than 5 levels: its variance is poorly estimated.}
-#' \item{Interaction}{the Type III test of each interaction term (as \code{permmodels(type = "III")}).}
+#' \item{Interaction}{the Type III test of each interaction term (as \code{permmodels(type = "III")}); for classes
+#'   without such a table (\code{gam}, \code{rq}, \code{MASS::rlm}, ...) the joint test of its interaction
+#'   contrasts, the same hypothesis.}
 #' \item{Straight line}{for a factor with numeric levels and at least three of them: the joint test of the
 #'   polynomial contrasts above the linear one (with the actual spacing of the levels), from \code{\link{pm_joint}}.}
 #' }
@@ -150,12 +153,13 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   # for normal residuals (p < 0.01; the largest: Bonferroni over n)
   pmax_r <- if (n) 1 - (1 - 2 * stats::pnorm(-max(abs(r[ok]))))^n else 1
   p_count <- stats::ppois(length(big) - 1, expct, lower.tail = FALSE)
+  discrete <- pm_resid_discrete(model, d)                  # (Pearson residuals of counts: not normal, R/residplot.R)
   add("Residuals", "Outliers (|residual| > 3)",
-      paste0(length(big), " of ", n, " (expected ", format(round(expct, 1), nsmall = 1), ")",
+      paste0(length(big), " of ", n, if (!discrete) paste0(" (expected ", format(round(expct, 1), nsmall = 1), ")"),
              if (length(shown)) paste0(": ", paste0(d$label[shown], " (", round(r[shown], 1), ")", collapse = ", ")),
              if (length(ord) > 3) ", ..."),
       note = if (length(big)) "Check these observations (data entry, unusual units) before anything else." else "",
-      look = length(big) > 0 && (p_count < 0.01 || pmax_r < 0.01))
+      look = !discrete && length(big) > 0 && (p_count < 0.01 || pmax_r < 0.01))
 
   ## spatial pattern (only with a layout): the residual variogram's global test
   if (!is.null(vario)) {
@@ -170,7 +174,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
 
   ## influence (models with closed-form Cook's distances)
-  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm"))) {
+  if (inherits(model, "lm") && !inherits(model, c("aovlist", "gam", "gee", "svyglm", "rlm"))) {
     cd <- quiet(stats::cooks.distance(model))
     i <- which.max(cd)
     add("Residuals", "Influence (Cook's distance)", paste0("largest ", round(cd[i], 3), " (", d$label[i], ")"),
@@ -179,7 +183,11 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
 
   ## normality of the residuals and of the random effects
-  if (n >= 3) {
+  if (discrete) {
+    add("Residuals", "Normality of residuals", "not tested", info = TRUE,
+        note = paste("These residuals of counts or proportions are not normal even when the model is right; judge the",
+                     "distribution by the dispersion and the zeros."))
+  } else if (n >= 3) {
     sw <- pm_check_shapiro(r[ok])
     add("Residuals", paste0("Normality of residuals", if (identical(attr(d, "rlab"), "Randomized quantile residuals"))
       " (quantile)" else ""), "Shapiro-Wilk", sw,
@@ -344,13 +352,18 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   if (length(inter)) {
     test <- if (inherits(model, c("lmerMod", "lm", "dwreml")) && !inherits(model, "glm")) "F" else
       if (inherits(model, "glm")) "LR" else "Chisq"
-    a <- tryCatch(say(pm_anova(model, "III", test)), error = function(e) NULL)
+    # (rlm: the F tests of its lm part are not robust)
+    a <- if (!inherits(model, "rlm")) tryCatch(say(pm_anova(model, "III", test)), error = function(e) NULL)
     pcol <- if (!is.null(a)) grep("^Pr", colnames(a), value = TRUE)[1]
     for (it in inter) {
       p <- if (!is.null(a) && it %in% rownames(a)) a[it, pcol] else NA_real_
-      add("Terms", paste0("Interaction: ", it), if (is.na(p)) "Type III test not available" else "Type III test", p,
-          info = is.na(p),
-          note = if (is.na(p)) "No test: the term has no estimable effect of its own, or the test failed." else
+      how <- "Type III test"
+      if (is.na(p)) {
+        p <- tryCatch(say(pm_check_interaction(model, it, frame)), error = function(e) NA_real_)
+        how <- if (is.na(p)) "no test for this fit" else "test of its contrasts"
+      }
+      add("Terms", paste0("Interaction: ", it), how, p, info = is.na(p),
+          note = if (is.na(p)) "No test: the term has no estimable effect of its own, or this class has no means." else
             if (p < 0.05) paste("The effect of one factor depends on the other: compare",
                                                           "the levels of one within each level of the other (atvar",
                                                           "or pm_joint(by = ...)).")
@@ -488,6 +501,44 @@ pm_check_numeric_factors <- function(model, tl, frame) {
     lev <- levels(factor(frame[[v]]))
     length(lev) >= 3 && !anyNA(suppressWarnings(as.numeric(lev)))
   }, logical(1))]
+}
+
+## The p-value of an interaction from the means of the fit, for classes without a Type III table (gam, rq, MixMod,
+## ...): all interaction contrasts of the cell means are 0 (the other factors averaged with equal weights: the Type III
+## hypothesis of pm_anova()), or of the slopes when the term has covariates. NA when it cannot be tested.
+pm_check_interaction <- function(model, term, frame) {
+  v <- strsplit(term, ":", fixed = TRUE)[[1]]
+  if (is.null(frame) || !all(v %in% names(frame))) return(NA_real_)
+  num <- vapply(frame[v], function(z) is.numeric(z) && is.null(dim(z)), NA)
+  fac <- v[!num]
+  model <- pm_means_model(model)
+  inf <- pm_inference(model)
+  if (!length(fac)) {                                         # (covariates only: one coefficient)
+    L <- matrix(as.numeric(names(inf$mp$coef) == term), 1)
+    return(if (sum(L) == 1) unname(inf$ftest(L)[4]) else NA_real_)
+  }
+  if (sum(num) > 1) return(NA_real_)
+  mt <- paste(fac, collapse = ":")
+  if (any(num)) {                                             # (slopes: the means are linear in the covariate)
+    at <- range(frame[[v[num]]], na.rm = TRUE)
+    hi <- Kmatrix(model, mt, v[num], at = at[2])
+    lo <- Kmatrix(model, mt, v[num], at = at[1])
+    K <- (hi$K - lo$K) / diff(at)
+    ok <- attr(hi$K, "estimable") %in% c(TRUE, NULL)
+    cells <- hi$fctnames[fac]
+  } else {
+    km <- Kmatrix(model, mt)
+    K <- km$K
+    ok <- attr(K, "estimable") %in% c(TRUE, NULL)
+    cells <- km$fctnames[fac]
+  }
+  if (!all(ok) || anyNA(K)) return(NA_real_)
+  cells[] <- lapply(cells, factor)
+  if (any(vapply(cells, nlevels, 1L) < 2) || nrow(cells) != prod(vapply(cells, nlevels, 1L))) return(NA_real_)
+  C <- Reduce(function(a, b) a[, rep(seq_len(ncol(a)), ncol(b)), drop = FALSE] *
+                b[, rep(seq_len(ncol(b)), each = ncol(a)), drop = FALSE],
+              lapply(cells, function(f) stats::contr.sum(nlevels(f))[as.integer(f), , drop = FALSE]))
+  unname(inf$ftest(t(C) %*% as.matrix(K))[4])
 }
 
 ## The contrasts of the means at the numeric levels that are 0 for a straight line: the polynomial ones above the

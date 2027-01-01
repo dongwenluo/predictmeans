@@ -145,7 +145,7 @@ pm_boot_fit.clmm <- function(model, null_f, new_lhs, quiet) {
   null_fit <- if (is.null(null_f)) model else quiet(pm_refit(model, formula = null_f, data = d))
   gf <- lapply(null_fit$gfList, factor)
   sd <- vapply(null_fit$ST, function(m) as.matrix(m)[1, 1], numeric(1))
-  Fd <- pm_ord_link_fd(null_fit$link)
+  Fd <- pm_ord_link_fd(pm_clmm_link(null_fit)$link)                 # (the link it fitted: R/ordinal-engines.R)
   th <- as.vector(null_fit$Theta)
   lev <- null_fit$y.levels
   n <- length(gf[[1]])

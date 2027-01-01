@@ -73,6 +73,7 @@ pm_fit_rows <- function(model, data = NULL) {
     }
   }
   fr <- tryCatch(stats::model.frame(base), error = function(e) NULL)
+  if (!is.data.frame(fr)) fr <- NULL                   # (gee: model.frame() gives the fit itself)
   if (is.data.frame(fr) && !nrow(fr)) fr <- NULL       # (coxme: its random term evaluated as a variable, no rows left)
   if (!is.data.frame(data)) {
     if (is.null(fr)) stop("Can't find the data used to fit the model; please give them via 'data'.", call. = FALSE)

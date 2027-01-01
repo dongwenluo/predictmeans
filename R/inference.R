@@ -225,7 +225,9 @@ pm_df_method <- function(model, df_method) {
   kr_info <- switch(df_method, "KR-expected" = "expected", "KR-average" = "average", "observed")
   # class means of multinomial and non-parallel fits (R/categorical.R): z, whatever df_method
   if (inherits(model, "pm_catfit")) return(pm_df_rule(model, df_method, kr_info))
-  glmm <- inherits(model, c("glmerMod", "glmmTMB", "clmm"))
+  # (an ordinal() fit of glmmTMB without random effects: z, as clm)
+  glmm <- inherits(model, c("glmerMod", "glmmTMB", "clmm", "pm_pql")) &&
+    !(inherits(model, "pm_tmb_ord") && !length(model$modelInfo$reTrms$cond$flist))
   if (identical(df_method, "inner-outer") || (glmm && df_method %in% c("auto", "Kenward-Roger", "KR-expected",
                                                                          "KR-average", "Satterthwaite"))) {
     # df by grouping level (R/df-innerouter.R): the default for GLMMs, which have
@@ -304,6 +306,7 @@ pm_df_rule.glmerMod <- function(model, df_method, kr_info) {
 
 #' @exportS3Method NULL
 pm_df_rule.glmmTMB <- function(model, df_method, kr_info) {
+  if (inherits(model, "pm_tmb_ord")) return(pm_df_rule.polr(model, df_method, kr_info))
   if (df_method %in% c("containment", "between-within")) {
     warning("'df_method = \"", df_method, "\"' is not available for glmmTMB; using the residual df.", call. = FALSE)
     return(list(df_type = NULL, vcov_adj = NULL))

@@ -80,6 +80,7 @@ result, in plain words and with the remedy its text gives; \code{\link{pm_publis
   \code{ordinal_cell_average} \tab predictmeans \tab class probabilities averaged over the cells of other variables \cr
   \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
+  \code{clmm_link_swapped} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint \tab an \code{ordinal::clmm} fit with \code{cloglog} and \code{loglog} the wrong way round (one random term) \cr
   \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr
   \code{class_prob_average} \tab predictmeans \tab class probabilities averaged over other variables on the probability scale \cr
   \code{class_prob_near_bound} \tab predictmeans \tab differences of probabilities near 0 or 1 (\code{mean_type = "prob_diff"}) \cr

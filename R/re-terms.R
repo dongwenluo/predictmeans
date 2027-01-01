@@ -519,8 +519,8 @@ pm_chol_lower <- function(v) {
 ## (G = sigma^2 Lambda Lambda', as getME(<merMod>, "Lambda")), built from
 ## VarCorr(). glmmTMB's own theta can't be used: its correlation parameters
 ## are on another scale, and glmmTMB >= 1.1.12 no longer stores Lambdat.
-pm_tmb_lambda <- function(model, terms = pm_re_terms(model)) {
-  s <- sigma(model)
+## 's' = 1: G = Lambda Lambda' (a dispersion model has no one sigma).
+pm_tmb_lambda <- function(model, terms = pm_re_terms(model), s = sigma(model)) {
   blocks <- lapply(terms, function(tm) {
     L <- Matrix::Matrix(pm_chol_lower(tm$vcov) / s, sparse = TRUE)
     kronecker(Matrix::Diagonal(tm$nl), L)

@@ -135,9 +135,24 @@ pm_tmb_moments <- function(model) {
               poisson = mu, binomial = mu * (1 - mu), Gamma = mu^2 * s^2, gaussian = if (!identical(deparse(model$modelInfo$allForm$dispformula), "~0")) rep_len(s^2, n),
               nbinom2 = mu * (1 + mu / s), nbinom1 = mu * (1 + s), beta = mu * (1 - mu) / (1 + s),
               betabinomial = mu * (1 - mu) * (1 + (size - 1) / (1 + s)),
-              tweedie = s * mu^glmmTMB::family_params(model)[[1]])
-  list(eta = eta, mu = mu, mu_eta = mu_eta, y = y, X = X, beta = beta, Z = Z, s = s, size = size,
+              tweedie = s * mu^glmmTMB::family_params(model)[[1]],
+              lognormal = , skewnormal = rep_len(s^2, n), genpois = mu * s,
+              compois = fam$variance(mu, rep_len(s, n)), t = pm_tmb_var_t(s, model, n),
+              nbinom12 = mu * (1 + s + mu / exp(pm_tmb_psi(model))))
+  list(eta = eta, mu = mu, mu_eta = mu_eta, y = y, X = X, beta = beta, Z = Z, s = s, size = size, w = w,
        resvar = if (!is.null(v)) v / (w * size * mu_eta^2))
+}
+
+## Student t: scale^2 df/(df - 2), without a limit up to 2 df
+pm_tmb_var_t <- function(s, model, n) {
+  df <- glmmTMB::family_params(model)[[1]]
+  if (df > 2) rep_len(s^2 * df / (df - 2), n)
+}
+
+## The family parameters of a glmmTMB fit as it estimated them (glmmTMB::family_params() has none for nbinom12)
+pm_tmb_psi <- function(model) {
+  p <- model$obj$env$last.par.best
+  unname(p[names(p) == "psi"])
 }
 
 ## A model's formula for the working linear mixed model: the response

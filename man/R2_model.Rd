@@ -46,6 +46,8 @@ measured on the link scale (working variances; the latent distribution for a bin
 \code{lme} models with any correlation and variance structure; \code{aov} models with \code{Error()} from the
 stratum variance components of \code{\link{varcomp}}. In \code{gam} models the smooths are part of the fixed share,
 except random-effect smooths (\code{bs = "re"}).
+\code{glmmTMB} fits: of the conditional model (zero inflation is left out, and a truncated count family is taken as
+the count it truncates); the residual variance is that of the family on the scale of the linear predictor.
 
 \code{dwreml} models (ASReml-R syntax): any random and residual structure, by both methods. The components are the
 random terms as written (\code{rr(Site, 1):Geno} and \code{diag(Site):Geno} apart), with the intercept and slopes of

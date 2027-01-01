@@ -45,15 +45,32 @@ pm_means_only <- list(scam = c("shape-constrained smooths (scam)",
                       mmes = c("a sommer mixed model", "sommer's own summary(), predict() and residuals, or lme4::lmer()"),
                       mmer = c("a sommer mixed model", "sommer's own summary(), predict() and residuals, or lme4::lmer()"),
                       dwreml = c("a dwreml mixed model", "dwreml's own summary(), residuals() and lrt()"),
+                      pm_tmb_ord = c("an ordinal() fit of glmmTMB", "the same model in ordinal::clmm()"),
+                      gamm_gam = c("the $gam part of gamm() or gamm4(), without the random effects and likelihood",
+                                   "the $lme (gamm) or $mer (gamm4) part of the same fit, or semireg()"),
+                      rlm = c("a robust fit (MASS::rlm)", "lm() for the least-squares version of this function"),
+                      glmmPQL = c("a penalized quasi-likelihood fit (MASS), which has no likelihood",
+                                  "the same model in lme4::glmer() or glmmTMB::glmmTMB()"),
                       mlm = c("a linear model of several responses, cbind()", "a fit of each response on its own"))
 
 ## Functions beyond the means that have code for one of these classes
 pm_means_also <- list(dwreml = c("varcomp", "se_ranef", "heritability", "R2_model", "anova", "df_term", "pm_check",
-                                 "residplot", "residvariogram", "pm_fa", "pm_equation"))
+                                 "residplot", "residvariogram", "pm_fa", "pm_equation"),
+                      pm_tmb_ord = c("varcomp", "se_ranef"),
+                      gamm_gam = c("pm_check", "residplot"),
+                      rlm = c("pm_check", "residplot"),
+                      glmmPQL = c("varcomp", "R2_model", "pm_check", "residplot", "se_ranef"))
+
+## The name of a fit in pm_means_only (none: character(0)); two kinds of fit have no class of their own
+pm_means_only_key <- function(model) {
+  if (pm_tmb_is_ordinal(model)) return("pm_tmb_ord")
+  if (identical(class(model), "gam")) return("gamm_gam")
+  intersect(class(model), names(pm_means_only))
+}
 
 pm_unsupported_stop <- function(model, means = FALSE, fun = "") {
   pm_class_ns(model)                              # (a glmmTMB fit: glmmTMB loaded, R/refgrid.R)
-  mo <- intersect(class(model), names(pm_means_only))
+  mo <- pm_means_only_key(model)
   also <- pm_means_also[[c(mo, "")[1]]]
   if (length(mo) && !means && !fun %in% also) {
     u <- pm_means_only[[mo[1]]]

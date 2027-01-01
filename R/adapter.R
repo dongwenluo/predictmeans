@@ -161,6 +161,7 @@ pm_coef.merMod <- function(model, ...) {
 #' @exportS3Method pm_coef glmmTMB
 pm_coef.glmmTMB <- function(model, ...) {
   pm_need_tmb()
+  if (inherits(model, "pm_tmb_ord")) return(pm_ord_latent(model)$coef)             # (ordinal(): R/ordinal-engines.R)
   glmmTMB::fixef(model)$cond
 }
 
@@ -177,6 +178,7 @@ pm_vcov.merMod <- function(model, ...) {
 #' @exportS3Method pm_vcov glmmTMB
 pm_vcov.glmmTMB <- function(model, ...) {
   pm_need_tmb()
+  if (inherits(model, "pm_tmb_ord")) return(pm_ord_latent(model)$vcov)
   V <- as.matrix(stats::vcov(model)$cond)
   if (!isTRUE(pm_tmb_disp_limit(model)$reached)) return(V)
   Vf <- pm_tmb_vcov_full(model)[seq_len(nrow(V)), seq_len(nrow(V)), drop = FALSE]
@@ -342,6 +344,7 @@ pm_linkinv.glmerMod <- function(model, ...) slot(model, "resp")$family$linkinv
 #' @exportS3Method pm_linkinv glmmTMB
 pm_linkinv.glmmTMB <- function(model, ...) {
   pm_need_tmb()
+  if (inherits(model, "pm_tmb_ord")) return(NULL)                                  # (latent means)
   model$modelInfo$family$linkinv
 }
 ## gam with several linear predictors: the inverse link of the first, only where its scale is known and checked

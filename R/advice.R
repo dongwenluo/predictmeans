@@ -114,6 +114,7 @@ pm_advice_get <- function(x) {
 #'   \code{ordinal_cell_average} \tab predictmeans \tab class probabilities averaged over the cells of other variables \cr
 #'   \code{ordinal_mean_class} \tab predictmeans \tab the mean class scores the classes as equally spaced \cr
 #'   \code{ordinal_typical_subject} \tab predictmeans \tab clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with \code{bias_adjust = TRUE} \cr
+#'   \code{clmm_link_swapped} \tab predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint \tab an \code{ordinal::clmm} fit with \code{cloglog} and \code{loglog} the wrong way round (one random term) \cr
 #'   \code{class_separation} \tab predictmeans \tab a class with no observations at some levels (probability at 0, SEs not usable) \cr
 #'   \code{class_prob_average} \tab predictmeans \tab class probabilities averaged over other variables on the probability scale \cr
 #'   \code{class_prob_near_bound} \tab predictmeans \tab differences of probabilities near 0 or 1 (\code{mean_type = "prob_diff"}) \cr
@@ -813,6 +814,7 @@ pm_advice_common <- function(model, df, ntests, adj, what = "pairs", df_cases = 
   rows$gam_lp <- pm_advice_gam_lp(model, component, has_mean_type = what %in% c("pairs", "curves"))
   rows$vglm <- pm_advice_vglm_normal(model)                      # (R/multi-response.R)
   rows$mmrm_kr <- pm_advice_mmrm_kr(model, user_vcov = !identical(vcov, "model"))
+  rows$clmm_link <- pm_advice_clmm_link(model)                   # (R/ordinal-engines.R)
   rows$sommer <- pm_advice_sommer(model, df, user_vcov = !identical(vcov, "model"))
   rows <- c(rows, pm_advice_dwreml(model, df))
   rows$gee <- pm_advice_gee_clusters(model, user_vcov = !identical(vcov, "model"))

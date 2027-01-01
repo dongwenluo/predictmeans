@@ -261,11 +261,24 @@ pm_perm_fl_refit_t <- function(perm, L, model, ncore = 1, joint = FALSE) {
   pm_perm_p(s0[seq_len(k)], S[seq_len(k), , drop = FALSE], pm_perm_complete(perm$exact, sims$failures))
 }
 
+## A glmmTMB covariance structure that lmer() does not have: a stop that names it (lme4 2.0 has diag, us, cs and ar1)
+pm_lmer_struct_stop <- function(model) {
+  if (!inherits(model, "glmmTMB")) return(invisible())
+  has <- if (utils::packageVersion("lme4") >= "2.0") c("diag", "us", "cs", "ar1") else character(0)
+  sp <- pm_special_terms(stats::formula(model))
+  bad <- sp[!vapply(sp, function(e) as.character(e[[1]])[1] %in% has, NA)]
+  if (!length(bad)) return(invisible())
+  stop("permmodels() refits the model by lmer(), which does not have the covariance structure of ",
+       paste(vapply(bad, deparse1, ""), collapse = ", "),
+       ". Use refit = FALSE (the covariance held at its estimates), or the Wald tests of pm_joint().", call. = FALSE)
+}
+
 ## The working linear mixed model of a GLMM (glmer, glmmTMB): the working
 ## response of pm_working() fitted by lmer with the GLMM's fixed and random
 ## terms and weights 1/(working variance), by REML. Freedman-Lane with refits
 ## of this model is the GLMM version of pm_perm_fl_refit().
 pm_working_lmm <- function(model) {
+  pm_lmer_struct_stop(model)
   wk <- pm_working(model)
   n <- length(wk$z)
   if (any(vapply(pm_re_terms(model), function(tm) tm$nl >= n, logical(1)))) {

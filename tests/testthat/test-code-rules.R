@@ -23,10 +23,12 @@ code_rules <- list(
                 "pm_lmer_type1", "pm_lmer_varpar_exact", "pm_lmm_parts.default", "pm_lmm_parts.lmerMod",
                 "pm_nlme_reml", "pm_r2_parts.glm", "pm_r2_parts.lm", "pm_r2_parts.lme", "pm_satt_parts", "pm_sr_kr",
                 "pm_surv_aft", "pm_svy_margins", "pm_vcov_gam_default", "pm_vcov_kr", "pm_vcov_kr_nlme",
-                "pm_vcov.betareg", "pm_vcov.coxme", "pm_vcov.mmrm", "pm_vcov.survreg",
+                "pm_vcov.betareg", "pm_vcov.pm_pql", "pm_vcov.coxme", "pm_vcov.mmrm", "pm_vcov.survreg",
                 # (a check of the engine's own report, of the default methods, and results of predictmeans)
                 "pm_fit_health_", "pm_fb_default_ok", "pm_contrastmeans_result", "pm_joint_result"),
        why = "the fit's own SEs of glmer, glmmTMB, polr, multinom and clmm can be wrong (R/glmm-vcov.R): pm_vcov()"),
+  list(calls = "glmmTMB::family_params", only = c("pm_tmb_moments", "pm_tmb_var_t", "pm_eq_parts.glmmTMB"),
+       why = "the variance of a glmmTMB family is written once: pm_tmb_moments()"),
   list(calls = "TMB::sdreport", only = "pm_tmb_joint",
        why = "its Hessian is wrong with a covariate far from 0: pm_tmb_joint(), pm_tmb_rescale()"),
   list(calls = c("lme4::isSingular", "isSingular"), only = character(0),

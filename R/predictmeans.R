@@ -395,7 +395,8 @@
 #' responses, except \code{R2_model()}.
 #' @section Class probabilities:
 #' \emph{One latent scale}: cumulative link models (\code{MASS::polr}, \code{ordinal::clm}, \code{ordinal::clmm} with
-#' the random effects at 0, a typical subject) and \code{VGAM::vglm} with \code{cumulative}, \code{propodds},
+#' the random effects at 0, a typical subject), \code{glmmTMB} with its \code{ordinal()} family (as \code{clmm}) and
+#' \code{VGAM::vglm} with \code{cumulative}, \code{propodds},
 #' \code{acat}, \code{cratio} or \code{sratio} and \code{parallel = TRUE}. The means are on the latent scale,
 #' \eqn{x'\beta} minus the mean cut point (emmeans' \code{mode = "latent"}). A difference (logit link) is the log odds
 #' ratio of a higher class, \eqn{\log[P(Y > j)/P(Y \le j)]}, the same at every cut point \eqn{j}; for acat the
@@ -408,7 +409,9 @@
 #' themselves are averaged on the latent scale. \code{trans}, \code{sigma} and \code{vcov} are not available for these
 #' models; \code{bias_adjust} only for \code{clmm} class probabilities (population averages) and \code{permlist} only
 #' for \code{clmm}, from \code{\link{bootmodels}} (bootstrap p-values of the latent pairs). vglm SEs use VGAM's expected
-#' information, clm's the observed one, so they differ slightly for the same model.
+#' information, clm's the observed one, so they differ slightly for the same model. With one random term
+#' \code{ordinal::clmm} can fit \code{link = "cloglog"} as \code{"loglog"} and the other way round (seen in ordinal
+#' 2026.7.26): the results are those of the link it fitted, and the advice \code{clmm_link_swapped} says so.
 #'
 #' \emph{One linear predictor per class}: \code{nnet::multinom}, \code{VGAM::vglm} with \code{multinomial}, ordinal vglm
 #' families whose slopes are not parallel (\code{parallel = FALSE}, or partly) and \code{ordinal::clm} with nominal or
