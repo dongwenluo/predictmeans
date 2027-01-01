@@ -6855,7 +6855,7 @@ branch.
   polr(), glmmTMB and two random terms do not; class probabilities were off by up to 0.26. `pm_clmm_link()` takes the
   link that gives the fitted values; advice `clmm_link_swapped`. (A6) pm_check(): interactions without a Type III
   table by `pm_check_interaction()`, the joint test of the interaction contrasts (pm_joint(fit, "A:B") tests equal
-  cell means, not the interaction); equal to car's Type III test to 1e-8. (A7) no test of normality for Pearson or
+  cell means, not the interaction); equal to lm's Type III test to 1e-8. (A7) no test of normality for Pearson or
   deviance residuals of counts and proportions (`pm_resid_discrete()`). (A8) gee::gee: model.frame() returns the fit,
   `pm_fit_rows()` drops it. (A9) quantile residuals of gam nb(), nbinom1, nbinom12, dispersion models and with the
   structural zeros (Kolmogorov-Smirnov p > 0.29 on simulated data). (A11) `pm_lmer_struct_stop()` names the structure.

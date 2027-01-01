@@ -134,7 +134,7 @@ test_that("clmm(): the class probabilities are those of the link it fitted", {
   expect_equal(quiet(predictmeans(b, "A"))$settings$response$link, "loglog")
 })
 
-test_that("pm_check(): interactions of classes without a Type III table = car's test", {
+test_that("pm_check(): interactions of classes without a Type III table = the Type III test of lm()", {
   skip_on_cran()
   skip_if_not_installed("mgcv")
   d <- cl3_data()

@@ -39,7 +39,7 @@ What was done, where it differs from the plan above:
 - A4: `pm_tmb_ord_parts()` (`R/ordinal-engines.R`); equal to `clmm()` and `clm()` to 1e-3 (the optimisers). Functions
   that need residuals or refits stop.
 - A6: not `pm_joint(fit, "A:B")`, which tests that all cell means are equal, but the interaction contrasts
-  (`pm_check_interaction()`); equal to `car::Anova(type = 3)` to 1e-8 for a `gam` without smooths.
+  (`pm_check_interaction()`); equal to the Type III test of the same `lm()` to 1e-8 for a `gam` without smooths.
 - A7: no test of normality; quantile residuals for glmmTMB `nbinom1`, `nbinom12`, zero inflation and dispersion models.
 
 ## B. Stops with a clear message; worth building, in this order
