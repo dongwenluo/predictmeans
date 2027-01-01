@@ -18,11 +18,11 @@ A response that is a class (a rating 1 to 5, low/medium/high satisfaction, a col
 
 | model | fitted by | means (default) | other `mean_type` |
 |---|---|---|---|
-| cumulative link, parallel slopes | `MASS::polr`, `ordinal::clm`, `ordinal::clmm`, `VGAM::vglm(cumulative / propodds / acat / cratio / sratio, parallel = TRUE)` | the latent scale: one mean per level | `"prob"` and `"mean_class"` add a table of class probabilities or the mean class |
+| cumulative link, parallel slopes | `MASS::polr`, `ordinal::clm`, `ordinal::clmm`, `glmmTMB` with `ordinal()`, `VGAM::vglm(cumulative / propodds / acat / cratio / sratio, parallel = TRUE)` | the latent scale: one mean per level | `"prob"` and `"mean_class"` add a table of class probabilities or the mean class |
 | multinomial, slopes that are not parallel, or scale effects | `nnet::multinom`, `VGAM::vglm(multinomial)`, `vglm(..., parallel = FALSE)`, `clm(..., nominal = , scale = )` | `"prob"`: each class probability, compared within its class | `"prob_diff"`, `"link"`, `"mean_class"` (ordinal families) |
 
-All tests are z tests (these models have no dispersion to estimate), except `clmm`, which uses the
-inner-outer df of other mixed models.
+All tests are z tests (these models have no dispersion to estimate), except `clmm` and `glmmTMB`, which use
+the inner-outer df of other mixed models.
 
 ## Parallel slopes: one latent scale
 
@@ -157,6 +157,9 @@ predictmeans(ch, "Infl")$means[, c("Infl", "Sat", "response", "response.conf.low
   `clmm` probabilities are computed by adaptive numerical integration, accurate to about 1e-10 for any
   random-effect SD and link (tested at SD 1.1 and 5 with logit and cloglog); for a probit link they equal the
   closed form Phi((theta - x'b) / sqrt(1 + s^2)); their SEs equal a numerical delta method.
+- `glmmTMB` fits with `ordinal()` equal `clmm` and `clm` fits of the same model to 1e-3 (estimates, SEs, df, class
+  probabilities). `clmm` with one random term can fit `"cloglog"` as `"loglog"` and the other way round (ordinal
+  2026.7.26): the results are those of the link it fitted, and the advice says so.
 - `clm` and `vglm` against SAS PROC LOGISTIC and GLIMMIX (logit, probit, cloglog, adjacent-category; class
   probabilities to 4e-7).
 - `multinom` class probabilities, SEs and both kinds of pairs equal emmeans to 1e-8; `vglm(multinomial)`

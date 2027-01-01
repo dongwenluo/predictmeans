@@ -6841,3 +6841,22 @@ branch.
   NULL`. (8) df of the coefficient table for Residual, Between-Within and empirical fits; a note on the covariance
   used. (9) clear stops for a gam with smooths only and for `y ~ 0 + A`. R CMD check of `c87192a5` (without tests, PDF
   manual and the online CRAN checks): 0 errors, 0 warnings, 1 note (clock).
+- 2027-01-01: the faults of `dev/review-classes-3.md`, part A, fixed (the maintainer: "Fix all 11 faults"), and two
+  found on the way. (A1, A10, A13) `R2_model()` of glmmTMB fits: the variance of every family only in
+  `pm_tmb_moments()` (`R/working.R`; simulated against formula 0.997-1.004, `dev/sim-classes-3/tmb-variances.R`), row
+  by row, so zero-inflated nbinom2 fits (R2 0) and dispersion models (NA) are right too; a stop for ordbeta and other
+  families without one. (A2) glmmPQL: `pm_pql_working()` (`R/adapter-pql.R`) gives the working lme fit at the entry;
+  inner-outer df and the SEs of `summary(fit)`, back-transformed means, varcomp(), R2_model(), se_ranef(), pm_check();
+  functions that refit stop. (A3, A5) rlm and the $gam part of gamm()/gamm4(): in `pm_means_only`; pm_check() works,
+  rlm residuals over the robust scale. (A4) glmmTMB ordinal(): class `pm_tmb_ord`, one of `pm_ord_classes`, its parts
+  from `pm_tmb_ord_parts()` (`R/ordinal-engines.R`; thresholds by the delta method); equal to clmm and clm to 1e-3, df
+  as clmm. (A12, new) ordinal::clmm() (2026.7.26; clmm2() too) with one random term fits loglog when asked for cloglog
+  and the other way round: data simulated with one link have the higher likelihood under the other name, clm(),
+  polr(), glmmTMB and two random terms do not; class probabilities were off by up to 0.26. `pm_clmm_link()` takes the
+  link that gives the fitted values; advice `clmm_link_swapped`. (A6) pm_check(): interactions without a Type III
+  table by `pm_check_interaction()`, the joint test of the interaction contrasts (pm_joint(fit, "A:B") tests equal
+  cell means, not the interaction); equal to car's Type III test to 1e-8. (A7) no test of normality for Pearson or
+  deviance residuals of counts and proportions (`pm_resid_discrete()`). (A8) gee::gee: model.frame() returns the fit,
+  `pm_fit_rows()` drops it. (A9) quantile residuals of gam nb(), nbinom1, nbinom12, dispersion models and with the
+  structural zeros (Kolmogorov-Smirnov p > 0.29 on simulated data). (A11) `pm_lmer_struct_stop()` names the structure.
+  Tests: `test-classes-3.R`.

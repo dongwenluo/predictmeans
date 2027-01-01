@@ -5,7 +5,10 @@ Method: real fits of 73 kinds (the conformance classes and less common ones) aga
 glmmTMB and mgcv families and covariance structures. Each cell: works, stops with a message, or fails with an R error;
 means, SEs and df next to emmeans where it takes the class. Not run: `dwreml` (not installed), `brms` (stored fits only),
 `sommer` beyond the means (the rest stops by its own rule, `pm_means_only`),
-the glmmTMB family `bell` (needs gsl). Nothing is fixed yet.
+the glmmTMB family `bell` (needs gsl).
+
+**All faults of part A are fixed (2027-01-01), with tests (`tests/testthat/test-classes-3.R`)**, and the two more
+found on the way (A12, A13). Part B waits for the maintainer.
 
 Means, pairs and SEs of the main classes agree with emmeans; differences are decisions already made (KR, inner-outer df,
 smoothing-parameter correction).
@@ -25,6 +28,19 @@ smoothing-parameter correction).
 | A9 | gam `nb()`, glmmTMB `nbinom12` | `residplot()`, `pm_check()` fail | theta not read; the package's Pearson residuals fail | read theta; quantile residuals |
 | A10 | glmmTMB beta, tweedie, lognormal, genpois, compois, t, skewnormal, nbinom12 | `R2_model()`: "argument phi is missing" | the fallback of A1 is evaluated first | with A1; beta has its working variance already |
 | A11 | glmmTMB `toep()`, `rr()`, `homdiag()` | `permmodels()`: "could not find function toep" | the working fit is made by `lmer()` | message naming the structure |
+| A12 | `ordinal::clmm`, `cloglog` / `loglog`, one random term | class probabilities of the wrong link (off by up to 0.26) | ordinal 2026.7.26 fits the other link (checked with simulated data, `clm()`, `polr()`, glmmTMB and the fit's own fitted values; right with two random terms) | the link that gives the fitted values: `pm_clmm_link()`; advice `clmm_link_swapped` |
+| A13 | glmmTMB with `ziformula` or `dispformula` | `R2_model()` 0 or NA; quantile residuals without the extra zeros, or NA | `sigma()` is not one number there; `fitted()` includes the zeros | `pm_tmb_moments()` by row; the zeros added to the distribution |
+
+What was done, where it differs from the plan above:
+
+- A2: `pm_pql_working()` (`R/adapter-pql.R`) turns the fit into its working `lme` fit at the entry of every front end.
+  The df are inner-outer, as for every GLMM (82, those of `summary(fit)`), not Satterthwaite. Equal to
+  `summary(fit)` to 1e-6.
+- A4: `pm_tmb_ord_parts()` (`R/ordinal-engines.R`); equal to `clmm()` and `clm()` to 1e-3 (the optimisers). Functions
+  that need residuals or refits stop.
+- A6: not `pm_joint(fit, "A:B")`, which tests that all cell means are equal, but the interaction contrasts
+  (`pm_check_interaction()`); equal to `car::Anova(type = 3)` to 1e-8 for a `gam` without smooths.
+- A7: no test of normality; quantile residuals for glmmTMB `nbinom1`, `nbinom12`, zero inflation and dispersion models.
 
 ## B. Stops with a clear message; worth building, in this order
 
@@ -45,8 +61,8 @@ smoothing-parameter correction).
 ## Why the tests missed A
 
 `test-model-classes.R` asks that a cell runs or stops with a message, not that its number is right, and has 29 classes;
-families and classes that inherit from `lm` or `lme` are not in it. Each fix of A adds its fit there, with the same model
-from another package as reference (`glmmPQL` = its working `lme`; `ordinal()` = `clmm`).
+families and classes that inherit from `lm` or `lme` are not in it. `test-classes-3.R` compares each fit of A with the same
+model from another package (`glmmPQL` = its working `lme`; `ordinal()` = `clmm`; `gam` = `lm`).
 
 ## Questions for an outside check
 
@@ -54,3 +70,5 @@ from another package as reference (`glmmPQL` = its working `lme`; `ordinal()` = 
 - Check: does `summary(glmmPQL)` inflate the ML standard errors by sqrt(N / (N - p))?
 - Check: is glmmTMB's `ordinal()` family the cumulative model of `ordinal::clmm()`, with the intercept fixed at 0?
 - Check: are Freedman-Lane permutations of least-squares residuals no test of an M-estimator's coefficients?
+- Check: does `ordinal::clmm(link = "cloglog")` with one random intercept have the log-likelihood of
+  `glmmTMB(family = ordinal("cloglog"))`, or is that the one of `clmm(link = "loglog")`?

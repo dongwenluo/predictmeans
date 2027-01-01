@@ -15,7 +15,7 @@ library(ggplot2)
 
 predictmeans has its own code for `lm`, `aov`, `glm` (with `MASS::glm.nb`), `gls`, `lme`, `lmer`, `glmer`,
 `glmmTMB`, `gam`, `semireg()` fits, the ordinal and categorical models, `mmrm`, `betareg`, the survival
-models `coxph`, `coxme` and `survreg`, shape-constrained `scam` fits, single-trait gaussian `sommer` fits
+models `coxph`, `coxme` and `survreg`, `MASS::glmmPQL` and `MASS::rlm`, shape-constrained `scam` fits, single-trait gaussian `sommer` fits
 (`mmes()`, `mmer()`) and `dwreml` fits, several responses in one fit (`lm(cbind(y1, y2) ~ ...)`, `VGAM::vglm`), and
 Bayesian `brms`, `rstanarm` and `MCMCglmm` fits. For any other
 class, the means functions (`predictmeans()`, `contrastmeans()`, `covariatemeans()`, `pm_slopes()`,

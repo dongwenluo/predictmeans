@@ -258,6 +258,12 @@ effective**. Check every change against all four before it is done:
   `pm_mv_ftest()` (exact t, Hotelling, else Satterthwaite or a stop). The predictor of a vglm mean is found from the fit
   (`pm_mv_match()`), not from a list of families. Never `model$var` without `inherits(model, "pm_mvfit")` (partial
   matching: `gls$varBeta`).
+- Less common fits (2027-01-01, `dev/review-classes-3.md`): glmmPQL fits are read only as their working `lme` fit,
+  `pm_pql_working()` (`R/adapter-pql.R`), with inner-outer df and the SEs of `summary(fit)`; glmmTMB `ordinal()` fits
+  only through `pm_tmb_ord_parts()`; the link of a `clmm()` fit is the one that gives its fitted values,
+  `pm_clmm_link()` (both `R/ordinal-engines.R`; ordinal swaps cloglog and loglog with one random term). The variance
+  of a glmmTMB family is written only in `pm_tmb_moments()` (`R/working.R`), by row, never `sigma(fit)^2`. An
+  interaction is tested by its contrasts (`pm_check_interaction()`): `pm_joint(fit, "A:B")` tests equal cell means.
 - Classes without an adapter go through `pm_foreign()` (`R/foreign.R`): emmeans' basis, else default methods,
   else marginaleffects' exact link Jacobian; labelled (`settings$source`, advice `foreign_basis`), never for a
   native class.

@@ -10,6 +10,34 @@
   sum-to-zero contrasts, Type I and II tests, interactions of the highest order and pairs of means were right.
   Rerun such analyses.
 
+* **`MASS::glmmPQL()` fits**: comparisons had thousands of residual df (3123 in an example with 96 plots); now
+  inner-outer df as for `glmer()` (82, as `summary(fit)`), the standard errors of `summary(fit)` (until now 4%
+  smaller) and means back-transformed to the scale of the response. `varcomp()` gives the right SE of the dispersion.
+  Functions that refit the model stop with a message: PQL has no likelihood.
+
+* **`ordinal::clmm(link = "cloglog")` with one random term fits the `"loglog"` model**, and the other way round (a
+  fault of ordinal 2026.7.26; `clm()` and fits with two random terms are right). Class probabilities and equations of
+  such fits used the link named in the call and were wrong. They now use the link that was fitted, and the advice
+  `clmm_link_swapped` says so.
+
+* **`R2_model()` of `glmmTMB` fits** was about 0 for `betabinomial`, `ordbeta` and zero-inflated `nbinom2` fits, NA with
+  a dispersion model, and failed for eight other families. It now uses the variance of each family, and stops for
+  those without one on the link scale.
+
+* **`glmmTMB` fits with the `ordinal()` family**: every standard error was NA. They now give what `ordinal::clmm()`
+  gives: latent means, comparisons and class probabilities (`mean_type = "prob"`).
+
+* **`residplot()` and `pm_check()`**: the quantile residuals of zero-inflated `glmmTMB` fits left out the extra zeros,
+  and those of `nbinom2` fits with a dispersion model were missing; both are right now, and `nbinom1`, `nbinom12` and
+  `gam(family = nb())` fits have quantile residuals too. `pm_check()` no longer tests residuals of counts for
+  normality when they are not normal by design (quasi, GEE, hurdle fits), and tests interactions in `gam()`, `bam()`,
+  `rq()` and other classes, where it said that there was "no estimable effect".
+
+* `MASS::rlm()` fits: `permmodels()` printed the p-values of least squares beside the robust t values, and
+  `R2_model()` an R2 without a robust definition; these functions now stop and say so, as for the `$gam` part of
+  `gamm()` and `gamm4()` fits (use `$lme` or `$mer`). `permmodels()` names a `glmmTMB` covariance structure that
+  `lmer()` does not have, and `pm_slopes()` and `pm_data()` work on `gee::gee()` fits.
+
 * **`se_ranef()`: the SEs and limits of random effects (BLUPs) and of their predicted values now allow for the
   estimated variance parameters** in REML fits of `lmer`, `lme`, gaussian `semireg()` and `dwreml`: the first-order
   Kenward-Roger rule of the means, with t limits (new columns `df`, `prediction.df`). The effects do not change. Until

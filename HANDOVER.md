@@ -1,4 +1,4 @@
-# Handover: predictmeans (state at 2026-12-30)
+# Handover: predictmeans (state at 2027-01-01)
 
 Read first: `CLAUDE.md` (the maintainer's rules and every decision already made), then this file, then
 `AGENTS.md` (how to work here, testing traps). Look up details on demand in row **O16** of
@@ -107,7 +107,11 @@ checks before the PR (the same model written in several ways; calls must not cha
    maintainer's SAS run of 2027-01-01 (`test-sas-mmrm.R`). Full test run of 2026-12-31: 207 files, 4 failures of one
    cause, fixed, those files pass; the snapshot of 52 results of other models is unchanged at tolerance 0. Rule 1
    review of `401c833d..c87192a5` done 2027-01-01: 9 findings, all fixed with tests (dev log). R CMD check of `c87192a5`
-   (without tests and PDF manual): 0 errors, 0 warnings, 1 note (clock). Next: the pull request, when the maintainer says.
+   (without tests and PDF manual): 0 errors, 0 warnings, 1 note (clock).
+   Less common fits (2027-01-01, `dev/review-classes-3.md`, part A: 11 faults, and two found on the way): fixed on the
+   cloud branch, with tests (`test-classes-3.R`). Full test run on that code: 13,363 tests, 0 failures; snapshot of the
+   main classes unchanged at tolerance 0. Next: the Rule 1 review of `c87192a5..HEAD` (covers the fixes of the mmrm review
+   and this block) and R CMD check, then the pull request, when the maintainer says. Part B (things to build): later.
 5. CRAN release (suggested as 2.1.0, late January 2027: CRAN asks for 1-2 months between releases, and `main` corrects
    wrong results of 2.0.2): only when the maintainer asks. Before it: the reverse dependency `eda4treeR` against `main`.
 6. The paper outline and the Piepho note: with the maintainer.
@@ -117,8 +121,10 @@ Its findings get the smallest fix and a test; the fixes are covered by the next 
 their own, unless the maintainer asks. A problem found on the way that is not part of the block goes in the list below.
 
 **Known problems, not fixed:**
-- Every class against every function (2027-01-01, `dev/review-classes-3.md`): 11 faults in less common fits (`glmmPQL`,
-  `rlm`, glmmTMB `ordinal`, `betabinomial`, `ordbeta`, ...), to be fixed when the maintainer says; then the list of things to build.
+- `ordinal::clmm()` with one random term fits loglog for cloglog and the other way round (ordinal 2026.7.26):
+  predictmeans uses the link fitted and says so; not yet reported to the ordinal author (the maintainer decides).
+- Every class against every function (2027-01-01, `dev/review-classes-3.md`): the faults (part A) are fixed; part B, the
+  list of things to build, waits for the maintainer.
 - Fitting functions that stop short or fail with raw years or odd units (`polr()`, `multinom()`, `glmmTMB()`, `glmer()`,
   `coxph()` with `frailty()`): predictmeans says so (advice `optimum_not_reached`, warnings) but does not refit; the
   exceptions of the same-model test are listed in `helper-same-model.R`.
