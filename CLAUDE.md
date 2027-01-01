@@ -214,10 +214,11 @@ effective**. Check every change against all four before it is done:
   `mmrm_kr_parametrisation` (`R/adapter-mmrm-betareg.R`).
 - mmrm beyond the means (2026-12-31, `R/mmrm-parts.R`, `dev/review-mmrm.md`): `varcomp()`, `R2_model()`, `CookD()`,
   `bootmodels()`, `permmodels()`, `df_term()`, normalized residuals. The covariance only from `pm_mm_cov()`, refits only
-  through `pm_mm_refit()` (mmrm's own optimiser, the fit's rows); never `tmb_object$fn()`/`$gr()`, which change the fit.
-  Resampling uses the model-based covariance on both sides (`pm_mm_unadjusted()`). Satterthwaite joint tests with an
-  unstructured covariance and few subjects reject too often: advice `mmrm_few_subjects` (`pm_advice_mmrm_joint()`),
-  the level it quotes from Hotelling's T^2 (`dev/sim-mmrm/`); mmrm's df are not changed.
+  through `pm_mm_refit()` (the fit's rows; mmrm's own optimiser order for resampling, as the observed fit; `exact =
+  TRUE`, nlminb first, for `CookD()`); never `tmb_object$fn()`/`$gr()`, which change the fit. Resampling uses the
+  model-based covariance on both sides (`pm_mm_unadjusted()`). Satterthwaite joint tests with an unstructured covariance
+  and few subjects reject too often: advice `mmrm_few_subjects` (`pm_advice_mmrm_joint()`), the level it quotes from
+  Hotelling's T^2 (`dev/sim-mmrm/`); mmrm's df are not changed.
 - scam and sommer adapters (2026-12-22, `R/adapter-scam.R`, `R/adapter-sommer.R`): means, contrasts, curves, slopes
   and joint tests only (`pm_means_only`, `R/foreign.R`; other functions stop). scam: `coefficients.t`, `vcov()` and its
   lpmatrix (= `predict(se.fit = TRUE)`), mgcv's route. sommer (single-trait gaussian `mmes`/`mmer`): fixed effects,

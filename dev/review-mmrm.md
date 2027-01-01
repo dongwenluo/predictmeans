@@ -8,13 +8,13 @@ Question of the maintainer: why did `varcomp()`, `R2_model()`, `CookD()`, `permm
 
 | function | method | checked against |
 |---|---|---|
-| `varcomp()` | the covariance of the visits as a function of mmrm's variance parameters, SEs by the delta method from their covariance (inverse observed information) | `gls()` (us, csh, cs, ar1), `mmrm::VarCorr()`; SAS: `dev/sas/mmrm-varcomp.sas`, not run yet |
-| `R2_model()` | Piepho's R2 from X, the coefficients and the covariance of the data | `gls()` to 1e-3; SAS part 4 |
-| `CookD()` | each subject (or row) deleted, ML refit | refits from the formula; `gls()` times n/(n - p), see below; SAS part 2 |
+| `varcomp()` | the covariance of the visits as a function of mmrm's variance parameters, SEs by the delta method from their covariance (inverse observed information) | `gls()` (us, csh, cs, ar1), `mmrm::VarCorr()`; SAS, below |
+| `R2_model()` | Piepho's R2 from X, the coefficients and the covariance of the data | `gls()` to 1e-3; SAS, below |
+| `CookD()` | each subject (or row) deleted, ML refit | refits from the formula; `gls()` times n/(n - p), see below; SAS, below |
 | `bootmodels()` | responses drawn from the null model, the model refitted | level by simulation, below |
 | `permmodels()` | Freedman-Lane with refits, with V fixed (`refit = FALSE`), and `"raw"` | identity permutation gives p = 1; level by simulation |
 | `df_term()` | the df of the fit (`mmrm::df_1d()`) | `predictmeans()` |
-| `residplot()`, `pm_check()` | normalized residuals, mmrm's own | `residuals(fit, type = "normalized")`; SAS part 3 |
+| `residplot()`, `pm_check()` | normalized residuals, mmrm's own | `residuals(fit, type = "normalized")`; SAS, below |
 
 Every structure of mmrm (`us`, `toep`, `toeph`, `ar1`, `ar1h`, `ad`, `adh`, `cs`, `csh`, `sp_exp`, `sp_gau`), with and
 without a covariance per group and weights: (X' V^-1 X)^-1 from our V equals the fit's `beta_vcov` to 1e-11.
@@ -29,6 +29,25 @@ Notes.
 - `residuals` of mmrm is a method: `residuals(fit, type = "normalized")`. `mmrm::residuals()` does not exist.
 - Not for mmrm, and they say so: `se_ranef()`, `heritability()` (no random effects), `varcomp(test = TRUE)`.
   `residvariogram()` works when the data have coordinates.
+
+## Against SAS (the maintainer's run of 2027-01-01)
+
+`dev/sas/mmrm-varcomp.sas`, PROC MIXED on `mmrm::fev_data`; test `test-sas-mmrm.R`. Largest relative differences:
+
+| quantity | fit with mmrm's default optimiser | fit with `optimizer = "nlminb"` |
+|---|---|---|
+| covariance parameters, ten structures | 2e-3 (a correlation of 0.007), else 5e-4 | 4e-5 |
+| their SEs | 1.4e-4 | 2e-5 |
+| R2 | 1.7e-5 | 1e-8 |
+| normalized residuals (absolute) | 1.6e-4 | 2e-7 |
+| Cook's distance of 197 patients | 3e-4 (absolute 1e-6) | the same: its refits use `nlminb` |
+
+- The left column is mmrm's stopping point, not our formulas: L-BFGS-B stops a little short of the maximum (-2 REML
+  higher by 1e-6), at most 0.001 SE from it. A user who needs SAS's digits fits with `optimizer = "nlminb"`.
+- `CookD()` refits with `nlminb` first since this run (before: up to 0.2% from SAS). The resampling tests keep mmrm's
+  own order: with 14 subjects and `us`, 60% of the resampled data sets have no maximum (the covariance goes to
+  singular); mmrm() fails on them, `nlminb` accepts them, and a bootstrap p-value of 0.016 became 0.13. Observed and
+  resampled fits must be made alike. Such failures are counted and reported (note and advice).
 
 ## Level of the tests (nominal 5%, no effect)
 
@@ -78,7 +97,7 @@ and are not changed: the user chose the method when fitting.
 1. Is an mmrm fit the same model as `nlme::gls()` with the same within-subject correlation and variance structure?
 2. With complete data and an unstructured covariance, is the Wald statistic of q contrasts of one between-subject
    effect a Hotelling T^2 with nu = N - (between-subject parameters) df?
-3. Does SAS PROC MIXED `INFLUENCE(EFFECT= ITER=)` with METHOD=ML divide Cook's distance by the rank of X and use the
-   covariance without the factor n/(n - p)?
+3. Does a bootstrap test stay valid when resampled data sets on which the fit fails are left out, provided the observed
+   fit was made by the same procedure and had to converge too?
 4. Is a bootstrap p-value valid when the observed statistic uses the Kenward-Roger covariance and the refits the
    unadjusted one? (Our answer: no, so both use the unadjusted one.)

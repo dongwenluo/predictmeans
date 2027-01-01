@@ -100,7 +100,11 @@ pm_mm_order <- function(model) {
 
 ## The fit with another response (y), design (X) or fewer rows, in the rows of the fit. 'rows': a visit, covariance
 ## group or coefficient left without data is dropped, as mmrm() does. An "mmrm" object with the model-based covariance.
-pm_mm_refit <- function(model, y = NULL, X = NULL, rows = NULL, reml = model$reml) {
+## 'exact' (CookD()): nlminb first. L-BFGS-B, mmrm's first choice, stops a little short of the maximum (distances 0.2%
+## from SAS's, with nlminb 1e-5). Not for resampling: with few subjects nlminb accepts data whose covariance has no
+## maximum (it goes to singular), on which mmrm() fails, so the observed and the resampled fits would not be made alike
+## (bootstrap p 0.13 for 0.016 with 14 subjects).
+pm_mm_refit <- function(model, y = NULL, X = NULL, rows = NULL, reml = model$reml, exact = FALSE) {
   td <- model$tmb_data
   if (!is.null(y)) td$y_vector <- as.numeric(y)
   if (!is.null(X)) {
@@ -111,6 +115,7 @@ pm_mm_refit <- function(model, y = NULL, X = NULL, rows = NULL, reml = model$rem
   if (!is.null(rows)) td <- pm_mm_subset(td, rows, model$formula_parts$visit_var)
   td$reml <- as.integer(reml)
   ctl <- mmrm::mmrm_control()
+  if (exact) ctl$optimizers <- ctl$optimizers[order(names(ctl$optimizers) != "nlminb")]
   fit <- NULL
   while (is.null(fit) && length(ctl$optimizers)) {              # (as mmrm(): the next optimiser when one diverges)
     f <- mmrm::fit_single_optimizer(tmb_data = td, formula_parts = model$formula_parts, control = ctl)
@@ -218,8 +223,8 @@ pm_cookd_setup.mmrm <- function(model, quiet) {
   mdf <- td$full_frame
   k <- match(rownames(mdf), rownames(td$data))
   if (!anyNA(k)) for (v in setdiff(names(td$data), names(mdf))) mdf[[v]] <- td$data[[v]][k]
-  list(model = quiet(pm_mm_refit(model, reml = FALSE)), mdf = mdf,
-       refit = function(keep) quiet(pm_mm_refit(model, rows = keep, reml = FALSE)))
+  list(model = quiet(pm_mm_refit(model, reml = FALSE, exact = TRUE)), mdf = mdf,
+       refit = function(keep) quiet(pm_mm_refit(model, rows = keep, reml = FALSE, exact = TRUE)))
 }
 
 ## ---- bootmodels() and residvariogram() ----

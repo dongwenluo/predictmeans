@@ -514,13 +514,15 @@
 
 * Simultaneous bands of curves are up to 2.5 times faster when the points have different df (the same numbers).
 
-* **`mmrm::mmrm()` fits: everything beyond the means.** `varcomp()` gives the variances, covariances or correlations of
-  the visits with standard errors and intervals, for every covariance structure of mmrm and a covariance per group;
+* **`mmrm::mmrm()` fits: everything beyond the means.** `varcomp()` gives the variances, covariances or correlations
+  of the visits with standard errors and intervals, for every covariance structure of mmrm and a covariance per group;
   `R2_model()` its explained variance; `CookD(group = "subject")` the influence of whole subjects; `bootmodels()` and
   `permmodels()` resampling tests, also for pairs and contrasts (`permlist`), some 20 refits a second; `df_term()` the
-  df. New advice, `mmrm_few_subjects`: with an unstructured covariance and few subjects, joint tests with mmrm's default
-  Satterthwaite df reject too often (13-15% at 5% with 14 subjects and 4 visits). `residplot()` and `pm_check()` now use mmrm's normalized residuals (the correlation within a subject removed,
-  each visit by its own variance), not residuals divided by one standard deviation.
+  df. New advice, `mmrm_few_subjects`: with an unstructured covariance and few subjects, joint tests with mmrm's
+  default Satterthwaite df reject too often (13-15% at 5% with 14 subjects and 4 visits). `residplot()` and
+  `pm_check()` now use mmrm's normalized residuals (the correlation within a subject removed, each visit by its own
+  variance), not residuals divided by one standard deviation. Checked against SAS PROC MIXED: ten covariance
+  structures, R2, residuals and Cook's distances.
 
 * **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose
   means have a linear predictor (`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`, `betaff`,

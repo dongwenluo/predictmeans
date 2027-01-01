@@ -6827,3 +6827,7 @@ branch.
   advice `mmrm_few_subjects`. `permmodels()` and `bootmodels()` of an intercept-only model stop with a clear message
   (every class; they failed with one about matrices). Conformance, same-model, unit and code-rule tests include mmrm.
   SAS program `dev/sas/mmrm-varcomp.sas`, waiting for the maintainer's run.
+- 2027-01-01: `mmrm` against SAS: the maintainer's PROC MIXED run agrees on all four parts (`test-sas-mmrm.R`). It
+  showed that mmrm's default optimiser stops a little short: `CookD()` of mmrm fits now refits with `nlminb` first
+  (from 2e-3 to 3e-4 of SAS). Resampling keeps mmrm's own order: with few subjects `nlminb` accepts data sets without
+  a maximum, on which the observed fit would have failed.

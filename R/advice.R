@@ -1451,7 +1451,7 @@ pm_perm_advice <- function(out, nperm, exact = FALSE, failures = 0) {
     rows$f <- pm_advice("failed_resamples", paste0(
       failures, " of ", nperm + failures, " refits failed and were left out (", round(100 * failures /
       (nperm + failures)), "%): the p-values come from the others, which can bias them when failing depends on ",
-      "the data. Check the model's convergence or simplify its random part."), "caution")
+      "the data. Check the model's convergence or simplify its random part or covariance."), "caution")
   }
   if (!length(rows)) return(NULL)
   do.call(rbind, unname(rows))
