@@ -660,7 +660,9 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `401c833d` (2026-12-30, cloud: `f9bca508..401c833d`, 3 findings, fixed in the
+**Last reviewed commit (Rule no. 1):** `e7439f5` (2027-01-01, cloud: `c87192a2..e7439f5`, 15 findings, all fixed in the
+commits after it, which the next review covers); before it `c87192a2` (2027-01-01, cloud: `401c833d..c87192a2`, 9
+findings, all fixed); before it `401c833d` (2026-12-30, cloud: `f9bca508..401c833d`, 3 findings, fixed in the
 commit after it); before it `f9bca508` (2026-12-30, cloud: short review of `f018e86d..f9bca508`; 6 findings,
 all fixed in the commit after it); before it `f018e86d` (2026-12-30, cloud: review of `28756e5d..f018e86d`, the fixes of the
 review before and of the CI of PR #100; 8 findings, 7 fixed in the commit after it, 1 answered); before it `28756e5d`
