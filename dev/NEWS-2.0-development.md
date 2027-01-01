@@ -6871,3 +6871,6 @@ branch.
   the normal rule; `dev/sim-classes-3/outlier-flag.txt`). glmmPQL: log(x) and cbind(), pm_data() with an offset,
   residual df as glmer, residplot() on one scale. R CMD check of `e7439f5` (without tests and PDF manual): 0 errors, 0
   warnings, 0 notes.
+- 2027-01-01: CI of PR #101 (`--as-cran`): `pm_vcov.pm_pql()` was not registered as a method of the exported generic
+  `pm_vcov()` (a NOTE; results were right). Registered; `test-code-rules.R` now checks every method of an exported
+  generic, since a local `R CMD check` without `--as-cran` does not report it.

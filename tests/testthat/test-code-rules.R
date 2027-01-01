@@ -35,8 +35,7 @@ code_rules <- list(
        why = "a variance is zero beside the residual one, in any units: pm_re_zero()"),
   list(calls = "lme4::VarCorr",
        only = c("pm_mer_varcorr", "pm_mer_scale", "pm_h2_components", "pm_sr_block_vars", "pm_sr_smooth_tests",
-                "pm_sr_other_vc",
-                "VarCorr.semireg"),
+                "pm_sr_other_vc", "VarCorr.semireg"),
        why = "structured terms need pm_mer_varcorr(); the others read random intercepts and smooth variances only"),
   list(calls = c("stats::p.adjust", "stats::ptukey", "stats::qtukey", "p.adjust", "ptukey", "qtukey"),
        only = c("pm_adjust_p", "pm_adjust_crit", "pm_adjust_trials", "pm_check"),
@@ -121,6 +120,18 @@ test_that("no function goes around a rule that has one place in the code", {
   funs <- lapply(Filter(is.function, funs), calls_in)
   expect_gt(length(funs), 1000)
   expect_identical(paste(code_breaks(funs), collapse = "\n"), "")
+})
+
+test_that("every method of an exported generic is registered", {
+  # '@exportS3Method NULL' is for internal generics only: R CMD check --as-cran gives a NOTE for the others
+  ns <- asNamespace("predictmeans")
+  own <- Filter(function(f) is.function(ns[[f]]) && isTRUE(as.logical(utils::isS3stdGeneric(ns[[f]]))),
+                getNamespaceExports(ns))
+  funs <- Filter(function(f) is.function(ns[[f]]), ls(ns, all.names = TRUE))
+  known <- ls(ns[[".__S3MethodsTable__."]], all.names = TRUE)
+  expect_true("pm_vcov" %in% own)
+  missed <- unlist(lapply(own, function(g) setdiff(funs[startsWith(funs, paste0(g, "."))], known)))
+  expect_identical(as.character(missed), character(0))
 })
 
 test_that("the check of the rules sees a call that goes around one", {

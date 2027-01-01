@@ -57,7 +57,7 @@ pm_model_df.pm_pql <- function(model, ...) {
   model$dims$N - length(nlme::fixef(model)) - length(stats::coef(model$modelStruct))
 }
 
-#' @exportS3Method NULL
+#' @exportS3Method pm_vcov pm_pql
 pm_vcov.pm_pql <- function(model, ...) {
   p <- length(nlme::fixef(model))
   stats::vcov(model) * model$dims$N / (model$dims$N - p)
