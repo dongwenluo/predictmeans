@@ -91,7 +91,7 @@ checks before the PR (the same model written in several ways; calls must not cha
    merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
    2026-12-29, 8 findings, all fixed with tests. Rule 1 review of `09fd1705..28756e5d` (the CI fixes of PR #99, the
    guards and what they found): done 2026-12-30, 12 findings, all fixed with tests. For the next review, in any case
-   before a CRAN release: `401c833d..HEAD` (done 2026-12-30: `28756e5d..f018e86d`, 8 findings,
+   before a CRAN release: `c87192a5..HEAD` (done 2026-12-30: `28756e5d..f018e86d`, 8 findings,
    `f018e86d..f9bca508`, 6, and `f9bca508..401c833d`, 3; the fixes of the last come after it).
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
@@ -105,8 +105,9 @@ checks before the PR (the same model written in several ways; calls must not cha
    other structures in `pm_equation()`: done.
 4. `mmrm` beyond the means (2026-12-31, `dev/review-mmrm.md`): done on the cloud branch, not in `main`. Agrees with the
    maintainer's SAS run of 2027-01-01 (`test-sas-mmrm.R`). Full test run of 2026-12-31: 207 files, 4 failures of one
-   cause, fixed, those files pass; the snapshot of 52 results of other models is unchanged at tolerance 0. Still to do
-   before the pull request: Rule 1 review of `401c833d..HEAD` and R CMD check.
+   cause, fixed, those files pass; the snapshot of 52 results of other models is unchanged at tolerance 0. Rule 1
+   review of `401c833d..c87192a5` done 2027-01-01: 9 findings, all fixed with tests (dev log). R CMD check of `c87192a5`
+   (without tests and PDF manual): 0 errors, 0 warnings, 1 note (clock). Next: the pull request, when the maintainer says.
 5. CRAN release (suggested as 2.1.0, late January 2027: CRAN asks for 1-2 months between releases, and `main` corrects
    wrong results of 2.0.2): only when the maintainer asks. Before it: the reverse dependency `eda4treeR` against `main`.
 6. The paper outline and the Piepho note: with the maintainer.

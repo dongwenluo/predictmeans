@@ -208,3 +208,120 @@ test_that("advice on joint tests of mmrm fits with few subjects", {
   expect_true(has(quiet(pm_joint(fit(few[few$USUBJID != few$USUBJID[1], ], "toep"),
                                        "ARMCD:AVISIT"))))
 })
+
+test_that("mmrm: plots, pm_check() and pm_data() use the rows of the fit when the data are sorted another way", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  set.seed(1)
+  d <- expand.grid(id = factor(1:20), vis = factor(1:3))              # (by visit; mmrm sorts by subject)
+  d$arm <- factor(ifelse(as.integer(d$id) <= 10, "A", "B"))
+  d$y <- 10*as.integer(d$vis) + rnorm(20)[d$id] + rnorm(60)
+  d$y[30] <- d$y[30] + 15
+  m <- mmrm::mmrm(y ~ arm * vis + us(vis | id), d)
+  r <- pm_std_resid(m)
+  obs <- pm_resid_observed(m, 60)
+  expect_equal(as.vector(obs), m$tmb_data$y_vector)
+  expect_identical(attr(obs, "rows")[which.max(abs(r))], "30")
+  expect_match(paste(format(as.data.frame(pm_check(m))), collapse = " "), "30 (", fixed = TRUE)
+})
+
+test_that("mmrm: CookD() by visit gives no distance where the lags of the covariance would change", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  d <- droplevels(mmrm::fev_data[!is.na(mmrm::fev_data$FEV1) & as.integer(mmrm::fev_data$USUBJID) <= 60, ])
+  fit <- function(cv) mmrm::mmrm(as.formula(paste0("FEV1 ~ ARMCD * VISITN + ", cv, "(AVISIT | USUBJID)")), d)
+  expect_warning(cd <- CookD(fit("ar1h"), group = "AVISIT", plot = FALSE), "lags of the covariance ar1h")
+  expect_identical(unname(is.na(cd[paste0("VIS", 1:4)])), c(FALSE, TRUE, TRUE, FALSE))
+  for (cv in c("ar1", "csh")) expect_false(anyNA(quiet(CookD(fit(cv), group = "AVISIT", plot = FALSE))))
+})
+
+test_that("mmrm: refits use the optimiser of the fit; a fit they do not reproduce stops", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  n0 <- mmrm::fev_data[!is.na(mmrm::fev_data$FEV1), ]
+  n <- table(n0$USUBJID)
+  set.seed(8)
+  x <- droplevels(n0[n0$USUBJID %in% sample(names(n)[n >= 3], 12), ])
+  # its likelihood has two maxima: nlminb stops at -104.19, mmrm's default at -103.19
+  m <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + us(AVISIT | USUBJID), x, optimizer = "nlminb")
+  expect_equal(pm_mm_refit(m)$neg_log_lik, m$neg_log_lik, tolerance = 1e-6)
+  p <- quiet(permmodels(m, perms = matrix(seq_len(nrow(x)), nrow(x), 3), type = "III"))
+  expect_true(all(p$ANOVA$Perm_p_value == 1))
+  m$neg_log_lik <- m$neg_log_lik + 1                                 # (as if the fit had stopped short)
+  expect_error(bootmodels(m, nsim = 9), "another log-likelihood")
+  expect_error(permmodels(m, nperm = 9), "another log-likelihood")
+  expect_error(permmodels(m, nperm = 9, method = "raw"), "another log-likelihood")
+})
+
+test_that("mmrm: an offset stops (mmrm ignores it)", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  d <- droplevels(mmrm::fev_data[as.integer(mmrm::fev_data$USUBJID) <= 40, ])
+  m <- quiet(mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + offset(FEV1_BL) + ar1(AVISIT | USUBJID), d))
+  for (f in list(varcomp, R2_model, bootmodels, permmodels, pm_check, function(m) predictmeans(m, "ARMCD"),
+                 function(m) CookD(m, plot = FALSE), function(m) pm_joint(m, "ARMCD"), function(m) df_term(m, "ARMCD"),
+                 function(m) contrastmeans(m, "ARMCD", ctrmatrix = c(1, -1)), residplot)) {
+    expect_error(quiet(f(m)), "mmrm ignores offset")
+  }
+})
+
+test_that("mmrm: the coefficient table of bootmodels() has the df of the fit, and says which covariance", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  d <- droplevels(mmrm::fev_data[as.integer(mmrm::fev_data$USUBJID) <= 40, ])
+  for (a in list(c("Residual", "Asymptotic"), c("Between-Within", "Empirical"))) {
+    m <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + cs(AVISIT | USUBJID), d, method = a[1], vcov = a[2])
+    b <- quiet(bootmodels(m, nsim = 9, seed = 1))
+    expect_false(anyNA(b$COEFFICENTS[, "df"]))
+    expect_identical(grepl("model-based covariance", b$notes$anova), a[2] == "Empirical")
+  }
+})
+
+test_that("permmodels(): clear stops without a term to test or a reduced model", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  expect_error(permmodels(mgcv::gam(yield ~ s(nitro, k = 3), data = nlme::Oats), nperm = 9), "parametric terms")
+  d <- droplevels(mmrm::fev_data[as.integer(mmrm::fev_data$USUBJID) <= 40 & !is.na(mmrm::fev_data$FEV1), ])
+  m <- mmrm::mmrm(FEV1 ~ 0 + ARMCD + cs(AVISIT | USUBJID), d)
+  g <- nlme::gls(FEV1 ~ 0 + ARMCD, d, correlation = nlme::corCompSymm(form = ~ 1 | USUBJID))
+  for (f in list(m, g)) {
+    expect_error(permmodels(f, nperm = 9), "nothing is left of the fixed part")
+    expect_s3_class(quiet(permmodels(f, nperm = 9, refit = FALSE, seed = 1)), "pm_permmodels")
+  }
+})
+
+test_that("advice mmrm_few_subjects: the level depends on the contrasts within subjects and the df method", {
+  skip_on_cran()
+  skip_if_not_installed("mmrm")
+  set.seed(2)
+  mk <- function(N, g, v = 4) {
+    d <- data.frame(id = gl(N, v), arm = rep(factor(rep(letters[1:g], length.out = N)), each = v), vis = gl(v, 1, N*v))
+    d$y <- rnorm(N*v) + rnorm(N)[d$id]
+    d
+  }
+  text <- function(x) advice(x)$text[advice(x)$id == "mmrm_few_subjects"]
+  fit <- function(d, ...) mmrm::mmrm(y ~ arm * vis + us(vis | id), d, ...)
+  m5 <- fit(mk(20, 5))
+  expect_length(text(quiet(pm_joint(m5, "arm"))), 0)                  # (means over the visits: exact)
+  expect_length(text(quiet(pm_joint(m5, "arm:vis", by = "vis"))), 0)
+  expect_length(text(quiet(pm_joint(m5, "vis"))), 1)
+  expect_match(text(quiet(permmodels(fit(mk(20, 2)), nperm = 9, refit = FALSE, seed = 1))), "terms with 3 df")
+  # interaction contrasts of 3 arms: 6 df, 3 contrasts within subjects (9.8% by simulation)
+  m3 <- fit(mk(14, 3))
+  cells <- quiet(predictmeans(m3, "arm:vis"))$means
+  L <- t(vapply(1:6, function(i) {
+    a <- c("b", "c")[(i - 1) %/% 3 + 1]
+    t <- as.character((i - 1) %% 3 + 2)
+    ((cells$arm == a) - (cells$arm == "a")) * ((cells$vis == t) - (cells$vis == "1"))
+  }, numeric(12)))
+  j <- quiet(contrastmeans(m3, "arm:vis", ctrmatrix = L, joint = TRUE, permlist = NULL))
+  expect_match(text(j), "about 9%")
+  # residual df: 14.2% by simulation; the formula 13.6%
+  L2 <- cbind(0, 0, 0, 0, 0, diag(3))
+  d2 <- mk(14, 2)
+  r <- fit(d2, method = "Residual")
+  a <- pm_advice_mmrm_joint(r, 3, 3, mmrm::df_md(r, L2)$denom_df)
+  expect_match(a$text, "Residual df.*about 14%")
+  expect_null(pm_advice_mmrm_joint(fit(d2, vcov = "Empirical-Jackknife"), 3, 3, 12))
+  expect_match(pm_advice_mmrm_joint(fit(d2, vcov = "Empirical"), 3, 3, 12)$text, "more than about 9%")
+})

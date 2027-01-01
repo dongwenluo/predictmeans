@@ -522,7 +522,9 @@
   default Satterthwaite df reject too often (13-15% at 5% with 14 subjects and 4 visits). `residplot()` and
   `pm_check()` now use mmrm's normalized residuals (the correlation within a subject removed, each visit by its own
   variance), not residuals divided by one standard deviation. Checked against SAS PROC MIXED: ten covariance
-  structures, R2, residuals and Cook's distances.
+  structures, R2, residuals and Cook's distances. Corrected: with data not sorted by subject, `residplot()` and
+  `pm_check()` named the wrong rows and plotted the wrong observed values (also in 2.0.2). A fit with `offset()`
+  stops: mmrm ignores it.
 
 * **Several responses in one fit**: `lm()` and `aov()` fits of `cbind(y1, y2, ...)`, and `VGAM::vglm()` fits whose
   means have a linear predictor (`poissonff`, `binomialff`, `negbinomial`, `uninormal`, `binormal`, `betaff`,

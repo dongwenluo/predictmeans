@@ -6831,3 +6831,13 @@ branch.
   showed that mmrm's default optimiser stops a little short: `CookD()` of mmrm fits now refits with `nlminb` first
   (from 2e-3 to 3e-4 of SAS). Resampling keeps mmrm's own order: with few subjects `nlminb` accepts data sets without
   a maximum, on which the observed fit would have failed.
+- 2027-01-01: Rule 1 review of `401c833d..c87192a5` (mmrm beyond the means): 9 findings, all fixed with tests. (1)
+  `residplot()`, `pm_check()` of mmrm fits with data not sorted by subject named the wrong row and plotted the wrong
+  observed values (older, also in 2.0.2): `pm_fit_rows()` puts the data in the order of the fit. (2) `CookD()` by
+  visit: NA where the lags of `ar1h`, `toep`, `toeph`, `ad`, `adh` would change. (3, 4) advice `mmrm_few_subjects` by
+  the number of contrasts within subjects and the df method used (`dev/sim-mmrm/joint-methods.R`); none for arm
+  effects over the visits. (5) refits use the fit's optimiser, and stop when they do not reproduce the fit
+  (`pm_mm_same_refit()`). (6) `offset()` in an mmrm formula stops (`pm_mm_check()`). (7) the advice with `permlist =
+  NULL`. (8) df of the coefficient table for Residual, Between-Within and empirical fits; a note on the covariance
+  used. (9) clear stops for a gam with smooths only and for `y ~ 0 + A`. R CMD check of `c87192a5` (without tests, PDF
+  manual and the online CRAN checks): 0 errors, 0 warnings, 1 note (clock).

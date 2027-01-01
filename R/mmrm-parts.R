@@ -6,7 +6,7 @@
 ## function of the variance parameters theta (the report of its TMB object, which works for every structure and after
 ## readRDS()), and the covariance of theta, the inverse observed information of the (restricted) log-likelihood.
 ## Never tmb_object$fn() or $gr(): they move the fit's own state, and residuals(fit, "normalized") would change.
-## Refits go through mmrm's own optimiser on those parts (pm_mm_refit()), never from the formula or the user's data.
+## Refits go through mmrm's own optimisers on those parts (pm_mm_refit()), never from the formula or the user's data.
 
 ## The fit for resampling: Wald statistics of refits use the model-based covariance, so the observed ones must too
 ## (not the Kenward-Roger or empirical one of the fit); the df stay those of the fit. See pm_vcov.mmrm().
@@ -115,7 +115,8 @@ pm_mm_refit <- function(model, y = NULL, X = NULL, rows = NULL, reml = model$rem
   if (!is.null(rows)) td <- pm_mm_subset(td, rows, model$formula_parts$visit_var)
   td$reml <- as.integer(reml)
   ctl <- mmrm::mmrm_control()
-  if (exact) ctl$optimizers <- ctl$optimizers[order(names(ctl$optimizers) != "nlminb")]
+  first <- if (exact) "nlminb" else model$optimizer            # (the observed fit's: mmrm(optimizer = ))
+  ctl$optimizers <- ctl$optimizers[order(!names(ctl$optimizers) %in% first)]
   fit <- NULL
   while (is.null(fit) && length(ctl$optimizers)) {              # (as mmrm(): the next optimiser when one diverges)
     f <- mmrm::fit_single_optimizer(tmb_data = td, formula_parts = model$formula_parts, control = ctl)
@@ -129,8 +130,34 @@ pm_mm_refit <- function(model, y = NULL, X = NULL, rows = NULL, reml = model$rem
   fit$call <- model$call
   fit$method <- "Satterthwaite"
   fit$vcov <- "Asymptotic"
+  fit$pm_refit <- TRUE
   class(fit) <- union("mmrm", class(fit))
   pm_mm_unadjusted(fit)
+}
+
+## Resampling compares the fit with refits, so they must be made alike: the refit of the observed response has to be the
+## fit itself. Not so when the optimiser of the fit stopped short of the maximum or was the user's own.
+pm_mm_same_refit <- function(model) {
+  f <- tryCatch(pm_quiet(pm_mm_refit(model)), error = function(e) NULL)
+  d <- if (is.null(f)) NA else f$neg_log_lik - model$neg_log_lik
+  if (!isTRUE(abs(d) < 1e-3)) {
+    stop("Resampling refits the model as this mmrm fit was made, but the refit of its own data ",
+         if (is.na(d)) "does not converge" else
+           paste0("has another log-likelihood (", format(-f$neg_log_lik, digits = 7), ", the fit ",
+                  format(-model$neg_log_lik, digits = 7), ")"),
+         ". Fit the model with mmrm's default optimisers (no 'optimizer', 'control'), or with a simpler covariance ",
+         "structure.", call. = FALSE)
+  }
+  invisible(model)
+}
+
+## mmrm ignores an offset() in the formula without a word (asked at the entry of every front end: pm_unpad()).
+pm_mm_check <- function(model) {
+  if (!is.null(attr(stats::terms(model), "offset"))) {
+    pm_adapter_stop("mmrm ignores offset() in the formula: the fit is the model without it. Subtract the offset from ",
+                    "the response and refit.")
+  }
+  model
 }
 
 ## mmrm's data of a fit with some of its rows.
@@ -160,6 +187,10 @@ pm_mm_subset <- function(td, rows, visit_var) {
     td$n_visits <- max(td$subject_n_visits)
   } else if (!td$cov_type %in% c("ar1", "cs")) {
     v <- sort(unique(td$coordinates[, 1]))
+    # (us, csh: no order of the visits; the others have correlations by lag, which renumbering would change)
+    if (!td$cov_type %in% c("us", "csh") && any(diff(v) != 1)) {
+      stop("without a visit in the middle the lags of the covariance ", td$cov_type, " change", call. = FALSE)
+    }
     td$coordinates[, 1] <- match(td$coordinates[, 1], v) - 1
     td$n_visits <- length(v)
     td$full_frame[[visit_var]] <- factor(td$full_frame[[visit_var]], levels(td$full_frame[[visit_var]])[v + 1])
@@ -205,6 +236,40 @@ pm_vc_by_class.mmrm <- function(model, ci, level, information) {
   pm_vc_delta(fun, model$theta_est, pm_mm_theta_vcov(model), ci, level)
 }
 
+## ---- joint tests (advice mmrm_few_subjects, R/advice.R) ----
+
+## The factors among 'vars' that change within subjects (arm: no; visit: yes), as one factor by row of the fit, or NULL.
+pm_mm_within <- function(model, vars) {
+  td <- model$tmb_data
+  id <- rep(seq_len(td$n_subjects), td$subject_n_visits)
+  fr <- td$full_frame[intersect(vars, names(td$full_frame))]
+  changes <- function(v) !is.numeric(v) && any(tapply(as.character(v), id, function(z) any(z != z[1])))
+  w <- names(fr)[vapply(fr, changes, NA)]
+  if (length(w)) interaction(fr[w], drop = TRUE)
+}
+## How many independent contrasts within subjects a joint test holds: 1 for a test of means over the visits (an arm
+## effect). A term of the model with q df, or contrasts L of the cells 'cells' (data frame, a row per column of L).
+pm_mm_k_term <- function(model, term, q) {
+  w <- pm_mm_within(model, all.vars(str2lang(term)))
+  if (is.null(w)) 1 else min(q, nlevels(w) - 1)
+}
+pm_mm_k_contrasts <- function(model, L, cells) {
+  w <- pm_mm_within(model, names(cells))
+  if (is.null(w)) return(1)
+  v <- intersect(names(cells), names(model$tmb_data$full_frame))
+  within <- v[vapply(v, function(x) !is.null(pm_mm_within(model, x)), NA)]
+  by <- interaction(cells[within], drop = TRUE)
+  rest <- setdiff(names(cells), within)
+  rest <- if (length(rest)) as.integer(interaction(cells[rest], drop = TRUE)) else rep(1L, nrow(cells))
+  # a row per contrast and level of the other factors, a column per visit
+  M <- do.call(rbind, lapply(unique(rest), function(r) {
+    A <- matrix(0, nrow(L), nlevels(by))
+    A[, as.integer(by)[rest == r]] <- L[, rest == r, drop = FALSE]
+    A
+  }))
+  qr(M)$rank
+}
+
 ## ---- R2_model() ----
 
 #' @exportS3Method NULL
@@ -231,6 +296,7 @@ pm_cookd_setup.mmrm <- function(model, quiet) {
 
 #' @exportS3Method NULL
 pm_boot_fit.mmrm <- function(model, null_f, new_lhs, quiet) {
+  if (!is.null(null_f)) pm_mm_same_refit(model)
   null_fit <- if (is.null(null_f)) model else
     quiet(pm_mm_refit(model, X = matrix(1, length(model$tmb_data$y_vector), 1, dimnames = list(NULL, "(Intercept)"))))
   W <- pm_mm_whiten(null_fit)
@@ -250,7 +316,7 @@ pm_coef_table.mmrm <- function(model) {
   mp <- pm_model_parm(model, df = 0)
   se <- sqrt(diag(as.matrix(mp$vcov)))
   tv <- mp$coef/se
-  df <- if (is.null(model$jac_list) && is.null(model$kr_comp) && isTRUE(model$pm_unadjusted)) NA_real_ else
+  df <- if (isTRUE(model$pm_refit)) NA_real_ else
     tryCatch(as.numeric(pm_df(model, diag(length(se)))), error = function(e) NA_real_)
   cbind(Estimate = mp$coef, "Std. Error" = se, df = df, "t value" = tv, "Pr(>|t|)" = 2 * stats::pt(-abs(tv), df))
 }
@@ -282,6 +348,7 @@ pm_fl_design.mmrm <- function(model) {
 ## What the refits need (R/perm-fl-refit.R): X and y in the order of the user's rows, 'ord' leads to the fit's.
 #' @exportS3Method NULL
 pm_lmm_parts.mmrm <- function(model) {
+  pm_mm_same_refit(model)
   td <- model$tmb_data
   ord <- pm_mm_order(model)
   back <- order(ord)
@@ -300,6 +367,7 @@ pm_lmm_parts.mmrm <- function(model) {
 ## method = "raw": fitted values and decorrelated residuals permuted together, as for gls.
 #' @exportS3Method NULL
 pm_perm_raw.mmrm <- function(model, data, seed, perms, nperm, type, test_statistic) {
+  pm_mm_same_refit(model)
   model <- pm_mm_unadjusted(model)
   td <- model$tmb_data
   W <- pm_mm_whiten(model)

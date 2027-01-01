@@ -295,7 +295,10 @@ pm_perm_fl <- function(model, nperm, type, exact, seed, perms = NULL, refit = FA
     paste("Note: Perm_p_value of t test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
     paste("Note: Perm_p_value of F test is obtained using", sQuote(nperm), "Freedman-Lane permutations."),
     nperm = nperm, exact = exact, model = model)
-  pm_add_advice(out, pm_advice_mmrm_joint(model, vapply(tests[!cf], `[[`, 0, "df"), fixed = TRUE))    # (R/advice.R)
+  if (!inherits(model, "mmrm")) return(out)
+  q <- vapply(tests[!cf], `[[`, 0, "df")
+  k <- mapply(function(term, q) pm_mm_k_term(model, term, q), names(q), q)
+  pm_add_advice(out, pm_advice_mmrm_joint(model, q, k, fixed = TRUE))                                # (R/advice.R)
 }
 
 ## Columns of a (whitened) design: a set of them, or their combinations X N (the design of a hypothesis).

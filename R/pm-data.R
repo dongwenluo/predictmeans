@@ -83,7 +83,8 @@ pm_fit_rows <- function(model, data = NULL) {
   data <- as.data.frame(data)
   if (inherits(model, c("lme", "gls"))) return(if (given) pm_get_data(model, data) else data)
   if (is.null(fr)) return(if (given) tryCatch(pm_used_rows(data, model), error = function(e) data) else data)
-  if (nrow(data) != nrow(fr) && all(rownames(fr) %in% rownames(data))) {
+  # (mmrm sorts its rows by subject and visit: its residuals are in that order)
+  if ((nrow(data) != nrow(fr) || inherits(model, "mmrm")) && all(rownames(fr) %in% rownames(data))) {
     data <- data[rownames(fr), , drop = FALSE]
   }
   data

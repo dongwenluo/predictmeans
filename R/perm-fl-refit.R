@@ -115,6 +115,16 @@ pm_fl_F <- function(Xw, zw, A, B) {
   ((rA$rss - rB$rss) / (rB$rank - rA$rank)) / (full$rss / (nrow(Xw) - full$rank))
 }
 
+## The design of a reduced model that is fitted: y ~ 0 + A has no column left without A.
+pm_fl_reduced <- function(X, cols) {
+  XN <- pm_fl_cols(X, cols)
+  if (!ncol(XN)) {
+    stop("Without the term tested nothing is left of the fixed part (a formula with '0 +' or '- 1'), so the test would ",
+         "be of all means being 0. Write the formula with its intercept, or use refit = FALSE.", call. = FALSE)
+  }
+  XN
+}
+
 pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only = NULL) {
   # GLMMs: the same with the working linear mixed model (pm_working_lmm())
   glmm <- inherits(model, c("glmerMod", "glmmTMB"))
@@ -165,7 +175,7 @@ pm_perm_fl_refit <- function(model, nperm, type, exact, seed, perms, ncore, only
   if (!is.null(only)) tests <- tests[intersect(names(tests), only)]
   for (k in names(tests)) {
     tk <- tests[[k]]
-    R0 <- P$fit_reduced(pm_fl_cols(P$X, tk$red))
+    R0 <- P$fit_reduced(pm_fl_reduced(P$X, tk$red))
     f0 <- R0$f0[ord]
     e0 <- R0$W$solve(y - f0)
     tk$value <- pm_fl_F(Xw, zw, tk$A, tk$B)

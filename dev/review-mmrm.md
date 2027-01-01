@@ -44,10 +44,10 @@ Notes.
 
 - The left column is mmrm's stopping point, not our formulas: L-BFGS-B stops a little short of the maximum (-2 REML
   higher by 1e-6), at most 0.001 SE from it. A user who needs SAS's digits fits with `optimizer = "nlminb"`.
-- `CookD()` refits with `nlminb` first since this run (before: up to 0.2% from SAS). The resampling tests keep mmrm's
-  own order: with 14 subjects and `us`, 60% of the resampled data sets have no maximum (the covariance goes to
+- `CookD()` refits with `nlminb` first since this run (before: up to 0.2% from SAS). The resampling tests use the
+  optimiser of the fit (`fit$optimizer`), by default mmrm's own order: with 14 subjects and `us`, 60% of the resampled data sets have no maximum (the covariance goes to
   singular); mmrm() fails on them, `nlminb` accepts them, and a bootstrap p-value of 0.016 became 0.13. Observed and
-  resampled fits must be made alike. Such failures are counted and reported (note and advice).
+  resampled fits must be made alike: the refit of the observed data must give the fit's likelihood, else they stop. Such failures are counted and reported (note and advice).
 
 ## Level of the tests (nominal 5%, no effect)
 
@@ -86,10 +86,25 @@ test, Kenward-Roger-Linear in brackets:
 | 60 | 6.8 (6.1) | 8.2 (5.3) | | | |
 | 100 | 5.5 (5.2) | 6.7 (5.2) | | | |
 
+By df method and covariance of the coefficients (`joint-methods.R`, complete data, 2 arms, 600 data sets; in brackets
+the level by the formula of the advice):
+
+| method | `vcov` | 14 subjects | 20 | 40 |
+|---|---|---|---|---|
+| Satterthwaite | model-based | 9.0 (8.7) | 6.2 (7.3) | 6.3 (6.0) |
+| Residual | model-based | 14.2 (13.6) | 8.2 (10.3) | 7.3 (7.3) |
+| Between-Within | model-based | 13.8 (13.0) | 7.8 (9.9) | 7.3 (7.1) |
+| Satterthwaite | Empirical | 13.8 | 7.3 | 7.0 |
+| Satterthwaite | Empirical-Jackknife | 6.2 | 4.5 | 5.2 |
+| Satterthwaite | Empirical-Bias-Reduced | 9.0 | 6.2 | 6.3 |
+
 The t test of one difference: 4-6.4% (`us`), up to 8% with 10 subjects for the structures with several correlations.
 
-Advice `mmrm_few_subjects`: for `us` when the level by the formula (complete data; `joint-df.R` checks it: 7.3 to 12.2%
-quoted, 7.0 to 13.7% simulated) is at least 6%; for `toep`, `toeph`, `ad`, `adh` below 20 subjects. The df themselves are mmrm's
+Advice `mmrm_few_subjects`: for `us` when the level by the formula (complete data) is at least 6%. What counts is the
+number k of independent contrasts within subjects, not the df of the test: an arm effect averaged over the visits has
+one and is exact for any number of arms; an interaction or visit effect has at most visits - 1 (3 arms, 14 subjects, 6
+df: 9.2% by the formula, 9.8% simulated). Cells tested all equal (`joint-df.R`): 7.3 to 12.2% quoted, 7.0 to 13.7%
+simulated. And for `toep`, `toeph`, `ad`, `adh` below 20 subjects. The df themselves are mmrm's
 and are not changed: the user chose the method when fitting.
 
 ## Questions for an outside check

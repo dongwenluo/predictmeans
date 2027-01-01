@@ -14,7 +14,7 @@ distribution: gaussian, binomial, Poisson, Gamma; also \code{MASS::glm.nb}), \co
 observation; Type II Wald chi-square; its \code{permlist} gives bootstrap p-values of the latent pairs in
 \code{predictmeans()}). Responses of \code{lme}, \code{gls} and \code{mmrm} models are simulated from
 the null model's covariance of the data (random effects, correlation and variance structures); the tests of an
-\code{mmrm} fit use its model-based covariance, also for a Kenward-Roger or empirical one.
+\code{mmrm} fit use its model-based covariance, also for a Kenward-Roger or empirical one, and the optimiser of the fit.
 \code{\link{semireg}} and \code{\link{semireg_tmb}} fits: the null model keeps the smooths, whose random
 coefficients are drawn anew.}
 

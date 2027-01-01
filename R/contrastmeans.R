@@ -436,7 +436,9 @@ contrastmeans <- function(model, modelterm, ctrmatrix, ctrnames=NULL, adj="none"
                                                            method = out$settings$df_method,
                                                            what = "contrasts"),
                        pm_contrast_advice(model, tab, adj, out$settings$df_cases, out$settings$vcov, health),
-                       if (isTRUE(joint) && is.null(vcov) && missing(permlist)) pm_advice_mmrm_joint(model, jt$df1),
+                       if (isTRUE(joint) && is.null(vcov) && (missing(permlist) || !pm_perm_given(permlist))) {
+                         pm_advice_mmrm_joint(model, jt$df1, attr(jt, "mmrm_k"), jt$df2)
+                       },
                        pm_advice_survey(model, utils::modifyList(out$settings, list(weights = pm_weights_label(weights))),
                                         NULL), if (!mv$auto) pm_advice_responses(out$settings, ctrmatrix))
   out
