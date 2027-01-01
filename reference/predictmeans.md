@@ -858,7 +858,8 @@ handle dwreml fits also take stacked responses, except
 ([`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html),
 [`ordinal::clm`](https://rdrr.io/pkg/ordinal/man/clm.html),
 [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html) with the
-random effects at 0, a typical subject) and
+random effects at 0, a typical subject), `glmmTMB` with its `ordinal()`
+family (as `clmm`) and
 [`VGAM::vglm`](https://rdrr.io/pkg/VGAM/man/vglm.html) with
 `cumulative`, `propodds`, `acat`, `cratio` or `sratio` and
 `parallel = TRUE`. The means are on the latent scale, \\x'\beta\\ minus
@@ -881,7 +882,11 @@ only for `clmm`, from
 [`bootmodels`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
 (bootstrap p-values of the latent pairs). vglm SEs use VGAM's expected
 information, clm's the observed one, so they differ slightly for the
-same model.
+same model. With one random term
+[`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html) can fit
+`link = "cloglog"` as `"loglog"` and the other way round (seen in
+ordinal 2026.7.26): the results are those of the link it fitted, and the
+advice `clmm_link_swapped` says so.
 
 *One linear predictor per class*:
 [`nnet::multinom`](https://rdrr.io/pkg/nnet/man/multinom.html),

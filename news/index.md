@@ -15,6 +15,86 @@
   sum-to-zero contrasts, Type I and II tests, interactions of the
   highest order and pairs of means were right. Rerun such analyses.
 
+- **[`MASS::glmmPQL()`](https://rdrr.io/pkg/MASS/man/glmmPQL.html)
+  fits**: comparisons had thousands of residual df (3123 in an example
+  with 96 plots); now inner-outer df as for
+  [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) (82, as
+  `summary(fit)`), the standard errors of `summary(fit)` (until now 4%
+  smaller) and means back-transformed to the scale of the response.
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  gives the right SE of the dispersion. Functions that refit the model
+  stop with a message: PQL has no likelihood.
+
+- **`ordinal::clmm(link = "cloglog")` with one random term fits the
+  `"loglog"` model**, and the other way round (a fault of ordinal
+  2026.7.26; `clm()` and fits with two random terms are right). Class
+  probabilities and equations of such fits used the link named in the
+  call and were wrong. They now use the link that was fitted, and the
+  advice `clmm_link_swapped` says so.
+
+- **[`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  of `glmmTMB` fits** was about 0 for `betabinomial`, `ordbeta` and
+  zero-inflated `nbinom2` fits, wrong or NA with a dispersion model, and
+  failed for eight other families. It now uses the variance of each
+  family, row by row, and stops for those without one on the link scale.
+  A gaussian fit with a log link now has its residual variance on that
+  scale (0.27 where it gave 0.14 in an example).
+
+- **[`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  of [`glmer()`](https://rdrr.io/pkg/lme4/man/glmer.html) fits with a
+  dispersion** (`Gamma`, gaussian with a log link) counted the
+  dispersion twice: a total of 70% where `glmmTMB()` and now
+  predictmeans give 57 to 59%, with one random term larger than all
+  random terms together. Variances of
+  [`cs()`](https://paulbuerkner.com/brms/reference/cs.html) and `ar1()`
+  terms of such fits were too small by the dispersion. Poisson, binomial
+  and negative binomial fits were right.
+
+- **`glmmTMB` fits with the `ordinal()` family**: every standard error
+  was NA. They now give what
+  [`ordinal::clmm()`](https://rdrr.io/pkg/ordinal/man/clmm.html) gives:
+  latent means, comparisons and class probabilities
+  (`mean_type = "prob"`).
+
+- **[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+  and
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)**:
+  the quantile residuals of zero-inflated `glmmTMB` fits left out the
+  extra zeros, and those of `nbinom2` fits with a dispersion model were
+  missing; both are right now, and `nbinom1`, `nbinom12` and
+  [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) negative binomial
+  fits have quantile residuals too.
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  no longer tests residuals of counts for normality when they are not
+  normal by design (quasi, GEE, hurdle fits), and flags their outliers
+  by the skewed tail of a count (false alarms in 0 to 4% of simulated
+  data sets; the limit of 3 gave up to 76%). It tests interactions in
+  [`gam()`](https://rdrr.io/pkg/mgcv/man/gam.html),
+  [`bam()`](https://rdrr.io/pkg/mgcv/man/bam.html),
+  [`rq()`](https://rdrr.io/pkg/quantreg/man/rq.html) and other classes
+  by the Type III hypothesis, where it said that there was “no estimable
+  effect”.
+
+- `anova(type = "I", type1_basis = "fitted")` lost digits with a
+  covariate far from 0 (F values 0.1% off with raw years) and stopped
+  with an error for values near 20000. Both are corrected.
+
+- [`MASS::rlm()`](https://rdrr.io/pkg/MASS/man/rlm.html) fits:
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  printed the p-values of least squares beside the robust t values, and
+  [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  an R2 without a robust definition; these functions now stop and say
+  so, as for the `$gam` part of
+  [`gamm()`](https://rdrr.io/pkg/mgcv/man/gamm.html) and `gamm4()` fits
+  (use `$lme` or `$mer`).
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  names a `glmmTMB` covariance structure that
+  [`lmer()`](https://rdrr.io/pkg/lme4/man/lmer.html) does not have, and
+  [`pm_slopes()`](https://dongwenluo.github.io/predictmeans/reference/pm_slopes.md)
+  and
+  [`pm_data()`](https://dongwenluo.github.io/predictmeans/reference/pm_data.md)
+  work on [`gee::gee()`](https://rdrr.io/pkg/gee/man/gee.html) fits.
+
 - **[`se_ranef()`](https://dongwenluo.github.io/predictmeans/reference/se_ranef.md):
   the SEs and limits of random effects (BLUPs) and of their predicted
   values now allow for the estimated variance parameters** in REML fits
@@ -1068,6 +1148,40 @@
 
 - Simultaneous bands of curves are up to 2.5 times faster when the
   points have different df (the same numbers).
+
+- **[`mmrm::mmrm()`](https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html)
+  fits: everything beyond the means.**
+  [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+  gives the variances, covariances or correlations of the visits with
+  standard errors and intervals, for every covariance structure of mmrm
+  and a covariance per group;
+  [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+  its explained variance; `CookD(group = "subject")` the influence of
+  whole subjects;
+  [`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+  and
+  [`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+  resampling tests, also for pairs and contrasts (`permlist`), some 20
+  refits a second;
+  [`df_term()`](https://dongwenluo.github.io/predictmeans/reference/df_term.md)
+  the df. New advice, `mmrm_few_subjects`: with an unstructured
+  covariance and few subjects, joint tests with mmrm’s default
+  Satterthwaite df reject too often (13-15% at 5% with 14 subjects and 4
+  visits).
+  [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+  and
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  now use mmrm’s normalized residuals (the correlation within a subject
+  removed, each visit by its own variance), not residuals divided by one
+  standard deviation. Checked against SAS PROC MIXED: ten covariance
+  structures, R2, residuals and Cook’s distances. Corrected: with data
+  not sorted by subject,
+  [`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+  and
+  [`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+  named the wrong rows and plotted the wrong observed values (also in
+  2.0.2). A fit with [`offset()`](https://rdrr.io/r/stats/offset.html)
+  stops: mmrm ignores it.
 
 - **Several responses in one fit**:
   [`lm()`](https://rdrr.io/r/stats/lm.html) and

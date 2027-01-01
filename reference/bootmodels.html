@@ -99,10 +99,11 @@ Wald or F tests can be poor.</p>
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
 <dd><p>A model fitted by <code>lm</code>, <code>aov</code> (without <code>Error()</code>), <code>glm</code> (a family with a
 distribution: gaussian, binomial, Poisson, Gamma; also <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb</a></code>), <code>gls</code>, <code>lme</code>,
-<code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code> or <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code> (random intercepts, one row per
+<code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html" class="external-link">mmrm::mmrm</a></code>, <code>lmer</code>, <code>glmer</code>, <code>glmmTMB</code> or <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code> (random intercepts, one row per
 observation; Type II Wald chi-square; its <code>permlist</code> gives bootstrap p-values of the latent pairs in
-<code><a href="predictmeans.html">predictmeans()</a></code>). Responses of <code>lme</code> and <code>gls</code> models are simulated from
-the null model's covariance of the data (random effects, correlation and variance structures).
+<code><a href="predictmeans.html">predictmeans()</a></code>). Responses of <code>lme</code>, <code>gls</code> and <code>mmrm</code> models are simulated from
+the null model's covariance of the data (random effects, correlation and variance structures); the tests of an
+<code>mmrm</code> fit use its model-based covariance, also for a Kenward-Roger or empirical one, and the optimiser of the fit.
 <code><a href="semireg.html">semireg</a></code> and <code><a href="semireg_tmb.html">semireg_tmb</a></code> fits: the null model keeps the smooths, whose random
 coefficients are drawn anew.</p></dd>
 

@@ -4,7 +4,8 @@ that predictmeans handles: the random-effect variances and covariances and the r
 of lmer, lme and glmmTMB models (also with correlation and variance structures, such as
 ar1() terms, and random slopes), those of dwreml models (ASReml-R syntax; see &amp;#8216;dwreml fits&amp;#8217;),
 the random-effect (co)variances of glmer models, the
-correlation and variance-function parameters of gls and lme models, the stratum variance components of
+correlation and variance-function parameters of gls and lme models, the within-subject covariance of
+mmrm fits (see &amp;#8216;mmrm fits&amp;#8217;), the stratum variance components of
 aov models with Error(),
 the smoothing variance components of mgcv::gam models and semireg fits, and the error term
 of lm, aov and glm models (residual variance, dispersion, or the negative binomial
@@ -13,7 +14,8 @@ that predictmeans handles: the random-effect variances and covariances and the r
 of lmer, lme and glmmTMB models (also with correlation and variance structures, such as
 ar1() terms, and random slopes), those of dwreml models (ASReml-R syntax; see &amp;#8216;dwreml fits&amp;#8217;),
 the random-effect (co)variances of glmer models, the
-correlation and variance-function parameters of gls and lme models, the stratum variance components of
+correlation and variance-function parameters of gls and lme models, the within-subject covariance of
+mmrm fits (see &amp;#8216;mmrm fits&amp;#8217;), the stratum variance components of
 aov models with Error(),
 the smoothing variance components of mgcv::gam models and semireg fits, and the error term
 of lm, aov and glm models (residual variance, dispersion, or the negative binomial
@@ -91,7 +93,8 @@ that <code><a href="predictmeans.html">predictmeans</a></code> handles: the rand
 of <code>lmer</code>, <code>lme</code> and <code>glmmTMB</code> models (also with correlation and variance structures, such as
 <code>ar1()</code> terms, and random slopes), those of <code>dwreml</code> models (ASReml-R syntax; see ‘dwreml fits’),
 the random-effect (co)variances of <code>glmer</code> models, the
-correlation and variance-function parameters of <code>gls</code> and <code>lme</code> models, the stratum variance components of
+correlation and variance-function parameters of <code>gls</code> and <code>lme</code> models, the within-subject covariance of
+<code>mmrm</code> fits (see ‘mmrm fits’), the stratum variance components of
 <code>aov</code> models with <code>Error()</code>,
 the smoothing variance components of <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam</a></code> models and <code><a href="semireg.html">semireg</a></code> fits, and the error term
 of <code>lm</code>, <code>aov</code> and <code>glm</code> models (residual variance, dispersion, or the negative binomial
@@ -187,7 +190,8 @@ REML, or ML, deviance at the estimates, as SAS PROC MIXED and the Kenward-Roger 
 the variance components by the delta method: <code>lmer</code> from the deviance in (theta, sigma), <code>glmer</code> from
 the Hessian lme4 stores for (theta, beta) (<code>nAGQ = 0</code> fits: the deviance in theta), <code>lme</code> and
 <code>gls</code> from the REML (ML) log-likelihood in their unconstrained <code>modelStruct</code> parameters (any
-<code>pdMat</code>, <code>corStruct</code> and <code>varFunc</code>), <code>glmmTMB</code> from <code>vcov(full = TRUE)</code>.</p>
+<code>pdMat</code>, <code>corStruct</code> and <code>varFunc</code>), <code>mmrm</code> from the fit's own covariance of its variance
+parameters, <code>glmmTMB</code> from <code>vcov(full = TRUE)</code>.</p>
 <p>GEE (<code><a href="https://rdrr.io/pkg/geepack/man/geeglm.html" class="external-link">geepack::geeglm</a></code>, <code><a href="https://rdrr.io/pkg/gee/man/gee.html" class="external-link">gee::gee</a></code>) and survey (<code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm</a></code>) fits: the dispersion of the
 fit's own summary, with its robust or design-based SE.</p>
 <p>Bayesian fits (<code>brmsfit</code>, <code>stanreg</code>; see <code><a href="pm_draws.html">pm_draws</a></code>): the posterior median, posterior SD
@@ -271,6 +275,20 @@ when it estimates that one (<code>fit$vparameters</code>).</p><ul><li><p><code><
 known, a fixed one (also <code>dispersion =</code>) has SE 0, and parameters tied by <code>vcm</code> have no SE.
 For <code><a href="https://rdrr.io/r/base/chol.html" class="external-link">chol()</a></code> the variances differ from the <code>component</code> column of dwreml's <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> (1.0.95),
 which holds elements of the Cholesky factor.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="mmrm-fits">mmrm fits<a class="anchor" aria-label="anchor" href="#mmrm-fits"></a></h2>
+
+
+<p>The covariance of the visits of one subject, in the terms of its structure:</p><ul><li><p><code>us()</code>: every variance (<code>USUBJID.VIS1</code>) and covariance (<code>USUBJID.VIS2.VIS1</code>), as SAS
+    <code>TYPE=UN</code>.</p></li>
+<li><p><code>cs()</code>, <code>ar1()</code>, <code>toep()</code>, <code>ad()</code>: the variance (<code>USUBJID.var</code>) and the correlations:
+    one (<code>cor.USUBJID</code>), by lag (<code>cor.USUBJID.lag2</code>), or of adjacent visits
+    (<code>cor.USUBJID.VIS1.VIS2</code>). The heterogeneous forms (<code>csh()</code>, <code>ar1h()</code>, <code>toeph()</code>,
+    <code>adh()</code>) have one variance per visit.</p></li>
+<li><p><code>sp_exp()</code>, <code>sp_gau()</code>: the variance and the correlation at distance 1.</p></li>
+<li><p>A covariance per group (<code>us(visit | arm/id)</code>): the rows of each group (<code>TRT:USUBJID.VIS1</code>).</p></li>
+</ul><p>With weights these are the (co)variances at weight 1. A covariance or a correlation can be negative.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

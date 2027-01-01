@@ -126,15 +126,16 @@ The plots:
 
 Residuals: standardized for `lm`
 ([`rstandard()`](https://rdrr.io/r/stats/influence.measures.html)),
-normalized for `gls`, `lme` and `dwreml` (the correlation structure
-removed, in the order of the data), scaled by the residual standard
-deviation for `lmer`. For Poisson, binomial and negative binomial models
-(`glm`, `glmer`, `glmmTMB`, `gam`) randomized quantile residuals (Dunn
-and Smyth, 1996): exactly normal when the model is right, so plots 1 and
-2 are read as for a normal model (they use a fixed random seed, so the
-plots do not change between calls); fitted values are then on the link
-scale. Other families: standardized deviance residuals. `aov` with
-`Error()`: the residuals of the lowest stratum.
+normalized for `gls`, `lme`, `dwreml` and `mmrm` (the correlation
+structure removed, in the order of the data; `mmrm`: of the visits),
+scaled by the residual standard deviation for `lmer`. For Poisson,
+binomial and negative binomial models (`glm`, `glmer`, `glmmTMB`, `gam`)
+randomized quantile residuals (Dunn and Smyth, 1996): exactly normal
+when the model is right, so plots 1 and 2 are read as for a normal model
+(they use a fixed random seed, so the plots do not change between
+calls); fitted values are then on the link scale. Other families:
+standardized deviance residuals. `aov` with `Error()`: the residuals of
+the lowest stratum.
 
 `dwreml` fits: a random term of `units` (the nugget of a spatial model)
 is error of the plots, so it is in the residuals, not in the fitted

@@ -151,7 +151,8 @@ and miss large ones in small data sets; the plots say how large a departure is.<
 <dd><p>Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). <code>dwreml</code>
   fits: tests among effects that are independent with one variance, e.g. the genotypes at each site for
   <code>us(Site):Geno</code> (the smallest p-value, Holm-adjusted); none for effects the model correlates
-  (<code>vm(Geno, K)</code>, AR(1)): see their Q-Q plot.</p></dd>
+  (<code>vm(Geno, K)</code>, AR(1)): see their Q-Q plot. Not for the Pearson or deviance residuals of counts and
+  proportions (quasi, GEE and <code>glmmPQL</code> fits), which are not normal under the right model.</p></dd>
 
 <dt>Transformation of the response</dt>
 <dd><p>(<code>lm</code> and <code>aov</code> with a positive response that is not
@@ -198,7 +199,10 @@ and miss large ones in small data sets; the plots say how large a departure is.<
 <dd><p>a grouping factor with fewer than 5 levels: its variance is poorly estimated.</p></dd>
 
 <dt>Interaction</dt>
-<dd><p>the Type III test of each interaction term (as <code>permmodels(type = "III")</code>).</p></dd>
+<dd><p>the Type III test of each interaction term (as <code>permmodels(type = "III")</code>); for classes
+  without such a table (<code>gam</code>, <code>rq</code>, <code><a href="https://rdrr.io/pkg/MASS/man/rlm.html" class="external-link">MASS::rlm</a></code>, ...) a Wald test of the same hypothesis. With
+  a covariate in a higher interaction (<code>A*B*x</code>) the test of <code>A:B</code> is at 0 of the covariate, as in every
+  Type III table: centre the covariate for a test at its mean.</p></dd>
 
 <dt>Straight line</dt>
 <dd><p>for a factor with numeric levels and at least three of them: the joint test of the

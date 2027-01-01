@@ -24,7 +24,7 @@ R2_model(model, method = c("piepho", "nakagawa"), over_disp = FALSE)
   A model of any class
   [`predictmeans`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
   handles: `lm`, `aov` (also with `Error()`), `glm`, `gls`, `lme`,
-  `lmer`, `glmer`, `glmmTMB`, `gam`,
+  `lmer`, `glmer`, `glmmTMB`, `gam`, `mmrm`,
   [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   or `dwreml` fit.
 
@@ -59,15 +59,18 @@ Piepho's R-squared is one definition for every class: the variance of
 the fixed part of the model (less the bias from estimating the
 coefficients) and of the random effects, as shares of the average
 variance of the data. For models without random effects (`lm`, `aov`,
-`glm`, `gls`) `Total` equals `Fixed` and `Random` is 0; for `lm` and
-`aov` it is the usual adjusted R-squared. `glm` models are measured on
-the link scale (working variances; the latent distribution for a binary
-response); `gls` and `lme` models with any correlation and variance
-structure; `aov` models with `Error()` from the stratum variance
-components of
+`glm`, `gls`, `mmrm`) `Total` equals `Fixed` and `Random` is 0; for `lm`
+and `aov` it is the usual adjusted R-squared. `glm` models are measured
+on the link scale (working variances; the latent distribution for a
+binary response); `gls`, `mmrm` and `lme` models with any correlation
+and variance structure; `aov` models with `Error()` from the stratum
+variance components of
 [`varcomp`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md).
 In `gam` models the smooths are part of the fixed share, except
-random-effect smooths (`bs = "re"`).
+random-effect smooths (`bs = "re"`). `glmmTMB` fits: of the conditional
+model (zero inflation is left out, and a truncated count family is taken
+as the count it truncates); the residual variance is that of the family
+on the scale of the linear predictor.
 
 `dwreml` models (ASReml-R syntax): any random and residual structure, by
 both methods. The components are the random terms as written

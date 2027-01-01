@@ -11,9 +11,12 @@ predictmeans has its own code for `lm`, `aov`, `glm` (with
 `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`,
 [`semireg()`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
 fits, the ordinal and categorical models, `mmrm`, `betareg`, the
-survival models `coxph`, `coxme` and `survreg`, shape-constrained `scam`
-fits, single-trait gaussian `sommer` fits (`mmes()`, `mmer()`) and
-`dwreml` fits, several responses in one fit (`lm(cbind(y1, y2) ~ ...)`,
+survival models `coxph`, `coxme` and `survreg`,
+[`MASS::glmmPQL`](https://rdrr.io/pkg/MASS/man/glmmPQL.html) and
+[`MASS::rlm`](https://rdrr.io/pkg/MASS/man/rlm.html), shape-constrained
+`scam` fits, single-trait gaussian `sommer` fits (`mmes()`, `mmer()`)
+and `dwreml` fits, several responses in one fit
+(`lm(cbind(y1, y2) ~ ...)`,
 [`VGAM::vglm`](https://rdrr.io/pkg/VGAM/man/vglm.html)), and Bayesian
 `brms`, `rstanarm` and `MCMCglmm` fits. For any other class, the means
 functions
@@ -189,6 +192,143 @@ advice(predictmeans(fit_kr_default, "ARMCD"))$text
 ```
 
     ## [1] "The SEs use mmrm's default Kenward-Roger covariance, which differs from SAS DDFM=KR; refit with vcov = \"Kenward-Roger-Linear\" for the standard adjustment."
+
+**The covariance of the visits.**
+[`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)
+gives the variances and covariances (other structures: variances and
+correlations) with standard errors and intervals, which
+[`mmrm::VarCorr()`](https://rdrr.io/pkg/nlme/man/VarCorr.html) does not
+have;
+[`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
+the share of the variance that the fixed effects explain.
+
+``` r
+
+varcomp(fit_mmrm)
+```
+
+| Component                | Estimate |    SE | 2.5 % | 97.5 % |
+|:-------------------------|---------:|------:|------:|-------:|
+| USUBJID: VIS1            |    40.73 |  4.94 | 32.55 |  52.46 |
+| USUBJID: cov(VIS1, VIS2) |    14.27 |  3.23 |  8.85 |  18.87 |
+| USUBJID: cov(VIS1, VIS3) |     5.14 |  2.55 |  0.23 |   9.66 |
+| USUBJID: cov(VIS1, VIS4) |    13.53 |  7.46 | -1.01 |  26.68 |
+| USUBJID: VIS2            |    26.22 |  3.15 | 21.00 |  33.68 |
+| USUBJID: cov(VIS2, VIS3) |     2.64 |  2.02 | -1.30 |   6.37 |
+| USUBJID: cov(VIS2, VIS4) |     7.32 |  4.65 | -1.70 |  15.88 |
+| USUBJID: VIS3            |    14.95 |  1.88 | 11.86 |  19.44 |
+| USUBJID: cov(VIS3, VIS4) |     1.03 |  4.07 | -6.85 |   8.83 |
+| USUBJID: VIS4            |    95.60 | 11.88 | 76.00 | 123.95 |
+
+Limits of the variances by the Satterthwaite method.
+
+``` r
+
+fit_ar1h <- mmrm(FEV1 ~ RACE + ARMCD * AVISIT + ar1h(AVISIT | ARMCD / USUBJID), data = fev_data)
+varcomp(fit_ar1h)                      # a covariance for each arm
+```
+
+| Component                | Estimate |    SE | 2.5 % | 97.5 % |
+|:-------------------------|---------:|------:|------:|-------:|
+| PBO:USUBJID.VIS1         |    34.15 |  5.83 | 25.09 |  49.23 |
+| PBO:USUBJID.VIS2         |    22.74 |  3.88 | 16.71 |  32.76 |
+| PBO:USUBJID.VIS3         |    15.60 |  2.69 | 11.43 |  22.57 |
+| PBO:USUBJID.VIS4         |    85.09 | 14.99 | 61.94 | 124.23 |
+| Correlation: PBO:USUBJID |     0.18 |  0.08 |  0.02 |   0.33 |
+| TRT:USUBJID.VIS1         |    45.17 |  7.73 | 33.16 |  65.17 |
+| TRT:USUBJID.VIS2         |    28.43 |  4.70 | 21.08 |  40.45 |
+| TRT:USUBJID.VIS3         |    16.06 |  3.14 | 11.33 |  24.53 |
+| TRT:USUBJID.VIS4         |   110.65 | 19.41 | 80.65 | 161.24 |
+| Correlation: TRT:USUBJID |     0.27 |  0.08 |  0.10 |   0.43 |
+
+Limits of the variances by the Satterthwaite method.
+
+``` r
+
+R2_model(fit_mmrm)
+```
+
+| Component | R2 (%) |
+|:----------|-------:|
+| Total     |  49.05 |
+| Fixed     |  49.05 |
+| Random    |   0.00 |
+
+Adjusted R2 (Piepho). The percentage of the total variance explained by
+the model and by each part of it.
+
+**Checks.**
+[`residplot()`](https://dongwenluo.github.io/predictmeans/reference/residplot.md)
+and
+[`pm_check()`](https://dongwenluo.github.io/predictmeans/reference/pm_check.md)
+use the normalized residuals (`residuals(fit, type = "normalized")`: the
+correlation within a patient removed).
+[`CookD()`](https://dongwenluo.github.io/predictmeans/reference/CookD.md)
+with `group` deletes whole patients, the usual question for repeated
+measures:
+
+``` r
+
+residplot(fit_mmrm)
+```
+
+![](other-classes_files/figure-html/unnamed-chunk-6-1.png)
+
+``` r
+
+cd <- CookD(fit_mmrm, group = "USUBJID", plot = FALSE)
+head(sort(cd, decreasing = TRUE), 3)
+```
+
+    ##      PT138       PT86      PT139 
+    ## 0.02988310 0.02684727 0.02077335
+
+**Resampling tests.**
+[`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+(new responses from the null model) and
+[`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+(Freedman-Lane) refit the model with mmrm’s own optimiser, about 20
+refits a second for these data. Their results go to
+[`predictmeans()`](https://dongwenluo.github.io/predictmeans/reference/predictmeans.md)
+and
+[`contrastmeans()`](https://dongwenluo.github.io/predictmeans/reference/contrastmeans.md)
+as `permlist`. Use `nsim = 999` or more for a report.
+
+``` r
+
+bt <- bootmodels(fit_mmrm, nsim = 99, type = "III", seed = 1)
+bt$ANOVA
+```
+
+    ##              Df      Chisq Pr(>Chisq) Boot_p_value
+    ## (Intercept)   1 16698.4796     0.0000           NA
+    ## RACE          2    73.5567     0.0000         0.01
+    ## ARMCD         1    31.9713     0.0000         0.01
+    ## AVISIT        3   426.6996     0.0000         0.01
+    ## ARMCD:AVISIT  3     0.7519     0.8609         0.84
+
+``` r
+
+predictmeans(fit_mmrm, "ARMCD:AVISIT", atvar = "AVISIT", permlist = bt)$pairs[1:4, c("by", "contrast", "p.value")]
+```
+
+    ##     by  contrast p.value
+    ## 1 VIS1 PBO - TRT    0.01
+    ## 2 VIS2 PBO - TRT    0.01
+    ## 3 VIS3 PBO - TRT    0.01
+    ## 4 VIS4 PBO - TRT    0.02
+
+**Few patients.** With an unstructured covariance the *joint* F tests
+with mmrm’s default Satterthwaite df reject too often. In a simulation
+without any effect (14 patients, 4 visits, some visits missing; test of
+the interaction at 5%) they rejected 15%, Kenward-Roger-Linear 6.5%,
+[`bootmodels()`](https://dongwenluo.github.io/predictmeans/reference/bootmodels.md)
+6.5%,
+[`permmodels()`](https://dongwenluo.github.io/predictmeans/reference/permmodels.md)
+5%.
+[`pm_joint()`](https://dongwenluo.github.io/predictmeans/reference/pm_joint.md)
+and `contrastmeans(joint = TRUE)` say so when it matters (advice
+`mmrm_few_subjects`). Tests of single differences are little affected.
 
 ## Proportions: betareg
 
@@ -393,7 +533,7 @@ all.equal(pm_beta$means$response, summary(em, type = "response")$response)
 autoplot(pm_beta, scale = "response")
 ```
 
-![](other-classes_files/figure-html/unnamed-chunk-7-1.png)
+![](other-classes_files/figure-html/unnamed-chunk-10-1.png)
 
 ## Through emmeans: quantile regression
 
@@ -911,7 +1051,7 @@ test data lack.
 | clmm | yes | yes | yes | yes | yes | \- | \- | \- | \- | \- | yes |
 | multinom | yes | \- | \- | \- | \- | \- | \- | \- | \- | \- | \- |
 | vglm | yes | yes | yes | yes | yes | \- | \- | \- | \- | \- | \- |
-| mmrm | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
+| mmrm | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | betareg | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
 | coxph | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |
 | coxph_frailty | yes | yes | yes | yes | yes | \- | \- | yes | \- | \- | \- |

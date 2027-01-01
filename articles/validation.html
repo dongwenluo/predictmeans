@@ -355,6 +355,20 @@ stacked <code>dwreml</code>
 <td><code>test-mmrm-betareg.R</code></td>
 </tr>
 <tr class="odd">
+<td>mmrm: covariance parameters of ten structures with SEs, R2,
+normalized residuals, Cook’s distance by patient</td>
+<td>SAS PROC MIXED</td>
+<td>1e-4</td>
+<td><code>test-sas-mmrm.R</code></td>
+</tr>
+<tr class="even">
+<td>mmrm: the same, and refits</td>
+<td>nlme <code><a href="https://rdrr.io/pkg/nlme/man/gls.html" class="external-link">gls()</a></code>, <code><a href="https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html" class="external-link">mmrm()</a></code>
+</td>
+<td>0.5%</td>
+<td><code>test-mmrm-parts.R</code></td>
+</tr>
+<tr class="odd">
 <td><code>dwreml</code></td>
 <td>SAS <code>DDFM=KR(FIRSTORDER)</code> and <code>SATTERTHWAITE</code>
 for an AR(1) model with missing values; <code>lmer</code>,
@@ -394,13 +408,25 @@ genotypes); <code><a href="../reference/se_ranef.html">se_ranef()</a></code> for
 </td>
 </tr>
 <tr class="odd">
+<td>Less common fits: <code>glmmPQL</code>; <code>glmmTMB</code> with
+<code>ordinal()</code>; interactions of <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> in
+<code><a href="../reference/pm_check.html">pm_check()</a></code>
+</td>
+<td>
+<code>summary(fit)</code>; <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm()</a></code>,
+<code>clm()</code>; the same model by <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>
+</td>
+<td>1e-6; 1e-3; 1e-8</td>
+<td><code>test-classes-3.R</code></td>
+</tr>
+<tr class="even">
 <td>Smooth curves of <code><a href="../reference/semireg.html">semireg()</a></code>
 </td>
 <td>SAS PROC MIXED and GLIMMIX refitted from the design columns</td>
 <td>1e-4</td>
 <td><code>test-semipred-sas.R</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code><a href="../reference/semireg.html">semireg()</a></code> fits</td>
 <td>the maintainer’s <code>lme</code> scripts (golden examples); mgcv
@@ -409,14 +435,14 @@ genotypes); <code><a href="../reference/se_ranef.html">se_ranef()</a></code> for
 <td>1e-6</td>
 <td><code>test-semireg-golden.R</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Several contrasts of curves (<code>semipred(contr = )</code>)</td>
 <td>the two-curve calls, <code><a href="../reference/contrastmeans.html">contrastmeans()</a></code>; response limits
 by brute force</td>
 <td>1e-10, 1e-6; 1e-4</td>
 <td><code>test-semipred-contrasts.R</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Contrasts and joint tests of <code><a href="../reference/semireg.html">semireg()</a></code> means</td>
 <td>
 <code>lmer</code> with Kenward-Roger where the smooths cancel; mgcv
@@ -424,20 +450,20 @@ by brute force</td>
 <td>1e-6; 1e-3</td>
 <td><code>test-semireg-contrasts.R</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>R-squared of mixed models</td>
 <td>Piepho (2023); Nakagawa’s published sleepstudy values</td>
 <td>1e-3</td>
 <td><code>test-r2-model.R</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Letters</td>
 <td>multcompView <code>multcompLetters()</code>; the definition (two
 means share a letter exactly when they do not differ)</td>
 <td>exact</td>
 <td><code>test-letters.R</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>predictmeans 1.x numbers</td>
 <td>predictmeans 1.1.1</td>
 <td>exact</td>

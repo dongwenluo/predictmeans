@@ -14,11 +14,12 @@ request.
 
 | model | fitted by | means (default) | other `mean_type` |
 |----|----|----|----|
-| cumulative link, parallel slopes | [`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html), [`ordinal::clm`](https://rdrr.io/pkg/ordinal/man/clm.html), [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html), `VGAM::vglm(cumulative / propodds / acat / cratio / sratio, parallel = TRUE)` | the latent scale: one mean per level | `"prob"` and `"mean_class"` add a table of class probabilities or the mean class |
+| cumulative link, parallel slopes | [`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html), [`ordinal::clm`](https://rdrr.io/pkg/ordinal/man/clm.html), [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html), `glmmTMB` with `ordinal()`, `VGAM::vglm(cumulative / propodds / acat / cratio / sratio, parallel = TRUE)` | the latent scale: one mean per level | `"prob"` and `"mean_class"` add a table of class probabilities or the mean class |
 | multinomial, slopes that are not parallel, or scale effects | [`nnet::multinom`](https://rdrr.io/pkg/nnet/man/multinom.html), `VGAM::vglm(multinomial)`, `vglm(..., parallel = FALSE)`, `clm(..., nominal = , scale = )` | `"prob"`: each class probability, compared within its class | `"prob_diff"`, `"link"`, `"mean_class"` (ordinal families) |
 
 All tests are z tests (these models have no dispersion to estimate),
-except `clmm`, which uses the inner-outer df of other mixed models.
+except `clmm` and `glmmTMB`, which use the inner-outer df of other mixed
+models.
 
 ## Parallel slopes: one latent scale
 
@@ -468,6 +469,11 @@ predictmeans(ch, "Infl")$means[, c("Infl", "Sat", "response", "response.conf.low
   and cloglog); for a probit link they equal the closed form
   Phi((theta - x’b) / sqrt(1 + s^2)); their SEs equal a numerical delta
   method.
+- `glmmTMB` fits with `ordinal()` equal `clmm` and `clm` fits of the
+  same model to 1e-3 (estimates, SEs, df, class probabilities). `clmm`
+  with one random term can fit `"cloglog"` as `"loglog"` and the other
+  way round (ordinal 2026.7.26): the results are those of the link it
+  fitted, and the advice says so.
 - `clm` and `vglm` against SAS PROC LOGISTIC and GLIMMIX (logit, probit,
   cloglog, adjacent-category; class probabilities to 4e-7).
 - `multinom` class probabilities, SEs and both kinds of pairs equal

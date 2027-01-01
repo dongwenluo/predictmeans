@@ -281,8 +281,8 @@ checks.
   : ANOVA Tables for lmer and dwreml Fits with Kenward-Roger or
   Satterthwaite df
 - [`df_term()`](https://dongwenluo.github.io/predictmeans/reference/df_term.md)
-  : Denominator Degrees of Freedom of the Means or Contrasts of an lmer
-  or dwreml Model
+  : Denominator Degrees of Freedom of the Means or Contrasts of an lmer,
+  dwreml or mmrm Model
 - [`R2_model()`](https://dongwenluo.github.io/predictmeans/reference/R2_model.md)
   : R-squared of a Model as Numbers
 - [`varcomp()`](https://dongwenluo.github.io/predictmeans/reference/varcomp.md)

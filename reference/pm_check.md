@@ -97,7 +97,9 @@ the plots say how large a departure is.
   (intercepts). `dwreml` fits: tests among effects that are independent
   with one variance, e.g. the genotypes at each site for `us(Site):Geno`
   (the smallest p-value, Holm-adjusted); none for effects the model
-  correlates (`vm(Geno, K)`, AR(1)): see their Q-Q plot.
+  correlates (`vm(Geno, K)`, AR(1)): see their Q-Q plot. Not for the
+  Pearson or deviance residuals of counts and proportions (quasi, GEE
+  and `glmmPQL` fits), which are not normal under the right model.
 
 - Transformation of the response:
 
@@ -170,7 +172,11 @@ the plots say how large a departure is.
 - Interaction:
 
   the Type III test of each interaction term (as
-  `permmodels(type = "III")`).
+  `permmodels(type = "III")`); for classes without such a table (`gam`,
+  `rq`, [`MASS::rlm`](https://rdrr.io/pkg/MASS/man/rlm.html), ...) a
+  Wald test of the same hypothesis. With a covariate in a higher
+  interaction (`A*B*x`) the test of `A:B` is at 0 of the covariate, as
+  in every Type III table: centre the covariate for a test at its mean.
 
 - Straight line:
 

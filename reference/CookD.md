@@ -2,7 +2,9 @@
 
 Cook's distances of the observations (or groups of observations) of a
 model fitted by `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`,
-`glmmTMB`, [`mgcv::gam`](https://rdrr.io/pkg/mgcv/man/gam.html) or
+`glmmTMB`,
+[`mmrm::mmrm`](https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html),
+[`mgcv::gam`](https://rdrr.io/pkg/mgcv/man/gam.html) or
 [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
 with a plot.
 
@@ -17,7 +19,7 @@ CookD(model, group=NULL, plot=TRUE, id=3, ...)
 - model:
 
   Model object returned by `aov` (without `Error()`), `lm`, `glm`,
-  `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam`,
+  `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `mmrm`, `gam`,
   [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md)
   or
   [`semireg_tmb`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
@@ -65,9 +67,12 @@ of
 [`stats::cooks.distance()`](https://rdrr.io/r/stats/influence.measures.html).
 Other models are refitted for each deletion: exact also for `glm`
 ([`stats::cooks.distance()`](https://rdrr.io/r/stats/influence.measures.html)
-for a `glm` is a one-step approximation), and for mixed models and `gls`
-fitted by maximum likelihood (the REML criterion changes with the fixed
-effects). For GEE fits
+for a `glm` is a one-step approximation), and for mixed models, `gls`
+and `mmrm` fitted by maximum likelihood (the REML criterion changes with
+the fixed effects). For repeated measures (`gls`, `mmrm`) delete whole
+subjects: `group = "subject"`. (By visit, `mmrm` fits with correlations
+by lag, such as `ar1h` or `toep`, have no distance for a visit in the
+middle: without it the lags would change.) For GEE fits
 ([`geepack::geeglm`](https://rdrr.io/pkg/geepack/man/geeglm.html)) \\V\\
 is the model-based covariance (Preisser and Qaqish 1996): the robust one
 is singular, or nearly, with few clusters. A deletion that leaves a

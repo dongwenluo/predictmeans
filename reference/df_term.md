@@ -1,9 +1,9 @@
-# Denominator Degrees of Freedom of the Means or Contrasts of an lmer or dwreml Model
+# Denominator Degrees of Freedom of the Means or Contrasts of an lmer, dwreml or mmrm Model
 
 The denominator df of each mean of a model term, or of each row of a
-contrast matrix, for an `lmer` or `dwreml` fit: Kenward-Roger (default),
-Satterthwaite, containment or between-within (the last two only for
-`lmer`).
+contrast matrix, for an `lmer` or `dwreml` fit (`mmrm`: by the method
+the model was fitted with): Kenward-Roger (default), Satterthwaite,
+containment or between-within (the last two only for `lmer`).
 
 ## Usage
 
@@ -17,7 +17,8 @@ df_term(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL,
 
 - model:
 
-  Model object returned by `lmer` or `dwreml`.
+  Model object returned by `lmer`, `dwreml` or
+  [`mmrm::mmrm`](https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html).
 
 - modelterm:
 
@@ -32,9 +33,9 @@ df_term(model, modelterm, covariate=NULL, ctrmatrix=NULL, ctrnames=NULL,
 - ctrmatrix:
 
   A contrast matrix on the fixed-effect coefficients (one column per
-  coefficient of `fixef(model)`; `dwreml`: per estimable coefficient of
-  `pm_coef(model)`). When given, `modelterm` is ignored (except for
-  "containment" and "between-within", which need it).
+  coefficient of `fixef(model)`; `dwreml`, `mmrm`: per estimable
+  coefficient of `pm_coef(model)`). When given, `modelterm` is ignored
+  (except for "containment" and "between-within", which need it).
 
 - ctrnames:
 

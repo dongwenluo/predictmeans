@@ -130,7 +130,8 @@ request.</p>
 <td>cumulative link, parallel slopes</td>
 <td>
 <code><a href="https://rdrr.io/pkg/MASS/man/polr.html" class="external-link">MASS::polr</a></code>, <code><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">ordinal::clm</a></code>,
-<code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code>,
+<code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code>, <code>glmmTMB</code> with
+<code>ordinal()</code>,
 <code>VGAM::vglm(cumulative / propodds / acat / cratio / sratio, parallel = TRUE)</code>
 </td>
 <td>the latent scale: one mean per level</td>
@@ -155,8 +156,8 @@ class</td>
 </tbody>
 </table>
 <p>All tests are z tests (these models have no dispersion to estimate),
-except <code>clmm</code>, which uses the inner-outer df of other mixed
-models.</p>
+except <code>clmm</code> and <code>glmmTMB</code>, which use the
+inner-outer df of other mixed models.</p>
 <div class="section level2">
 <h2 id="parallel-slopes-one-latent-scale">Parallel slopes: one latent scale<a class="anchor" aria-label="anchor" href="#parallel-slopes-one-latent-scale"></a>
 </h2>
@@ -548,6 +549,13 @@ adaptive numerical integration, accurate to about 1e-10 for any
 random-effect SD and link (tested at SD 1.1 and 5 with logit and
 cloglog); for a probit link they equal the closed form Phi((theta - x’b)
 / sqrt(1 + s^2)); their SEs equal a numerical delta method.</li>
+<li>
+<code>glmmTMB</code> fits with <code>ordinal()</code> equal
+<code>clmm</code> and <code>clm</code> fits of the same model to 1e-3
+(estimates, SEs, df, class probabilities). <code>clmm</code> with one
+random term can fit <code>"cloglog"</code> as <code>"loglog"</code> and
+the other way round (ordinal 2026.7.26): the results are those of the
+link it fitted, and the advice says so.</li>
 <li>
 <code>clm</code> and <code>vglm</code> against SAS PROC LOGISTIC and
 GLIMMIX (logit, probit, cloglog, adjacent-category; class probabilities

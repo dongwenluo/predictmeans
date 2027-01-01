@@ -8,7 +8,8 @@ variance of `lmer`, `lme` and `glmmTMB` models (also with correlation
 and variance structures, such as `ar1()` terms, and random slopes),
 those of `dwreml` models (ASReml-R syntax; see ‘dwreml fits’), the
 random-effect (co)variances of `glmer` models, the correlation and
-variance-function parameters of `gls` and `lme` models, the stratum
+variance-function parameters of `gls` and `lme` models, the
+within-subject covariance of `mmrm` fits (see ‘mmrm fits’), the stratum
 variance components of `aov` models with `Error()`, the smoothing
 variance components of
 [`mgcv::gam`](https://rdrr.io/pkg/mgcv/man/gam.html) models and
@@ -118,7 +119,8 @@ carried to the variance components by the delta method: `lmer` from the
 deviance in (theta, sigma), `glmer` from the Hessian lme4 stores for
 (theta, beta) (`nAGQ = 0` fits: the deviance in theta), `lme` and `gls`
 from the REML (ML) log-likelihood in their unconstrained `modelStruct`
-parameters (any `pdMat`, `corStruct` and `varFunc`), `glmmTMB` from
+parameters (any `pdMat`, `corStruct` and `varFunc`), `mmrm` from the
+fit's own covariance of its variance parameters, `glmmTMB` from
 `vcov(full = TRUE)`.
 
 GEE ([`geepack::geeglm`](https://rdrr.io/pkg/geepack/man/geeglm.html),
@@ -262,6 +264,28 @@ parameters tied by `vcm` have no SE. For
 the `component` column of dwreml's
 [`summary()`](https://rdrr.io/r/base/summary.html) (1.0.95), which holds
 elements of the Cholesky factor.
+
+## mmrm fits
+
+The covariance of the visits of one subject, in the terms of its
+structure:
+
+- `us()`: every variance (`USUBJID.VIS1`) and covariance
+  (`USUBJID.VIS2.VIS1`), as SAS `TYPE=UN`.
+
+- `cs()`, `ar1()`, `toep()`, `ad()`: the variance (`USUBJID.var`) and
+  the correlations: one (`cor.USUBJID`), by lag (`cor.USUBJID.lag2`), or
+  of adjacent visits (`cor.USUBJID.VIS1.VIS2`). The heterogeneous forms
+  (`csh()`, `ar1h()`, `toeph()`, `adh()`) have one variance per visit.
+
+- `sp_exp()`, `sp_gau()`: the variance and the correlation at distance
+  1.
+
+- A covariance per group (`us(visit | arm/id)`): the rows of each group
+  (`TRT:USUBJID.VIS1`).
+
+With weights these are the (co)variances at weight 1. A covariance or a
+correlation can be negative.
 
 ## References
 

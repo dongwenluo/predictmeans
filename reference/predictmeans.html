@@ -673,7 +673,8 @@ responses, except <code><a href="R2_model.html">R2_model()</a></code>.</p>
 
 
 <p><em>One latent scale</em>: cumulative link models (<code><a href="https://rdrr.io/pkg/MASS/man/polr.html" class="external-link">MASS::polr</a></code>, <code><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">ordinal::clm</a></code>, <code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code> with
-the random effects at 0, a typical subject) and <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code> with <code>cumulative</code>, <code>propodds</code>,
+the random effects at 0, a typical subject), <code>glmmTMB</code> with its <code>ordinal()</code> family (as <code>clmm</code>) and
+<code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code> with <code>cumulative</code>, <code>propodds</code>,
 <code>acat</code>, <code>cratio</code> or <code>sratio</code> and <code>parallel = TRUE</code>. The means are on the latent scale,
 \(x'\beta\) minus the mean cut point (emmeans' <code>mode = "latent"</code>). A difference (logit link) is the log odds
 ratio of a higher class, \(\log[P(Y &gt; j)/P(Y \le j)]\), the same at every cut point \(j\); for acat the
@@ -686,7 +687,9 @@ over the cells with the means' weights (as emmeans' <code>mode = "prob"</code> a
 themselves are averaged on the latent scale. <code>trans</code>, <code>sigma</code> and <code>vcov</code> are not available for these
 models; <code>bias_adjust</code> only for <code>clmm</code> class probabilities (population averages) and <code>permlist</code> only
 for <code>clmm</code>, from <code><a href="bootmodels.html">bootmodels</a></code> (bootstrap p-values of the latent pairs). vglm SEs use VGAM's expected
-information, clm's the observed one, so they differ slightly for the same model.</p>
+information, clm's the observed one, so they differ slightly for the same model. With one random term
+<code><a href="https://rdrr.io/pkg/ordinal/man/clmm.html" class="external-link">ordinal::clmm</a></code> can fit <code>link = "cloglog"</code> as <code>"loglog"</code> and the other way round (seen in ordinal
+2026.7.26): the results are those of the link it fitted, and the advice <code>clmm_link_swapped</code> says so.</p>
 <p><em>One linear predictor per class</em>: <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom</a></code>, <code><a href="https://rdrr.io/pkg/VGAM/man/vglm.html" class="external-link">VGAM::vglm</a></code> with <code>multinomial</code>, ordinal vglm
 families whose slopes are not parallel (<code>parallel = FALSE</code>, or partly) and <code><a href="https://rdrr.io/pkg/ordinal/man/clm.html" class="external-link">ordinal::clm</a></code> with nominal or
 scale effects (<code>nominal = </code>, <code>scale = </code>). Each mean is a vector: the class (or predictor) becomes a factor

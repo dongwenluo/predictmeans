@@ -72,6 +72,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `correlation_at_bound` | every means function, varcomp and heritability, for dwreml fits; se_ranef | a correlation stopped at its bound (dwreml: 0.998; lmer: +-1): it counts as known, so tests between the units it links have far too many df, and SEs of random effects do not allow for it |
 | `singular_fit` | predictmeans, contrastmeans, R2_model, semireg | a variance at zero or a correlation at +-1 |
 | `mmrm_kr_parametrisation` | predictmeans, contrastmeans, covariatemeans, pm_slopes | the SEs use mmrm's default `vcov = "Kenward-Roger"`, which differs from SAS DDFM=KR; `"Kenward-Roger-Linear"` equals it |
+| `mmrm_few_subjects` | pm_joint, contrastmeans (`joint = TRUE`), permmodels (`refit = FALSE`) | a joint test of differences between visits, or of an interaction with the visits, of an `mmrm` fit without Kenward-Roger df (or with the covariance held fixed), an unstructured covariance and few subjects for it: true nulls are rejected too often (simulation: 13-15% and 19% at 5% with 14 subjects and 4 visits); also `toep`, `toeph`, `ad`, `adh` with fewer than 20 subjects |
 | `scam_constraint` | pm_slopes | a slope of a scam fit's shape-constrained smooth within 2 SE of 0 (a flat stretch, the edge of the constraint): normal limits covered 74% for 95% there in a simulation |
 | `sommer_df` | predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes | a sommer fit with a random term not made of factors (z tests), or with containment df under 30 and unbalanced groups (SEs without a Kenward-Roger adjustment) |
 | `dwreml_df` | predictmeans, contrastmeans, pm_joint, covariatemeans, pm_slopes | a dwreml fit tested with residual df or z and unadjusted SEs (asked for, or no Kenward-Roger df could be computed) |
@@ -103,6 +104,7 @@ A data frame with columns `id` (stable, listed below), `level`
 | `ordinal_cell_average` | predictmeans | class probabilities averaged over the cells of other variables |
 | `ordinal_mean_class` | predictmeans | the mean class scores the classes as equally spaced |
 | `ordinal_typical_subject` | predictmeans | clmm class probabilities for a typical subject (random effects at 0), or averaged over subjects with `bias_adjust = TRUE` |
+| `clmm_link_swapped` | predictmeans, contrastmeans, covariatemeans, pm_slopes, pm_joint | an [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html) fit with `cloglog` and `loglog` the wrong way round (one random term) |
 | `class_separation` | predictmeans | a class with no observations at some levels (probability at 0, SEs not usable) |
 | `class_prob_average` | predictmeans | class probabilities averaged over other variables on the probability scale |
 | `class_prob_near_bound` | predictmeans | differences of probabilities near 0 or 1 (`mean_type = "prob_diff"`) |

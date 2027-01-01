@@ -2,7 +2,8 @@
 
 Permutation t tests of the coefficients of the fixed effects and
 permutation F (or chi-square) tests of the terms of a model fitted by
-`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `gam` or
+`aov`, `lm`, `glm`, `gls`, `lme`, `lmer`, `glmer`, `glmmTMB`, `mmrm`,
+`gam` or
 [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md).
 p-values are (b + 1)/(B + 1): b of the B permuted statistics at least as
 large as the observed one. Results are the same for any `ncore`.
@@ -20,7 +21,9 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 - model:
 
   Model object returned by `aov`, `lm`, `glm`, `gls`, `lme`, `lmer`,
-  `glmer`, `glmmTMB`, `gam`, `bam`,
+  `glmer`, `glmmTMB`,
+  [`mmrm::mmrm`](https://openpharma.github.io/mmrm/latest-tag/reference/mmrm.html),
+  `gam`, `bam`,
   [`semireg`](https://dongwenluo.github.io/predictmeans/reference/semireg.md),
   [`semireg_tmb`](https://dongwenluo.github.io/predictmeans/reference/semireg_tmb.md)
   or [`ordinal::clmm`](https://rdrr.io/pkg/ordinal/man/clmm.html). For a
@@ -67,15 +70,15 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 - test_statistic:
 
   The statistic of Type II and III tests with `method = "raw"`: F for
-  `lm`; chi-square for `lme` and `gls`; `"Chisq"` or `"F"` for `lmer`;
-  `"LR"`, `"Wald"` or `"F"` for `glm`. Type I tests use F. A statistic
-  the model does not have is replaced by the one it has, with a message;
-  with `method = "freedman-lane"` the F (or t) statistics are permuted
-  and a different `test_statistic` is ignored with a message. The F
-  tests of an `lmer` model are Kenward-Roger F tests with the observed
-  information of the variance parameters, as in the rest of predictmeans
-  ([`car::Anova()`](https://rdrr.io/pkg/car/man/Anova.html) uses the
-  expected information; the two agree for balanced data).
+  `lm`; chi-square for `lme`, `gls` and `mmrm`; `"Chisq"` or `"F"` for
+  `lmer`; `"LR"`, `"Wald"` or `"F"` for `glm`. Type I tests use F. A
+  statistic the model does not have is replaced by the one it has, with
+  a message; with `method = "freedman-lane"` the F (or t) statistics are
+  permuted and a different `test_statistic` is ignored with a message.
+  The F tests of an `lmer` model are Kenward-Roger F tests with the
+  observed information of the variance parameters, as in the rest of
+  predictmeans ([`car::Anova()`](https://rdrr.io/pkg/car/man/Anova.html)
+  uses the expected information; the two agree for balanced data).
 
 - exact:
 
@@ -135,20 +138,23 @@ permmodels(model, nperm=4999, type=c("I", "II", "III", 1, 2, 3),
 - refit:
 
   For `method = "freedman-lane"` with mixed models (`lmer`, `lme`,
-  `gls`, and `glmer`, `glmmTMB` through their working linear mixed
-  model): refit the model to each permuted data set (the default), so
-  the variance parameters are estimated again each time. `FALSE` holds
-  the covariance of the data at the fit (no refits, much faster), which
-  rejects too often when the variance parameters rest on few units. In a
-  simulation (test of the whole-plot factor of a split plot, true null,
-  5% level) `refit = FALSE` rejected 8.6%, 7.2%, 6.0% and 5.6% with 6,
-  12, 24 and 48 blocks (whole-plot error df 15, 33, 69 and 141), and
-  refits 5.0%, 6.2%, 5.4% and 4.6% (Kenward-Roger 4.6% to 6.4%); at the
-  1% level `refit = FALSE` rejected up to 2.8%. So `refit = FALSE` suits
-  a quick look, or a final test when the error df of the tested terms
-  exceed about 100; otherwise keep the refits (for 199 permutations of
-  the split plot's three terms on one core: 8 s with 6 blocks, 25 s with
-  48).
+  `gls`, `mmrm`, and `glmer`, `glmmTMB` through their working linear
+  mixed model): refit the model to each permuted data set (the default),
+  so the variance parameters are estimated again each time. `FALSE`
+  holds the covariance of the data at the fit (no refits, much faster),
+  which rejects too often when the variance parameters rest on few
+  units. In a simulation (test of the whole-plot factor of a split plot,
+  true null, 5% level) `refit = FALSE` rejected 8.6%, 7.2%, 6.0% and
+  5.6% with 6, 12, 24 and 48 blocks (whole-plot error df 15, 33, 69 and
+  141), and refits 5.0%, 6.2%, 5.4% and 4.6% (Kenward-Roger 4.6% to
+  6.4%); at the 1% level `refit = FALSE` rejected up to 2.8%. So
+  `refit = FALSE` suits a quick look, or a final test when the error df
+  of the tested terms exceed about 100; otherwise keep the refits (for
+  199 permutations of the split plot's three terms on one core: 8 s with
+  6 blocks, 25 s with 48). For `mmrm` fits with an unstructured
+  covariance (interaction of treatment and 4 visits, some visits
+  missing) `refit = FALSE` rejected 19% and 14% with 14 and 24 subjects,
+  refits 5.0% and 4.2%.
 
 - robust:
 
@@ -221,13 +227,14 @@ and `method = "freedman-lane"` (4.6%) kept the level.
 
 - `method = "raw"`:
 
-  The response for `lm`, `aov` and `glm` models; for `gls`, `lme` and
-  `lmer` models the fitted values and the decorrelated residuals of the
-  model together. Each permutation refits the model, and the refits are
-  kept in `permlist`. The residuals are decorrelated with the symmetric
-  square root of their covariance, so the results do not depend on the
-  order of the data (predictmeans 1.x used the Cholesky factor, which
-  made tests of terms that vary within blocks reject too often).
+  The response for `lm`, `aov` and `glm` models; for `gls`, `mmrm`,
+  `lme` and `lmer` models the fitted values and the decorrelated
+  residuals of the model together. Each permutation refits the model,
+  and the refits are kept in `permlist`. The residuals are decorrelated
+  with the symmetric square root of their covariance, so the results do
+  not depend on the order of the data (predictmeans 1.x used the
+  Cholesky factor, which made tests of terms that vary within blocks
+  reject too often).
 
 - `method = "freedman-lane"`, `lm` and `aov`:
 
@@ -239,7 +246,7 @@ and `method = "freedman-lane"` (4.6%) kept the level.
   QR projections, so no model is refitted and it is fast; weights and
   offsets are allowed.
 
-- `method = "freedman-lane"`, `lmer`, `lme` and `gls`:
+- `method = "freedman-lane"`, `lmer`, `lme`, `gls` and `mmrm`:
 
   With `refit = TRUE` (the default) the model without the tested term is
   fitted, its residuals are decorrelated with the symmetric square root
