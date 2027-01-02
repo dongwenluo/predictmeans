@@ -134,6 +134,13 @@ test_that("every method of an exported generic is registered", {
   expect_identical(as.character(missed), character(0))
 })
 
+test_that("lme4's own working weights are not read: pm_glmer_resvar()", {
+  ns <- asNamespace("predictmeans")
+  funs <- Filter(function(f) is.function(ns[[f]]), ls(ns, all.names = TRUE))
+  bad <- Filter(function(f) any(grepl("sqrtWrkWt", deparse(body(ns[[f]])), fixed = TRUE)), funs)
+  expect_identical(bad, character(0))
+})
+
 test_that("no covariance is inverted only to be factored: pm_inv_chol()", {
   ns <- asNamespace("predictmeans")
   funs <- Filter(function(f) is.function(ns[[f]]), ls(ns, all.names = TRUE))

@@ -350,3 +350,89 @@ test_that("negative binomial with theta given, gaulss rows, rlm plots, gee rows"
   utils::capture.output(m <- quiet(gee::gee(cnt ~ A + x, id = Blk, data = dn, family = poisson)))
   expect_identical(rownames(pm_data(m)), rownames(dn)[-4])
 })
+
+## ---- the Rule 1 review of 2027-01-02 ----
+
+test_that("glmmTMB dispersion models: no function takes sigma() for the variance of every row", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(11)
+  n <- 480
+  d <- data.frame(g = gl(16, 30), h = gl(12, 1, n), A = gl(3, 1, n), x = rnorm(n), o = log(rep(c(0.3, 3), n / 2)))
+  d$x2 <- d$x
+  d$y <- 1 + 0.5 * d$x + rnorm(16, 0, 0.5)[d$g] + rnorm(n) * exp(d$o)
+  for (f in list(~ 0 + o, ~ offset(o), ~ 1 + (1 | h), ~ 0 + (1 | h), ~ x + x2)) {
+    m <- quiet(glmmTMB::glmmTMB(y ~ A + x + (1 | g), d, dispformula = f))
+    v <- mean(predict(m, type = "disp")^2)
+    expect_equal(mean(pm_tmb_moments(m)$resvar), v, tolerance = 1e-5)
+    expect_equal(attr(quiet(R2_model(m, method = "nakagawa")), "variances")[["observation"]], v, tolerance = 1e-5)
+    expect_lt(unlist(quiet(R2_model(m)))[["Total"]], 0.5)
+    tab <- quiet(varcomp(m))
+    expect_identical(rownames(tab), "g.(Intercept)")
+    expect_output(print(tab), "differs by row")
+    expect_true(any(grepl("differs by row", pm_publish(tab)$notes$text)))
+    expect_true(is.na(pm_sigma2(m)))
+  }
+  d$z <- exp(d$y / 4)
+  m <- quiet(glmmTMB::glmmTMB(log(z) ~ A + (1 | g), d, dispformula = ~ 0 + o))
+  expect_error(quiet(predictmeans(m, "A", bias_adjust = TRUE)), "differs by row.*'sigma'")
+  # without a dispersion model as before
+  m <- quiet(glmmTMB::glmmTMB(y ~ x + (1 | g), d))
+  expect_equal(attr(quiet(R2_model(m, method = "nakagawa")), "variances")[["observation"]], sigma(m)^2)
+  expect_equal(quiet(varcomp(m))["residual", "vcov"], sigma(m)^2, tolerance = 1e-6)
+  # counts: random effects alone in the dispersion model
+  set.seed(3)
+  d <- data.frame(g = gl(20, 20), x = rnorm(400))
+  d$y <- rnbinom(400, mu = exp(1 + 0.3 * d$x + rnorm(20, 0, 0.4)[d$g]), size = 3)
+  m <- quiet(glmmTMB::glmmTMB(y ~ x + (1 | g), d, glmmTMB::nbinom2, dispformula = ~ 0 + (1 | g)))
+  expect_lt(unlist(quiet(R2_model(m)))[["Total"]], 0.5)
+  expect_equal(nrow(quiet(pm_resid_data(m))), 400)
+})
+
+test_that("gaussian fits with a log link: the residual variance of both R2 methods is on the log scale", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(2)
+  d <- data.frame(g = gl(30, 10), x = rnorm(300))
+  d$y <- exp(1.5 + 0.2 * d$x + rnorm(30, 0, 0.3)[d$g]) + rnorm(300, 0, 1.2)
+  d$y <- pmax(d$y, 0.1)
+  a <- quiet(lme4::glmer(y ~ x + (1 | g), d, family = gaussian("log"), start = list(fixef = c(1.5, 0), theta = 0.3)))
+  b <- quiet(glmmTMB::glmmTMB(y ~ x + (1 | g), d, family = gaussian("log")))
+  na <- quiet(R2_model(a, method = "nakagawa"))
+  expect_equal(attr(na, "variances")[["observation"]], mean(sigma(a)^2 / fitted(a)^2), tolerance = 1e-8)
+  expect_equal(unlist(na)[["Conditional"]], unlist(quiet(R2_model(b, method = "nakagawa")))[["Conditional"]],
+               tolerance = 0.02)
+})
+
+test_that("rare counts: one event among zeros is no outlier, a wild count is", {
+  skip_on_cran()
+  skip_if_not_installed("geepack")
+  look <- function(m) {
+    r <- as.data.frame(quiet(pm_check(m)))
+    r$look[grepl("^Outliers", r$check)]
+  }
+  d <- data.frame(y = replace(numeric(100), 7, 1), x = rep(c(-1, 1, 0, 0), 25), k = gl(20, 5))
+  expect_false(look(geepack::geeglm(y ~ x, family = poisson, id = k, data = d)))
+  expect_false(look(glm(y ~ x, quasipoisson, d)))
+  d$y[c(20, 50, 80)] <- 1
+  d$y[7] <- 15                                                       # (its residual is 2.9: it inflates the dispersion)
+  expect_true(look(glm(y ~ x, quasipoisson, d)))
+  expect_match(quiet(pm_check(glm(y ~ x, quasipoisson, d)))$note, "how unlikely such a count is", all = FALSE)
+})
+
+test_that("se_ranef() of a Gamma glmer fit solves the mixed model equations, however lme4 scales its weights", {
+  skip_on_cran()
+  set.seed(1)
+  d <- data.frame(g = gl(40, 15), x = rnorm(600))
+  d$y <- rgamma(600, 4, 4 / exp(1 + 0.3 * d$x + rnorm(40, 0, 0.5)[d$g]))
+  ways <- if ("disp_method" %in% names(formals(lme4::glmerControl))) c("moment", "old/buggy") else ""
+  for (w in ways) {
+    ctl <- if (nzchar(w)) lme4::glmerControl(disp_method = w) else lme4::glmerControl()
+    m <- quiet(lme4::glmer(y ~ x + (1 | g), d, family = Gamma("log"), control = ctl))
+    C <- cbind(as.matrix(lme4::getME(m, "X")), as.matrix(lme4::getME(m, "Z")))
+    P <- crossprod(C) / sigma(m)^2                                    # (Gamma, log link: each weight is 1/sigma^2)
+    i <- 2 + seq_len(40)
+    P[i, i] <- P[i, i] + diag(1 / lme4::VarCorr(m)$g[1], 40)
+    expect_equal(quiet(se_ranef(m))$std.error, sqrt(diag(solve(P)))[i], tolerance = 1e-5, ignore_attr = TRUE)
+  }
+})

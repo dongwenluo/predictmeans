@@ -335,6 +335,7 @@ print.pm_varcomp <- function(x, digits = getOption("predictmeans.digits", 4), ..
   attr(y, "tests") <- NULL
   attr(y, "advice") <- NULL
   print(pm_vc_show(y, digits), digits = digits, ...)
+  if (!is.null(attr(x, "note"))) cat("\n", paste(strwrap(attr(x, "note"), 78), collapse = "\n"), "\n", sep = "")
   if (!is.null(tests) && nrow(tests)) {
     cat("\nTests (likelihood ratio, each row's model refitted):\n")
     for (k in seq_len(nrow(tests))) {
@@ -839,7 +840,9 @@ pm_vc_nlme <- function(model, ci, level, information = "observed") {
 ## by VarCorr() from perturbed parameters, so this works for every structure.
 pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
   pf <- model$fit$parfull
-  gaus <- stats::family(model)$family == "gaussian"
+  # (with a dispersion model the residual variance differs by row: no row for it, a note)
+  by_row <- !pm_tmb_one_sigma(model)
+  gaus <- stats::family(model)$family == "gaussian" && !by_row
   ps <- pm_tmb_psi_vcov(model, extra = if (gaus) c("betad", "betadisp") else character(0))
   if (is.null(ps$V)) stop("cannot match the parameters of this glmmTMB model to their covariance")
   pn <- ps$pn
@@ -881,7 +884,12 @@ pm_tmb_varcomp <- function(model, ci = "Satterthwaite", level = 0.95) {
     }
     do.call(pm_vc_c, unname(parts))
   }
-  pm_vc_delta(fun, pf[pos], ps$V, ci, level, ms = pm_re_ms(model))
+  out <- pm_vc_delta(fun, pf[pos], ps$V, ci, level, ms = pm_re_ms(model))
+  if (by_row) {
+    attr(out, "note") <- paste("The dispersion differs by row (dispformula): it is not shown here;",
+                               "predict(fit, type = \"disp\") gives it.")
+  }
+  out
 }
 
 ## ---- the error term of lm, aov and glm ----

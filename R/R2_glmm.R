@@ -27,7 +27,7 @@ pm_r2_mixed_parts.merMod <- function(model) {
   # (glmer: the working variance, or that of the latent distribution for 0/1 data)
   resid_var <- if (!gaussian) {
     fam <- model@resp$family
-    1 / pm_r2_binary_weight(fam$family, fam$link, unique(model@resp$y), function() 1 / pm_working_glmer(model)$resvar)
+    1 / pm_r2_binary_weight(fam$family, fam$link, unique(model@resp$y), function() 1 / pm_glmer_resvar(model))
   }
   list(X = as.matrix(getME(model, "X")), beta = getME(model, "beta"), covB = pm_vcov(model), Z = getME(model, "Z"),
        re = pm_re_terms(model), Lambda = getME(model, "Lambda"), s = pm_mer_scale(model), prior_weight = prior_weight,
@@ -52,7 +52,7 @@ pm_r2_mixed_parts.glmmTMB <- function(model) {
   # inflation left out), never sigma()^2, which is no variance for most families
   resid_var <- if (!is.null(lv)) lv else pm_tmb_moments(model)$resvar
   if (is.null(resid_var) && family_n == "gaussian") resid_var <- stats::sigma(model)^2       # (dispformula = ~0)
-  if (is.null(resid_var) || !all(is.finite(resid_var))) {
+  if (!length(resid_var) %in% c(1, nrow(X)) || !all(is.finite(resid_var))) {
     stop("R2_model() does not handle the glmmTMB family '", family_n, "' of this fit: it has no residual variance on ",
          "the scale of the linear predictor.", call. = FALSE)
   }
@@ -167,7 +167,8 @@ pm_r2_piepho <- function(model, over_disp=FALSE){
 #' \code{Random}, in what can be the same model with the same likelihood. So compare R-squared values only between
 #' fits that write such a trend in the same way (a note says so).
 #'
-#' For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models and the variance
+#' For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models (with another link
+#' or a dispersion model its mean over the rows, on the scale of the linear predictor) and the variance
 #' of the latent distribution for binomial models: \eqn{\pi^2/3} (logit), 1 (probit) or \eqn{\pi^2/6} (cloglog). Other
 #' families have several competing approximations; use \code{method = "piepho"} for them.
 #'
@@ -268,8 +269,12 @@ pm_r2_model <- function(model, method, over_disp) {
     mean(Matrix::rowSums((Zt %*% G) * Zt))
   }, numeric(1)))
   fam <- if (inherits(model, "lmerMod")) list(family = "gaussian", link = "identity") else stats::family(model)
-  var_obs <- if (identical(fam$family, "gaussian")) {
+  one <- fam$link == "identity" && (!inherits(model, "glmmTMB") || pm_tmb_one_sigma(model))     # (sigma^2 in each row)
+  var_obs <- if (identical(fam$family, "gaussian") && one) {
     stats::sigma(model)^2
+  } else if (identical(fam$family, "gaussian")) {
+    # (another link, a dispersion model: the mean variance of the rows on the scale of the linear predictor)
+    mean(if (inherits(model, "merMod")) pm_glmer_resvar(model) else pm_tmb_moments(model)$resvar)
   } else if (identical(fam$family, "binomial") && !is.null(pm_r2_latent_var(fam$link))) {
     pm_r2_latent_var(fam$link)
   } else {

@@ -29,7 +29,9 @@
 #'   do (for \code{lmer} the \code{update()} call that reaches the higher one).}
 #' \item{Outliers}{residuals beyond 3 (of the residuals \code{\link{residplot}} uses: standardized, normalized or
 #'   randomized quantile), against the number expected for normal residuals; worth a look when that many, or one as
-#'   large as the largest (Bonferroni over the observations), has probability below 0.01.}
+#'   large as the largest (Bonferroni over the observations), has probability below 0.01. Counts and proportions
+#'   without quantile residuals (quasi, GEE, \code{glmmPQL} fits): an observation is flagged when so extreme a count
+#'   has probability below 0.01 (Bonferroni), by the skewed tail of a distribution with its fitted mean and variance.}
 #' \item{Influence}{(\code{lm}, \code{aov}, \code{glm}) the largest Cook's distance; above 0.5 is worth a look
 #'   (\code{\link{CookD}} for mixed models).}
 #' \item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). \code{dwreml}
@@ -146,26 +148,30 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
   }
 
   ## outliers
-  big <- which(ok & abs(r) > 3)
+  # (Pearson residuals of counts are not normal: by the skewed tail of each observation (R/residplot.R), also when its
+  # residual is below 3: a wild count inflates the dispersion that divides it)
+  discrete <- pm_resid_discrete(model, d)
+  tail_p <- if (discrete) pm_resid_tail(model, d)
+  wild <- if (is.null(tail_p)) rep(FALSE, length(r)) else ok & 1 - (1 - tail_p)^n < 0.01
+  big <- which(ok & abs(r) > 3 | wild)
   expct <- n * 2 * stats::pnorm(-3)
-  ord <- big[order(abs(r[big]), decreasing = TRUE)]
+  ord <- big[order(wild[big], abs(r[big]), decreasing = TRUE)]
   shown <- utils::head(ord, 3)
   # worth a look when so many beyond 3, or the largest so large, is unlikely
   # for normal residuals (p < 0.01; the largest: Bonferroni over n)
   pmax_r <- if (n) 1 - (1 - 2 * stats::pnorm(-max(abs(r[ok]))))^n else 1
   p_count <- stats::ppois(length(big) - 1, expct, lower.tail = FALSE)
-  # (Pearson residuals of counts are not normal: by the skewed tail of each observation, R/residplot.R)
-  discrete <- pm_resid_discrete(model, d)
   if (discrete) {
-    tail_p <- pm_resid_tail(model, d)
-    pmax_r <- if (is.null(tail_p)) 1 else 1 - (1 - min(tail_p[ok]))^n
+    pmax_r <- if (any(wild)) 0 else 1
     p_count <- 1
   }
   add("Residuals", "Outliers (|residual| > 3)",
       paste0(length(big), " of ", n, if (!discrete) paste0(" (expected ", format(round(expct, 1), nsmall = 1), ")"),
              if (length(shown)) paste0(": ", paste0(d$label[shown], " (", round(r[shown], 1), ")", collapse = ", ")),
              if (length(ord) > 3) ", ..."),
-      note = if (length(big)) "Check these observations (data entry, unusual units) before anything else." else "",
+      note = paste(c(if (length(big)) "Check these observations (data entry, unusual units) before anything else.",
+                     if (any(wild)) "For counts: judged by how unlikely such a count is, not by the limit of 3."),
+                   collapse = " "),
       look = length(big) > 0 && (p_count < 0.01 || pmax_r < 0.01))
 
   ## spatial pattern (only with a layout): the residual variogram's global test
@@ -370,7 +376,7 @@ pm_check <- function(model, plot = FALSE, row = NULL, col = NULL, coords = NULL,
         how <- if (is.na(p)) "no test for this fit" else "Type III test, Wald"
       }
       add("Terms", paste0("Interaction: ", it), how, p, info = is.na(p),
-          note = if (is.na(p)) "No test: nothing of the term can be estimated, or the class gives no covariance." else
+          note = if (is.na(p)) "No test: pm_check() cannot form the Type III hypothesis of this term for this fit." else
             if (p < 0.05) paste("The effect of one factor depends on the other: compare",
                                                           "the levels of one within each level of the other (atvar",
                                                           "or pm_joint(by = ...)).")

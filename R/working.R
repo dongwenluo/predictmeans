@@ -69,16 +69,22 @@ pm_working_glm <- function(model) {
                  size, fam$family, fam$link)
 }
 
+## The variance of the working response of each row of a glmer fit: sigma^2 V(mu) / (a (dmu/deta)^2), sigma 1 for
+## families without a dispersion. Not from lme4's own working weights, which hold 1/sigma^2 from lme4 2.1 on, and not
+## before it or with glmerControl(disp_method = "old/buggy").
+pm_glmer_resvar <- function(model) {
+  resp <- model@resp
+  fam <- stats::family(model)
+  stats::sigma(model)^2 * fam$variance(resp$mu) / (resp$weights * fam$mu.eta(resp$eta)^2)
+}
+
 pm_working_glmer <- function(model) {
   resp <- model@resp
   fam <- stats::family(model)
   eta_full <- resp$eta
   eta <- eta_full - resp$offset
   mu_eta <- fam$mu.eta(eta_full)
-  # sigma^2 V(mu) / (a (dmu/deta)^2), sigma 1 for families without a dispersion. Not from lme4's working weights, which
-  # hold 1/sigma^2 in some versions and not in others.
-  a <- resp$weights
-  resvar <- stats::sigma(model)^2 * fam$variance(resp$mu) / (a * mu_eta^2)
+  resvar <- pm_glmer_resvar(model)
   A <- pm_mer_scale(model) * (lme4::getME(model, "Z") %*% lme4::getME(model, "Lambda"))
   size <- if (fam$family == "binomial") resp$weights else rep(1, length(eta))
   pm_working_out(eta, resp$mu, mu_eta, resp$y, resvar, as.matrix(lme4::getME(model, "X")), lme4::fixef(model),
@@ -126,8 +132,10 @@ pm_tmb_moments <- function(model) {
   y <- as.vector(dat$yobs)
   if (trials) y <- y / size
   s <- pm_tmb_disp(model, fname)
+  no_res <- identical(deparse(model$modelInfo$allForm$dispformula), "~0")
   v <- switch(fname,
-              poisson = mu, binomial = mu * (1 - mu), Gamma = mu^2 * s^2, gaussian = if (!identical(deparse(model$modelInfo$allForm$dispformula), "~0")) rep_len(s^2, n),
+              poisson = mu, binomial = mu * (1 - mu), Gamma = mu^2 * s^2,
+              gaussian = if (!no_res) rep_len(s^2, n),
               nbinom2 = mu * (1 + mu / s), nbinom1 = mu * (1 + s), beta = mu * (1 - mu) / (1 + s),
               betabinomial = mu * (1 - mu) * (1 + (size - 1) / (1 + s)),
               tweedie = s * mu^glmmTMB::family_params(model)[[1]],
@@ -138,14 +146,17 @@ pm_tmb_moments <- function(model) {
        resvar = if (!is.null(v)) v / (w * size * mu_eta^2))
 }
 
+## TRUE when sigma() of a glmmTMB fit holds for every row: no dispersion model. With one, sigma() is NA, or one number
+## that is the dispersion of no row (pm_tmb_disp() gives each row's).
+pm_tmb_one_sigma <- function(model) deparse1(model$modelInfo$allForm$dispformula) %in% c("~1", "~0")
+
 ## sigma() of each row of a glmmTMB fit. sigma() itself is one number for any dispersion model with one coefficient,
 ## also with an offset, a covariate without intercept or random effects in it: only for dispformula = ~1 (and ~0).
 pm_tmb_disp <- function(model, fname) {
-  if (identical(deparse(model$modelInfo$allForm$dispformula), "~1") || !length(glmmTMB::fixef(model)$disp)) {
-    return(stats::sigma(model))
-  }
+  if (pm_tmb_one_sigma(model)) return(stats::sigma(model))
   dat <- model$obj$env$data
-  s <- as.vector(as.matrix(glmmTMB::getME(model, "Xdisp")) %*% glmmTMB::fixef(model)$disp)
+  b <- glmmTMB::fixef(model)$disp
+  s <- as.vector(as.matrix(glmmTMB::getME(model, "Xdisp")) %*% b[!is.na(b)])     # (aliased columns are not in Xdisp)
   if (length(dat$dispoffset)) s <- s + as.vector(dat$dispoffset)
   p <- model$obj$env$last.par.best
   b <- p[names(p) == "bdisp"]

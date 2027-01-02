@@ -338,7 +338,7 @@ pm_resid_discrete <- function(model, d) {
 ## The probability, under the fitted mean and variance, of a count or proportion as far from its mean as each one
 ## observed: to flag an outlier where the normal limit of 3 does not hold (pm_check(); dev/sim-classes-3/outlier-flag.R:
 ## flagged in 0-4% of data sets without one, up to 11% when the variance function of the fit is wrong too, the normal
-## rule in up to 76%). Above the mean the tail of a gamma distribution with that mean and variance (heavier than the
+## rule in up to 100%). Above the mean the tail of a gamma distribution with that mean and variance (heavier than the
 ## Poisson's and binomial's), or Markov's bound for the smallest counts; below it the normal tail (the lower tail of a
 ## right-skewed distribution is lighter), for proportions the same by failures. The variance without the observation
 ## itself: a wild value inflates the estimated dispersion and would hide itself. NULL when the response is no such
@@ -360,6 +360,10 @@ pm_resid_tail <- function(model, d) {
   z2 <- pmin(r^2 / s2, n * (1 - 1e-6))
   v <- ((y - mu) / r)^2 * s2 * (n - z2) / (n - 1)
   trials <- if (prop) tryCatch(as.vector(stats::weights(model)), error = function(e) NULL)
+  # (one event among zeros is nearly the whole Pearson sum, and the variance without it nearly 0: counts are not taken
+  # as less variable than Poisson or binomial ones)
+  if (!prop && all(y[ok] == round(y[ok]))) v <- pmax(v, mu)
+  if (length(trials) == length(y)) v <- pmax(v, mu * (1 - mu) / trials)
   upper <- function(y, mu) {
     x <- y * mu / v
     p <- stats::pgamma(x, shape = mu^2 / v, lower.tail = FALSE)

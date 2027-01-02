@@ -30,8 +30,9 @@ pm_gee_dispersion <- function(model) {
   c(as.numeric(d)[1], sqrt(as.numeric(attr(d, "var"))[1]))
 }
 
-## The residual variance of a fit.
+## The residual variance of a fit; NA when it differs by row (a dispersion model of glmmTMB).
 pm_sigma2 <- function(model) {
+  if (inherits(model, "glmmTMB") && !pm_tmb_one_sigma(model)) return(NA_real_)
   if (inherits(model, c("svyglm", "gee"))) pm_gee_dispersion(model)[1] else stats::sigma(model)^2
 }
 
