@@ -37,9 +37,18 @@
   and those of `nbinom2` fits with a dispersion model were missing; both are right now, and `nbinom1`, `nbinom12` and
   `gam()` negative binomial fits have quantile residuals too. `pm_check()` no longer tests residuals of counts for
   normality when they are not normal by design (quasi, GEE, hurdle fits), and flags their outliers by the skewed tail
-  of a count (false alarms in 0 to 4% of simulated data sets; the limit of 3 gave up to 76%). It tests interactions in
-  `gam()`, `bam()`, `rq()` and other classes by the Type III hypothesis, where it said that there was "no estimable
-  effect".
+  of a count (false alarms in 0 to 4% of simulated data sets, up to 11% when the variance function of the fit is wrong
+  too; the limit of 3 gave up to 100% with rare counts). It tests interactions in `gam()`, `bam()`, `rq()` and other
+  classes by the Type III hypothesis, where it said that there was "no estimable effect".
+
+* **`glmmTMB` fits with a dispersion model** (`dispformula`): `bias_adjust = TRUE`, `varcomp()` and `R2_model(method =
+  "nakagawa")` could take one number for a residual variance that differs by row (means of a log response 20 times too
+  large in an example). `bias_adjust` now asks for `sigma`, `varcomp()` leaves the residual row out and says so, and
+  `R2_model()` uses the mean over the rows. `method = "nakagawa"` also has the residual variance of a gaussian fit
+  with a log link on the log scale (conditional R2 0.48, not 0.16). Notes of `varcomp()` are now printed.
+
+* `se_ranef()` and `semireg()` no longer depend on how lme4 scales the working weights of `Gamma` fits, which changed
+  in lme4 2.1.
 
 * `anova(type = "I", type1_basis = "fitted")` lost digits with a covariate far from 0 (F values 0.1% off with raw
   years) and stopped with an error for values near 20000. Both are corrected.
