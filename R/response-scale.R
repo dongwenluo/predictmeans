@@ -96,7 +96,9 @@ pm_bias_sigma2 <- function(model, link_scale, exclude = NULL, smooths = NULL) {
   }
   if (!link_scale) s2 <- s2 + pm_sigma2(model)      # transformed response: the residual variance too
   if (!isTRUE(is.finite(s2))) {
-    stop("bias_adjust: the variance of this fit is not available; give 'sigma'.", call. = FALSE)
+    stop("bias_adjust: ", if (inherits(model, "glmmTMB") && !pm_tmb_one_sigma(model))
+      "the residual variance of this fit differs by row (dispformula)" else
+        "the variance of this fit is not available", "; give 'sigma'.", call. = FALSE)
   }
   if (s2 == 0 && !length(terms))
     warning("bias_adjust: the model has no random effects; give 'sigma' for an adjustment.", call. = FALSE)

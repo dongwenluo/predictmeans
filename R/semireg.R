@@ -438,10 +438,10 @@ pm_semireg_lme4 <- function(formula, data, family = NULL, REML = TRUE,
   info <- NULL
   if (predict_info) {
     Z <- getME(semer, "Z")
-    w <- if (gaus) semer@resp$weights else semer@resp$sqrtWrkWt()^2
+    w <- if (gaus) semer@resp$weights else 1 / pm_glmer_resvar(semer)
     u_ind <- vapply(getME(semer, "Ztlist"), function(x) x@Dim[1], numeric(1))
     names(u_ind) <- sub("\\.\\(Intercept\\)$", "", names(u_ind))
-    # lme4's GLMM working weights already include 1/sigma^2 (Gamma,
+    # these working weights already include 1/sigma^2 (Gamma,
     # inverse.gaussian; sigma() is 1 for binomial and poisson): CovMat is kept
     # relative to sigma^2, as semipred() multiplies by it
     info <- pm_sr_info(getME(semer, "X"), Z, getME(semer, "Lambda"), w, unlist(ranef(semer)), u_ind,

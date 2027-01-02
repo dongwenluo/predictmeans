@@ -57,7 +57,8 @@ modelled in the residual (AR(1) x AR(1)) is not explained variation; the same tr
 \code{Random}, in what can be the same model with the same likelihood. So compare R-squared values only between
 fits that write such a trend in the same way (a note says so).
 
-For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models and the variance
+For \code{"nakagawa"} the observation-level variance is the residual variance for gaussian models (with another link
+or a dispersion model its mean over the rows, on the scale of the linear predictor) and the variance
 of the latent distribution for binomial models: \eqn{\pi^2/3} (logit), 1 (probit) or \eqn{\pi^2/6} (cloglog). Other
 families have several competing approximations; use \code{method = "piepho"} for them.
 

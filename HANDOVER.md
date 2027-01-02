@@ -14,7 +14,7 @@ followed by hand (see "How a block is finished").
 
 The one list of open work; the sections below give branches, background and history. Whoever works here keeps it current.
 
-**State.** 2.0.2 is on CRAN; `main` is at PR #100 (`a080f28`, merged 2026-12-30, all 9 checks green on `247a82d`);
+**State.** 2.0.2 is on CRAN; `main` is at PR #101 (`1daaf64`, merged 2027-01-01, all 9 checks green on `5fad4f2`);
 `local-dev` is there too; the cloud branch `claude/wizardly-gauss-gpqwr4` is active. In PR #98 (`7f8a163`, 2026-12-25): results independent of units, the dwreml adapter (means part),
 lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits short of their optimum, `varcomp()`,
 `se_ranef()`, `heritability()`, `R2_model()`, `anova()`, `df_term()`, `pm_check()`, `residplot()`,
@@ -22,6 +22,13 @@ lme4 >= 2.0 structured terms, `lmer()` variances just above 0, `lmer()` fits sho
 `pm_publish()` tables of `heritability()` and `R2_model()`.
 R CMD check of `029eb12` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. All 188 test files (13,000
 tests) pass: the full run on the code of `a7e6e9a`, the 12 files related to the new tables on `029eb12`.
+
+**In PR #101 (merged 2027-01-01, `1daaf64`).** `mmrm` fits beyond the means (`dev/review-mmrm.md`) and wrong results of
+less common fits corrected (`dev/review-classes-3.md`, part A and section Review). Its CI found two more, fixed with
+tests: a method not registered, and sequential F values that lost digits with raw years (`pm_inv_chol()`, `R/anova.R`).
+Rule 1 review of `e7439f5..5fad4f2` (the fixes of the 15 findings and of the CI) done 2027-01-02: 7 findings, all
+fixed with tests on the cloud branch, not in `main` yet (one is a wrong answer that came with PR #101: `R2_model()` of
+100% for a glmmTMB dispersion model with random effects only). Next review: from `5fad4f2`.
 
 **In PR #100 (merged 2026-12-30, `a080f28`).** Three guards against faults that come back (the maintainer: "Build
 the guards"; CLAUDE.md, "Checks"): `test-code-rules.R`, `test-same-model-*.R`, a weekly R CMD check. What they found is
@@ -91,7 +98,7 @@ checks before the PR (the same model written in several ways; calls must not cha
    merged. Rule 1 review of `bca57f8..09fd1705` (contrasts, gaps 1 to 7): done
    2026-12-29, 8 findings, all fixed with tests. Rule 1 review of `09fd1705..28756e5d` (the CI fixes of PR #99, the
    guards and what they found): done 2026-12-30, 12 findings, all fixed with tests. For the next review, in any case
-   before a CRAN release: `e7439f5..HEAD` (done 2026-12-30: `28756e5d..f018e86d`, 8 findings,
+   before a CRAN release: `5fad4f2..HEAD` (done 2026-12-30: `28756e5d..f018e86d`, 8 findings,
    `f018e86d..f9bca508`, 6, and `f9bca508..401c833d`, 3; the fixes of the last come after it).
 3. Gaps found by the review of 2026-12-29 (the maintainer: "keep going for all close gap steps, then do no.1 rule
    review"). (1) contrasts
@@ -103,7 +110,7 @@ checks before the PR (the same model written in several ways; calls must not cha
    blocks: the pairs hold 5% also with 3 or 4 blocks, no change needed (`dev/sim-semireg-few-blocks/`). (7)
    `bootmodels()`, `permmodels()`, `CookD()`, `simulate()` for semireg fits (`R/semireg-resample.R`) and `ar1()` and
    other structures in `pm_equation()`: done.
-4. `mmrm` beyond the means (2026-12-31, `dev/review-mmrm.md`): done on the cloud branch, not in `main`. Agrees with the
+4. `mmrm` beyond the means (2026-12-31, `dev/review-mmrm.md`): done, in `main` (PR #101). Agrees with the
    maintainer's SAS run of 2027-01-01 (`test-sas-mmrm.R`). Full test run of 2026-12-31: 207 files, 4 failures of one
    cause, fixed, those files pass; the snapshot of 52 results of other models is unchanged at tolerance 0. Rule 1
    review of `401c833d..c87192a2` done 2027-01-01: 9 findings, all fixed with tests (dev log). R CMD check of `c87192a2`
@@ -112,10 +119,11 @@ checks before the PR (the same model written in several ways; calls must not cha
    cloud branch, with tests (`test-classes-3.R`). Full test run on that code: 13,363 tests, 0 failures; snapshot of the
    main classes unchanged at tolerance 0. Rule 1 review of `c87192a2..e7439f5` (the fixes of the mmrm review and this
    block) done 2027-01-01: 15 findings, all fixed with tests (`dev/review-classes-3.md`, section Review). R CMD check of
-   `e7439f5` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. Next: the pull request, when the maintainer
-   says. Part B (things to build): later.
+   `e7439f5` (without tests and PDF manual): 0 errors, 0 warnings, 0 notes. In `main` (PR #101). Part B (things to build): when
+   the maintainer asks.
 5. CRAN release (suggested as 2.1.0, late January 2027: CRAN asks for 1-2 months between releases, and `main` corrects
-   wrong results of 2.0.2): only when the maintainer asks. Before it: the reverse dependency `eda4treeR` against `main`.
+   wrong results of 2.0.2): only when the maintainer asks. The reverse dependency `eda4treeR` 1.1.0 is OK with `main`
+   (`1daaf64`, 2027-01-02: R CMD check clean, the same numbers as with 2.0.2).
 6. The paper outline and the Piepho note: with the maintainer.
 
 **Reviews (the maintainer, 2026-12-25: keep the necessary ones):** one Rule 1 review per finished block, before its PR.
@@ -655,7 +663,10 @@ heritability, residvariogram, corAR1xAR1, anova of lmer (Type I KR), inner-outer
 5. References only from real runs (SAS/Genstat output files uploaded by the maintainer, emmeans, simulations);
    never values typed into chat; never commit the maintainer's research data.
 
-**Last reviewed commit (Rule no. 1):** `401c833d` (2026-12-30, cloud: `f9bca508..401c833d`, 3 findings, fixed in the
+**Last reviewed commit (Rule no. 1):** `5fad4f2` (2027-01-02, cloud: `e7439f5..5fad4f2`, 7 findings, all fixed in
+the commit after it); before it `e7439f5` (2027-01-01, cloud: `c87192a2..e7439f5`, 15 findings, all fixed in the
+commits after it, which the next review covers); before it `c87192a2` (2027-01-01, cloud: `401c833d..c87192a2`, 9
+findings, all fixed); before it `401c833d` (2026-12-30, cloud: `f9bca508..401c833d`, 3 findings, fixed in the
 commit after it); before it `f9bca508` (2026-12-30, cloud: short review of `f018e86d..f9bca508`; 6 findings,
 all fixed in the commit after it); before it `f018e86d` (2026-12-30, cloud: review of `28756e5d..f018e86d`, the fixes of the
 review before and of the CI of PR #100; 8 findings, 7 fixed in the commit after it, 1 answered); before it `28756e5d`

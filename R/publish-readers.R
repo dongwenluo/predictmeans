@@ -223,8 +223,10 @@ pm_publish.pm_varcomp <- function(x, digits = 2, caption = NULL, ...) {
       collapse = "; "), ".")
   }
   meth <- attr(x, "ci_method")
-  notes <- pm_publish_note_df(pm_publish_notes(method = if (length(lim) == 2 && length(meth))
-    paste0("Limits of the variances by the ", meth, " method."), tests = tnote), pm_publish_advice_notes(x))
+  limits <- if (length(lim) == 2 && length(meth)) paste0("Limits of the variances by the ", meth, " method.")
+  said <- c(limits, attr(x, "note"))
+  notes <- pm_publish_note_df(pm_publish_notes(method = if (length(said)) paste(said, collapse = " "), tests = tnote),
+                              pm_publish_advice_notes(x))
   cells <- pm_publish_cells(tab, map)
   cells <- cells[!(cells$col %in% c("lrt", "p") & is.na(cells$value)), , drop = FALSE]   # (not tested: blank)
   pm_publish_new(rows, "Component", cols, cells, notes, digits, caption, type = "varcomp", settings = NULL)

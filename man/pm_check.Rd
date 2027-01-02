@@ -44,7 +44,9 @@ and miss large ones in small data sets; the plots say how large a departure is.
   do (for \code{lmer} the \code{update()} call that reaches the higher one).}
 \item{Outliers}{residuals beyond 3 (of the residuals \code{\link{residplot}} uses: standardized, normalized or
   randomized quantile), against the number expected for normal residuals; worth a look when that many, or one as
-  large as the largest (Bonferroni over the observations), has probability below 0.01.}
+  large as the largest (Bonferroni over the observations), has probability below 0.01. Counts and proportions
+  without quantile residuals (quasi, GEE, \code{glmmPQL} fits): an observation is flagged when so extreme a count
+  has probability below 0.01 (Bonferroni), by the skewed tail of a distribution with its fitted mean and variance.}
 \item{Influence}{(\code{lm}, \code{aov}, \code{glm}) the largest Cook's distance; above 0.5 is worth a look
   (\code{\link{CookD}} for mixed models).}
 \item{Normality}{Shapiro-Wilk tests of the residuals and of each term's random effects (intercepts). \code{dwreml}

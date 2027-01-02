@@ -6878,3 +6878,13 @@ branch.
   (0.7% here; an error with values near 20000). Cause: `chol(solve(V))`, the covariance of the coefficients inverted
   once more. New `pm_inv_chol()` (`R/anova.R`) factors V itself (error 3e-9 at 2000, 4e-7 at 20000); also used by the
   Type I tests with `type1_basis = "fitted"` (lmer, dwreml), which had the same fault (0.1% at 2000, a stop at 20000).
+- 2027-01-02: Rule 1 review of `e7439f5..5fad4f2`: 7 findings, all fixed with tests (`test-classes-3.R`). (1) New in
+  PR #101: `R2_model()` gave 100% for a glmmTMB dispersion model with random effects only (`sigma()` has length 0):
+  `pm_tmb_disp()` starts from zero. (2, 3, 4) `sigma()` of a dispersion model still used by `bias_adjust`,
+  `R2_model(method = "nakagawa")` and `varcomp()`: where it holds is decided by `pm_tmb_one_sigma()`; nakagawa for
+  another link on the scale of the linear predictor. (5) False outlier alarms with rare counts (one event among zeros:
+  17-58%): a count is not taken as less variable than a Poisson one (now 0-1.3%; `outlier-flag.R` has these cases).
+  (6) `se_ranef()` and `semireg()` still read `sqrtWrkWt()`: `pm_glmer_resvar()`, one place; a guard in
+  `test-code-rules.R`. (7) The reason given for "no test" of an interaction was false for some classes. Also:
+  `varcomp()` notes were stored but not printed. `eda4treeR` 1.1.0, the only reverse dependency: R CMD check OK with
+  2.0.2 and with `main` (`1daaf64`), the same numbers in its examples.
